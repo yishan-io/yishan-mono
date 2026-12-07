@@ -1,17 +1,12 @@
 import type { GitPullRequestCheck, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { livePrStatus } from "../../queries/pullRequestQueries";
-import type { PullRequestRecord } from "../../queries/pullRequestQueries";
 
+/** What the pane shows of the branch's pull request. */
 export type PullRequestTabDerivedState = {
-  hasLivePr: boolean;
-  liveStatus: string | undefined;
+  liveStatus: string;
   checks: GitPullRequestCheck[];
   deployments: NonNullable<WorkspacePullRequest["deployments"]>;
-  bestOpenHistoryPr: PullRequestRecord | undefined;
-  pastPullRequests: PullRequestRecord[];
-  hasHistory: boolean;
-  isEmpty: boolean;
-  prNumber: number | undefined;
+  prNumber: number;
   prTitle: string | undefined;
   prUrl: string | undefined;
   prBranch: string | undefined;
@@ -41,47 +36,19 @@ export function canMergePullRequest(pr: WorkspacePullRequest): boolean {
   return !checks.some(isFailingCheck);
 }
 
-/** Derives the current pull request tab display state from live and historical data. */
-export function derivePullRequestTabState(
-  pullRequest: WorkspacePullRequest | undefined,
-  historicalPullRequests: PullRequestRecord[] | undefined,
-): PullRequestTabDerivedState {
-  const hasLivePr = Boolean(pullRequest);
-  const liveStatus = pullRequest ? livePrStatus(pullRequest) : undefined;
-  const checks = pullRequest?.checks ?? [];
-  const deployments = pullRequest?.deployments ?? [];
-  const livePrId = pullRequest?.number != null ? String(pullRequest.number) : null;
-  const history = historicalPullRequests ?? [];
-  const bestOpenHistoryPr = !hasLivePr ? history.find((pr) => pr.state === "open") : undefined;
-  const pastPullRequests = history.filter(
-    (pr) => pr.prId !== livePrId && (!bestOpenHistoryPr || pr.id !== bestOpenHistoryPr.id),
-  );
-  const hasHistory = pastPullRequests.length > 0;
-  const isEmpty = !hasLivePr && !bestOpenHistoryPr && !hasHistory;
-  const prNumber = pullRequest?.number ?? (bestOpenHistoryPr ? Number(bestOpenHistoryPr.prId) : undefined);
-  const prTitle = pullRequest?.title ?? bestOpenHistoryPr?.title ?? undefined;
-  const prUrl = pullRequest?.url ?? bestOpenHistoryPr?.url ?? undefined;
-  const prBranch = pullRequest?.branch ?? bestOpenHistoryPr?.branch ?? undefined;
-  const prBaseBranch = pullRequest?.baseBranch ?? bestOpenHistoryPr?.baseBranch ?? undefined;
-  const mergeEnabled = pullRequest ? canMergePullRequest(pullRequest) : true;
-  const prOpen =
-    hasLivePr && pullRequest ? !pullRequest.complete && liveStatus !== "closed" : Boolean(bestOpenHistoryPr);
-
+/** Derives what the pane shows of the branch's pull request. */
+export function derivePullRequestTabState(pullRequest: WorkspacePullRequest): PullRequestTabDerivedState {
+  const liveStatus = livePrStatus(pullRequest);
   return {
-    hasLivePr,
     liveStatus,
-    checks,
-    deployments,
-    bestOpenHistoryPr,
-    pastPullRequests,
-    hasHistory,
-    isEmpty,
-    prNumber,
-    prTitle,
-    prUrl,
-    prBranch,
-    prBaseBranch,
-    mergeEnabled,
-    prOpen,
+    checks: pullRequest.checks ?? [],
+    deployments: pullRequest.deployments ?? [],
+    prNumber: pullRequest.number,
+    prTitle: pullRequest.title,
+    prUrl: pullRequest.url,
+    prBranch: pullRequest.branch,
+    prBaseBranch: pullRequest.baseBranch,
+    mergeEnabled: canMergePullRequest(pullRequest),
+    prOpen: !pullRequest.complete && liveStatus !== "closed",
   };
 }

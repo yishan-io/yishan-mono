@@ -57,7 +57,7 @@ describe("NotificationSettingsView", () => {
 
     fireEvent.click(checkbox());
     await waitFor(() => expect(checkbox().checked).toBe(false));
-    expect(settings()?.enabledEventTypes).toEqual(["run-finished", "pending-question"]);
+    expect(settings()?.enabledEventTypes).toEqual(["run-finished", "pending-question", "pull-request"]);
 
     fireEvent.click(checkbox());
     await waitFor(() => expect(checkbox().checked).toBe(true));

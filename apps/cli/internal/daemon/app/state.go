@@ -28,15 +28,27 @@ func newState(st stores, in infra, lc *lifecycle) state {
 		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
 			return st.PullRequests.UpsertPR(ctx, workspaceID, pr)
 		},
-		ResolvePR: func(ctx context.Context, workspaceID string, prNumber int) error {
-			return st.PullRequests.ResolvePR(ctx, workspaceID, strconv.Itoa(prNumber))
+		ResolvePR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
+			return st.PullRequests.ResolvePR(ctx, workspaceID, pr.NameWithOwner, strconv.Itoa(pr.Number))
+		},
+		TrackPR: func(ctx context.Context, workspaceID string, entry workspace.TrackedPullRequest) error {
+			return st.PullRequests.TrackPR(ctx, workspaceID, entry)
+		},
+		UntrackPR: func(ctx context.Context, workspaceID string, nameWithOwner string, number int) error {
+			return st.PullRequests.UntrackPR(ctx, workspaceID, nameWithOwner, number)
 		},
 		OnPullRequestUpdated: func(event workspacepr.UpdatedEvent) {
 			workspacepr.PublishUpdated(in.Events, event)
 		},
+		OnTrackedUpdated: func(event workspacepr.TrackedUpdatedEvent) {
+			workspacepr.PublishTrackedUpdated(in.Events, event)
+		},
+		OnStatusChanged: func(event workspacepr.StatusChangedEvent) {
+			workspacepr.PublishStatusChanged(in.Events, event)
+		},
 	})
 	lc.OnStop(prTracker.Stop)
-	in.Watcher.OnGitChanged(func(event watch.GitChanged) { prTracker.RefreshByPath(event.Root) })
+	in.Watcher.OnGitChanged(func(event watch.GitChanged) { prTracker.NotifyGitChanged(event.Root) })
 	// Watcher and PR tracker cleanup follows instance removal, including replacement.
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		in.Watcher.Unwatch(path)

@@ -56,7 +56,7 @@ const preferences = (patch: Partial<Settings>) =>
   seedPreference(notificationPreference, {
     volume: 0.4,
     enabledEventTypes: ["run-finished", "pending-question"],
-    eventSounds: { "run-finished": "zip", "run-failed": "alert", "pending-question": "ping" },
+    eventSounds: { "run-finished": "zip", "run-failed": "alert", "pending-question": "ping", "pull-request": "pop" },
     ...patch,
   });
 

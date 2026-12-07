@@ -26,3 +26,13 @@ export async function closePullRequest({ workspaceId, pullRequest }: PullRequest
   await daemonClient.call("git.prClose", { workspaceId, prNumber: pullRequest.number });
   showResult(workspaceId, { ...pullRequest, githubState: "CLOSED", status: "closed" });
 }
+
+function refreshTracked(workspaceId: string): void {
+  void rendererQueryClient.invalidateQueries({ queryKey: pullRequestQueries.tracked(workspaceId).queryKey });
+}
+
+/** Stops tracking a pull request an agent or the user registered. */
+export async function unwatchPullRequest({ workspaceId, reference }: { workspaceId: string; reference: string }) {
+  await daemonClient.call("workspace.unwatchPullRequest", { workspaceId, reference });
+  refreshTracked(workspaceId);
+}

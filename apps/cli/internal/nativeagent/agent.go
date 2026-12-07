@@ -17,6 +17,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ext/lsp"
 	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
+	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
 	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
@@ -254,6 +255,8 @@ type Tools struct {
 	ScheduledJobs schedulejob.Backend
 	// Browser runs the browser tools' requests on the desktop app's tabs.
 	Browser browsertool.Backend
+	// PullRequests tracks the pull requests sessions register or open.
+	PullRequests pullrequest.Backend
 }
 
 // scopedExtensions builds one session's extensions: its tools, then the
@@ -265,6 +268,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	}
 	if a.opts.Tools.Workspaces != nil {
 		extensions = append(extensions, workspacetool.Extension(a.opts.Tools.Workspaces, sc))
+	}
+	if a.opts.Tools.PullRequests != nil {
+		extensions = append(extensions, pullrequest.Extension(a.opts.Tools.PullRequests, sc))
 	}
 	if a.opts.Tools.Memory != nil {
 		extensions = append(extensions, memorytool.Extension(a.opts.Tools.Memory, sc))

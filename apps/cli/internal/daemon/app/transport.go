@@ -36,6 +36,17 @@ func newTransport(cfg Config, in infra, s state, svc *services) transport {
 		Relay:  relayClient,
 		Hook: hook.NewIngress(hook.IngressDeps{
 			Events: in.Events, TokenUsage: svc.TokenUsage, Terminals: in.Terminals,
+			PullRequests: ingressPullRequests(svc),
 		}),
 	}
+}
+
+// ingressPullRequests is the workspace service the hook ingress registers
+// detected pull requests with, or nil without one (a nil service must not
+// become a non-nil interface).
+func ingressPullRequests(svc *services) hook.PullRequestWatcher {
+	if svc.Workspaces == nil {
+		return nil
+	}
+	return svc.Workspaces
 }

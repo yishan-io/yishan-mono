@@ -2,6 +2,7 @@ import type { NotificationEventType } from "../notifications/notificationTypes";
 import type { AgentLoginEvent } from "./agentLogin";
 import type { AgentSessionEventEnvelope } from "./agentSession";
 import type { BrowserAgentRequest } from "./browserAgent";
+import type { GitHubStatus, TrackedPullRequest, WorkspacePullRequest } from "./generated/daemon";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -55,6 +56,7 @@ export type DaemonEvents = {
     /** Current branch name, pushed by the daemon when affectsBranch is true. */
     currentBranch?: string;
   };
+
   /** An agent's request for a browser tab; sent only to the connection that attached as browser host. */
   "browser.agent.request": BrowserAgentRequest;
   "workspace.files.changed": {
@@ -111,36 +113,21 @@ export type DaemonEvents = {
   "workspace.pullRequest.updated": {
     workspaceId: string;
     workspaceWorktreePath: string;
-    pullRequest?: {
-      number: number;
-      title?: string;
-      url?: string;
-      branch?: string;
-      baseBranch?: string;
-      githubState?: string;
-      status?: string;
-      reviewDecision?: string;
-      isDraft?: boolean;
-      complete?: boolean;
-      updatedAt?: string;
-      checks?: Array<{
-        name: string;
-        workflow?: string;
-        state: string;
-        description?: string;
-        url?: string;
-      }>;
-      deployments?: Array<{
-        id: number;
-        environment?: string;
-        state?: string;
-        description?: string;
-        environmentUrl?: string;
-        createdAt?: string;
-        updatedAt?: string;
-        originalPayload?: string;
-      }>;
-    };
+    pullRequest?: WorkspacePullRequest;
+  };
+
+  /** A pull request an agent or the user registered: read, changed or untracked. */
+  "workspace.trackedPullRequest.updated": {
+    workspaceId: string;
+    workspaceWorktreePath: string;
+    trackedPullRequest: TrackedPullRequest;
+    isUntracked: boolean;
+  };
+
+  /** A workspace's pull requests became unreadable (gh missing, logged out, rate limited) or readable; status absent then. */
+  "workspace.githubStatus.changed": {
+    workspaceId: string;
+    status?: GitHubStatus | null;
   };
   "workspace.snapshot.changed": {
     resource: "project" | "workspace";

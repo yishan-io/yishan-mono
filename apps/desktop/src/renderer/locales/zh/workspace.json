@@ -85,7 +85,47 @@
       "closeConfirm": "关闭而不合并将丢弃此 PR 中的更改。",
       "merging": "正在合并…",
       "closing": "正在关闭…",
-      "mergeMethod": "合并选项"
+      "mergeMethod": "合并选项",
+      "status": {
+        "ghNotInstalled": "无法读取 PR：未安装 GitHub CLI（gh）。",
+        "installGh": "安装 gh",
+        "notLoggedIn": "无法读取 PR：gh 未登录。请在终端运行 gh auth login。",
+        "rateLimited": "已达到 GitHub 速率限制，重置后会继续更新 PR。",
+        "rateLimitedUntil": "已达到 GitHub 速率限制，{{time}} 后继续更新 PR。",
+        "offline": "无法连接 GitHub，恢复后会继续更新 PR。",
+        "other": "无法读取 PR：{{message}}"
+      },
+      "track": {
+        "title": "跟踪中",
+        "remove": "停止跟踪"
+      },
+      "source": {
+        "branch": "当前分支",
+        "agent": "Agent 创建",
+        "user": "你添加的"
+      },
+      "attention": {
+        "checks-failed": "检查失败",
+        "changes-requested": "要求修改",
+        "conflict": "有冲突",
+        "unresolved-threads_one": "{{count}} 个未解决讨论",
+        "unresolved-threads_other": "{{count}} 个未解决讨论",
+        "checks-running": "检查进行中",
+        "ready": "可以合并",
+        "in-review": "审查中",
+        "draft": "草稿",
+        "merged": "已合并",
+        "closed": "已关闭"
+      },
+      "news": {
+        "checks-failed": "检查失败",
+        "changes-requested": "被要求修改",
+        "conflict": "与目标分支冲突",
+        "checks-passed": "检查通过",
+        "ready": "已批准，可以合并",
+        "merged": "已合并",
+        "closed": "已关闭"
+      }
     },
     "branches": {
       "local": "本地",

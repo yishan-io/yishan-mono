@@ -85,7 +85,47 @@
       "closeConfirm": "Closing without merging will discard changes in this PR.",
       "merging": "Merging…",
       "closing": "Closing…",
-      "mergeMethod": "Merge options"
+      "mergeMethod": "Merge options",
+      "status": {
+        "ghNotInstalled": "Pull requests can't be read: the GitHub CLI (gh) isn't installed.",
+        "installGh": "Install gh",
+        "notLoggedIn": "Pull requests can't be read: gh isn't signed in. Run gh auth login in a terminal.",
+        "rateLimited": "GitHub's rate limit is reached; pull requests update again when it resets.",
+        "rateLimitedUntil": "GitHub's rate limit is reached; pull requests update again at {{time}}.",
+        "offline": "GitHub can't be reached; pull requests update again when it can.",
+        "other": "Pull requests can't be read: {{message}}"
+      },
+      "track": {
+        "title": "Tracking",
+        "remove": "Stop tracking"
+      },
+      "source": {
+        "branch": "Branch",
+        "agent": "Opened by an agent",
+        "user": "Added by you"
+      },
+      "attention": {
+        "checks-failed": "Checks failed",
+        "changes-requested": "Changes requested",
+        "conflict": "Has conflicts",
+        "unresolved-threads_one": "{{count}} unresolved thread",
+        "unresolved-threads_other": "{{count}} unresolved threads",
+        "checks-running": "Checks running",
+        "ready": "Ready to merge",
+        "in-review": "In review",
+        "draft": "Draft",
+        "merged": "Merged",
+        "closed": "Closed"
+      },
+      "news": {
+        "checks-failed": "Checks failed",
+        "changes-requested": "Changes requested",
+        "conflict": "Conflicts with the base branch",
+        "checks-passed": "Checks passed",
+        "ready": "Approved, ready to merge",
+        "merged": "Merged",
+        "closed": "Closed"
+      }
     },
     "branches": {
       "local": "Local",

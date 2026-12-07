@@ -80,19 +80,31 @@ type HookResult struct {
 }
 
 type PullRequest struct {
-	Number         int                            `json:"number"`
-	Title          string                         `json:"title,omitempty"`
-	URL            string                         `json:"url,omitempty"`
-	Branch         string                         `json:"branch,omitempty"`
-	BaseBranch     string                         `json:"baseBranch,omitempty"`
-	GitHubState    string                         `json:"githubState,omitempty"`
-	Status         string                         `json:"status,omitempty"`
-	ReviewDecision string                         `json:"reviewDecision,omitempty"`
-	IsDraft        bool                           `json:"isDraft,omitempty"`
-	Complete       bool                           `json:"complete,omitempty"`
-	UpdatedAt      string                         `json:"updatedAt,omitempty"`
-	Checks         []github.PullRequestCheck      `json:"checks,omitempty"`
-	Deployments    []github.PullRequestDeployment `json:"deployments,omitempty"`
+	Number int `json:"number"`
+	// NameWithOwner is the "owner/name" of the GitHub repository the pull
+	// request belongs to; pull request numbers repeat across repositories.
+	NameWithOwner  string `json:"nameWithOwner,omitempty"`
+	Title          string `json:"title,omitempty"`
+	URL            string `json:"url,omitempty"`
+	Branch         string `json:"branch,omitempty"`
+	BaseBranch     string `json:"baseBranch,omitempty"`
+	GitHubState    string `json:"githubState,omitempty"`
+	Status         string `json:"status,omitempty"`
+	ReviewDecision string `json:"reviewDecision,omitempty"`
+	IsDraft        bool   `json:"isDraft,omitempty"`
+	Complete       bool   `json:"complete,omitempty"`
+	UpdatedAt      string `json:"updatedAt,omitempty"`
+	// HeadSHA is the head commit whose checks and deployments are reported.
+	HeadSHA string `json:"headSha,omitempty"`
+	// Mergeable is MERGEABLE, CONFLICTING or UNKNOWN.
+	Mergeable string `json:"mergeable,omitempty"`
+	// MergeStateStatus is GitHub's merge readiness (CLEAN, BEHIND, BLOCKED, DIRTY, ...).
+	MergeStateStatus        string                         `json:"mergeStateStatus,omitempty"`
+	UnresolvedReviewThreads int                            `json:"unresolvedReviewThreads,omitempty"`
+	CommentCount            int                            `json:"commentCount,omitempty"`
+	LatestReviews           []github.PullRequestReview     `json:"latestReviews,omitempty"`
+	Checks                  []github.PullRequestCheck      `json:"checks,omitempty"`
+	Deployments             []github.PullRequestDeployment `json:"deployments,omitempty"`
 }
 
 // State is the runtime state of an open workspace instance.
@@ -136,20 +148,67 @@ type RecordUpdate struct {
 	Name *string
 }
 
+// PullRequestSource says why a workspace tracks a pull request.
+type PullRequestSource string
+
+const (
+	// PullRequestSourceBranch is the pull request of the workspace's current branch.
+	PullRequestSourceBranch PullRequestSource = "branch"
+	// PullRequestSourceAgent is a pull request an agent registered after opening it.
+	PullRequestSourceAgent PullRequestSource = "agent"
+	// PullRequestSourceUser is a pull request the user added by hand.
+	PullRequestSourceUser PullRequestSource = "user"
+)
+
+// TrackedPullRequest is a pull request a workspace tracks: its branch's, or
+// one an agent or the user registered. PullRequest holds the last state read
+// from GitHub; it has only NameWithOwner, Number and URL until the first read.
+type TrackedPullRequest struct {
+	PullRequest PullRequest       `json:"pullRequest"`
+	Source      PullRequestSource `json:"source"`
+	// OriginTabID is the terminal tab whose agent registered the pull request.
+	OriginTabID string `json:"originTabId,omitempty"`
+	// OriginSessionID is the agent session that registered it.
+	OriginSessionID string `json:"originSessionId,omitempty"`
+}
+
+// GitHubStatus is why a workspace's pull requests cannot be read right now:
+// Kind is gh-not-installed, not-logged-in, rate-limited, network or other.
+// RetryAt (RFC 3339) is when a rate-limited read is tried again.
+type GitHubStatus struct {
+	Kind    string `json:"kind"`
+	Message string `json:"message"`
+	RetryAt string `json:"retryAt,omitempty"`
+}
+
 // PullRequestHistory is a read projection of a persisted PR observation.
-// Metadata is the raw JSON snapshot recorded by the PR tracker.
+// Metadata is the raw JSON snapshot recorded by the PR tracker. A pull request
+// is tracked while both ResolvedAt and UntrackedAt are nil.
 type PullRequestHistory struct {
-	ID          string  `json:"id"`
-	WorkspaceID string  `json:"workspaceId"`
-	PRID        string  `json:"prId"`
-	Title       *string `json:"title"`
-	URL         *string `json:"url"`
-	Branch      *string `json:"branch"`
-	BaseBranch  *string `json:"baseBranch"`
-	State       string  `json:"state"`
-	Metadata    *string `json:"metadata"`
-	DetectedAt  string  `json:"detectedAt"`
-	ResolvedAt  *string `json:"resolvedAt"`
+	ID            string            `json:"id"`
+	WorkspaceID   string            `json:"workspaceId"`
+	NameWithOwner string            `json:"nameWithOwner"`
+	PRID          string            `json:"prId"`
+	Title         *string           `json:"title"`
+	URL           *string           `json:"url"`
+	Branch        *string           `json:"branch"`
+	BaseBranch    *string           `json:"baseBranch"`
+	State         string            `json:"state"`
+	Metadata      *string           `json:"metadata"`
+	Source        PullRequestSource `json:"source"`
+	// OriginTabID is the terminal tab whose agent registered the pull request.
+	OriginTabID *string `json:"originTabId"`
+	// OriginSessionID is the Yishan agent session that registered it.
+	OriginSessionID *string `json:"originSessionId"`
+	DetectedAt      string  `json:"detectedAt"`
+	ResolvedAt      *string `json:"resolvedAt"`
+	UntrackedAt     *string `json:"untrackedAt"`
+}
+
+// IsTracked reports whether the pull request is still watched: neither
+// resolved (merged, closed or replaced) nor removed by the user.
+func (history PullRequestHistory) IsTracked() bool {
+	return history.ResolvedAt == nil && history.UntrackedAt == nil
 }
 
 // Workspace create domain types: the runtime create request and its progress

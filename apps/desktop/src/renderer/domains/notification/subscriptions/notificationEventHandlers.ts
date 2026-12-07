@@ -10,6 +10,7 @@ import { notificationPreference } from "../queries/notificationPreference";
 const DEDUPE_WINDOW_MS = 1_500;
 
 type NotificationEvent = DaemonEventPayload<"notification.event">;
+type NotificationEventType = NonNullable<NotificationEvent["notificationEventType"]>;
 
 /**
  * Records agent status, marks workspaces unread and shows notifications when an
@@ -31,18 +32,30 @@ export function startNotificationEventHandlers(subscribe: SubscribeDaemonEvent =
   });
 }
 
-/** Shows the OS notification and plays the sound the user's preferences ask for. */
+/** Shows an agent event's notification unless the user is looking at its session. */
 async function notify(event: NotificationEvent): Promise<void> {
   const eventType = event.notificationEventType;
   if (!eventType || isSessionInView(event)) return;
+  await showNotification({ eventType, title: event.title, body: getBody(event) });
+}
 
+/** Shows the OS notification and plays the sound the user's preferences ask for this kind of event. */
+export async function showNotification({
+  eventType,
+  title,
+  body,
+}: {
+  eventType: NotificationEventType;
+  title: string;
+  body?: string;
+}): Promise<void> {
   const preferences = await getPreference(notificationPreference);
   if (!preferences.enabled || !preferences.enabledEventTypes.includes(eventType)) return;
 
   const { notifications } = getDesktopHostBridge();
   if (preferences.osEnabled) {
     // The sound is played below, so the OS notification itself is silent.
-    await notifications.show({ title: event.title, body: getBody(event), silent: true });
+    await notifications.show({ title, body, silent: true });
   }
 
   if (preferences.soundEnabled && preferences.volume > 0) {

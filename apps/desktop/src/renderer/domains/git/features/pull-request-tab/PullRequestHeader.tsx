@@ -44,14 +44,14 @@ export function PullRequestHeader({ workspaceId, state }: Props) {
   const { t } = useTranslation();
   const hasWorktree = Boolean(useWorkspace(workspaceId)?.localPath);
   const { isRefreshing, error, refresh, clearError } = useRefreshPullRequest(workspaceId);
-  const { hasLivePr, liveStatus, prNumber, prTitle, prUrl, prBranch, prBaseBranch } = state;
+  const { liveStatus, prNumber, prTitle, prUrl, prBranch, prBaseBranch } = state;
 
   return (
     <>
       <Stack spacing={0.5}>
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
           <Box sx={{ display: "inline-flex", pt: 0.25, flexShrink: 0 }}>
-            <PullRequestIcon state={hasLivePr ? (liveStatus ?? "open") : "open"} size={16} />
+            <PullRequestIcon state={liveStatus} size={16} />
           </Box>
           <Typography
             variant="body2"

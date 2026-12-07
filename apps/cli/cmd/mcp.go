@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"strings"
 
 	"yishan/apps/cli/internal/daemonclient"
 	eventbus "yishan/apps/cli/internal/events"
@@ -89,7 +91,9 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		&mcp.ServerOptions{Instructions: mcptools.Instructions()},
 	)
 	mcptools.RegisterTasks(server, daemonClient, currentTaskProjectID(daemonClient))
-	mcptools.RegisterBrowser(server, daemonClient, currentBrowserWorkspaceID(daemonClient))
+	workspaceID := currentBrowserWorkspaceID(daemonClient)
+	mcptools.RegisterBrowser(server, daemonClient, workspaceID)
+	mcptools.RegisterPullRequests(server, daemonClient, workspaceID, strings.TrimSpace(os.Getenv(tabIDEnvKey)))
 
 	mcp.AddTool(
 		server,

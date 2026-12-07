@@ -154,6 +154,31 @@ type WorkspaceListPullRequestsParams struct {
 	WorkspaceID string `json:"workspaceId"`
 }
 
+// WorkspaceWatchPullRequestParams registers a pull request on a workspace.
+// Reference is a pull request URL, owner/name#number, or a number in the
+// workspace's repository. Source is "agent" or "user" (the default).
+type WorkspaceWatchPullRequestParams struct {
+	WorkspaceID     string `json:"workspaceId"`
+	Reference       string `json:"reference"`
+	Source          string `json:"source,omitempty"`
+	OriginTabID     string `json:"originTabId,omitempty"`
+	OriginSessionID string `json:"originSessionId,omitempty"`
+}
+
+// WorkspaceUnwatchPullRequestParams stops tracking a registered pull request.
+// Reference is its URL, owner/name#number, or a number only one registered
+// pull request has.
+type WorkspaceUnwatchPullRequestParams struct {
+	WorkspaceID string `json:"workspaceId"`
+	Reference   string `json:"reference"`
+}
+
+// WorkspaceListTrackedPullRequestsParams selects the workspace whose tracked
+// pull requests are listed.
+type WorkspaceListTrackedPullRequestsParams struct {
+	WorkspaceID string `json:"workspaceId"`
+}
+
 // ---- terminal namespace ----
 
 // ---- memory namespace ----

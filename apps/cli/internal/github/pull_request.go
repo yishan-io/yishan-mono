@@ -2,319 +2,28 @@ package github
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
-	"strings"
-	"sync"
-	"time"
 
 	"github.com/rs/zerolog/log"
-
-	"yishan/apps/cli/internal/apperror"
 )
 
 type ghRepo struct {
 	NameWithOwner string `json:"nameWithOwner"`
 }
 
-func (c *Client) getRepoNameWithOwner(ctx context.Context, root string) (string, error) {
+// RepositoryNameWithOwner returns the "owner/name" of the repository gh
+// resolves for root: the one its pull request commands and {owner}/{repo}
+// placeholders use.
+func (c *Client) RepositoryNameWithOwner(ctx context.Context, root string) (string, error) {
 	repo := ghRepo{}
-	if err := c.ghJSON(ctx, root, &repo, "api", "repos/{owner}/{repo}"); err != nil {
+	if err := c.ghJSON(ctx, root, &repo, "repo", "view", "--json", "nameWithOwner"); err != nil {
 		return "", err
 	}
+	if repo.NameWithOwner == "" {
+		return "", &Failure{Kind: FailureNotFound, Message: "gh resolved no repository"}
+	}
 	return repo.NameWithOwner, nil
-}
-
-func (c *Client) BranchPullRequestLite(
-	ctx context.Context,
-	root string,
-	branch string,
-) (BranchPullRequestStatus, error) {
-	return c.branchPullRequest(ctx, root, branch, false, false)
-}
-
-// BranchPullRequestWithDetails returns the PR for the given branch including
-// checks and deployments. The PR list lookup respects the 30-second cache to
-// throttle gh CLI calls, but checks are always fetched fresh.
-func (c *Client) BranchPullRequestWithDetails(
-	ctx context.Context,
-	root string,
-	branch string,
-) (BranchPullRequestStatus, error) {
-	return c.branchPullRequest(ctx, root, branch, false, true)
-}
-
-func (c *Client) RefreshBranchPullRequest(
-	ctx context.Context,
-	root string,
-	branch string,
-) (BranchPullRequestStatus, error) {
-	return c.branchPullRequest(ctx, root, branch, true, true)
-}
-
-func (c *Client) branchPullRequest(
-	ctx context.Context,
-	root string,
-	branch string,
-	refresh bool,
-	includeDetails bool,
-) (BranchPullRequestStatus, error) {
-	if branch == "" {
-		return BranchPullRequestStatus{}, apperror.New(apperror.InvalidParams, "branch is required")
-	}
-
-	cacheKey := root + "\n" + branch
-	if !refresh {
-		c.mu.RLock()
-		entry, ok := c.prCache[cacheKey]
-		c.mu.RUnlock()
-		if ok && time.Since(entry.at) < pullRequestCacheTTL {
-			return entry.data, nil
-		}
-	}
-
-	if refresh {
-		c.mu.Lock()
-		delete(c.prCache, cacheKey)
-		c.mu.Unlock()
-	}
-
-	out, err := c.ghCommand(ctx, root,
-		"pr", "list",
-		"--head", branch,
-		"--state", "all",
-		"--limit", "1",
-		"--json", "number,title,url,state,reviewDecision,isDraft,mergedAt,headRefName,baseRefName,headRefOid",
-	)
-	if err != nil {
-		return BranchPullRequestStatus{}, err
-	}
-
-	type ghPullRequest struct {
-		Number         int    `json:"number"`
-		Title          string `json:"title"`
-		URL            string `json:"url"`
-		State          string `json:"state"`
-		ReviewDecision string `json:"reviewDecision"`
-		IsDraft        bool   `json:"isDraft"`
-		MergedAt       string `json:"mergedAt"`
-		HeadRefName    string `json:"headRefName"`
-		BaseRefName    string `json:"baseRefName"`
-		HeadRefOID     string `json:"headRefOid"`
-	}
-
-	prs := make([]ghPullRequest, 0)
-	if err := json.Unmarshal([]byte(out), &prs); err != nil {
-		return BranchPullRequestStatus{}, apperror.New(apperror.ToolUnavailable, "failed to parse gh pr list output")
-	}
-
-	if len(prs) == 0 {
-		status := BranchPullRequestStatus{Found: false, Branch: branch}
-		c.mu.Lock()
-		c.prCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
-		c.mu.Unlock()
-		return status, nil
-	}
-
-	pr := prs[0]
-	checks := []PullRequestCheck{}
-	deployments := []PullRequestDeployment{}
-	if includeDetails {
-		checks, err = c.getPullRequestChecks(ctx, root, pr.Number, pr.HeadRefOID)
-		if err != nil {
-			log.Warn().
-				Err(err).
-				Str("root", root).
-				Str("branch", branch).
-				Int("pr", pr.Number).
-				Msg("pr detail: failed to fetch checks, continuing without")
-			checks = []PullRequestCheck{}
-		}
-		deployments, err = c.getPullRequestDeployments(ctx, root, pr.HeadRefOID)
-		if err != nil {
-			log.Warn().
-				Err(err).
-				Str("root", root).
-				Str("branch", branch).
-				Int("pr", pr.Number).
-				Msg("pr detail: failed to fetch deployments, continuing without")
-			deployments = []PullRequestDeployment{}
-		}
-	}
-	status := BranchPullRequestStatus{
-		Found:          true,
-		Branch:         branch,
-		Number:         pr.Number,
-		Title:          pr.Title,
-		URL:            pr.URL,
-		State:          pr.State,
-		ReviewDecision: pr.ReviewDecision,
-		IsDraft:        pr.IsDraft,
-		MergedAt:       pr.MergedAt,
-		HeadRefName:    pr.HeadRefName,
-		BaseRefName:    pr.BaseRefName,
-		Checks:         checks,
-		Deployments:    deployments,
-	}
-
-	c.mu.Lock()
-	c.prCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
-	c.mu.Unlock()
-	return status, nil
-}
-
-func (c *Client) getPullRequestChecks(
-	ctx context.Context,
-	root string,
-	prNumber int,
-	headRefOID string,
-) ([]PullRequestCheck, error) {
-	// Use the GitHub REST API to get check runs with correct html_url links.
-	// gh pr checks --json only provides marketplace/app links, not check run URLs.
-	if headRefOID != "" {
-		type ghCheckRun struct {
-			Name       string `json:"name"`
-			Status     string `json:"status"`
-			Conclusion string `json:"conclusion"`
-			HTMLURL    string `json:"html_url"`
-		}
-		type ghCheckRunsResponse struct {
-			CheckRuns []ghCheckRun `json:"check_runs"`
-		}
-
-		var resp ghCheckRunsResponse
-		if err := c.ghJSON(ctx, root, &resp,
-			"api", fmt.Sprintf("repos/{owner}/{repo}/commits/%s/check-runs", headRefOID),
-		); err == nil && len(resp.CheckRuns) > 0 {
-			result := make([]PullRequestCheck, 0, len(resp.CheckRuns))
-			for _, run := range resp.CheckRuns {
-				state := run.Conclusion
-				if state == "" {
-					state = run.Status
-				}
-				result = append(result, PullRequestCheck{
-					Name:  run.Name,
-					State: strings.ToUpper(state),
-					URL:   run.HTMLURL,
-				})
-			}
-			return result, nil
-		}
-	}
-
-	// Fall back to gh pr checks if headRefOID is empty or API call failed.
-	type ghCheck struct {
-		Name        string `json:"name"`
-		Workflow    string `json:"workflow"`
-		State       string `json:"state"`
-		Description string `json:"description"`
-		Link        string `json:"link"`
-	}
-
-	checks := make([]ghCheck, 0)
-	if err := c.ghJSON(ctx, root, &checks,
-		"pr", "checks", fmt.Sprintf("%d", prNumber),
-		"--required=false",
-		"--json", "name,workflow,state,description,link",
-	); err != nil {
-		// "no checks reported" is not a real error — the PR simply has
-		// no CI checks configured. Treat it as an empty result.
-		if strings.Contains(strings.ToLower(err.Error()), "no checks reported") {
-			return []PullRequestCheck{}, nil
-		}
-		return nil, err
-	}
-
-	result := make([]PullRequestCheck, 0, len(checks))
-	for _, check := range checks {
-		result = append(result, PullRequestCheck{
-			Name:        check.Name,
-			Workflow:    check.Workflow,
-			State:       check.State,
-			Description: check.Description,
-			URL:         check.Link,
-		})
-	}
-	return result, nil
-}
-
-func (c *Client) getPullRequestDeployments(
-	ctx context.Context,
-	root string,
-	headRefOID string,
-) ([]PullRequestDeployment, error) {
-	if headRefOID == "" {
-		return []PullRequestDeployment{}, nil
-	}
-
-	repoNameWithOwner, err := c.getRepoNameWithOwner(ctx, root)
-	if err != nil {
-		return nil, err
-	}
-	if repoNameWithOwner == "" {
-		return []PullRequestDeployment{}, nil
-	}
-
-	type ghDeployment struct {
-		ID              int64  `json:"id"`
-		Environment     string `json:"environment"`
-		Description     string `json:"description"`
-		OriginalPayload string `json:"original_payload"`
-		CreatedAt       string `json:"created_at"`
-		UpdatedAt       string `json:"updated_at"`
-	}
-
-	deployments := make([]ghDeployment, 0)
-	if err := c.ghJSON(ctx, root, &deployments,
-		"api",
-		fmt.Sprintf("repos/%s/deployments", repoNameWithOwner),
-		"-f", "sha="+headRefOID,
-		"-f", "per_page=20",
-	); err != nil {
-		return nil, err
-	}
-
-	result := make([]PullRequestDeployment, len(deployments))
-	errs := make([]error, len(deployments))
-
-	// Fetch each deployment's status concurrently with a semaphore of 4 to
-	// avoid spawning too many gh subprocesses simultaneously.
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, 4)
-	for i, deployment := range deployments {
-		wg.Add(1)
-		go func(i int, d ghDeployment) {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-
-			status, envURL, statusDescription, err := c.getDeploymentStatus(ctx, root, repoNameWithOwner, d.ID)
-			if err != nil {
-				errs[i] = err
-				return
-			}
-			result[i] = PullRequestDeployment{
-				ID:              d.ID,
-				Environment:     d.Environment,
-				State:           status,
-				Description:     firstNonEmpty(statusDescription, d.Description),
-				EnvironmentURL:  envURL,
-				CreatedAt:       d.CreatedAt,
-				UpdatedAt:       d.UpdatedAt,
-				OriginalPayload: d.OriginalPayload,
-			}
-		}(i, deployment)
-	}
-	wg.Wait()
-
-	for _, err := range errs {
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	return result, nil
 }
 
 func (c *Client) MergePullRequest(
@@ -324,7 +33,7 @@ func (c *Client) MergePullRequest(
 	method string,
 	deleteBranch bool,
 ) (string, error) {
-	repoNameWithOwner, err := c.getRepoNameWithOwner(ctx, root)
+	repoNameWithOwner, err := c.RepositoryNameWithOwner(ctx, root)
 	if err != nil {
 		return "", err
 	}
@@ -408,41 +117,4 @@ func (c *Client) deleteRemoteBranch(
 
 func (c *Client) ClosePullRequest(ctx context.Context, root string, prNumber int) (string, error) {
 	return c.ghCommand(ctx, root, "pr", "close", fmt.Sprintf("%d", prNumber))
-}
-
-func (c *Client) getDeploymentStatus(
-	ctx context.Context,
-	root string,
-	repo string,
-	deploymentID int64,
-) (state string, environmentURL string, description string, err error) {
-	type ghDeploymentStatus struct {
-		State          string `json:"state"`
-		EnvironmentURL string `json:"environment_url"`
-		Description    string `json:"description"`
-	}
-
-	statuses := make([]ghDeploymentStatus, 0)
-	err = c.ghJSON(ctx, root, &statuses,
-		"api",
-		fmt.Sprintf("repos/%s/deployments/%d/statuses", repo, deploymentID),
-		"-f", "per_page=1",
-	)
-	if err != nil {
-		return "", "", "", err
-	}
-	if len(statuses) == 0 {
-		return "", "", "", nil
-	}
-	return statuses[0].State, statuses[0].EnvironmentURL, statuses[0].Description, nil
-}
-
-// firstNonEmpty returns the first value that is not blank, trimmed.
-func firstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if trimmed := strings.TrimSpace(value); trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
 }

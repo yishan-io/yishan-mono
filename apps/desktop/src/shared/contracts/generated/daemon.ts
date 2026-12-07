@@ -649,6 +649,12 @@ export type GitDiffContent = {
   shouldSkipDecorations?: boolean;
 };
 
+export type GitHubStatus = {
+  kind: string;
+  message: string;
+  retryAt?: string;
+};
+
 export type GitInspectParams = {
   workspaceId: string;
 };
@@ -785,6 +791,11 @@ export type ListPullRequestsResult = {
 
 export type ListSessionsRequest = {
   includeExited?: boolean;
+};
+
+export type ListTrackedPullRequestsResult = {
+  pullRequests: TrackedPullRequest[];
+  githubStatus?: GitHubStatus;
 };
 
 export type LocalTaskAppendNoteParams = {
@@ -1322,6 +1333,7 @@ export type PromptQueue = {
 export type PullRequestHistory = {
   id: string;
   workspaceId: string;
+  nameWithOwner: string;
   prId: string;
   title: string | null;
   url: string | null;
@@ -1329,8 +1341,18 @@ export type PullRequestHistory = {
   baseBranch: string | null;
   state: string;
   metadata: string | null;
+  source: string;
+  originTabId: string | null;
+  originSessionId: string | null;
   detectedAt: string;
   resolvedAt: string | null;
+  untrackedAt: string | null;
+};
+
+export type PullRequestReview = {
+  author: string;
+  state: string;
+  submittedAt?: string;
 };
 
 export type RefreshPullRequestRequest = {
@@ -1657,6 +1679,13 @@ export type TokenUpdate = {
   refreshTokenExpiresAt: string;
 };
 
+export type TrackedPullRequest = {
+  pullRequest: WorkspacePullRequest;
+  source: string;
+  originTabId?: string;
+  originSessionId?: string;
+};
+
 export type UIAnswer = {
   selections?: string[];
   text?: string;
@@ -1699,6 +1728,10 @@ export type UnsubscribeRequest = {
 
 export type UnsubscribeResponse = {
   unsubscribed: boolean;
+};
+
+export type UnwatchPullRequestResult = {
+  pullRequest: WorkspacePullRequest;
 };
 
 export type UpdatedResult = {
@@ -1775,8 +1808,13 @@ export type WorkspaceListPullRequestsParams = {
   workspaceId: string;
 };
 
+export type WorkspaceListTrackedPullRequestsParams = {
+  workspaceId: string;
+};
+
 export type WorkspacePullRequest = {
   number: number;
+  nameWithOwner?: string;
   title?: string;
   url?: string;
   branch?: string;
@@ -1787,6 +1825,12 @@ export type WorkspacePullRequest = {
   isDraft?: boolean;
   complete?: boolean;
   updatedAt?: string;
+  headSha?: string;
+  mergeable?: string;
+  mergeStateStatus?: string;
+  unresolvedReviewThreads?: number;
+  commentCount?: number;
+  latestReviews?: PullRequestReview[];
   checks?: GitPullRequestCheck[];
   deployments?: GitPullRequestDeployment[];
 };
@@ -1814,6 +1858,19 @@ export type WorkspaceRenameParams = {
 
 export type WorkspaceRenameResult = {
   renamed: boolean;
+};
+
+export type WorkspaceUnwatchPullRequestParams = {
+  workspaceId: string;
+  reference: string;
+};
+
+export type WorkspaceWatchPullRequestParams = {
+  workspaceId: string;
+  reference: string;
+  source?: string;
+  originTabId?: string;
+  originSessionId?: string;
 };
 
 export type DaemonMethods = {
@@ -1991,7 +2048,10 @@ export type DaemonMethods = {
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
   "workspace.listLocalFolders": { params: undefined; result: WorkspaceRecord[] };
   "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };
+  "workspace.listTrackedPullRequests": { params: WorkspaceListTrackedPullRequestsParams; result: ListTrackedPullRequestsResult };
   "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
   "workspace.setActive": { params: SetActiveWorkspaceRequest; result: SetActiveWorkspaceResponse };
+  "workspace.unwatchPullRequest": { params: WorkspaceUnwatchPullRequestParams; result: UnwatchPullRequestResult };
+  "workspace.watchPullRequest": { params: WorkspaceWatchPullRequestParams; result: TrackedPullRequest };
 };

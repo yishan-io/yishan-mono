@@ -4,7 +4,7 @@ import { workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { GitPrMergeParams, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type PullRequestRecord, pullRequestQueries } from "../../queries/pullRequestQueries";
 import { getCheckStatePresentation } from "./PullRequestStatus";
@@ -41,6 +41,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({
     "workspace.refreshPullRequest": (options: unknown) => mocked.refreshWorkspacePullRequest(options),
     "workspace.listPullRequests": () => mocked.listPullRequests(),
+    "workspace.listTrackedPullRequests": async () => ({ pullRequests: [] }),
     "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
     "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
   });
@@ -75,6 +76,7 @@ function buildHistoricalPullRequest(
   return {
     id: overrides.id,
     workspaceId: "workspace-1",
+    nameWithOwner: overrides.nameWithOwner ?? "acme/repo",
     prId: overrides.prId,
     title: overrides.title ?? null,
     url: overrides.url ?? null,
@@ -82,8 +84,12 @@ function buildHistoricalPullRequest(
     baseBranch: overrides.baseBranch ?? null,
     state: overrides.state,
     metadata: overrides.metadata ?? null,
+    source: overrides.source ?? "branch",
+    originTabId: overrides.originTabId ?? null,
+    originSessionId: overrides.originSessionId ?? null,
     detectedAt: overrides.detectedAt ?? "2024-01-01T00:00:00.000Z",
     resolvedAt: overrides.resolvedAt ?? null,
+    untrackedAt: overrides.untrackedAt ?? null,
   };
 }
 
@@ -291,36 +297,46 @@ describe("PullRequestTabView", () => {
     expect(rendererQueryClient.getQueryData(liveKey("workspace-2"))).toBeNull();
   });
 
-  it("renders the open historical PR fallback and past history entries", () => {
+  it("moves the branch's merged pull request to History", () => {
     setupSelectedWorkspace();
     mocked.listPullRequests.mockReturnValue(new Promise(() => {}));
+    setLivePullRequest({ number: 44, nameWithOwner: "acme/repo", title: "Done", status: "merged", complete: true });
     rendererQueryClient.setQueryData(pullRequestQueries.history("workspace-1").queryKey, [
-      buildHistoricalPullRequest({
-        id: "history-open",
-        prId: "43",
-        state: "open",
-        title: "Fallback PR",
-        url: "https://github.com/acme/repo/pull/43",
-        branch: "feature/fallback",
-        baseBranch: "main",
-      }),
+      buildHistoricalPullRequest({ id: "history-done", prId: "44", state: "merged", title: "Done" }),
+    ]);
+
+    renderView();
+
+    expect(screen.queryByRole("region", { name: "workspace.pr.track.title" })).toBeNull();
+    const history = screen.getByRole("region", { name: "workspace.pr.history" });
+    expect(within(history).getByText("#44 Done")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "workspace.pr.merge" })).toBeNull();
+  });
+
+  it("lists untracked pull requests, open ones included, under History and never as the branch's", () => {
+    setupSelectedWorkspace();
+    mocked.listPullRequests.mockReturnValue(new Promise(() => {}));
+    setLivePullRequest({ number: 44, nameWithOwner: "acme/repo", title: "Current", status: "open" });
+    rendererQueryClient.setQueryData(pullRequestQueries.history("workspace-1").queryKey, [
+      buildHistoricalPullRequest({ id: "history-current", prId: "44", state: "open", title: "Current" }),
+      buildHistoricalPullRequest({ id: "history-open", prId: "43", state: "open", title: "Old branch PR" }),
       buildHistoricalPullRequest({
         id: "history-merged",
         prId: "41",
         state: "merged",
         title: "Older merged PR",
-        url: "https://github.com/acme/repo/pull/41",
-        branch: "feature/older",
-        baseBranch: "main",
         resolvedAt: "2024-01-02T00:00:00.000Z",
       }),
     ]);
 
     renderView();
 
-    expect(screen.getByText("#43 Fallback PR")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "workspace.pr.history" })).toBeTruthy();
-    expect(screen.getByText("#41 Older merged PR")).toBeTruthy();
+    const tracking = screen.getByRole("region", { name: "workspace.pr.track.title" });
+    expect(within(tracking).getByText("#44 Current")).toBeTruthy();
+    const history = screen.getByRole("region", { name: "workspace.pr.history" });
+    expect(within(history).getByText("#43 Old branch PR")).toBeTruthy();
+    expect(within(history).getByText("#41 Older merged PR")).toBeTruthy();
+    expect(within(history).queryByText("#44 Current")).toBeNull();
   });
 });
 

@@ -105,17 +105,49 @@ func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) er
 	if err != nil {
 		return fmt.Errorf("list persisted pull requests: %w", err)
 	}
-	for _, persistedPullRequest := range pullRequests {
-		if persistedPullRequest.ResolvedAt != nil {
+	// The registry holds the branch pull request; pull requests an agent or
+	// the user registered go back to the tracker.
+	isBranchRestored := false
+	for _, persisted := range pullRequests {
+		if persisted.UntrackedAt != nil {
 			continue
 		}
-		pullRequest, err := parsePersistedPullRequest(persistedPullRequest)
+		isBranch := persisted.Source == workspace.PullRequestSourceBranch
+		if isBranch && (isBranchRestored || persisted.ResolvedAt != nil) {
+			continue
+		}
+		pullRequest, err := parsePersistedPullRequest(persisted)
 		if err != nil {
 			return err
 		}
-		return s.deps.Registry.SetPullRequest(workspaceID, pullRequest)
+		if isBranch {
+			if err := s.deps.Registry.SetPullRequest(workspaceID, pullRequest); err != nil {
+				return err
+			}
+			isBranchRestored = true
+			continue
+		}
+		s.restoreRegisteredPullRequest(workspaceID, persisted, pullRequest)
 	}
 	return nil
+}
+
+// restoreRegisteredPullRequest hands a registered pull request back to the
+// tracker, which untracks it once it has been finished long enough.
+func (s *Service) restoreRegisteredPullRequest(
+	workspaceID string, persisted workspace.PullRequestHistory, pullRequest *workspace.PullRequest,
+) {
+	if s.deps.PRTracker == nil {
+		return
+	}
+	entry := workspace.TrackedPullRequest{PullRequest: *pullRequest, Source: persisted.Source}
+	if persisted.OriginTabID != nil {
+		entry.OriginTabID = *persisted.OriginTabID
+	}
+	if persisted.OriginSessionID != nil {
+		entry.OriginSessionID = *persisted.OriginSessionID
+	}
+	s.deps.PRTracker.Restore(workspaceID, entry)
 }
 
 func parsePersistedPullRequest(
@@ -132,6 +164,9 @@ func parsePersistedPullRequest(
 	}
 	if pullRequest.URL == "" && persistedPullRequest.URL != nil {
 		pullRequest.URL = *persistedPullRequest.URL
+	}
+	if pullRequest.NameWithOwner == "" {
+		pullRequest.NameWithOwner = persistedPullRequest.NameWithOwner
 	}
 	return pullRequest, nil
 }

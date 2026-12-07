@@ -1,0 +1,55 @@
+# The pull request fields the PR tracker reads, shared by every target of a
+# batched query (see pull_request_details.go).
+fragment PullRequestFields on PullRequest {
+  number
+  title
+  url
+  state
+  isDraft
+  reviewDecision
+  mergeable
+  mergeStateStatus
+  mergedAt
+  headRefName
+  baseRefName
+  headRefOid
+  isCrossRepository
+  headRepository { nameWithOwner }
+  repository { nameWithOwner }
+  reviewThreads(first: 100) { nodes { isResolved } }
+  comments { totalCount }
+  latestReviews(first: 20) { nodes { author { login } state submittedAt } }
+  commits(last: 1) {
+    nodes {
+      commit {
+        statusCheckRollup {
+          contexts(first: 100) {
+            nodes {
+              __typename
+              ... on CheckRun {
+                name
+                status
+                conclusion
+                title
+                detailsUrl
+                checkSuite { workflowRun { workflow { name } } }
+              }
+              ... on StatusContext { context state description targetUrl }
+            }
+          }
+        }
+        deployments(first: 20, orderBy: { field: CREATED_AT, direction: DESC }) {
+          nodes {
+            databaseId
+            environment
+            description
+            payload
+            createdAt
+            updatedAt
+            latestStatus { state description environmentUrl }
+          }
+        }
+      }
+    }
+  }
+}

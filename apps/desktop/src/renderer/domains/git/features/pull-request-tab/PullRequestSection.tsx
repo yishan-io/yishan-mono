@@ -55,10 +55,36 @@ type RowProps = {
   /** Opened when the row is clicked; a row without one is not clickable. */
   url?: string | null;
   onOpen: (url: string) => void;
+  /** A button at the end of the row, shown while the row is hovered or focused. */
+  action?: ReactNode;
 };
 
 /** One row of a PR pane section: icon, a one-line title, an optional detail line; clicking opens its page. */
-export function PullRequestRow({ icon, title, detail, url, onOpen }: RowProps) {
+export function PullRequestRow({ action, ...row }: RowProps) {
+  if (!action) {
+    return <RowButton {...row} />;
+  }
+
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "flex-start",
+        borderRadius: 1,
+        "&:hover": { bgcolor: "action.hover" },
+        "& .pull-request-row-action": { opacity: 0 },
+        "&:hover .pull-request-row-action, &:focus-within .pull-request-row-action": { opacity: 1 },
+      }}
+    >
+      <RowButton {...row} />
+      <Box className="pull-request-row-action" sx={{ flexShrink: 0, pt: 0.5, pr: 0.5 }}>
+        {action}
+      </Box>
+    </Box>
+  );
+}
+
+function RowButton({ icon, title, detail, url, onOpen }: Omit<RowProps, "action">) {
   return (
     <ButtonBase
       disabled={!url}
@@ -66,6 +92,7 @@ export function PullRequestRow({ icon, title, detail, url, onOpen }: RowProps) {
       title={url ?? undefined}
       sx={{
         width: "100%",
+        minWidth: 0,
         display: "flex",
         alignItems: "flex-start",
         gap: 1,

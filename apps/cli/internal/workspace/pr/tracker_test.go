@@ -20,10 +20,11 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:          true,
 			Number:         42,
@@ -34,7 +35,7 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 			HeadRefName:    "feature/test",
 			BaseRefName:    "main",
 		}, nil
-	}
+	})
 
 	tracker.RefreshByPath(ws.Path)
 
@@ -48,6 +49,9 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 	if updated.PullRequest.Status != "review" {
 		t.Fatalf("expected review status, got %+v", updated.PullRequest)
 	}
+	if updated.PullRequest.NameWithOwner != "acme/repo" {
+		t.Fatalf("expected nameWithOwner from the PR URL, got %+v", updated.PullRequest)
+	}
 	if _, ok := tracker.active[ws.ID]; !ok {
 		t.Fatalf("expected workspace %q to remain active", ws.ID)
 	}
@@ -57,10 +61,11 @@ func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:       true,
 			Number:      99,
@@ -71,7 +76,7 @@ func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 			HeadRefName: "feature/test",
 			BaseRefName: "main",
 		}, nil
-	}
+	})
 
 	tracker.RefreshByPath(ws.Path)
 
@@ -94,12 +99,13 @@ func TestWorkspacePRTracker_ClearsMissingPullRequest(t *testing.T) {
 	}
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{Found: false}, nil
-	}
+	})
 
 	tracker.RefreshByPath(ws.Path)
 
@@ -123,12 +129,13 @@ func TestWorkspacePRTracker_DisablesTrackingForNonGitHubRepository(t *testing.T)
 	}
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{}, fmt.Errorf("%w: no git remotes found", github.ErrUnsupportedRepository)
-	}
+	})
 
 	tracker.RefreshByPath(ws.Path)
 
@@ -160,18 +167,19 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 		},
 	})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
 	refreshStarted := make(chan struct{})
 	releaseRefresh := make(chan struct{})
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		close(refreshStarted)
 		<-releaseRefresh
 		return github.BranchPullRequestStatus{
 			Found: true, Number: 42, Title: "Stale PR", State: "OPEN", HeadRefName: "feature/test", BaseRefName: "main",
 		}, nil
-	}
+	})
 
 	refreshDone := make(chan struct{})
 	go func() {
@@ -206,18 +214,19 @@ func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
 	var resolverCalls atomic.Int32
 	started := make(chan struct{}, 1)
 	release := make(chan struct{})
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		resolverCalls.Add(1)
 		started <- struct{}{}
 		<-release
 		return github.BranchPullRequestStatus{Found: false}, nil
-	}
+	})
 
 	// Start goroutine 1 and wait until it is inside detailResolver so that
 	// the in-flight guard is definitely set before goroutine 2 starts.
@@ -254,6 +263,7 @@ func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing
 
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "", git.ErrNotOnBranch
 	}
@@ -338,10 +348,11 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 		},
 	)
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:       true,
 			Number:      42,
@@ -351,7 +362,7 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 			HeadRefName: "feature/test",
 			BaseRefName: "main",
 		}, nil
-	}
+	})
 
 	tracker.RefreshByPath(ws.Path)
 
@@ -368,10 +379,10 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 	}
 }
 
-// TestWorkspacePRTracker_StopStopsPollLoop covers the shutdown exit
-// criterion: Stop closes the poll loop's done channel so the background
-// goroutine exits instead of polling forever.
-func TestWorkspacePRTracker_StopStopsPollLoop(t *testing.T) {
+// TestWorkspacePRTracker_StopStopsScheduleLoop covers the shutdown exit
+// criterion: Stop ends the schedule loop and waits for it, instead of leaving
+// it probing forever.
+func TestWorkspacePRTracker_StopStopsScheduleLoop(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.inspectResolver = func(context.Context, string) (git.InspectResult, error) {
@@ -388,16 +399,22 @@ func TestWorkspacePRTracker_StopStopsPollLoop(t *testing.T) {
 	started := tracker.started
 	tracker.mu.Unlock()
 	if !started {
-		t.Fatal("expected poll loop to be started by EnsureTracked")
+		t.Fatal("expected the schedule loop to be started by EnsureTracked")
 	}
 
-	tracker.Stop()
-	tracker.Stop() // safe to call multiple times
+	stopped := make(chan struct{})
+	go func() {
+		tracker.Stop()
+		tracker.Stop() // safe to call multiple times
+		close(stopped)
+	}()
 	select {
-	case <-tracker.done:
-		// poll loop stop signal delivered
-	default:
-		t.Fatal("expected done channel to be closed after Stop")
+	case <-stopped:
+	case <-time.After(time.Second):
+		t.Fatal("expected Stop to end the schedule loop")
+	}
+	if tracker.ctx.Err() == nil {
+		t.Fatal("expected Stop to cancel the tracker context")
 	}
 }
 
@@ -414,10 +431,11 @@ func TestWorkspacePRTracker_EnsureTrackedRefreshesImmediately(t *testing.T) {
 			CurrentBranch:   "feature/test",
 		}, nil
 	}
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:       true,
 			Number:      42,
@@ -427,7 +445,7 @@ func TestWorkspacePRTracker_EnsureTrackedRefreshesImmediately(t *testing.T) {
 			HeadRefName: "feature/test",
 			BaseRefName: "main",
 		}, nil
-	}
+	})
 
 	tracker.EnsureTracked(ws.Path, true)
 
@@ -454,4 +472,42 @@ func openTrackedWorkspace(t *testing.T) (*instance.Registry, workspace.Workspace
 	registry := instance.NewRegistry()
 	ws := registry.Open(workspace.Workspace{ID: "workspace-1", Path: root, State: workspace.StateActive})
 	return registry, ws
+}
+
+// stubPushTarget makes every branch push to acme/repo with main as the
+// default branch, since test workspaces are not real git repositories, and
+// acme/repo the repository gh resolves.
+func stubPushTarget(tracker *Tracker) {
+	tracker.targetResolver = func(context.Context, string, string) (git.PushTarget, error) {
+		return git.PushTarget{RemoteURL: "https://github.com/acme/repo.git", DefaultBranch: "main"}, nil
+	}
+	tracker.repositoryResolver = func(context.Context, string) (string, error) { return "acme/repo", nil }
+}
+
+// stubDetails answers batched pull request reads with lookup: branch targets
+// through it, number targets as not found; gh resolves acme/repo.
+func stubDetails(
+	tracker *Tracker,
+	lookup func(
+		ctx context.Context, root string, branch string, headRepository string,
+	) (github.BranchPullRequestStatus, error),
+) {
+	tracker.repositoryResolver = func(context.Context, string) (string, error) { return "acme/repo", nil }
+	tracker.detailsResolver = func(
+		ctx context.Context, query github.PullRequestQuery,
+	) (github.PullRequestDetails, error) {
+		details := github.PullRequestDetails{}
+		for _, target := range query.Targets {
+			if target.Branch == "" {
+				details.PullRequests = append(details.PullRequests, github.BranchPullRequestStatus{})
+				continue
+			}
+			status, err := lookup(ctx, query.Root, target.Branch, target.HeadRepository)
+			if err != nil {
+				return github.PullRequestDetails{}, err
+			}
+			details.PullRequests = append(details.PullRequests, status)
+		}
+		return details, nil
+	}
 }

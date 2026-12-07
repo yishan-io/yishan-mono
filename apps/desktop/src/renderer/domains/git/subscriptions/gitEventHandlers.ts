@@ -60,10 +60,20 @@ export function startGitEventHandlers(subscribe: SubscribeDaemonEvent = subscrib
   const stopFilesChanged = subscribe("workspace.files.changed", ({ workspaceWorktreePath }) => {
     void refreshChanges(workspaceWorktreePath);
   });
+  const refreshTracked = (workspaceId: string) =>
+    void rendererQueryClient.invalidateQueries({ queryKey: pullRequestQueries.tracked(workspaceId).queryKey });
   const stopPullRequestUpdated = subscribe("workspace.pullRequest.updated", ({ workspaceId, pullRequest }) => {
     rendererQueryClient.setQueryData(pullRequestQueries.live(workspaceId).queryKey, pullRequest ?? null);
     void rendererQueryClient.invalidateQueries({ queryKey: pullRequestQueries.history(workspaceId).queryKey });
+    refreshTracked(workspaceId);
   });
+  const stopTrackedUpdated = subscribe("workspace.trackedPullRequest.updated", ({ workspaceId }) => {
+    refreshTracked(workspaceId);
+    void rendererQueryClient.invalidateQueries({ queryKey: pullRequestQueries.history(workspaceId).queryKey });
+  });
+  const stopGitHubStatus = subscribe("workspace.githubStatus.changed", ({ workspaceId }) =>
+    refreshTracked(workspaceId),
+  );
 
   // Changes made while the daemon was unreachable sent no events: refresh every worktree on reconnect.
   let wasDisconnected = false;
@@ -85,6 +95,8 @@ export function startGitEventHandlers(subscribe: SubscribeDaemonEvent = subscrib
     stopGitChanged();
     stopFilesChanged();
     stopPullRequestUpdated();
+    stopTrackedUpdated();
+    stopGitHubStatus();
     stopConnectionStatus();
   };
 }
