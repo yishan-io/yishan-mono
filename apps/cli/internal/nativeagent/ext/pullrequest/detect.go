@@ -31,15 +31,29 @@ type detector struct {
 func (d detector) onToolResult(_ context.Context, event extension.ToolResultEvent) (
 	extension.ToolResultEventResult, error,
 ) {
-	bash, ok := event.(extension.BashToolResultEvent)
-	if !ok || bash.IsError {
+	input, content, ok := bashResult(event)
+	if !ok {
 		return extension.ToolResultEventResult{}, nil
 	}
-	command, _ := bash.Input["command"].(string)
-	for _, url := range github.CreatedPullRequestURLs(command, resultText(bash.Content)) {
+	command, _ := input["command"].(string)
+	for _, url := range github.CreatedPullRequestURLs(command, resultText(content)) {
 		d.register(func() { d.watch(url) })
 	}
 	return extension.ToolResultEventResult{}, nil
+}
+
+// bashResult returns the input and content of a bash call that succeeded. A
+// session reports its tool results as CustomToolResultEvent, whatever the
+// tool, so the tool name decides; BashToolResultEvent is accepted too.
+func bashResult(event extension.ToolResultEvent) (map[string]any, []any, bool) {
+	switch typed := event.(type) {
+	case extension.BashToolResultEvent:
+		return typed.Input, typed.Content, !typed.IsError
+	case extension.CustomToolResultEvent:
+		return typed.Input, typed.Content, typed.ToolName == "bash" && !typed.IsError
+	default:
+		return nil, nil, false
+	}
 }
 
 func (d detector) watch(url string) {
