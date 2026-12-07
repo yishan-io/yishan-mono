@@ -339,3 +339,12 @@ type WorkspaceRenameParams struct {
 	WorkspaceID string `json:"workspaceId"`
 	Name        string `json:"name"`
 }
+
+// WorkspaceUpdateParams sets a workspace's display name and, for a local
+// folder, its icon and color; a field left out stays as it is.
+type WorkspaceUpdateParams struct {
+	WorkspaceID string  `json:"workspaceId"`
+	Name        *string `json:"name,omitempty"`
+	Icon        *string `json:"icon,omitempty"`
+	Color       *string `json:"color,omitempty"`
+}

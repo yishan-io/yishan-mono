@@ -16,6 +16,7 @@ export function ProjectMenu() {
       icon: <LuSettings size={14} />,
       onSelect: () => openPopup({ kind: "projectConfig", projectId }),
     },
+    { kind: "divider", id: "repo-delete-divider" },
     {
       id: "repo-delete",
       label: t("project.actions.delete"),

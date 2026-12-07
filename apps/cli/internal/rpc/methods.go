@@ -16,6 +16,7 @@ const (
 	MethodWorkspaceListTrackedPullRequests = "workspace.listTrackedPullRequests"
 	MethodWorkspaceSetActive               = "workspace.setActive"
 	MethodWorkspaceRename                  = "workspace.rename"
+	MethodWorkspaceUpdate                  = "workspace.update"
 	MethodWorkspaceHealth                  = "workspace.health"
 	MethodWorkspaceListLocalFolders        = "workspace.listLocalFolders"
 

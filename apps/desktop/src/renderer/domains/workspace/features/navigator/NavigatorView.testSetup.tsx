@@ -23,6 +23,8 @@ type MockWorkspace = {
   nodeId?: string;
   kind?: "worktree" | "primary" | "folder";
   status?: "active" | "closed" | "provisioning";
+  icon?: string;
+  color?: string;
 };
 
 const mocked = vi.hoisted(() => {
@@ -160,6 +162,7 @@ vi.mock("../../mutations/projectMutations", () => ({
 
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",
+  PROJECT_ICON_OPTION_GROUPS: [],
 }));
 vi.mock("../../queries/projectLookups", async () =>
   (await import("../../queries/lookupsMock.testUtils")).createProjectLookupsMock(
@@ -242,8 +245,8 @@ export function renderNavigatorView() {
   );
 }
 
-/** Renders the project list with one non-git local-folder workspace. */
-export function renderFolderList() {
+/** Renders the project list with one non-git local-folder workspace, optionally with a chosen look. */
+export function renderFolderList(look: { icon?: string; color?: string } = {}) {
   mocked.stateRef.current = {
     projects: [
       {
@@ -265,6 +268,7 @@ export function renderFolderList() {
         localPath: "/tmp/my-folder",
         kind: "folder",
         status: "active",
+        ...look,
       },
     ],
     selectedProjectId: "local-folder",

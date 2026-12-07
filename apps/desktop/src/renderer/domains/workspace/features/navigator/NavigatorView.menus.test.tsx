@@ -47,7 +47,7 @@ describe("NavigatorView menus", () => {
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
     const closeWorkspaceMenuItem = screen.getByRole("menuitem", { name: "workspace.actions.delete" });
-    expect(closeWorkspaceMenuItem.querySelector(".MuiListItemIcon-root")).toBeNull();
+    expect(closeWorkspaceMenuItem.querySelector(".MuiListItemIcon-root")).not.toBeNull();
     fireEvent.click(closeWorkspaceMenuItem);
     expect(screen.getByText("workspace.delete.confirm")).toBeTruthy();
 
@@ -74,7 +74,9 @@ describe("NavigatorView menus", () => {
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
 
-    // Folder menu = open-in-file-manager + delete-folder. No git actions.
+    // Folder menu = open-in-file-manager + edit + delete-folder. No git actions.
+    expect(screen.getByRole("menuitem", { name: "workspace.actions.openFolderInFinder" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInFinder" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "workspace.actions.deleteFolder" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "workspace.actions.rename" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "workspace.actions.delete" })).toBeNull();
@@ -84,11 +86,30 @@ describe("NavigatorView menus", () => {
     expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInExternalApp" })).toBeNull();
   });
 
+  it("opens the edit-folder dialog from the folder context menu", () => {
+    renderFolderList();
+
+    fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "workspace.actions.editFolder" }));
+
+    expect(screen.getByText("workspace.folder.title")).toBeTruthy();
+    expect((screen.getByLabelText("workspace.folder.name") as HTMLInputElement).value).toBe("My Folder");
+  });
+
   it("closes the folder from the folder context menu", async () => {
     renderFolderList();
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "workspace.actions.deleteFolder" }));
+    const deleteItem = screen.getByRole("menuitem", { name: "workspace.actions.deleteFolder" });
+    expect(deleteItem.querySelector(".MuiListItemIcon-root")).not.toBeNull();
+    // A divider sets the delete apart from the other entries.
+    expect(deleteItem.previousElementSibling?.classList.contains("MuiDivider-root")).toBe(true);
+    fireEvent.click(deleteItem);
+
+    // Nothing is removed until the confirmation.
+    expect(screen.getByText("workspace.folder.deleteConfirm")).toBeTruthy();
+    expect(mocked.closeWorkspace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "workspace.actions.deleteFolder" }));
 
     await waitFor(() => {
       expect(mocked.closeWorkspace).toHaveBeenCalledWith("folder-1");

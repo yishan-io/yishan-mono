@@ -19,6 +19,9 @@ export type TreeWorkspace = {
   kind?: "managed" | "local";
   /** Non-git local folder workspace rendered under the synthetic group. */
   isLocalFolder?: boolean;
+  /** A local folder's chosen icon and color; empty shows the plain folder icon. */
+  icon?: string;
+  color?: string;
   runtimeStatus?: WorkspaceAgentStatus;
   notificationTone?: NotificationTone;
   isCreating?: boolean;

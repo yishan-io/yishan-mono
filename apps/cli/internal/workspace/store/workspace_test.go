@@ -248,3 +248,31 @@ func TestStore_UpdateReturnsNotFoundSentinel(t *testing.T) {
 		t.Fatalf("err = %v, want workspace.ErrNotFound", err)
 	}
 }
+
+func TestWorkspaces_FolderLookStartsEmptyAndIsUpdated(t *testing.T) {
+	ctx := context.Background()
+	workspaceStore := openTestWorkspaces(t)
+	folder, err := workspaceStore.CreateFolder(ctx, FolderInput{LocalPath: "/tmp/bot", NodeID: "node-1"})
+	if err != nil {
+		t.Fatalf("create folder workspace: %v", err)
+	}
+	stored, err := workspaceStore.Get(ctx, folder.ID)
+	if err != nil {
+		t.Fatalf("get folder workspace: %v", err)
+	}
+	if stored.Icon != "" || stored.Color != "" {
+		t.Fatalf("a new folder has look %q %q, want none", stored.Icon, stored.Color)
+	}
+
+	icon, color := "terminal", "#1E66F5"
+	if err := workspaceStore.Update(ctx, folder.ID, workspace.RecordUpdate{Icon: &icon, Color: &color}); err != nil {
+		t.Fatalf("update folder look: %v", err)
+	}
+	folders, err := workspaceStore.ListFolders(ctx)
+	if err != nil {
+		t.Fatalf("list folder workspaces: %v", err)
+	}
+	if len(folders) != 1 || folders[0].Icon != icon || folders[0].Color != color || folders[0].Name != "bot" {
+		t.Fatalf("unexpected folders after update: %#v", folders)
+	}
+}
