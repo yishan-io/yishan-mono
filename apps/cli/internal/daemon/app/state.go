@@ -28,8 +28,8 @@ func newState(st stores, in infra, lc *lifecycle) state {
 		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
 			return st.PullRequests.UpsertPR(ctx, workspaceID, pr)
 		},
-		ResolvePR: func(ctx context.Context, workspaceID string, prNumber int) error {
-			return st.PullRequests.ResolvePR(ctx, workspaceID, strconv.Itoa(prNumber))
+		ResolvePR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
+			return st.PullRequests.ResolvePR(ctx, workspaceID, pr.NameWithOwner, strconv.Itoa(pr.Number))
 		},
 		OnPullRequestUpdated: func(event workspacepr.UpdatedEvent) {
 			workspacepr.PublishUpdated(in.Events, event)

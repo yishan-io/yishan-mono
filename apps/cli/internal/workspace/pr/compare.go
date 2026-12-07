@@ -21,6 +21,7 @@ func prMeaningfullyChanged(prev, next *workspace.PullRequest) bool {
 		return true
 	}
 	return prev.Number != next.Number ||
+		prev.NameWithOwner != next.NameWithOwner ||
 		prev.Title != next.Title ||
 		prev.URL != next.URL ||
 		prev.Branch != next.Branch ||

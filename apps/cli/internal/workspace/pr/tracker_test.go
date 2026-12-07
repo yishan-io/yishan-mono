@@ -49,6 +49,9 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 	if updated.PullRequest.Status != "review" {
 		t.Fatalf("expected review status, got %+v", updated.PullRequest)
 	}
+	if updated.PullRequest.NameWithOwner != "acme/repo" {
+		t.Fatalf("expected nameWithOwner from the PR URL, got %+v", updated.PullRequest)
+	}
 	if _, ok := tracker.active[ws.ID]; !ok {
 		t.Fatalf("expected workspace %q to remain active", ws.ID)
 	}

@@ -26,11 +26,11 @@ func (t *Tracker) persistPullRequest(workspaceID string, pullRequest *workspace.
 
 // resolvePullRequest clears a PR snapshot from local SQLite (called when a PR
 // is no longer tracked). Runs in a goroutine; failures are logged only.
-func (t *Tracker) resolvePullRequest(workspaceID string, pullRequestNumber int) {
+func (t *Tracker) resolvePullRequest(workspaceID string, pullRequest *workspace.PullRequest) {
 	if t.resolvePR == nil {
 		return
 	}
-	if err := t.resolvePR(context.Background(), workspaceID, pullRequestNumber); err != nil {
+	if err := t.resolvePR(context.Background(), workspaceID, pullRequest); err != nil {
 		log.Warn().Err(err).Str("workspaceId", workspaceID).Msg("pr persist: failed to resolve locally")
 	}
 }

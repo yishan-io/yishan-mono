@@ -128,6 +128,7 @@ func boundPullRequest(pr github.BranchPullRequestStatus) *workspace.PullRequest 
 	status := normalizeWorkspacePullRequestStatus(pr)
 	return &workspace.PullRequest{
 		Number:         pr.Number,
+		NameWithOwner:  github.NameWithOwnerFromURL(pr.URL),
 		Title:          pr.Title,
 		URL:            pr.URL,
 		Branch:         pr.HeadRefName,
@@ -173,7 +174,7 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 		go t.persistPullRequest(ws.ID, pr)
 	}
 	if pr == nil && previousPullRequest != nil {
-		go t.resolvePullRequest(ws.ID, previousPullRequest.Number)
+		go t.resolvePullRequest(ws.ID, previousPullRequest)
 	}
 }
 
@@ -243,6 +244,6 @@ func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.
 		go t.persistPullRequest(ws.ID, pr)
 	}
 	if pr == nil && previousPullRequest != nil {
-		go t.resolvePullRequest(ws.ID, previousPullRequest.Number)
+		go t.resolvePullRequest(ws.ID, previousPullRequest)
 	}
 }

@@ -1322,6 +1322,7 @@ export type PromptQueue = {
 export type PullRequestHistory = {
   id: string;
   workspaceId: string;
+  nameWithOwner: string;
   prId: string;
   title: string | null;
   url: string | null;
@@ -1329,8 +1330,12 @@ export type PullRequestHistory = {
   baseBranch: string | null;
   state: string;
   metadata: string | null;
+  source: string;
+  originTabId: string | null;
+  originSessionId: string | null;
   detectedAt: string;
   resolvedAt: string | null;
+  untrackedAt: string | null;
 };
 
 export type RefreshPullRequestRequest = {
@@ -1777,6 +1782,7 @@ export type WorkspaceListPullRequestsParams = {
 
 export type WorkspacePullRequest = {
   number: number;
+  nameWithOwner?: string;
   title?: string;
   url?: string;
   branch?: string;

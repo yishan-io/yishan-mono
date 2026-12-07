@@ -75,6 +75,7 @@ function buildHistoricalPullRequest(
   return {
     id: overrides.id,
     workspaceId: "workspace-1",
+    nameWithOwner: overrides.nameWithOwner ?? "acme/repo",
     prId: overrides.prId,
     title: overrides.title ?? null,
     url: overrides.url ?? null,
@@ -82,8 +83,12 @@ function buildHistoricalPullRequest(
     baseBranch: overrides.baseBranch ?? null,
     state: overrides.state,
     metadata: overrides.metadata ?? null,
+    source: overrides.source ?? "branch",
+    originTabId: overrides.originTabId ?? null,
+    originSessionId: overrides.originSessionId ?? null,
     detectedAt: overrides.detectedAt ?? "2024-01-01T00:00:00.000Z",
     resolvedAt: overrides.resolvedAt ?? null,
+    untrackedAt: overrides.untrackedAt ?? null,
   };
 }
 

@@ -23,15 +23,17 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	ctx := context.Background()
 	metadata := `{"number":7}`
 	const insertLegacy = `INSERT INTO workspace_pull_requests
-		(id, workspace_id, organization_id, pr_id, title, state, metadata, detected_at)
-		VALUES ('legacy', 'workspace-1', 'org-1', '7', 'Older PR', 'merged', ?, '2026-07-01T00:00:00Z')`
+		(id, workspace_id, name_with_owner, pr_id, title, state, metadata, detected_at)
+		VALUES ('legacy', 'workspace-1', 'acme/repo', '7', 'Older PR', 'merged', ?, '2026-07-01T00:00:00Z')`
 	if _, err := s.testDatabase().ExecContext(ctx, insertLegacy, metadata); err != nil {
 		t.Fatalf("seed legacy pull request: %v", err)
 	}
-	if err := pullRequests.ResolvePR(ctx, "workspace-1", "7"); err != nil {
+	if err := pullRequests.ResolvePR(ctx, "workspace-1", "acme/repo", "7"); err != nil {
 		t.Fatalf("resolve pull request: %v", err)
 	}
-	newer := &workspace.PullRequest{Number: 9, Status: "review", UpdatedAt: "2026-07-03T00:00:00Z"}
+	newer := &workspace.PullRequest{
+		Number: 9, NameWithOwner: "acme/repo", Status: "review", UpdatedAt: "2026-07-03T00:00:00Z",
+	}
 	if err := pullRequests.UpsertPR(ctx, "workspace-1", newer); err != nil {
 		t.Fatalf("insert new pull request: %v", err)
 	}
@@ -49,7 +51,9 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 		t.Fatalf("expected PRs 9 then 7, got %#v", records)
 	}
 	created, older := records[0], records[1]
-	if created.ID == "" || created.State != "open" || created.ResolvedAt != nil || created.Title != nil {
+	if created.ID == "" || created.State != "open" || created.ResolvedAt != nil || created.Title != nil ||
+		created.NameWithOwner != "acme/repo" || created.Source != workspace.PullRequestSourceBranch ||
+		!created.IsTracked() {
 		t.Fatalf("unexpected new record %#v", created)
 	}
 	if older.ID != "legacy" || older.State != "merged" || older.Title == nil || *older.Title != "Older PR" ||

@@ -105,8 +105,10 @@ func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) er
 	if err != nil {
 		return fmt.Errorf("list persisted pull requests: %w", err)
 	}
+	// The registry holds the branch pull request only; pull requests an agent
+	// or the user added are tracked from the store.
 	for _, persistedPullRequest := range pullRequests {
-		if persistedPullRequest.ResolvedAt != nil {
+		if !persistedPullRequest.IsTracked() || persistedPullRequest.Source != workspace.PullRequestSourceBranch {
 			continue
 		}
 		pullRequest, err := parsePersistedPullRequest(persistedPullRequest)
@@ -132,6 +134,9 @@ func parsePersistedPullRequest(
 	}
 	if pullRequest.URL == "" && persistedPullRequest.URL != nil {
 		pullRequest.URL = *persistedPullRequest.URL
+	}
+	if pullRequest.NameWithOwner == "" {
+		pullRequest.NameWithOwner = persistedPullRequest.NameWithOwner
 	}
 	return pullRequest, nil
 }

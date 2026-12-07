@@ -80,7 +80,10 @@ type HookResult struct {
 }
 
 type PullRequest struct {
-	Number         int                            `json:"number"`
+	Number int `json:"number"`
+	// NameWithOwner is the "owner/name" of the GitHub repository the pull
+	// request belongs to; pull request numbers repeat across repositories.
+	NameWithOwner  string                         `json:"nameWithOwner,omitempty"`
 	Title          string                         `json:"title,omitempty"`
 	URL            string                         `json:"url,omitempty"`
 	Branch         string                         `json:"branch,omitempty"`
@@ -136,20 +139,46 @@ type RecordUpdate struct {
 	Name *string
 }
 
+// PullRequestSource says why a workspace tracks a pull request.
+type PullRequestSource string
+
+const (
+	// PullRequestSourceBranch is the pull request of the workspace's current branch.
+	PullRequestSourceBranch PullRequestSource = "branch"
+	// PullRequestSourceAgent is a pull request an agent registered after opening it.
+	PullRequestSourceAgent PullRequestSource = "agent"
+	// PullRequestSourceUser is a pull request the user added by hand.
+	PullRequestSourceUser PullRequestSource = "user"
+)
+
 // PullRequestHistory is a read projection of a persisted PR observation.
-// Metadata is the raw JSON snapshot recorded by the PR tracker.
+// Metadata is the raw JSON snapshot recorded by the PR tracker. A pull request
+// is tracked while both ResolvedAt and UntrackedAt are nil.
 type PullRequestHistory struct {
-	ID          string  `json:"id"`
-	WorkspaceID string  `json:"workspaceId"`
-	PRID        string  `json:"prId"`
-	Title       *string `json:"title"`
-	URL         *string `json:"url"`
-	Branch      *string `json:"branch"`
-	BaseBranch  *string `json:"baseBranch"`
-	State       string  `json:"state"`
-	Metadata    *string `json:"metadata"`
-	DetectedAt  string  `json:"detectedAt"`
-	ResolvedAt  *string `json:"resolvedAt"`
+	ID            string            `json:"id"`
+	WorkspaceID   string            `json:"workspaceId"`
+	NameWithOwner string            `json:"nameWithOwner"`
+	PRID          string            `json:"prId"`
+	Title         *string           `json:"title"`
+	URL           *string           `json:"url"`
+	Branch        *string           `json:"branch"`
+	BaseBranch    *string           `json:"baseBranch"`
+	State         string            `json:"state"`
+	Metadata      *string           `json:"metadata"`
+	Source        PullRequestSource `json:"source"`
+	// OriginTabID is the terminal tab whose agent registered the pull request.
+	OriginTabID *string `json:"originTabId"`
+	// OriginSessionID is the Yishan agent session that registered it.
+	OriginSessionID *string `json:"originSessionId"`
+	DetectedAt      string  `json:"detectedAt"`
+	ResolvedAt      *string `json:"resolvedAt"`
+	UntrackedAt     *string `json:"untrackedAt"`
+}
+
+// IsTracked reports whether the pull request is still watched: neither
+// resolved (merged, closed or replaced) nor removed by the user.
+func (history PullRequestHistory) IsTracked() bool {
+	return history.ResolvedAt == nil && history.UntrackedAt == nil
 }
 
 // Workspace create domain types: the runtime create request and its progress
