@@ -36,25 +36,21 @@
       "percentage": "%"
     },
     "workspaceInsights": {
-      "title": "Workspace Insights",
       "loading": "Loading...",
       "noData": "No data available",
-      "closedTab": "Closed Workspaces",
-      "primaryTab": "Primary Workspaces",
-      "closed": "Closed",
-      "avgLifetime": "Avg Lifetime",
       "notAvailable": "N/A",
-      "lastClosed": "Last 10 Closed Workspaces",
       "noClosed": "No closed workspaces yet",
       "project": "Project",
       "branch": "Branch",
       "lifetime": "Lifetime",
       "tokens": "Tokens",
       "cost": "Cost",
-      "primaryCount": "Primary Workspaces",
-      "tokenUsage": "Token Usage",
-      "topPrimary": "Top Primary Workspaces",
-      "noPrimary": "No primary workspaces yet"
+      "noPrimary": "No primary workspaces yet",
+      "closedTitle": "Recently Closed Workspaces",
+      "closedSummary": "{{count}} closed · Avg lifetime {{lifetime}}",
+      "primaryTitle": "Primary Workspaces",
+      "primarySummary_one": "{{count}} workspace · {{tokens}} tokens",
+      "primarySummary_other": "{{count}} workspaces · {{tokens}} tokens"
     },
     "stats": {
       "totalTokens": "Total Tokens",

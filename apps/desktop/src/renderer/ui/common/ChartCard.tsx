@@ -1,5 +1,4 @@
 import { Box, Typography } from "@mui/material";
-import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -32,26 +31,6 @@ function ChartMessage({ height, children }: { height: number | string; children:
     <Box sx={{ height, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <Typography variant="body2" color="textSecondary">
         {children}
-      </Typography>
-    </Box>
-  );
-}
-
-type StatProps = {
-  label: string;
-  value: ReactNode;
-  color?: string;
-};
-
-/** A labelled number. */
-export function Stat({ label, value, color }: StatProps) {
-  return (
-    <Box>
-      <Typography variant="caption" color="textSecondary">
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: MONO_FONT_FAMILY, color }}>
-        {value}
       </Typography>
     </Box>
   );

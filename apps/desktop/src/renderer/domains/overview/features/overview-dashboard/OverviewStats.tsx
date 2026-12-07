@@ -1,6 +1,7 @@
-import { Box } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { StatCard } from "@renderer/ui/common/StatCard";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOverviewTokenUsage } from "../../hooks/useOverviewData";
 import { formatUsd } from "./DailyCostChartView";
@@ -51,6 +52,20 @@ export function OverviewStats() {
       <StatCard label={t("overview.stats.cost")} value={formatUsd(data?.totalCostUsd ?? 0)} />
       <StatCard label={t("overview.stats.turns")} value={data?.turnTotal ?? 0} />
       <StatCard label={t("overview.stats.toolCalls")} value={data?.toolCallTotal ?? 0} />
+    </Box>
+  );
+}
+
+/** One bordered tile of the row: a caption and a monospace value. */
+function StatCard({ label, value, color }: { label: string; value: ReactNode; color?: string }) {
+  return (
+    <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", px: 1.5, py: 1.25 }}>
+      <Typography variant="caption" color="textSecondary">
+        {label}
+      </Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: MONO_FONT_FAMILY, color }}>
+        {value}
+      </Typography>
     </Box>
   );
 }

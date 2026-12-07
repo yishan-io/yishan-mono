@@ -36,30 +36,25 @@
       "percentage": "%"
     },
     "workspaceInsights": {
-      "title": "工作区洞察",
       "loading": "加载中...",
       "noData": "暂无数据",
-      "closedTab": "已关闭的工作区",
-      "primaryTab": "主工作区",
-      "closed": "已关闭",
-      "avgLifetime": "平均生命周期",
       "notAvailable": "无",
-      "lastClosed": "最近关闭的 10 个工作区",
       "noClosed": "暂无已关闭的工作区",
       "project": "项目",
       "branch": "分支",
       "lifetime": "生命周期",
       "tokens": "令牌数",
       "cost": "成本",
-      "primaryCount": "主工作区数量",
-      "tokenUsage": "令牌使用量",
-      "topPrimary": "核心主工作区",
-      "noPrimary": "暂无主工作区"
+      "noPrimary": "暂无主工作区",
+      "closedTitle": "最近关闭的工作区",
+      "closedSummary": "共关闭 {{count}} 个 · 平均生命周期 {{lifetime}}",
+      "primaryTitle": "主工作区",
+      "primarySummary": "{{count}} 个工作区 · {{tokens}} 令牌"
     },
     "stats": {
-      "totalTokens": "总 Token",
-      "cachedTokens": "缓存 Token",
-      "uncachedTokens": "未缓存 Token",
+      "totalTokens": "总令牌数",
+      "cachedTokens": "已缓存令牌",
+      "uncachedTokens": "未缓存令牌",
       "cost": "总成本",
       "turns": "轮次",
       "toolCalls": "工具调用"

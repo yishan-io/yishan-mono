@@ -20,7 +20,7 @@ import { ModelBreakdownView } from "./ModelBreakdownView";
 import { OverviewFiltersView } from "./OverviewFiltersView";
 import { OverviewStats } from "./OverviewStats";
 import { TokenUsageChartView } from "./TokenUsageChartView";
-import { WorkspaceInsightsView } from "./WorkspaceInsightsView";
+import { ClosedWorkspacesView, PrimaryWorkspacesView } from "./WorkspaceInsightsView";
 
 type OverviewViewProps = {
   onClose?: () => void;
@@ -99,7 +99,10 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
               <ModelBreakdownView />
             </Paper>
             <Paper variant="outlined" sx={panelSx}>
-              <WorkspaceInsightsView />
+              <ClosedWorkspacesView />
+            </Paper>
+            <Paper variant="outlined" sx={panelSx}>
+              <PrimaryWorkspacesView />
             </Paper>
           </Box>
         ) : null}
