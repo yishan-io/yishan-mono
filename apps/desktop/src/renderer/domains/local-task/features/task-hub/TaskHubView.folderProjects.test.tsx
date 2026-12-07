@@ -127,14 +127,22 @@ describe("resolveTaskHubProjectDisplays", () => {
       { "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "primary.main" } },
       [],
       [
-        buildWorkspace({
+        {
+          id: "project-1",
+          kind: "project",
+          name: "Renderer Project",
+          icon: "bug",
+          color: "error.main",
+          workspace: undefined,
+        },
+        {
           id: "folder-workspace-1",
-          projectId: "",
-          name: "My Folder",
-          sourceBranch: "",
-          branch: "",
           kind: "folder",
-        }),
+          name: "My Folder",
+          icon: "folder",
+          color: "text.secondary",
+          workspace: buildWorkspace({ id: "folder-workspace-1", projectId: "", name: "My Folder", kind: "folder" }),
+        },
       ],
     );
 

@@ -1,12 +1,11 @@
 import { Alert, Box, Pagination, type PaginationProps } from "@mui/material";
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
-import { useProjects } from "@renderer/domains/workspace";
-import { useWorkspaces } from "@renderer/domains/workspace";
+import { type ProjectOrFolder, useProjects, useProjectsAndFolders } from "@renderer/domains/workspace";
 import { AddButton } from "@renderer/ui/common/AddButton";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { EmptyState } from "@renderer/ui/common/EmptyState";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
-import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { ProjectDisplay, Task } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,7 +14,6 @@ import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useTaskHub } from "../../hooks/useTaskHub";
 import { CreateTaskDialog } from "../task-create/CreateTaskDialog";
-import { getFolderWorkspaceProjectOptions } from "../task-create/projectOptions";
 import { TaskDetails } from "../task-details/TaskDetails";
 import { SearchToolbar } from "./SearchToolbar";
 import { TaskList } from "./TaskList";
@@ -33,7 +31,7 @@ type TaskHubProjectDisplays = {
 export function resolveTaskHubProjectDisplays(
   projectDisplayById: Record<string, TaskHubProjectDisplay>,
   tasks: Task[],
-  workspaces: WorkspaceRecord[],
+  projectsAndFolders: readonly ProjectOrFolder[],
 ): TaskHubProjectDisplays {
   const folderProjectIds = new Set<string>();
   const resolvedProjectDisplayById = { ...projectDisplayById };
@@ -49,9 +47,10 @@ export function resolveTaskHubProjectDisplays(
     }
   }
 
-  for (const folderProject of getFolderWorkspaceProjectOptions(workspaces)) {
-    folderProjectIds.add(folderProject.id);
-    resolvedProjectDisplayById[folderProject.id] = folderProject;
+  for (const { id, kind, name, icon, color } of projectsAndFolders) {
+    if (kind !== "folder") continue;
+    folderProjectIds.add(id);
+    resolvedProjectDisplayById[id] = { id, name, icon, color };
   }
   return { projectDisplayById: resolvedProjectDisplayById, folderProjectIds };
 }
@@ -88,10 +87,10 @@ export function TaskHubView() {
   const hub = useTaskHub();
   const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
   const projects = useProjects();
-  const workspaces = useWorkspaces();
+  const projectsAndFolders = useProjectsAndFolders();
   const taskHubProjectDisplays = useMemo(
-    () => resolveTaskHubProjectDisplays(projectDisplayById, tasks, workspaces),
-    [projectDisplayById, tasks, workspaces],
+    () => resolveTaskHubProjectDisplays(projectDisplayById, tasks, projectsAndFolders),
+    [projectDisplayById, tasks, projectsAndFolders],
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);

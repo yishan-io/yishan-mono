@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuTriangleAlert } from "react-icons/lu";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { ProjectRowActions, WorkspaceRowActions } from "./RowActions";
-import { ProjectRowIcon, WorkspaceRowIcon, WorkspaceRowStatus } from "./RowIcon";
+import { ProjectRowIcon, WorkspaceRowIcon } from "./RowIcon";
 import { getRowHandlers } from "./getRowHandlers";
 import type { OnFold, RenderGitStatus, TreeRow } from "./types";
 import type { RowDragProps } from "./useRowDrag";
@@ -106,10 +106,7 @@ export function Row({ row, onFold, dragProps, renderGitStatus }: Props) {
       {row.kind === "project" ? (
         <ProjectRowActions project={row.project} />
       ) : (
-        <>
-          <WorkspaceRowActions workspace={row.workspace} renderGitStatus={renderGitStatus} />
-          <WorkspaceRowStatus workspace={row.workspace} />
-        </>
+        <WorkspaceRowActions workspace={row.workspace} renderGitStatus={renderGitStatus} />
       )}
     </Box>
   );

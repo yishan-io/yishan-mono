@@ -1,7 +1,6 @@
 import { Alert, Box, Stack, TextField } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
-import { useProjects } from "@renderer/domains/workspace";
-import { getWorkspace, useWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspace, useProjectsAndFolders } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
@@ -20,7 +19,6 @@ import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { TagsEditor } from "../tags/TagsEditor";
 import { DescriptionEditor } from "./DescriptionEditor";
 import { TemplateControls } from "./TemplateControls";
-import { getLocalTaskProjectOptions } from "./projectOptions";
 
 type Props = {
   open: boolean;
@@ -34,9 +32,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   const { mutateAsync: linkWorkspace } = useLocalTaskMutation(linkLocalTaskWorkspace);
   const { mutateAsync: createAndLinkTask } = useLocalTaskMutation(createAndLinkLocalTask);
   const { t } = useTranslation();
-  const projects = useProjects();
-  const workspaces = useWorkspaces();
-  const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
+  const projectOptions = useProjectsAndFolders();
   const { isMutationLoading } = useLocalTaskMutationState();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
