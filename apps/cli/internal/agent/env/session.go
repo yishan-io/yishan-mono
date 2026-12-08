@@ -78,11 +78,17 @@ func resolveNotifyScriptPath() (string, error) {
 // HookIngressURLKey carries the agent hook HTTP endpoint.
 const HookIngressURLKey = "YISHAN_HOOK_INGRESS_URL"
 
-// ScheduledJob clears the hook context so scheduled jobs do not notify the desktop.
+// ScheduledJobEnvKey is set to "1" in a scheduled job's agent process, so the
+// tools it reaches (such as `yishan mcp`) can leave out what a scheduled run
+// must not do, like scheduling more jobs.
+const ScheduledJobEnvKey = "YISHAN_SCHEDULED_JOB"
+
+// ScheduledJob clears the hook context so scheduled jobs do not notify the
+// desktop, and marks the process as a scheduled run.
 func ScheduledJob(baseEnv []string, endpoint string) []string {
 	return OverrideDaemonWSEndpoint(append(baseEnv,
 		workspaceIDEnvKey+"=", tabIDEnvKey+"=", paneIDEnvKey+"=",
-		HookIngressURLKey+"=", "YISHAN_OBSERVER_TOKEN=",
+		HookIngressURLKey+"=", "YISHAN_OBSERVER_TOKEN=", ScheduledJobEnvKey+"=1",
 	), endpoint)
 }
 

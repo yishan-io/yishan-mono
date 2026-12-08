@@ -81,3 +81,13 @@ func assertSingleEnvEntry(t *testing.T, env []string, want string) {
 		t.Fatalf("daemon endpoint entries = %d, want 1: %v", count, env)
 	}
 }
+
+func TestScheduledJob_MarksTheRunAndClearsTheHookContext(t *testing.T) {
+	got := ScheduledJob([]string{"YISHAN_WORKSPACE_ID=w1"}, "")
+	joined := strings.Join(got, "\n")
+	for _, expected := range []string{"YISHAN_SCHEDULED_JOB=1", "YISHAN_WORKSPACE_ID=\n", "YISHAN_HOOK_INGRESS_URL="} {
+		if !strings.Contains(joined+"\n", expected) {
+			t.Fatalf("expected %q in env, got %v", expected, got)
+		}
+	}
+}

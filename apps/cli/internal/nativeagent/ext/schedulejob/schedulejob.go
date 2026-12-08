@@ -40,12 +40,12 @@ func sessionProject(sc scope.Scope) string {
 
 // Extension registers the scheduled job tools for a session working in sc.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
-	tools := tools{backend: backend, projectID: sessionProject(sc), timezone: LocalTimezone}
+	definitions := Tools(backend, sessionProject(sc))
 	return extension.NamedInlineExtension{
 		Name:   "schedule-job",
 		Hidden: true,
 		Factory: func(api extension.API) error {
-			for _, definition := range tools.definitions() {
+			for _, definition := range definitions {
 				api.RegisterTool(definition)
 			}
 			return nil
