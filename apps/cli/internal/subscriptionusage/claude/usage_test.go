@@ -62,6 +62,9 @@ func TestUsagePoller_Poll(t *testing.T) {
 			poller := &usagePoller{
 				command: func() (string, []string, bool) { return "/bin/claude", nil, test.installed },
 				run: func(_ context.Context, _ string, args, _ []string) ([]byte, error) {
+					if slices.Equal(args, authStatusArgs) {
+						return []byte(`{"loggedIn":true,"subscriptionType":"max","planTier":"max_5x"}`), nil
+					}
 					gotArgs = args
 					return test.output, test.runErr
 				},
@@ -74,6 +77,9 @@ func TestUsagePoller_Poll(t *testing.T) {
 				reading.Source != subscriptionusage.SourceClaudeUsageCommand ||
 				!reading.At.Equal(now) {
 				t.Errorf("reading identity = %s/%s at %v", reading.Family, reading.Source, reading.At)
+			}
+			if wantPlan := map[bool]string{true: "max_5x"}[test.wantWindows > 0]; reading.Plan != wantPlan {
+				t.Errorf("plan = %q, want %q", reading.Plan, wantPlan)
 			}
 			if test.installed && !slices.Contains(gotArgs, "--no-session-persistence") {
 				t.Errorf("args %v keep the session", gotArgs)

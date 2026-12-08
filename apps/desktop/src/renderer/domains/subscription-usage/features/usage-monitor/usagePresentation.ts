@@ -57,6 +57,15 @@ export function usageLevelColor(level: UsageLevel): string {
   return "inherit";
 }
 
+/** A plan as the daemon reports it (max_5x, plus) for reading: "Max 5x", "Plus". */
+export function formatPlan(plan: string): string {
+  return plan
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 export function formatPercent(percent: number): string {
   return `${Math.round(percent)}%`;
 }

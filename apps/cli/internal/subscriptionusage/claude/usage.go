@@ -65,7 +65,11 @@ func (p *usagePoller) Poll(ctx context.Context, now time.Time) subscriptionusage
 		reading.Status, reading.Message = subscriptionusage.StatusFailed, fmt.Sprintf("claude /usage: %v", err)
 		return reading
 	}
-	return readUsageOutput(output, reading)
+	reading = readUsageOutput(output, reading)
+	if reading.Status == subscriptionusage.StatusOK {
+		reading.Plan = p.plan(ctx, binary, env)
+	}
+	return reading
 }
 
 // readUsageOutput fills reading from /usage's JSON output.

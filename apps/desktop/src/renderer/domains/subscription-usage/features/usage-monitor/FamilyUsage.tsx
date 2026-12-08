@@ -5,7 +5,7 @@ import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daem
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { UsageWindowRow } from "./UsageWindowRow";
-import { familyAgent } from "./usagePresentation";
+import { familyAgent, formatPlan } from "./usagePresentation";
 
 /** The logo hangs left of the text: its 16px plus the 8px gap. */
 const ICON_HANG = 3;
@@ -36,7 +36,7 @@ export function FamilyUsage({ snapshot, now }: Props) {
         </Typography>
         {snapshot.plan ? (
           <Typography variant="caption" color="textSecondary" noWrap>
-            {capitalize(snapshot.plan)}
+            {formatPlan(snapshot.plan)}
           </Typography>
         ) : null}
         <Typography variant="caption" color="textSecondary" noWrap sx={{ flex: 1, textAlign: "right" }}>
@@ -66,8 +66,4 @@ export function FamilyUsage({ snapshot, now }: Props) {
 function statusMessage(snapshot: SubscriptionUsageSnapshot, t: TFunction): string {
   if (snapshot.status === "not-signed-in") return t(`subscriptionUsage.status.notSignedIn.${snapshot.family}`);
   return snapshot.message || t("subscriptionUsage.status.failed");
-}
-
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }

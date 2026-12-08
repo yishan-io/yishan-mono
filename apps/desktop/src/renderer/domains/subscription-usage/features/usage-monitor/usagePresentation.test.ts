@@ -1,7 +1,7 @@
 import type { SubscriptionUsageSnapshot, SubscriptionUsageWindow } from "@shared/contracts/generated/daemon";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import { formatReset, headlinePercent, usageLevel, visibleSnapshots } from "./usagePresentation";
+import { formatPlan, formatReset, headlinePercent, usageLevel, visibleSnapshots } from "./usagePresentation";
 
 const NOW = Date.parse("2026-12-08T10:00:00Z");
 const t = ((key: string, values?: Record<string, unknown>) =>
@@ -39,6 +39,12 @@ describe("headlinePercent", () => {
       window(20),
     ]);
     expect(headlinePercent(item, NOW)).toBe(40);
+  });
+});
+
+describe("formatPlan", () => {
+  it("reads the daemon's plan names", () => {
+    expect(["max_5x", "plus", "pro"].map(formatPlan)).toEqual(["Max 5x", "Plus", "Pro"]);
   });
 });
 
