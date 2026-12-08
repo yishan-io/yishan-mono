@@ -21,6 +21,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/credential"
 	"yishan/apps/cli/internal/nativeagent/defaultmodel"
 	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
+	"yishan/apps/cli/internal/nativeagent/ext/providerobserver"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/nativeagent/session"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
@@ -60,9 +61,11 @@ func newNativeAgent(
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
 		tools.PullRequests = agentPullRequests{workspaces: svc.Workspaces}
 	}
-	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, agentHooks{
-		tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse),
-	})
+	hooks := agentHooks{tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse)}
+	if svc.SubscriptionUsage != nil {
+		hooks.providerObserver = observeCodexUsage(svc.SubscriptionUsage)
+	}
+	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, hooks)
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil, nil, err
@@ -202,6 +205,7 @@ func composeNativeAgent(
 		DefaultModel:      hooks.defaultModel,
 		SecretSealer:      cipher,
 		BuiltinMCP:        hooks.builtinMCP,
+		ProviderObserver:  hooks.providerObserver,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)
@@ -295,6 +299,9 @@ type agentHooks struct {
 	tools        nativeagent.Tools
 	defaultModel func() session.ModelRef
 	builtinMCP   mcpservers.Builtins
+	// providerObserver observes model responses and stream events; the zero
+	// value observes none.
+	providerObserver providerobserver.Observer
 }
 
 // builtinMCP is Yishan's own MCP servers for the agent: computer use while it

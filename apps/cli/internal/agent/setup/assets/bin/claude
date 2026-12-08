@@ -33,6 +33,19 @@ if [ -n "${MANAGED_BIN_DIR:-}" ]; then
   fi
 fi
 
+# In a Yishan terminal, the status line is yishan's: it leaves Claude Code's
+# rate limits for the daemon and prints the user's own status line.
+statusline_args=()
+case "${YISHAN_CLI_PATH:-}" in
+  "" | *\'* | *\"* | *\\*) ;; # unset, or a path that would need escaping in JSON and sh
+  *)
+    if [ -x "${YISHAN_CLI_PATH}" ]; then
+      statusline_args+=("--settings"
+        "{\"statusLine\":{\"type\":\"command\",\"command\":\"'${YISHAN_CLI_PATH}' claude-statusline\"}}")
+    fi
+    ;;
+esac
+
 claude_terminal_emitted=0
 emit_terminal_once() {
   local event_name="${1:-Stop}"
@@ -54,7 +67,8 @@ trap 'handle_interrupt INT' INT
 trap 'handle_interrupt TERM' TERM
 
 notify_event "claude" "Launched"
-"$REAL_BIN" "${extra_dir_args[@]}" "$@"
+# The ${a[@]+...} form keeps an empty array from failing set -u in bash 3.2.
+"$REAL_BIN" ${extra_dir_args[@]+"${extra_dir_args[@]}"} ${statusline_args[@]+"${statusline_args[@]}"} "$@"
 status=$?
 
 if [ "$status" -eq 0 ]; then

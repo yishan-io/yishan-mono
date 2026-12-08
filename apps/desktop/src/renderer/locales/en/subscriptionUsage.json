@@ -1,0 +1,34 @@
+{
+  "subscriptionUsage": {
+    "toggleLabel": "Show subscription usage",
+    "refresh": "Check now",
+    "refreshFailed": "Could not check subscription usage",
+    "families": {
+      "anthropic": "Claude",
+      "openai": "Codex"
+    },
+    "windows": {
+      "session": "5-hour",
+      "weekly": "Weekly",
+      "weeklyModel": "Weekly · {{model}}"
+    },
+    "reset": {
+      "in": "Resets in {{duration}}",
+      "at": "Resets {{date}}",
+      "done": "Reset"
+    },
+    "duration": {
+      "hoursMinutes": "{{hours}}h {{minutes}}m",
+      "minutes": "{{minutes}}m"
+    },
+    "credits": "Credits",
+    "unlimited": "Unlimited",
+    "status": {
+      "notSignedIn": {
+        "anthropic": "Sign in to Claude Code to keep this up to date",
+        "openai": "Sign in to ChatGPT in Yishan to keep this up to date"
+      },
+      "failed": "The last check failed"
+    }
+  }
+}

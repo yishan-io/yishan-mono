@@ -1,11 +1,11 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
+import { formatTimeAgo } from "@renderer/ui/common/formatTimeAgo";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
 import { sessionQueries } from "../../../queries/sessionQueries";
-import { formatSessionAge } from "../session/formatSessionAge";
 import { formatAgentSessionTitle } from "../skillText";
 import { RecentAgentChatIcon } from "./RecentAgentChatIcon";
 import { openRecentAgentChat } from "./openRecentAgentChat";
@@ -89,7 +89,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                     flexShrink: 0,
                   }}
                 >
-                  {formatSessionAge(session.timestamp, t)}
+                  {formatTimeAgo(session.timestamp, t)}
                 </Typography>
               </Button>
             );

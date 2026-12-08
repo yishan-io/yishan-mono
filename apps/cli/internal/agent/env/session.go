@@ -75,6 +75,11 @@ func resolveNotifyScriptPath() (string, error) {
 	return filepath.Join(yishanHome, notifyName), nil
 }
 
+// CLIPathKey carries the path of the daemon's own yishan binary, so what its
+// terminals run (the claude wrapper's status line, the memory hook) calls the
+// CLI of the same build and Yishan home, not whichever yishan is on PATH.
+const CLIPathKey = "YISHAN_CLI_PATH"
+
 // HookIngressURLKey carries the agent hook HTTP endpoint.
 const HookIngressURLKey = "YISHAN_HOOK_INGRESS_URL"
 

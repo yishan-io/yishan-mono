@@ -1,0 +1,65 @@
+package subscriptionusage
+
+import "slices"
+
+// apply folds a reading into its family's snapshot. Every source reads the
+// same account, so the newest reading wins whatever its source: a reading
+// older than the snapshot's windows is dropped. A reading without windows
+// records the check's outcome and keeps the windows read before. changed is
+// false when only the times moved, so an unchanged reading is not announced.
+func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
+	if reading.At.Before(ParseTime(current.ObservedAt)) {
+		return current, false
+	}
+	next = current
+	next.Family = reading.Family
+	next.Status = reading.Status
+	next.Message = reading.Message
+	next.CheckedAt = FormatTime(reading.At)
+	if len(reading.Windows) > 0 {
+		next.Source = reading.Source
+		next.Windows = reading.Windows
+		if reading.Partial {
+			next.Windows = mergeWindows(current.Windows, reading.Windows)
+		}
+		next.ObservedAt = FormatTime(reading.At)
+		if reading.Plan != "" {
+			next.Plan = reading.Plan
+		}
+		if reading.Credits != nil { // the status line reports none; keep what the poll read
+			next.Credits = reading.Credits
+		}
+	}
+	return next, !sameContent(current, next)
+}
+
+// mergeWindows updates the windows a partial reading reports, matched by
+// kind and model, keeps the others in place, and appends the new ones.
+func mergeWindows(current, reported []Window) []Window {
+	merged := slices.Clone(current)
+	for _, window := range reported {
+		index := slices.IndexFunc(merged, func(known Window) bool {
+			return known.Kind == window.Kind && known.Model == window.Model
+		})
+		if index < 0 {
+			merged = append(merged, window)
+		} else {
+			merged[index] = window
+		}
+	}
+	return merged
+}
+
+// sameContent compares everything but the times.
+func sameContent(a, b Snapshot) bool {
+	return a.Family == b.Family && a.Source == b.Source && a.Plan == b.Plan &&
+		a.Status == b.Status && a.Message == b.Message &&
+		slices.Equal(a.Windows, b.Windows) && sameCredits(a.Credits, b.Credits)
+}
+
+func sameCredits(a, b *Credits) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}

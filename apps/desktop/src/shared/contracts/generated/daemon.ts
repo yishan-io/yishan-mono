@@ -1743,6 +1743,36 @@ export type SubscribeResponse = {
   running: boolean;
 };
 
+export type SubscriptionUsageCredits = {
+  hasCredits: boolean;
+  unlimited: boolean;
+  balance?: string;
+};
+
+export type SubscriptionUsageListResult = {
+  snapshots: SubscriptionUsageSnapshot[];
+};
+
+export type SubscriptionUsageSnapshot = {
+  family: string;
+  source?: string;
+  plan?: string;
+  windows: SubscriptionUsageWindow[];
+  credits?: SubscriptionUsageCredits;
+  status: string;
+  message?: string;
+  observedAt?: string;
+  checkedAt?: string;
+};
+
+export type SubscriptionUsageWindow = {
+  kind: string;
+  model?: string;
+  usedPercent: number;
+  resetsAt?: string;
+  durationMinutes?: number;
+};
+
 export type SystemAgentListModelsParams = {
   agentKind: string;
   forceRefresh?: boolean;
@@ -2176,6 +2206,8 @@ export type DaemonMethods = {
   "skill.remove": { params: SkillNameParams; result: RemovedResult };
   "skill.update": { params: SkillNameParams; result: UpdatedResult };
   "skill.updateAll": { params: undefined; result: UpdatedResult };
+  "subscriptionUsage.list": { params: undefined; result: SubscriptionUsageListResult };
+  "subscriptionUsage.refresh": { params: undefined; result: SubscriptionUsageListResult };
   "terminal.killProcess": { params: KillProcessRequest; result: KillProcessResponse };
   "terminal.listDetectedPorts": { params: undefined; result: DetectedPort[] };
   "terminal.listSessions": { params: ListSessionsRequest; result: SessionSummary[] };

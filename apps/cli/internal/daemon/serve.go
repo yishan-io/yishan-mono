@@ -30,6 +30,7 @@ func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
 	}
 	_ = os.Setenv(agentenv.HookIngressURLKey, "http://"+dr.actualAddr+hook.IngestPath)
 	exportYishanHome()
+	exportCLIPath()
 	agentsetup.EnsureManagedAgentRuntime()
 	return nil
 }
@@ -45,6 +46,18 @@ func exportYishanHome() {
 	if yishanHome, err := config.HomeDir(); err == nil {
 		_ = os.Setenv(config.HomeEnvKey, yishanHome)
 	}
+}
+
+// exportCLIPath gives the daemon's children the daemon's own binary as the
+// yishan CLI: a dev daemon's terminals then run the dev build, whatever
+// yishan is on PATH.
+func exportCLIPath() {
+	executable, err := os.Executable()
+	if err != nil {
+		log.Warn().Err(err).Msg("find the daemon binary for YISHAN_CLI_PATH")
+		return
+	}
+	_ = os.Setenv(agentenv.CLIPathKey, executable)
 }
 
 func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {

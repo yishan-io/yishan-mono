@@ -1,0 +1,34 @@
+{
+  "subscriptionUsage": {
+    "toggleLabel": "查看订阅用量",
+    "refresh": "立即检查",
+    "refreshFailed": "无法检查订阅用量",
+    "families": {
+      "anthropic": "Claude",
+      "openai": "Codex"
+    },
+    "windows": {
+      "session": "5 小时",
+      "weekly": "本周",
+      "weeklyModel": "本周 · {{model}}"
+    },
+    "reset": {
+      "in": "{{duration}}后重置",
+      "at": "{{date}} 重置",
+      "done": "已重置"
+    },
+    "duration": {
+      "hoursMinutes": "{{hours}} 小时 {{minutes}} 分",
+      "minutes": "{{minutes}} 分钟"
+    },
+    "credits": "Credits",
+    "unlimited": "不限",
+    "status": {
+      "notSignedIn": {
+        "anthropic": "登录 Claude Code 后才能继续更新",
+        "openai": "在 Yishan 中登录 ChatGPT 后才能继续更新"
+      },
+      "failed": "上次检查失败"
+    }
+  }
+}

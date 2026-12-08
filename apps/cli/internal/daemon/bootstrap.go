@@ -119,6 +119,10 @@ func buildHandler(
 	if err != nil {
 		return nil, nil, err
 	}
+	runDir, err := config.RunDir()
+	if err != nil {
+		return nil, nil, err
+	}
 
 	appCfg, err := nativeAgentConfig()
 	if err != nil {
@@ -135,6 +139,7 @@ func buildHandler(
 	appCfg.Session, appCfg.NodeID, appCfg.WSEndpoint = runtime, daemonID, daemonWSEndpoint
 	appCfg.LogFilePath = cfg.LogFilePath
 	appCfg.Database, appCfg.CacheDir, appCfg.DataDir = database, cacheDir, dataDir
+	appCfg.RunDir, appCfg.SubscriptionUsagePolling = runDir, true
 	appCfg.RelayEnabled, appCfg.RelayURL, appCfg.RelayToken = cfg.RelayEnabled, cfg.RelayURL, cfg.RelayToken
 	application, err := app.Bootstrap(appCfg)
 	if err != nil {

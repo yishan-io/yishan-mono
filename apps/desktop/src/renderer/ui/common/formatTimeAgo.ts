@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 
-/** How long ago a session was, such as "2h ago"; the date when that is over a week. */
-export function formatSessionAge(timestamp: string, t: TFunction): string {
+/** How long ago something happened, such as "2h ago"; the date when that is over a week. */
+export function formatTimeAgo(timestamp: string, t: TFunction): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "";
 

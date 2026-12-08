@@ -23,6 +23,7 @@ import (
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/scheduledjob"
+	"yishan/apps/cli/internal/subscriptionusage"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/collect"
@@ -62,6 +63,8 @@ type services struct {
 	ComputerUse *computeruse.Service
 	// Recent lists a folder's past sessions of every agent.
 	Recent *recent.Service
+	// SubscriptionUsage keeps the Claude and Codex subscription usage.
+	SubscriptionUsage *subscriptionusage.Service
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
@@ -88,8 +91,11 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		return nil, err
 	}
 	svc.Jobs = jobs
+	var usageAgent *subscriptionAgent
+	svc.SubscriptionUsage, usageAgent = newSubscriptionUsage(cfg, in, lc)
 	var agent *nativeagent.Agent
 	svc.NativeAgent, agent, svc.NativeAgentOff = newNativeAgent(cfg, in, st, svc, lc)
+	usageAgent.agent.Store(agent)
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
 	svc.Recent = newRecentSessions(agent)
 	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)

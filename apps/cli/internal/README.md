@@ -82,6 +82,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `scheduledjob`, `scheduledjob/store` | Cron scheduling, job runs, and SQLite job and run records |
 | `memory` | Memory service and configuration RPCs. `entry` owns the entry file format (one fact per Markdown file) and the generated `INDEX.md`; `index` is the rebuildable search index; `store` keeps the change history used for undo; `legacy` reads the 0.27 `MEMORY.md` and `PERSONA.md` for the one-time migration; `file` reads context files |
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `collect`, and `store` handle costs, transcript scans, the background collector (`tokenusage.Collector`), and SQLite persistence |
+| `subscriptionusage` | `subscriptionUsage.*` RPCs: the newest Claude and Codex subscription usage snapshots, merged from every source, kept in a cache file, and polled when stale. `claude` reads Claude Code's status line feed and `/usage` (and serves `yishan claude-statusline`); `codex` reads the Yishan agent's replies (the `codex.rate_limits` stream event, or response headers over SSE) and ChatGPT's usage endpoint with the agent's own sign-in |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
 | `browser` | `browser.*` RPCs: agents' requests for the desktop app's browser tabs, sent to the connection that attached as browser host and matched with its answers; `browser.call` runs one for `yishan mcp` |

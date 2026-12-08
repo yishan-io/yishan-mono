@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 import { useIsFullscreen } from "@renderer/app/contracts/fullscreen";
 import { useSidePanes } from "@renderer/app/contracts/sidePanes";
+import { UsageMonitor } from "@renderer/domains/subscription-usage";
 import { PortsControl, terminalSessionStore } from "@renderer/domains/terminal";
 import { CommandsMenu, ProjectSelector, WorkspaceSelector } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -11,7 +12,7 @@ import { LuChevronRight, LuPanelLeft } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { DaemonVersionWarning } from "./DaemonVersionWarning";
 
-/** The main pane title bar: project and workspace selectors, commands, ports and pane toggle. */
+/** The main pane title bar: project and workspace selectors, commands, ports, subscription usage and pane toggle. */
 export function TitleBar() {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useSidePanes();
@@ -47,6 +48,7 @@ export function TitleBar() {
       <Box className="electron-webkit-app-region-no-drag" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
         <CommandsMenu onRun={runInTerminal} />
         <PortsControl />
+        <UsageMonitor />
         <DaemonVersionWarning />
       </Box>
     </PaneHeader>
