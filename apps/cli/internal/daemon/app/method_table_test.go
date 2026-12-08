@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"reflect"
 	"strings"
 	"testing"
@@ -45,6 +46,60 @@ func TestMethodTable_RegistersTerminalMethods(t *testing.T) {
 	for name, found := range want {
 		if !found {
 			t.Errorf("missing terminal method %s", name)
+		}
+	}
+}
+
+// TestMethodTable_RemoteAllowlist pins the methods a client may call through
+// the relay. Changing the list is a decision: update it here on purpose.
+func TestMethodTable_RemoteAllowlist(t *testing.T) {
+	want := []string{
+		"agent.listRecentSessions",
+		"agentSession.abort",
+		"agentSession.attach",
+		"agentSession.getMessages",
+		"agentSession.getState",
+		"agentSession.listActive",
+		"agentSession.listModels",
+		"agentSession.listSessions",
+		"agentSession.prompt",
+		"agentSession.respondUi",
+		"agentSession.setModel",
+		"agentSession.start",
+		"daemon.ping",
+		"events.frontendStream",
+		"file.diff",
+		"git.branchDiff",
+		"git.branchDiffSummary",
+		"git.branchStatus",
+		"git.listChanges",
+		"project.list",
+		"project.listWithWorkspaces",
+		"workspace.create",
+		"workspace.getPullRequest",
+		"workspace.health",
+		"workspace.listPullRequests",
+		"workspace.refreshPullRequest",
+	}
+	var got []string
+	for _, method := range MethodTable() {
+		if method.Remote {
+			got = append(got, method.Name)
+		}
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("remote methods:\n got %q\nwant %q", got, want)
+	}
+}
+
+func TestMethodTable_RemoteCallsToLocalMethodsAreForbidden(t *testing.T) {
+	router := rpc.NewRouter()
+	registerMethods(router, &services{}, nil, nil, nil)
+	remote := rpc.NewRemoteConnection(nil)
+	for _, method := range []string{rpc.MethodFileWrite, rpc.MethodTerminalStart, rpc.MethodAppGetAccessToken} {
+		_, err := router.Call(context.Background(), remote, method, nil)
+		if got := rpc.MapError(err); got == nil || got.Code != rpc.CodeForbidden {
+			t.Errorf("%s over the relay: error = %#v, want forbidden", method, got)
 		}
 	}
 }

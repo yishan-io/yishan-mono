@@ -19,6 +19,19 @@ type MethodInfo struct {
 	Name   string
 	Params reflect.Type
 	Result reflect.Type
+	// Remote reports whether clients that reach the daemon through the relay
+	// may call the method (see AllowRemote).
+	Remote bool
+}
+
+// MethodOption adjusts a method at registration.
+type MethodOption func(*MethodInfo)
+
+// AllowRemote lets clients that reach the daemon through the relay call the
+// method. Without it a remote call is forbidden, so a new method stays local
+// until it is marked here on purpose.
+func AllowRemote(info *MethodInfo) {
+	info.Remote = true
 }
 
 type methodEntry struct {
@@ -29,8 +42,10 @@ type methodEntry struct {
 // Register binds name to fn. The params are decoded into Req (a missing or
 // malformed params value is an invalid-params error) and the Res value is
 // encoded by the transport.
-func Register[Req, Res any](router *Router, name string, fn func(ctx context.Context, req Req) (Res, error)) {
-	router.addMethod(methodEntry{
+func Register[Req, Res any](
+	router *Router, name string, fn func(ctx context.Context, req Req) (Res, error), opts ...MethodOption,
+) {
+	router.addMethod(opts, methodEntry{
 		info: MethodInfo{Name: name, Params: reflect.TypeFor[Req](), Result: resultType[Res]()},
 		call: func(ctx context.Context, _ *Connection, params json.RawMessage) (any, error) {
 			var req Req
@@ -44,8 +59,10 @@ func Register[Req, Res any](router *Router, name string, fn func(ctx context.Con
 
 // RegisterNoParams binds a method that takes no params; any params the client
 // sends are ignored.
-func RegisterNoParams[Res any](router *Router, name string, fn func(ctx context.Context) (Res, error)) {
-	router.addMethod(methodEntry{
+func RegisterNoParams[Res any](
+	router *Router, name string, fn func(ctx context.Context) (Res, error), opts ...MethodOption,
+) {
+	router.addMethod(opts, methodEntry{
 		info: MethodInfo{Name: name, Result: resultType[Res]()},
 		call: func(ctx context.Context, _ *Connection, _ json.RawMessage) (any, error) {
 			return fn(ctx)
@@ -55,9 +72,9 @@ func RegisterNoParams[Res any](router *Router, name string, fn func(ctx context.
 
 // RegisterConnNoParams binds a connection-aware method that ignores params.
 func RegisterConnNoParams[Res any](
-	router *Router, name string, fn func(context.Context, *Connection) (Res, error),
+	router *Router, name string, fn func(context.Context, *Connection) (Res, error), opts ...MethodOption,
 ) {
-	router.addMethod(methodEntry{
+	router.addMethod(opts, methodEntry{
 		info: MethodInfo{Name: name, Result: resultType[Res]()},
 		call: func(ctx context.Context, connection *Connection, _ json.RawMessage) (any, error) {
 			return fn(ctx, connection)
@@ -71,8 +88,9 @@ func RegisterOptionalParams[Req, Res any](
 	router *Router,
 	name string,
 	fn func(ctx context.Context, req Req) (Res, error),
+	opts ...MethodOption,
 ) {
-	router.addMethod(methodEntry{
+	router.addMethod(opts, methodEntry{
 		info: MethodInfo{Name: name, Params: reflect.TypeFor[Req](), Result: resultType[Res]()},
 		call: func(ctx context.Context, _ *Connection, params json.RawMessage) (any, error) {
 			var req Req
@@ -99,8 +117,9 @@ func RegisterConn[Req, Res any](
 	router *Router,
 	name string,
 	fn func(ctx context.Context, connection *Connection, req Req) (Res, error),
+	opts ...MethodOption,
 ) {
-	router.addMethod(methodEntry{
+	router.addMethod(opts, methodEntry{
 		info: MethodInfo{Name: name, Params: reflect.TypeFor[Req](), Result: resultType[Res]()},
 		call: func(ctx context.Context, connection *Connection, params json.RawMessage) (any, error) {
 			var req Req
@@ -120,7 +139,10 @@ func resultType[Res any]() reflect.Type {
 	return nil
 }
 
-func (r *Router) addMethod(entry methodEntry) {
+func (r *Router) addMethod(opts []MethodOption, entry methodEntry) {
+	for _, opt := range opts {
+		opt(&entry.info)
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if _, exists := r.methods[entry.info.Name]; exists {

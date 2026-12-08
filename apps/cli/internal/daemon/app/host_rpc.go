@@ -20,7 +20,7 @@ type FrontendEventsStreamResult struct {
 func registerHostRPC(router *rpc.Router, hub *eventbus.Hub) {
 	rpc.RegisterNoParams(router, rpc.MethodDaemonPing, func(context.Context) (PingResult, error) {
 		return PingResult{Status: "ok"}, nil
-	})
+	}, rpc.AllowRemote)
 	rpc.RegisterConnNoParams(router, rpc.MethodFrontendEventsStream,
 		func(_ context.Context, connection *rpc.Connection) (FrontendEventsStreamResult, error) {
 			subscriptionID, events := hub.Subscribe()
@@ -28,5 +28,5 @@ func registerHostRPC(router *rpc.Router, hub *eventbus.Hub) {
 				hub.Unsubscribe(subscriptionID)
 			})
 			return FrontendEventsStreamResult{Subscribed: true}, nil
-		})
+		}, rpc.AllowRemote)
 }

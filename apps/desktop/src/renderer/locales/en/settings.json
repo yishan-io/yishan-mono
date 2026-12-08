@@ -350,9 +350,11 @@
         "title": "Daemon Log"
       },
       "relay": {
-        "title": "Relay Connection",
-        "description": "Status of the outbound relay connection used for remote access.",
+        "title": "Remote Access",
+        "description": "Reach this computer from your other signed-in devices through the Yishan relay. Remote devices can only use a limited set of actions; terminals and file edits stay on this computer.",
         "rows": {
+          "remoteAccess": "Allow remote access",
+          "remoteAccessDescription": "Connects to the relay while you are signed in.",
           "status": "Connection",
           "url": "Relay address",
           "connectedAt": "Connected since",
@@ -360,8 +362,11 @@
         },
         "status": {
           "connected": "Connected",
-          "disconnected": "Disconnected",
-          "disabled": "Disabled"
+          "connecting": "Connecting",
+          "cannotConnect": "Cannot connect",
+          "signedOut": "Sign in to connect",
+          "off": "Off",
+          "disabled": "Not available"
         }
       },
       "cli": {

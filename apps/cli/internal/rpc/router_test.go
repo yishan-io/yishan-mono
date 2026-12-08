@@ -192,3 +192,40 @@ func (f BinaryFrameHandlerFunc) HandleBinaryFrame(
 ) {
 	f(connection, opcode, sessionID, payload)
 }
+
+func TestRouterCall_RemoteConnectionReachesOnlyRemoteMethods(t *testing.T) {
+	router := NewRouter()
+	RegisterNoParams(router, "demo.remote", func(context.Context) (string, error) { return "ok", nil }, AllowRemote)
+	RegisterNoParams(router, "demo.local", func(context.Context) (string, error) { return "ok", nil })
+	router.Register("legacy", HandlerFunc(func(context.Context, *Connection, string, json.RawMessage) (any, error) {
+		return "ok", nil
+	}))
+	remote := NewRemoteConnection(nil)
+	for _, tc := range []struct {
+		name       string
+		connection *Connection
+		method     string
+		wantCode   int
+	}{
+		{"remote method over relay", remote, "demo.remote", 0},
+		{"local method over relay", remote, "demo.local", CodeForbidden},
+		{"namespace handler over relay", remote, "legacy.call", CodeForbidden},
+		{"unknown method over relay", remote, "demo.missing", CodeForbidden},
+		{"local method locally", &Connection{}, "demo.local", 0},
+		{"namespace handler locally", &Connection{}, "legacy.call", 0},
+		{"local method without connection", nil, "demo.local", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := router.Call(context.Background(), tc.connection, tc.method, nil)
+			if tc.wantCode == 0 {
+				if err != nil {
+					t.Fatalf("Call error = %v", err)
+				}
+				return
+			}
+			if got := MapError(err); got == nil || got.Code != tc.wantCode {
+				t.Fatalf("Call error = %#v, want code %d", got, tc.wantCode)
+			}
+		})
+	}
+}

@@ -12,6 +12,7 @@ const (
 
 	CodeSessionExists   = -32003
 	CodePathRestricted  = -32006
+	CodeForbidden       = -32007
 	CodeNotFound        = -32004
 	CodeSessionInactive = -32005
 	CodeToolUnavailable = -32010

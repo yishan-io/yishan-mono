@@ -2,206 +2,96 @@ package relay
 
 import (
 	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
-	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/gorilla/websocket"
 
-	"yishan/apps/cli/internal/rpc"
 	relayprotocol "yishan/packages/relay-protocol-go"
 )
 
 func TestClient_Run_NotifiesOnEachSuccessfulConnection(t *testing.T) {
-	upgrader := websocket.Upgrader{CheckOrigin: func(_ *http.Request) bool { return true }}
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		conn, err := upgrader.Upgrade(writer, request, nil)
-		if err != nil {
-			t.Errorf("upgrade relay connection: %v", err)
-			return
-		}
-		_ = conn.Close() // force the client to reconnect
-	}))
-	defer server.Close()
-
+	relay := newFakeRelay(t)
 	connected := make(chan context.Context, 2)
 	client := NewClient(ClientConfig{
-		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
-		StaticToken: "test-token",
-		Server: rpc.NewServer(
-			rpc.HandlerFunc(
-				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
-			),
-		),
+		Enabled: true, URL: relay.url, StaticToken: "test-token", Server: noopServer(),
 		OnConnected: func(ctx context.Context) { connected <- ctx },
 	})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	var run sync.WaitGroup
-	run.Add(1)
-	go func() {
-		defer run.Done()
-		client.Run(ctx)
-	}()
+	runClient(t, client)
 
 	for range 2 {
+		peer := relay.accept(t)
 		select {
-		case callbackCtx := <-connected:
-			if callbackCtx != ctx {
-				t.Fatal("OnConnected received a context other than Run context")
-			}
-		case <-time.After(2 * time.Second):
-			t.Fatal("OnConnected was not called for successful relay connections")
+		case <-connected:
+		case <-time.After(testTimeout):
+			t.Fatal("OnConnected was not called for a successful relay connection")
 		}
+		_ = peer.conn.Close() // force the client to reconnect
 	}
-	cancel()
-	run.Wait()
 }
 
-func TestClient_Run_AnswersPingWithPong(t *testing.T) {
-	upgrader := websocket.Upgrader{CheckOrigin: func(_ *http.Request) bool { return true }}
-	pong := make(chan struct{}, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		conn, err := upgrader.Upgrade(writer, request, nil)
-		if err != nil {
-			t.Errorf("upgrade relay connection: %v", err)
-			return
-		}
-		defer conn.Close()
-		if err := conn.WriteJSON(
-			relayprotocol.Notification{JSONRPC: "2.0", Method: relayprotocol.MethodPing},
-		); err != nil {
-			t.Errorf("write ping: %v", err)
-			return
-		}
-		_ = conn.SetReadDeadline(time.Now().Add(time.Second))
-		var response relayprotocol.Notification
-		if err := conn.ReadJSON(&response); err != nil {
-			t.Errorf("read pong: %v", err)
-			return
-		}
-		if response.Method != relayprotocol.MethodPong {
-			t.Errorf("method = %q, want %q", response.Method, relayprotocol.MethodPong)
-			return
-		}
-		pong <- struct{}{}
-	}))
-	defer server.Close()
+func TestClient_Run_SendsPingFrames(t *testing.T) {
+	relay := newFakeRelay(t)
+	client := NewClient(ClientConfig{Enabled: true, URL: relay.url, StaticToken: "test-token", Server: noopServer()})
+	client.pingEvery = 10 * time.Millisecond
+	runClient(t, client)
+	peer := relay.accept(t)
 
-	client := NewClient(ClientConfig{
-		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
-		StaticToken: "test-token",
-		Server: rpc.NewServer(
-			rpc.HandlerFunc(
-				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
-			),
-		),
-	})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go client.Run(ctx)
-
-	select {
-	case <-pong:
-	case <-time.After(time.Second):
-		t.Fatal("relay ping was not answered")
+	_ = peer.conn.SetReadDeadline(time.Now().Add(testTimeout))
+	messageType, data, err := peer.conn.ReadMessage()
+	if err != nil {
+		t.Fatalf("read ping: %v", err)
 	}
-	cancel()
+	if messageType != websocket.TextMessage || string(data) != relayprotocol.PingFrame {
+		t.Fatalf("frame = %q, want %q", data, relayprotocol.PingFrame)
+	}
 }
 
 func TestClient_Run_CancellationClosesIdlePeer(t *testing.T) {
-	upgrader := websocket.Upgrader{CheckOrigin: func(_ *http.Request) bool { return true }}
-	peerConnected := make(chan struct{}, 1)
-	peerClosed := make(chan struct{}, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		conn, err := upgrader.Upgrade(writer, request, nil)
-		if err != nil {
-			t.Errorf("upgrade relay connection: %v", err)
-			return
-		}
-		defer conn.Close()
-		peerConnected <- struct{}{}
-		_, _, _ = conn.ReadMessage()
-		peerClosed <- struct{}{}
-	}))
-	defer server.Close()
-
-	client := NewClient(ClientConfig{
-		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
-		StaticToken: "test-token",
-		Server: rpc.NewServer(
-			rpc.HandlerFunc(
-				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
-			),
-		),
-	})
+	relay := newFakeRelay(t)
+	client := NewClient(ClientConfig{Enabled: true, URL: relay.url, StaticToken: "test-token", Server: noopServer()})
 	ctx, cancel := context.WithCancel(context.Background())
 	runDone := make(chan struct{})
 	go func() {
 		client.Run(ctx)
 		close(runDone)
 	}()
-
-	select {
-	case <-peerConnected:
-	case <-time.After(time.Second):
-		t.Fatal("relay peer was not connected")
-	}
+	peer := relay.accept(t)
 	cancel()
 
-	select {
-	case <-runDone:
-	case <-time.After(time.Second):
-		t.Fatal("client Run did not return after cancellation")
-	}
-	select {
-	case <-peerClosed:
-	case <-time.After(time.Second):
-		t.Fatal("idle relay peer was not closed after cancellation")
+	expectSignal(t, runDone, "client Run did not return after cancellation")
+	_ = peer.conn.SetReadDeadline(time.Now().Add(testTimeout))
+	for {
+		if _, _, err := peer.conn.ReadMessage(); err != nil {
+			if isTimeout(err) {
+				t.Fatalf("idle relay peer was not closed after cancellation: %v", err)
+			}
+			return
+		}
 	}
 }
 
-func TestClient_Run_SendsNodeIDAndBearerToken(t *testing.T) {
-	upgrader := websocket.Upgrader{CheckOrigin: func(_ *http.Request) bool { return true }}
-	type dial struct{ nodeID, auth string }
-	dials := make(chan dial, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		select {
-		case dials <- dial{nodeID: request.URL.Query().Get("nodeId"), auth: request.Header.Get("Authorization")}:
-		default:
-		}
-		conn, err := upgrader.Upgrade(writer, request, nil)
-		if err != nil {
-			return
-		}
-		_ = conn.Close()
-	}))
-	defer server.Close()
-
+func TestClient_Run_DialsWithNodeIDProtocolAndBearerToken(t *testing.T) {
+	relay := newFakeRelay(t)
 	client := NewClient(ClientConfig{
-		NodeID:      "node-42",
-		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
-		StaticToken: "test-token",
-		Server: rpc.NewServer(
-			rpc.HandlerFunc(
-				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
-			),
-		),
+		NodeID: "node-42", Enabled: true, URL: relay.url, StaticToken: "test-token", Server: noopServer(),
 	})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go client.Run(ctx)
+	runClient(t, client)
 
 	select {
-	case got := <-dials:
-		if got.nodeID != "node-42" || got.auth != "Bearer test-token" {
-			t.Fatalf("dial = %+v", got)
+	case request := <-relay.dials:
+		query := request.URL.Query()
+		if query.Get("nodeId") != "node-42" || query.Get("protocol") != "2" ||
+			request.Header.Get("Authorization") != "Bearer test-token" {
+			t.Fatalf("dial = %s, auth %q", request.URL, request.Header.Get("Authorization"))
 		}
-	case <-time.After(2 * time.Second):
+	case <-time.After(testTimeout):
 		t.Fatal("relay was not dialed")
 	}
+}
+
+func isTimeout(err error) bool {
+	type timeout interface{ Timeout() bool }
+	t, ok := err.(timeout)
+	return ok && t.Timeout()
 }

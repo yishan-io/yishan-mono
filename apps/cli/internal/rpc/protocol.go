@@ -61,6 +61,8 @@ func mapAppErrorCode(code apperror.Code) int {
 		return CodeNotFound
 	case apperror.PathRestricted:
 		return CodePathRestricted
+	case apperror.Forbidden:
+		return CodeForbidden
 	case apperror.ToolUnavailable:
 		return CodeToolUnavailable
 	case apperror.SessionInactive:

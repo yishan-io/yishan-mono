@@ -81,7 +81,11 @@ export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     icon: LuCpu,
     labelKey: "settings.daemon.relay.title",
     sectionLabelKey: "settings.items.daemon",
-    keywordKeys: ["settings.daemon.relay.description", "settings.daemon.relay.rows.status"],
+    keywordKeys: [
+      "settings.daemon.relay.description",
+      "settings.daemon.relay.rows.remoteAccess",
+      "settings.daemon.relay.rows.status",
+    ],
   },
 ];
 

@@ -376,9 +376,11 @@
         }
       },
       "relay": {
-        "title": "中继连接",
-        "description": "用于远程访问的出站中继连接状态。",
+        "title": "远程访问",
+        "description": "通过 Yishan 中继，从你已登录的其他设备访问这台电脑。远程设备只能使用有限的操作；终端和文件编辑只在这台电脑上可用。",
         "rows": {
+          "remoteAccess": "允许远程访问",
+          "remoteAccessDescription": "登录后连接到中继。",
           "status": "连接",
           "url": "中继地址",
           "connectedAt": "连接时间",
@@ -386,8 +388,11 @@
         },
         "status": {
           "connected": "已连接",
-          "disconnected": "已断开",
-          "disabled": "已停用"
+          "connecting": "正在连接",
+          "cannotConnect": "无法连接",
+          "signedOut": "登录后连接",
+          "off": "已关闭",
+          "disabled": "不可用"
         }
       }
     },

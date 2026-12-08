@@ -5,9 +5,12 @@ package apperror
 type Code string
 
 const (
-	InvalidParams   Code = "invalid_params"
-	NotFound        Code = "not_found"
-	PathRestricted  Code = "path_restricted"
+	InvalidParams  Code = "invalid_params"
+	NotFound       Code = "not_found"
+	PathRestricted Code = "path_restricted"
+	// Forbidden refuses a call the caller may not make, such as a local-only
+	// method called through the relay.
+	Forbidden       Code = "forbidden"
 	ToolUnavailable Code = "tool_unavailable"
 	SessionInactive Code = "session_inactive"
 	Internal        Code = "internal"

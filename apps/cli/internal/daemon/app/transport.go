@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	"yishan/apps/cli/internal/agent/hook"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/rpc/relay"
@@ -15,21 +17,21 @@ type transport struct {
 	Hook   *hook.Ingress
 }
 
-func newTransport(cfg Config, in infra, s state, svc *services) transport {
+func newTransport(cfg Config, st stores, in infra, svc *services) transport {
 	router := rpc.NewRouter()
-	var relayClient *relay.Client // created below, with the server the router feeds
-	registerMethods(router, svc, cfg.Session, in.Events, func() relay.ConnectionStatus {
-		return relayClient.Status().Snapshot()
-	})
 	server := rpc.NewServer(appHandler{router: router})
 	server.BinaryFrameHandler = svc.Terminals
 	var tokens relay.TokenSource
 	if cfg.Session != nil {
 		tokens = cfg.Session
 	}
-	relayClient = relay.NewClient(relay.ClientConfig{
-		Session: tokens, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: server,
+	settings := relaySettings{store: st.Preferences}
+	relayClient := relay.NewClient(relay.ClientConfig{
+		Session: tokens, NodeID: cfg.NodeID, Enabled: cfg.RelayEnabled, URL: cfg.RelayURL,
+		StaticToken: cfg.RelayToken, Server: server,
+		Settings: settings, RemoteAccess: settings.loadRemoteAccess(context.Background()),
 	})
+	registerMethods(router, svc, cfg.Session, in.Events, relayClient)
 	return transport{
 		Router: router,
 		Server: server,
