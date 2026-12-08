@@ -1,6 +1,6 @@
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { pullRequestQueries } from "../queries/pullRequestQueries";
 
 export type MergeMethod = "merge" | "squash" | "rebase";

@@ -3,7 +3,7 @@ import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
 import { TaskStatusSelect } from "@renderer/ui/task/TaskStatusSelect";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";

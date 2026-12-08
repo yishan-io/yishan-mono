@@ -1,8 +1,8 @@
 import { Alert, Box, Stack, Typography } from "@mui/material";
 import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { StatusBadge } from "@renderer/ui/common/StatusBadge";
-import type { MemoryEntryView } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { MemoryEntryView } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuPin } from "react-icons/lu";
 

@@ -1,9 +1,9 @@
 import { MenuItem, TextField } from "@mui/material";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
-import type { AgentEndpoint } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
+import type { AgentEndpoint } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { saveEndpoint } from "../../mutations/endpointMutations";

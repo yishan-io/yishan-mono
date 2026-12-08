@@ -1,9 +1,9 @@
 import { Box, Divider, IconButton, Tooltip } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { showToast } from "@renderer/toast/toastStore";
-import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
+import type { SubscriptionUsageSnapshot } from "@yishan-io/core/daemon/generated";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";

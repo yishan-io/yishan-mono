@@ -1,7 +1,7 @@
 import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { useQueryCacheData } from "@renderer/query/useQueryCacheData";
-import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { getProjects, isProjectsLoaded, useProjects } from "./projectLookups";
 import { workspaceKeys } from "./workspaceQueries";
 

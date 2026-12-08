@@ -3,7 +3,7 @@ import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskPriorityMenu } from "@renderer/ui/task/TaskPriorityMenu";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import { TaskStatusMenu } from "@renderer/ui/task/TaskStatusMenu";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft } from "react-icons/lu";

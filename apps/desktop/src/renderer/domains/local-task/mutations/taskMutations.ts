@@ -1,6 +1,8 @@
 import { type QueryScope, getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { generateId } from "@shared/ids/generateId";
 import type {
   LocalTaskCreateParams,
   LocalTaskSetTemplatesParams,
@@ -8,9 +10,7 @@ import type {
   LocalTaskUpdateParams,
   Task,
   WorkspaceLink,
-} from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { generateId } from "@shared/ids/generateId";
+} from "@yishan-io/core/daemon/generated";
 import { localTaskKeys } from "../queries/localTaskQueries";
 
 /** The result of creating a task and attempting to link it to a workspace. */

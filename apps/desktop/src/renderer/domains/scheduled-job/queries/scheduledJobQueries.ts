@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
+import type { Job, Run } from "@yishan-io/core/daemon/generated";
 
 /** How many recent runs the detail view shows. */
 export const SCHEDULED_JOB_RUN_LIMIT = 20;

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
+import type { LocalTaskListParams } from "@yishan-io/core/daemon/generated";
 import { type ReactNode, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TaskHubFilterIntent } from "../mutations/hubFilterMutations";

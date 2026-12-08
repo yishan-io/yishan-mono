@@ -1,10 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import type {
-  GetPullRequestResult,
-  PullRequestHistory,
-  WorkspacePullRequest,
-} from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
+import type { GetPullRequestResult, PullRequestHistory, WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 
 /** One pull request the daemon recorded for a workspace (PR history), with its metadata parsed. */
 export type PullRequestRecord = Omit<PullRequestHistory, "metadata" | "state"> & {

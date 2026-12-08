@@ -4,7 +4,7 @@ import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pullRequestQueries } from "../queries/pullRequestQueries";
 import { startPullRequestNotifications } from "./pullRequestNotifications";

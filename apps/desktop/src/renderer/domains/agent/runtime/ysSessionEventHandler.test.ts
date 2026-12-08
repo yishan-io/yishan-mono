@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { AgentSessionEvent, AgentSessionMessage } from "@shared/contracts/agentSession";
+import type { AgentSessionEvent, AgentSessionMessage } from "@yishan-io/core/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";

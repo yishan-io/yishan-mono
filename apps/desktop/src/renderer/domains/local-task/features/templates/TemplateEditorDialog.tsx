@@ -1,9 +1,9 @@
 import { TextField } from "@mui/material";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
-import type { Template } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
+import type { Template } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTemplates, useSaveLocalTaskTemplates } from "../../hooks/useLocalTaskCatalogs";

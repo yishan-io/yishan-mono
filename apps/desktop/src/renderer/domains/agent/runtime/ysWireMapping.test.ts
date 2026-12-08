@@ -1,5 +1,5 @@
-import type { AgentSessionMessage } from "@shared/contracts/agentSession";
-import type { UIRequest } from "@shared/contracts/generated/daemon";
+import type { AgentSessionMessage } from "@yishan-io/core/daemon";
+import type { UIRequest } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 import type { AgentPendingUiRequest } from "../chat/types";
 import {

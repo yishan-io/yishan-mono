@@ -1,5 +1,5 @@
 import { Menu, MenuItem } from "@mui/material";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { TaskStatusLabel } from "./TaskStatusLabel";
 import { TASK_STATUSES } from "./taskOptions";
 

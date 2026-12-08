@@ -1,5 +1,5 @@
 import { workspaceStore } from "@renderer/domains/workspace";
-import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
+import type { DaemonEventPayload } from "@yishan-io/core/daemon";
 
 type NotificationEvent = DaemonEventPayload<"notification.event">;
 

@@ -1,7 +1,7 @@
 import { DEFAULT_PROJECT_ICON_ID } from "@renderer/ui/project/projectIconPresets";
 import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 

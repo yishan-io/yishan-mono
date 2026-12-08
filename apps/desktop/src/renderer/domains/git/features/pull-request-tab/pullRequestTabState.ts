@@ -1,4 +1,4 @@
-import type { GitPullRequestCheck, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { GitPullRequestCheck, WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { isFailingCheckState } from "../../queries/pullRequestCheckState";
 import { livePrStatus } from "../../queries/pullRequestQueries";
 

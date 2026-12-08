@@ -1,4 +1,4 @@
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 import { needsAction, pastPullRequests, pullRequestAttention, pullRequestNews } from "./pullRequestAttention";
 

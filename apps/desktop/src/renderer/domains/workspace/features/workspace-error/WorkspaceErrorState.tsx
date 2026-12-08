@@ -1,5 +1,5 @@
 import { Box, Button, Typography } from "@mui/material";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuTriangleAlert } from "react-icons/lu";
 import { closeAndSelectNext } from "../delete-workspace/closeAndSelectNext";

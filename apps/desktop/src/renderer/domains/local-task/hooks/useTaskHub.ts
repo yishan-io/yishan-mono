@@ -1,7 +1,7 @@
 import { useQueryScope } from "@renderer/domains/session";
-import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { LocalTaskListParams } from "@yishan-io/core/daemon/generated";
 import type { LocalTaskLoadState } from "../queries/localTaskQueries";
 import { localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";

@@ -1,7 +1,7 @@
 import { trackQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { ProjectCreateParams, ProjectCreateResult, ProjectUpdateParams } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { ProjectCreateParams, ProjectCreateResult, ProjectUpdateParams } from "@yishan-io/core/daemon/generated";
 import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
 import { refreshProjects, updateCachedProjects, updateLocalFolders } from "../queries/workspaceCache";
 import { toListedFolder } from "../queries/workspaceQueries";

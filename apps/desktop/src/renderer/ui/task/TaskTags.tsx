@@ -1,5 +1,5 @@
 import { Box, Chip } from "@mui/material";
-import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
+import type { Tag, TagRef } from "@yishan-io/core/daemon/generated";
 import { TaskTagChip } from "./TaskTagChip";
 
 type TaskTagsProps = {

@@ -3,7 +3,7 @@ import type {
   AgentSessionListRolesResult,
   AgentSessionStartSubagentResult,
   SubagentRun,
-} from "@shared/contracts/generated/daemon";
+} from "@yishan-io/core/daemon/generated";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { sendYsPrompt } from "./ysCommands";

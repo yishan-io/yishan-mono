@@ -1,9 +1,9 @@
+import type { AgentKind } from "@yishan-io/core";
 import type {
   SubscriptionUsageCurrencyBalance,
   SubscriptionUsageSnapshot,
   SubscriptionUsageWindow,
-} from "@shared/contracts/generated/daemon";
-import type { AgentKind } from "@yishan-io/core";
+} from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
 
 /** The families the monitor shows, in its order, with the agent whose icon stands for each. */

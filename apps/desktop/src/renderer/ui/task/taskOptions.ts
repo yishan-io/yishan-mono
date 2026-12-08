@@ -1,4 +1,4 @@
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 
 /** Every Local Task status, in workflow order. */
 export const TASK_STATUSES: Task["status"][] = ["new", "progressing", "done", "cancelled"];

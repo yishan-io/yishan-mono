@@ -3,7 +3,7 @@ import { ScheduledRunChat } from "@renderer/domains/agent";
 import { useProjectOrFolder } from "@renderer/domains/workspace";
 import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
-import type { Job, Run } from "@shared/contracts/generated/daemon";
+import type { Job, Run } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { ResumeInTerminalButton } from "./ResumeInTerminalButton";
 

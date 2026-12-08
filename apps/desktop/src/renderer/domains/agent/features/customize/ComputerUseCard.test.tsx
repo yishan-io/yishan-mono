@@ -3,8 +3,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import type { ComputerUseStatus } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import type { ComputerUseStatus } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ComputerUseCard } from "./ComputerUseCard";
 

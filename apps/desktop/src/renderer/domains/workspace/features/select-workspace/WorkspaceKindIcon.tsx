@@ -1,6 +1,6 @@
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 
 /**
  * The icon of a workspace's kind, as in the sidebar: a local folder's chosen icon in its color,

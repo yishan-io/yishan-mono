@@ -4,8 +4,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import type { AgentProviderInfo } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import type { AgentProviderInfo } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentProviderSettingsView } from "./AgentProviderSettingsView";
 

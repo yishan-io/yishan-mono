@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { livePrStatus, pullRequestQueries } from "./pullRequestQueries";
 

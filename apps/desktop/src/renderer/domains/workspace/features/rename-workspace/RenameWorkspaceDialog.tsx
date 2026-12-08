@@ -1,7 +1,7 @@
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { renameWorkspace, renameWorkspaceBranch } from "../../mutations/workspaceMutations";

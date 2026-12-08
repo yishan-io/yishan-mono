@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import type { SubscriptionUsageSnapshot } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UsageMonitor } from "./UsageMonitor";
 

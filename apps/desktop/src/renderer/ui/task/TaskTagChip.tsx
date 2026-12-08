@@ -1,5 +1,5 @@
 import { Box, Chip, type ChipProps, type Theme } from "@mui/material";
-import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
+import type { Tag, TagRef } from "@yishan-io/core/daemon/generated";
 import { findTaskTag } from "./taskTagColors";
 
 const tagChipLabelSx = {

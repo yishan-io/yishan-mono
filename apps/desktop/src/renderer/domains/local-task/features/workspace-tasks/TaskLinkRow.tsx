@@ -5,7 +5,7 @@ import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import { TaskTags } from "@renderer/ui/task/TaskTags";
-import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
+import type { Task, WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";

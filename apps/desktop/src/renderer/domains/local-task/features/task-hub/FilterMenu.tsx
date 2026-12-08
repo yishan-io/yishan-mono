@@ -5,7 +5,7 @@ import { TaskPriorityLabel } from "@renderer/ui/task/TaskPriorityLabel";
 import { TaskStatusLabel } from "@renderer/ui/task/TaskStatusLabel";
 import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@renderer/ui/task/taskOptions";
-import type { LocalTaskListParams, Tag, Task } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams, Tag, Task } from "@yishan-io/core/daemon/generated";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCircleDot, LuTag } from "react-icons/lu";

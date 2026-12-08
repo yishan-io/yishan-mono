@@ -1,7 +1,7 @@
 import { Box, Button, IconButton, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
-import type { LocalTaskListParams, Tag } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams, Tag } from "@yishan-io/core/daemon/generated";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBox, LuCircleDot, LuTag, LuX } from "react-icons/lu";

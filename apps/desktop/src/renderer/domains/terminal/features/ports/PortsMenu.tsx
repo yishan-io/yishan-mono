@@ -1,7 +1,7 @@
 import { IconButton, Menu, MenuItem, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { HoverOutlineButton } from "@renderer/ui/common/HoverOutlineButton";
-import type { DetectedPort } from "@shared/contracts/generated/daemon";
+import type { DetectedPort } from "@yishan-io/core/daemon/generated";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuX } from "react-icons/lu";

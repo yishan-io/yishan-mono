@@ -1,5 +1,5 @@
 import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
-import type { GitBranchList } from "@shared/contracts/generated/daemon";
+import type { GitBranchList } from "@yishan-io/core/daemon/generated";
 
 const MAIN_BRANCHES = ["main", "master", "origin/main", "origin/master"];
 

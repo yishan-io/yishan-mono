@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { AgentLoginEvent } from "@shared/contracts/agentLogin";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { AgentLoginEvent } from "@yishan-io/core/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
 

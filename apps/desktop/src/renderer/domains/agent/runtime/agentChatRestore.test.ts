@@ -3,7 +3,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { AgentSessionActive } from "@shared/contracts/generated/daemon";
+import type { AgentSessionActive } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { restoreAgentChatSessionsFromDaemon } from "./agentChatRestore";

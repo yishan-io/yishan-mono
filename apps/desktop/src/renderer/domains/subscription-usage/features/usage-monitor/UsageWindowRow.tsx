@@ -1,5 +1,5 @@
 import { Box, LinearProgress, Typography } from "@mui/material";
-import type { SubscriptionUsageWindow } from "@shared/contracts/generated/daemon";
+import type { SubscriptionUsageWindow } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import {
   currentPercent,

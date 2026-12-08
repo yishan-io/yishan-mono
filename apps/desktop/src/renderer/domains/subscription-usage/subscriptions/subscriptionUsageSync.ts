@@ -2,7 +2,7 @@ import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daemon";
+import type { SubscriptionUsageSnapshot } from "@yishan-io/core/daemon/generated";
 import { replaceSnapshot, subscriptionUsageKeys } from "../queries/subscriptionUsageQueries";
 
 /** Keeps the cached subscription usage in step with the daemon's snapshots. */

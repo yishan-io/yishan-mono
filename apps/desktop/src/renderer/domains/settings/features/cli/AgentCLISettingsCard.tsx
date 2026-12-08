@@ -5,8 +5,8 @@ import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import type { Status } from "@shared/contracts/generated/daemon";
 import { AGENT_KINDS, type AgentKind } from "@yishan-io/core";
+import type { Status } from "@yishan-io/core/daemon/generated";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 

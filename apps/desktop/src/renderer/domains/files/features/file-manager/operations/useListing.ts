@@ -1,8 +1,8 @@
 import { useWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fileTreeStore } from "../../../state/fileTreeStore";
 import { FileTreeRefreshCancelledError, FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";

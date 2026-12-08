@@ -1,4 +1,4 @@
-import type { AgentLoginEvent } from "@shared/contracts/agentLogin";
+import type { AgentLoginEvent } from "@yishan-io/core/daemon";
 
 /** A prompt a sign-in is waiting on. */
 export type SignInPrompt = Extract<AgentLoginEvent, { type: "prompt" }>;

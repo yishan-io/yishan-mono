@@ -1,10 +1,10 @@
 import { getWorkspaces, refreshWorkspaceLists } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
-import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { type AgentKind, isAgentKind } from "@yishan-io/core";
+import type { DaemonEventPayload } from "@yishan-io/core/daemon";
+import type { SessionSummary } from "@yishan-io/core/daemon/generated";
 import { stopSession } from "../mutations/terminalMutations";
 import { takeClosedSession } from "../state/closedSessions";
 import {

@@ -1,4 +1,4 @@
-import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { getVisibleProjects } from "../../queries/projectLookups";
 import { getWorkspaces } from "../../queries/workspaceLookups";
 

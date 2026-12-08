@@ -1,4 +1,4 @@
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { updateLocalTask } from "../../mutations/taskMutations";
 import { TagsEditor } from "../tags/TagsEditor";

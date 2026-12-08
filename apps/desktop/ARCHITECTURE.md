@@ -18,7 +18,7 @@ The detailed Domain specification is
 |---|---|---|
 | `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `App.tsx`, `AppRoutes.tsx`, `features/` (the shell, which lays out several Domains, the app menu, onboarding, startup), `tabs/` (the whole tab system), `state/` (layout and popup Stores), `events/` (starts every event handler), `contracts/` |
 | `domains/` | Product behavior, split by Domain | see the list below |
-| `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
+| `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); the daemon client, its event types and the generated method types come from `@yishan-io/core/daemon` (`packages/core`); host event types in `src/shared/contracts/hostEvents.ts` |
 | `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
 | `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection |
@@ -210,7 +210,8 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 ## Daemon Calls
 
 Daemon RPC is typed end to end: `daemonClient.call("git.listChanges", params)` takes its
-params and result types from `shared/contracts/generated/daemon.ts`, generated
+params and result types from `@yishan-io/core/daemon/generated`
+(`packages/core/src/daemon/generated.ts`), generated
 from the Go method table. Call it directly from actions, queries, hooks,
 features, subscriptions, runtime and app, and use the generated types instead
 of local aliases or copies. Do not wrap a method in a one-line function. A

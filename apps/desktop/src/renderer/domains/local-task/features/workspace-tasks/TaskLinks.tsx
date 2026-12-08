@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
-import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import type { Task, WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import { useRef } from "react";
 import { TaskLinkRow } from "./TaskLinkRow";
 

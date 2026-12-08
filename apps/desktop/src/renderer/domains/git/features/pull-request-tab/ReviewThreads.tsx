@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuMessageSquare } from "react-icons/lu";

@@ -1,5 +1,5 @@
 import { Menu, MenuItem } from "@mui/material";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { TaskPriorityLabel } from "./TaskPriorityLabel";
 import { TASK_PRIORITIES } from "./taskOptions";
 

@@ -1,7 +1,7 @@
 import { type QueryScope, getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { LocalTaskRenameTagResult, Tag } from "@shared/contracts/generated/daemon";
+import type { LocalTaskRenameTagResult, Tag } from "@yishan-io/core/daemon/generated";
 import { localTaskKeys } from "../queries/localTaskQueries";
 
 type TagCatalog = Tag[] | undefined;

@@ -1,4 +1,4 @@
-import type { WorkspaceLifecycleScriptWarning } from "@shared/contracts/daemonEvents";
+import type { WorkspaceLifecycleScriptWarning } from "@yishan-io/core/daemon";
 import { create } from "zustand";
 
 type ScriptOutput = { workspaceName: string; warning: WorkspaceLifecycleScriptWarning };

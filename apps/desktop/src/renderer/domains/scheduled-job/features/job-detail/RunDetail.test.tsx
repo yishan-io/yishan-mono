@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { Job, Run } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RunDetail } from "./RunDetail";
 

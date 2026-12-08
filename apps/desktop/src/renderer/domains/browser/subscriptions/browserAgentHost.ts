@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import type { BrowserAgentRequest } from "@shared/contracts/browserAgent";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { BrowserAgentRequest } from "@yishan-io/core/daemon";
 import { runAgentRequest } from "../agent-requests/runAgentRequest";
 
 type Client = Pick<typeof daemonClient, "call" | "subscribeConnectionStatus">;

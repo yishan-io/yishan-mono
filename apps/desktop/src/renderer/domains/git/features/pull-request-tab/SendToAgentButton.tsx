@@ -1,8 +1,8 @@
 import { Box, CircularProgress, IconButton, Tooltip } from "@mui/material";
 import { useAgentChatComposer } from "@renderer/app/contracts/agentChat";
 import { useWorkspace } from "@renderer/domains/workspace";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuBot } from "react-icons/lu";
 import { type PullRequestFeedbackFocus, readPullRequestFeedback } from "../../mutations/pullRequestMutations";

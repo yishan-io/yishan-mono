@@ -1,4 +1,4 @@
-import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 
 /**
  * Builds a stand-in for queries/projectLookups over test-owned data, for tests

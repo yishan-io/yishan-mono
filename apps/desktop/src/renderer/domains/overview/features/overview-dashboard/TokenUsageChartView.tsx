@@ -1,7 +1,7 @@
 import { useTheme } from "@mui/material/styles";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartCard } from "@renderer/ui/common/ChartCard";
-import type { OverviewTokenUsageSeriesItem } from "@shared/contracts/generated/daemon";
+import type { OverviewTokenUsageSeriesItem } from "@yishan-io/core/daemon/generated";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useOverviewTokenUsage } from "../../hooks/useOverviewData";

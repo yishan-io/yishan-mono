@@ -3,7 +3,7 @@
 import { emitFileEntryChange } from "@renderer/domains/files";
 import { sessionStore } from "@renderer/domains/session";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type OpenDiffSessionInput, diffSessionKey, diffSessionStore } from "../state/diffSessionStore";
 import { startDiffSessionSync } from "./diffSessionSync";

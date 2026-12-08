@@ -1,4 +1,4 @@
-import type { AgentSessionEvent } from "@shared/contracts/agentSession";
+import type { AgentSessionEvent } from "@yishan-io/core/daemon";
 import { PER_MESSAGE_UTF8_BYTES, truncateUtf8Bytes } from "../chat/inboundMessage";
 import { parseToolExecution } from "../chat/toolExecution";
 import { applySubagentEvent } from "../chat/ysSubagentRuns";

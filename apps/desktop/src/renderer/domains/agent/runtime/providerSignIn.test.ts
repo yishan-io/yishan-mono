@@ -1,5 +1,5 @@
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
-import type { AgentLoginEvent } from "@shared/contracts/agentLogin";
+import type { AgentLoginEvent } from "@yishan-io/core/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startProviderSignIn } from "./providerSignIn";
 

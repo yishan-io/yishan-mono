@@ -1,8 +1,8 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { queryOptions } from "@tanstack/react-query";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 
 export const workspaceKeys = {
   all: (scope: QueryScope) => [scope, "workspace"] as const,

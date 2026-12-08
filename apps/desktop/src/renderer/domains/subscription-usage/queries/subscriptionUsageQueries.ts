@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
+import type { SubscriptionUsageSnapshot } from "@yishan-io/core/daemon/generated";
 
 export const subscriptionUsageKeys = {
   list: (scope: QueryScope) => [scope, "subscription-usage"] as const,

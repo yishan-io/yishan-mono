@@ -1,4 +1,4 @@
-import type { Template } from "@shared/contracts/generated/daemon";
+import type { Template } from "@yishan-io/core/daemon/generated";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 

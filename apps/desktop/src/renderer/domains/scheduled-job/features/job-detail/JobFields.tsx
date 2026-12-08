@@ -4,7 +4,7 @@ import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
 
 import { JobStatusIndicator } from "@renderer/ui/scheduled-job/JobStatusIndicator";
-import type { Job } from "@shared/contracts/generated/daemon";
+import type { Job } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";
 

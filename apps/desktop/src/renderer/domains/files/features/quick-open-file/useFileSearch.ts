@@ -1,5 +1,5 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import type { FileSearchResult } from "@shared/contracts/generated/daemon";
+import type { FileSearchResult } from "@yishan-io/core/daemon/generated";
 import { useDeferredValue, useEffect, useState } from "react";
 
 const MAX_RESULTS = 100;

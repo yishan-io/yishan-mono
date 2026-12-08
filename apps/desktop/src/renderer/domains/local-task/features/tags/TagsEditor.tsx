@@ -1,7 +1,7 @@
 import { Box, IconButton, Popover, Tooltip } from "@mui/material";
 import { TaskTagChip } from "@renderer/ui/task/TaskTagChip";
-import type { TagRef } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { TagRef } from "@yishan-io/core/daemon/generated";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";

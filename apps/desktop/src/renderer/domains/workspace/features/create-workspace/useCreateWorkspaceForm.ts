@@ -1,5 +1,5 @@
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useBranchPrefix } from "../../hooks/useBranchPrefix";
 import { createWorkspace } from "../../mutations/workspaceMutations";

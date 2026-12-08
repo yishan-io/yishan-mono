@@ -1,4 +1,4 @@
-import type { DaemonEventPayload, DaemonEventTopic } from "@shared/contracts/daemonEvents";
+import type { DaemonEventPayload, DaemonEventTopic } from "@yishan-io/core/daemon";
 import { type Mock, vi } from "vitest";
 import type { SubscribeDaemonEvent } from "./events";
 

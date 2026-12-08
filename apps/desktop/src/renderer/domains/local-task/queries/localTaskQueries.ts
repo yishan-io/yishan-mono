@@ -1,14 +1,14 @@
 import { PREFERENCE_SCOPE } from "@renderer/domains/preferences";
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
+import { queryOptions } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import type {
   Task as LocalTask,
   LocalTaskListParams,
   ProjectDisplay,
   WorkspaceLink,
-} from "@shared/contracts/generated/daemon";
-import { queryOptions } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+} from "@yishan-io/core/daemon/generated";
 
 /** Loading state shared by Local Task data projections. */
 export type LocalTaskLoadState = "idle" | "loading" | "loaded" | "error";

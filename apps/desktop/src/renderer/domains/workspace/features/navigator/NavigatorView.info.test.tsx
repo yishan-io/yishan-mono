@@ -3,8 +3,8 @@
 import { mocked, renderNavigatorView, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { act, fireEvent, screen } from "@testing-library/react";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it, vi } from "vitest";
 import { branchQueries } from "../../../git/queries/branchQueries";
 import { pullRequestQueries } from "../../../git/queries/pullRequestQueries";

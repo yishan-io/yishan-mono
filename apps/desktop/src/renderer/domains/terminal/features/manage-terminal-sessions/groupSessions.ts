@@ -1,4 +1,4 @@
-import type { SessionSummary } from "@shared/contracts/generated/daemon";
+import type { SessionSummary } from "@yishan-io/core/daemon/generated";
 
 type SessionGroup = {
   projectName: string;

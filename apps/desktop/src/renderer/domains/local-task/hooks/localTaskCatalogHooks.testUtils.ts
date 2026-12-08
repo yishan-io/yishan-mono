@@ -1,4 +1,4 @@
-import type { LocalTaskSetTemplatesParams, LocalTaskTemplatesResult, Tag } from "@shared/contracts/generated/daemon";
+import type { LocalTaskSetTemplatesParams, LocalTaskTemplatesResult, Tag } from "@yishan-io/core/daemon/generated";
 import { vi } from "vitest";
 import { create } from "zustand";
 

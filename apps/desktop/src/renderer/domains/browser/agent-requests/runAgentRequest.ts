@@ -1,10 +1,6 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import type {
-  BrowserAgentArgs,
-  BrowserAgentLoad,
-  BrowserAgentRequest,
-  BrowserAgentTab,
-} from "@shared/contracts/browserAgent";
+import type { BrowserAgentArgs, BrowserAgentLoad, BrowserAgentTab } from "@shared/contracts/browserAgent";
+import type { BrowserAgentRequest } from "@yishan-io/core/daemon";
 import { getWebview, isWebviewShown } from "../runtime/webviewRegistry";
 import { type BrowserSession, browserSessionStore } from "../state/browserSessionStore";
 import { type LoadOutcome, waitForAttachedWebview, waitForLoad, webContentsIdOf } from "./pageLoad";

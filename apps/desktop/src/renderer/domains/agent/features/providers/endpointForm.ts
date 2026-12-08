@@ -1,4 +1,4 @@
-import type { AgentEndpoint, AgentEndpointInput, AgentEndpointModel } from "@shared/contracts/generated/daemon";
+import type { AgentEndpoint, AgentEndpointInput, AgentEndpointModel } from "@yishan-io/core/daemon/generated";
 
 /** The wire protocols a custom endpoint can speak, as the agent names them. */
 export const ENDPOINT_APIS = ["openai-completions", "openai-responses", "anthropic-messages"] as const;

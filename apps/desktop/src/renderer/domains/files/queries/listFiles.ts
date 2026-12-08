@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import type { FileEntry, FileListResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { FileEntry, FileListResult } from "@yishan-io/core/daemon/generated";
 
 /**
  * Directory listing helpers over `file.list`. Single-purpose daemon calls (`file.read`, `file.write`,

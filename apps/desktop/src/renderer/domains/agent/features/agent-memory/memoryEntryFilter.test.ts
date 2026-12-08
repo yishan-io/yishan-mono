@@ -1,4 +1,4 @@
-import type { MemoryEntryView } from "@shared/contracts/generated/daemon";
+import type { MemoryEntryView } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 import { filterMemoryEntries } from "./memoryEntryFilter";
 

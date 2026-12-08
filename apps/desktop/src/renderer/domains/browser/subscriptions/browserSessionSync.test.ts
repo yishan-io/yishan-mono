@@ -3,7 +3,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
 import { startBrowserSessionSync } from "./browserSessionSync";

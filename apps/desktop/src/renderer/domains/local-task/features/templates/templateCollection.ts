@@ -1,4 +1,4 @@
-import type { LocalTaskSetTemplatesParams, Template } from "@shared/contracts/generated/daemon";
+import type { LocalTaskSetTemplatesParams, Template } from "@yishan-io/core/daemon/generated";
 import { DEFAULT_LOCAL_TASK_TEMPLATE } from "../../state/localTaskTemplateStore";
 
 /** The daemon's limits (apps/cli/internal/localtask/templates.go); custom templates only, lengths in characters. */

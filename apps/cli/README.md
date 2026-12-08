@@ -80,7 +80,7 @@ Daemon endpoints:
 
 The JSON-RPC methods are listed in the daemon method table (`internal/daemon` `MethodTable`);
 `go generate ./tools/tsgen` writes their TypeScript contract to
-`apps/desktop/src/shared/contracts/generated/daemon.ts`.
+`packages/core/src/daemon/generated.ts`.
 
 API-backed subcommands:
 

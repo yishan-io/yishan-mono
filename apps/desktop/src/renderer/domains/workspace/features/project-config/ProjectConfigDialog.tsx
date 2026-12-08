@@ -2,7 +2,7 @@ import { Box, Stack } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { SideNav } from "@renderer/ui/common/SideNav";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CommandsSection } from "./CommandsSection";

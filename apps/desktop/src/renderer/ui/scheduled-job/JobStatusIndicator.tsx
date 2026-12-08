@@ -1,5 +1,5 @@
 import { StatusIndicator, type StatusIndicatorColor } from "@renderer/ui/common/StatusIndicator";
-import type { Job } from "@shared/contracts/generated/daemon";
+import type { Job } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 
 type ScheduledJobStatusIndicatorVariant = "detail" | "compact";

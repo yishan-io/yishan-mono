@@ -2,9 +2,9 @@
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import type { GetPullRequestResult } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { GetPullRequestResult } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pullRequestRightPanel } from "../../rightPanels";
 import { WorkspacePullRequestMark } from "./WorkspacePullRequestMark";

@@ -1,4 +1,4 @@
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { type ReactNode, useLayoutEffect } from "react";
 import { useProject } from "../../../queries/projectLookups";
 import { useWorkspace } from "../../../queries/workspaceLookups";

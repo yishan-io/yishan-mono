@@ -1,7 +1,7 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { fetchLatestQuery, rendererQueryClient } from "@renderer/query/queryClient";
-import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { CancelledError } from "@tanstack/react-query";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { produce } from "immer";
 import { projectKeys, projectQueries } from "./projectQueries";
 import { workspaceKeys, workspaceQueries } from "./workspaceQueries";

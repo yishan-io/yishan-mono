@@ -1,8 +1,8 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
-import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { Job, Run } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";
 import { useScheduledJobRunsQuery } from "../../hooks/useScheduledJobs";

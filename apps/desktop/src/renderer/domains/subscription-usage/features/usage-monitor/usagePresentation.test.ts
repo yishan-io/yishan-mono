@@ -1,4 +1,4 @@
-import type { SubscriptionUsageSnapshot, SubscriptionUsageWindow } from "@shared/contracts/generated/daemon";
+import type { SubscriptionUsageSnapshot, SubscriptionUsageWindow } from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import {
