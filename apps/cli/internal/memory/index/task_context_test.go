@@ -10,7 +10,7 @@ import (
 
 func TestReconcileWithTaskContexts_IndexesOnlySupportedDocuments(t *testing.T) {
 	db := openTestDB(t)
-	contextRoot := t.TempDir()
+	contextRoot := canonicalTempDir(t)
 	taskRoot := filepath.Join(contextRoot, taskContextDirectory, "task-1")
 	writeTaskContextFixture(t, taskRoot)
 	nestedPath := filepath.Join(contextRoot, architectureDir, taskContextDirectory, "design.md")
@@ -79,8 +79,8 @@ func TestReconcileWithTaskContexts_SkipsOrphanTopLevelTaskContext(t *testing.T) 
 
 func TestPurgeUnregisteredTaskContexts_PurgesOnlyUnregisteredTaskContextRows(t *testing.T) {
 	db := openTestDB(t)
-	projectRoot := t.TempDir()
-	globalRoot := t.TempDir()
+	projectRoot := canonicalTempDir(t)
+	globalRoot := canonicalTempDir(t)
 	if err := os.WriteFile(filepath.Join(projectRoot, "plan.md"), []byte("project purge phrase"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestPurgeUnregisteredTaskContexts_PurgesOnlyUnregisteredTaskContextRows(t *
 
 func TestSearch_TaskContextAttributionAndMetadataFTSIsolation(t *testing.T) {
 	db := openTestDB(t)
-	taskRoot := t.TempDir()
+	taskRoot := canonicalTempDir(t)
 	if err := os.WriteFile(
 		filepath.Join(taskRoot, "plan.md"),
 		[]byte("quartz implementation detail"),
@@ -168,6 +168,17 @@ func TestSearch_ExistingMemoryResultShapeIsPreserved(t *testing.T) {
 		result.DocumentType != "" {
 		t.Fatalf("existing Memory result changed: %#v", result)
 	}
+}
+
+// canonicalTempDir is a temp directory without symlinks in its path (macOS
+// links /var to /private/var), the spelling task documents are indexed under.
+func canonicalTempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
 
 func writeTaskContextFixture(t *testing.T, root string) {
