@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Relay Test</title>
+  <style>
+    :root { --bg: #f6f6f4; --panel: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #ddddd8; --ok: #2f7d4f; --bad: #b3412f; --accent: #2b5fb3; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #161615; --panel: #20201e; --text: #e8e8e3; --muted: #9a9a93; --line: #3a3a36; --ok: #6cc28f; --bad: #e57a66; --accent: #7ea6ec; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, sans-serif; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    h2 { font-size: 13px; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    fieldset { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; margin: 0 0 12px; padding: 10px 12px; }
+    legend { color: var(--muted); padding: 0 4px; }
+    label { display: inline-flex; flex-direction: column; gap: 2px; margin: 0 8px 8px 0; color: var(--muted); font-size: 12px; }
+    input, textarea, select { font: 12px ui-monospace, monospace; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+    input { width: 220px; }
+    textarea { width: 100%; resize: vertical; }
+    button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    code, pre { font: 11.5px ui-monospace, monospace; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-all; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+    .columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; min-width: 0; }
+    .log { height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: var(--bg); }
+    .log div { border-bottom: 1px dashed var(--line); padding: 2px 0; }
+    .muted { color: var(--muted); }
+    .pill { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); }
+    .ok { color: var(--ok); border-color: var(--ok); }
+    .bad { color: var(--bad); border-color: var(--bad); }
+    .in { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <h1>Relay test page (protocol v2)</h1>
+
+  <fieldset>
+    <legend>Connection</legend>
+    <label>Relay URL <input id="relayUrl" value="ws://127.0.0.1:8787" /></label>
+    <label>User ID <input id="userId" value="dev-user" /></label>
+    <label>Node ID <input id="nodeId" value="dev-node" /></label>
+    <label>Dev secret (JWT_ACCESS_SECRET) <input id="secret" value="dev-relay-secret" /></label>
+    <label>Issuer <input id="issuer" value="https://api.yishan.io" /></label>
+    <label>Audience <input id="audience" value="api-service" /></label>
+    <label style="display:flex">Access token (optional: paste a real one to skip minting; its user wins)
+      <textarea id="pastedToken" rows="2" placeholder="eyJ..."></textarea>
+    </label>
+    <div class="row">
+      <button id="addClient">Add client</button>
+      <button id="toggleFakeDaemon">Start fake daemon</button>
+      <button id="listNodes">List nodes</button>
+      <button id="showDaemonToken">Show daemon token</button>
+    </div>
+    <pre id="info" class="muted"></pre>
+  </fieldset>
+
+  <div class="columns" id="columns">
+    <div class="panel" id="fakeDaemonPanel" hidden>
+      <h2>Fake daemon <span class="pill" id="fakeDaemonState">closed</span></h2>
+      <p class="muted">Answers every request with its method and the client id it came from, refuses <code>file.write</code>,
+        and sends one event after <code>events.frontendStream</code>. Use it until the daemon speaks protocol v2.</p>
+      <div class="log" id="fakeDaemonLog"></div>
+    </div>
+  </div>
+
+  <template id="clientTemplate">
+    <div class="panel">
+      <h2>
+        <span data-role="title"></span>
+        <span class="pill" data-role="socketState">connecting</span>
+        <span class="pill" data-role="nodeStatus">node ?</span>
+        <code class="muted" data-role="clientId"></code>
+      </h2>
+      <div class="row">
+        <button data-preset="daemon.ping">daemon.ping</button>
+        <button data-preset="project.listWithWorkspaces">projects</button>
+        <button data-preset="events.frontendStream">subscribe events</button>
+        <button data-preset="file.write">file.write (forbidden)</button>
+        <button data-action="heartbeat">relay.ping</button>
+      </div>
+      <div class="row">
+        <input data-role="method" placeholder="method" value="daemon.ping" />
+        <button data-action="send">Send</button>
+        <button data-action="reconnect">Reconnect</button>
+        <button data-action="remove">Remove</button>
+      </div>
+      <textarea data-role="params" rows="2" placeholder='params JSON, e.g. {"workspaceId":"..."}'></textarea>
+      <p class="muted">Replies</p>
+      <div class="log" data-role="replies"></div>
+      <p class="muted">Events and relay messages</p>
+      <div class="log" data-role="events"></div>
+    </div>
+  </template>
+
+  <script type="module">
+    import { SignJWT } from "https://cdn.jsdelivr.net/npm/jose@5.9.6/+esm";
+
+    const PING_FRAME = '{"jsonrpc":"2.0","method":"relay.ping"}';
+    const HEARTBEAT_MS = 30000;
+    const TOKEN_TTL_SECONDS = 900;
+    const PRESET_PARAMS = {
+      "events.frontendStream": {},
+      "file.write": { path: "/tmp/relay-test.txt", content: "should be refused" },
+    };
+    const $ = (id) => document.getElementById(id);
+    const settings = () => ({
+      relayUrl: $("relayUrl").value.trim().replace(/\/$/, ""),
+      userId: $("userId").value.trim(),
+      nodeId: $("nodeId").value.trim(),
+      secret: $("secret").value,
+      issuer: $("issuer").value.trim(),
+      audience: $("audience").value.trim(),
+      pastedToken: $("pastedToken").value.trim(),
+    });
+
+    async function accessToken() {
+      const s = settings();
+      if (s.pastedToken) return s.pastedToken;
+      return new SignJWT({ type: "access", sid: "relay-test-page", scope: "" })
+        .setProtectedHeader({ alg: "HS256" })
+        .setSubject(s.userId)
+        .setIssuer(s.issuer)
+        .setAudience(s.audience)
+        .setIssuedAt()
+        .setExpirationTime(`${TOKEN_TTL_SECONDS}s`)
+        .sign(new TextEncoder().encode(s.secret));
+    }
+
+    function appendLog(container, text, className = "") {
+      const line = document.createElement("div");
+      line.className = className;
+      line.innerHTML = `<span class="muted">${new Date().toLocaleTimeString()}</span> `;
+      const pre = document.createElement("pre");
+      pre.textContent = text;
+      line.append(pre);
+      container.append(line);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function pretty(text) {
+      try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
+    }
+
+    function setPill(element, text, good) {
+      element.textContent = text;
+      element.className = `pill ${good === undefined ? "" : good ? "ok" : "bad"}`;
+    }
+
+    // ── Clients ────────────────────────────────────────────────────────
+    let clientCount = 0;
+
+    class ClientColumn {
+      constructor() {
+        this.index = ++clientCount;
+        this.nextId = 1;
+        this.root = $("clientTemplate").content.firstElementChild.cloneNode(true);
+        this.el = (role) => this.root.querySelector(`[data-role="${role}"]`);
+        this.el("title").textContent = `Client #${this.index}`;
+        this.root.addEventListener("click", (event) => this.onClick(event));
+        $("columns").append(this.root);
+        this.connect();
+      }
+
+      async connect() {
+        this.disconnect();
+        const s = settings();
+        const url = `${s.relayUrl}/client/ws?nodeId=${encodeURIComponent(s.nodeId)}&token=${encodeURIComponent(await accessToken())}`;
+        setPill(this.el("socketState"), "connecting");
+        const ws = new WebSocket(url);
+        this.ws = ws;
+        ws.onopen = () => setPill(this.el("socketState"), "open", true);
+        ws.onclose = (event) => {
+          setPill(this.el("socketState"), `closed ${event.code}`, false);
+          appendLog(this.el("events"), `socket closed ${event.code} ${event.reason}`, "muted");
+          clearInterval(this.heartbeat);
+        };
+        ws.onmessage = (event) => this.onMessage(event.data);
+        this.heartbeat = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send(PING_FRAME), HEARTBEAT_MS);
+      }
+
+      disconnect() {
+        clearInterval(this.heartbeat);
+        if (this.ws && this.ws.readyState <= WebSocket.OPEN) this.ws.close(1000, "test page");
+      }
+
+      onMessage(data) {
+        if (typeof data !== "string") {
+          appendLog(this.el("events"), `binary frame (${data.size ?? data.byteLength} bytes)`);
+          return;
+        }
+        let message;
+        try { message = JSON.parse(data); } catch { message = null; }
+        if (message?.method === "relay.nodeStatus") {
+          setPill(this.el("nodeStatus"), `node ${message.params.status}`, message.params.status === "online");
+          this.el("clientId").textContent = message.params.clientId ?? "";
+        }
+        const isReply = message && "id" in message && !("method" in message);
+        appendLog(this.el(isReply ? "replies" : "events"), pretty(data), "in");
+      }
+
+      send(method, params) {
+        if (this.ws?.readyState !== WebSocket.OPEN) {
+          appendLog(this.el("replies"), "socket is not open", "muted");
+          return;
+        }
+        const request = { jsonrpc: "2.0", id: `c${this.index}-${this.nextId++}`, method };
+        if (params !== undefined) request.params = params;
+        const text = JSON.stringify(request);
+        this.ws.send(text);
+        appendLog(this.el("replies"), `→ ${text}`, "muted");
+      }
+
+      onClick(event) {
+        const button = event.target.closest("button");
+        if (!button) return;
+        if (button.dataset.preset) {
+          this.send(button.dataset.preset, PRESET_PARAMS[button.dataset.preset]);
+          return;
+        }
+        const action = button.dataset.action;
+        if (action === "send") {
+          const raw = this.el("params").value.trim();
+          let params;
+          try { params = raw ? JSON.parse(raw) : undefined; } catch (error) {
+            appendLog(this.el("replies"), `params are not JSON: ${error.message}`, "bad");
+            return;
+          }
+          this.send(this.el("method").value.trim(), params);
+        } else if (action === "heartbeat") {
+          this.ws?.send(PING_FRAME);
+          appendLog(this.el("events"), `→ ${PING_FRAME}`, "muted");
+        } else if (action === "reconnect") {
+          this.connect();
+        } else if (action === "remove") {
+          this.disconnect();
+          this.root.remove();
+        }
+      }
+    }
+
+    // ── Fake daemon ────────────────────────────────────────────────────
+    let fakeDaemon = null;
+
+    function fakeDaemonLog(text, className) {
+      appendLog($("fakeDaemonLog"), text, className);
+    }
+
+    function sendToClient(ws, clientId, payload) {
+      ws.send(JSON.stringify({ v: 2, kind: "msg", clientId, payload: JSON.stringify(payload) }));
+    }
+
+    function answerRequest(ws, clientId, request) {
+      if (request.id === undefined) return;
+      if (request.method === "file.write") {
+        sendToClient(ws, clientId, { jsonrpc: "2.0", id: request.id, error: { code: -32010, message: "forbidden (fake daemon)" } });
+        return;
+      }
+      sendToClient(ws, clientId, { jsonrpc: "2.0", id: request.id, result: { fakeDaemon: true, method: request.method, clientId } });
+      if (request.method === "events.frontendStream") {
+        sendToClient(ws, clientId, { jsonrpc: "2.0", method: "events.frontendStream", params: { event: "fake.event", clientId } });
+      }
+    }
+
+    function onFakeDaemonMessage(ws, data) {
+      fakeDaemonLog(`← ${data}`, "in");
+      let envelope;
+      try { envelope = JSON.parse(data); } catch { return; }
+      if (envelope.kind !== "msg") return;
+      let request;
+      try { request = JSON.parse(envelope.payload); } catch { return; }
+      answerRequest(ws, envelope.clientId, request);
+    }
+
+    async function startFakeDaemon() {
+      const s = settings();
+      const url = `${s.relayUrl}/ws?nodeId=${encodeURIComponent(s.nodeId)}&protocol=2&version=fake&token=${encodeURIComponent(await accessToken())}`;
+      const ws = new WebSocket(url);
+      const heartbeat = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send(PING_FRAME), HEARTBEAT_MS);
+      fakeDaemon = { ws, heartbeat };
+      $("fakeDaemonPanel").hidden = false;
+      $("toggleFakeDaemon").textContent = "Stop fake daemon";
+      setPill($("fakeDaemonState"), "connecting");
+      ws.onopen = () => setPill($("fakeDaemonState"), "open", true);
+      ws.onmessage = (event) => onFakeDaemonMessage(ws, event.data);
+      ws.onclose = (event) => {
+        clearInterval(heartbeat);
+        setPill($("fakeDaemonState"), `closed ${event.code}`, false);
+        fakeDaemonLog(`socket closed ${event.code} ${event.reason}`, "muted");
+        if (fakeDaemon?.ws === ws) {
+          fakeDaemon = null;
+          $("toggleFakeDaemon").textContent = "Start fake daemon";
+        }
+      };
+    }
+
+    $("toggleFakeDaemon").onclick = () => {
+      if (fakeDaemon) {
+        fakeDaemon.ws.close(1000, "stopped from test page");
+      } else {
+        startFakeDaemon();
+      }
+    };
+
+    // ── Misc ───────────────────────────────────────────────────────────
+    $("addClient").onclick = () => new ClientColumn();
+
+    $("listNodes").onclick = async () => {
+      const httpUrl = settings().relayUrl.replace(/^ws/, "http");
+      try {
+        const response = await fetch(`${httpUrl}/api/v1/me/nodes`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+        $("info").textContent = `GET /api/v1/me/nodes → ${response.status}\n${pretty(await response.text())}`;
+      } catch (error) {
+        $("info").textContent = `GET /api/v1/me/nodes failed: ${error.message}`;
+      }
+    };
+
+    $("showDaemonToken").onclick = async () => {
+      const token = await accessToken();
+      const httpUrl = settings().relayUrl.replace(/^ws/, "http");
+      $("info").textContent =
+        `Daemon token (valid ${TOKEN_TTL_SECONDS / 60} min):\n${token}\n\n` +
+        `cd apps/cli && go run . daemon run --relay-url ${httpUrl} --relay-token <token>\n` +
+        "(needs a daemon that speaks protocol v2; until then use the fake daemon)";
+    };
+  </script>
+</body>
+</html>

@@ -81,7 +81,9 @@ export class NodeSession extends DurableObject<RelayEnv> {
     }
   }
 
-  async webSocketClose(ws: WebSocket): Promise<void> {
+  async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    // Finish the close handshake; without this the peer never sees its socket close.
+    ws.close(isSendableCloseCode(code) ? code : CLOSE_NORMAL, "closed");
     await this.handleDisconnect(ws);
   }
 
@@ -214,6 +216,11 @@ function replyWithError(ws: WebSocket, frame: string, code: number, message: str
   if (id !== undefined) {
     ws.send(relayErrorFrame(id, code, message));
   }
+}
+
+/** 1005 and 1006 (and other codes below 3000 that are not 1000) may not be sent in a close frame. */
+function isSendableCloseCode(code: number): boolean {
+  return code === CLOSE_NORMAL || (code >= 3000 && code <= 4999);
 }
 
 function newClientId(): string {

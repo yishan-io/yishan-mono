@@ -147,6 +147,7 @@ describe("routing between clients and the daemon", () => {
     const { clientId } = await daemon.nextEnvelope();
     client.socket.close();
     expect(await daemon.nextEnvelope()).toEqual({ kind: "close", clientId });
+    expect((await client.socket.closed).code).toBe(1000);
   });
 
   it("answers heartbeats and refuses oversized client frames", async () => {
