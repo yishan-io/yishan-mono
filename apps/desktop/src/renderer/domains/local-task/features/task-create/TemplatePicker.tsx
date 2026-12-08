@@ -1,27 +1,23 @@
 import { Box, Button, FormControl, MenuItem, Select } from "@mui/material";
 import { LoadingLine } from "@renderer/ui/common/LoadingLine";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuSettings } from "react-icons/lu";
-import { useNavigate } from "react-router-dom";
 import { useLocalTaskTemplates } from "../../hooks/useLocalTaskCatalogs";
 import { DEFAULT_LOCAL_TASK_TEMPLATE, localTaskTemplateStore } from "../../state/localTaskTemplateStore";
-
-const TASK_TEMPLATES_SETTINGS_ROUTE = "/settings?tab=taskTemplates";
+import { TemplatesDialog } from "../templates/TemplatesDialog";
 
 type Props = {
   /** Replaces the task-description draft with the chosen template's content. */
   onDescriptionChange: (description: string) => void;
-  /** Closes the dialog before the picker opens the task templates settings page. */
-  onLeave: () => void;
   /** Disables the picker while the task is being created. */
   disabled: boolean;
 };
 
 /** Picks the task template that fills a new Local Task's description. */
-export function TemplatePicker({ onDescriptionChange, onLeave, disabled }: Props) {
+export function TemplatePicker({ onDescriptionChange, disabled }: Props) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const [isManaging, setIsManaging] = useState(false);
   const templatesQuery = useLocalTaskTemplates();
   const templates = templatesQuery.data?.templates ?? null;
   const agentDefaultId = templatesQuery.data?.agentDefaultId ?? DEFAULT_LOCAL_TASK_TEMPLATE.id;
@@ -70,14 +66,12 @@ export function TemplatePicker({ onDescriptionChange, onLeave, disabled }: Props
         color="inherit"
         startIcon={<LuSettings />}
         disabled={disabled}
-        onClick={() => {
-          onLeave();
-          navigate(TASK_TEMPLATES_SETTINGS_ROUTE);
-        }}
+        onClick={() => setIsManaging(true)}
         sx={{ flexShrink: 0 }}
       >
         {t("localTask.templates.manage")}
       </Button>
+      <TemplatesDialog open={isManaging} onClose={() => setIsManaging(false)} />
     </Box>
   );
 }

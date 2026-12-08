@@ -42,8 +42,6 @@ vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
 vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
-const navigateMock = vi.hoisted(() => vi.fn());
-vi.mock("react-router-dom", () => ({ useNavigate: () => navigateMock }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: { error?: string }) => (values?.error ? `${key} ${values.error}` : key),
@@ -346,15 +344,17 @@ describe("CreateTaskDialog", () => {
     );
   });
 
-  it("closes the dialog and opens the task templates settings page from the picker", () => {
+  it("manages templates in a dialog over the form without losing the draft", async () => {
     const onClose = vi.fn();
     render(<CreateTaskDialog open onClose={onClose} />);
+    fireEvent.change(getTitleInput(), { target: { value: "Keep me" } });
 
     fireEvent.click(screen.getByRole("button", { name: "localTask.templates.manage" }));
 
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(navigateMock).toHaveBeenCalledWith("/settings?tab=taskTemplates");
-    expect(commands.createLocalTask).not.toHaveBeenCalled();
+    expect(screen.getByRole("list", { name: "localTask.templates.settings.list" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.close" }));
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect((getTitleInput() as HTMLInputElement).value).toBe("Keep me"));
   });
 
   it("disables every mutable control while a mutation is loading", () => {

@@ -192,11 +192,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
         )}
       </FormField>
       <FormField label={t("localTask.fields.description")}>
-        <TemplatePicker
-          onDescriptionChange={setDescription}
-          onLeave={resetAndClose}
-          disabled={isMutationLoading || Boolean(createdTask)}
-        />
+        <TemplatePicker onDescriptionChange={setDescription} disabled={isMutationLoading || Boolean(createdTask)} />
         <DescriptionEditor
           value={description}
           onChange={setDescription}
