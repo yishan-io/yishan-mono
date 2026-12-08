@@ -37,17 +37,17 @@ func onTerminals[Req, Res any](
 // registerWorkspace registers the workspace.* methods. setActive only
 // forwards to the terminal manager; every other method is a Service method.
 func (s *Service) registerWorkspace(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodWorkspaceCreate, s.Create)
+	rpc.Register(router, rpc.MethodWorkspaceCreate, s.Create, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodWorkspaceClose, s.Close)
-	rpc.Register(router, rpc.MethodWorkspaceRefreshPullRequest, s.RefreshPullRequest)
-	rpc.Register(router, rpc.MethodWorkspaceListPullRequests, s.ListPullRequests)
+	rpc.Register(router, rpc.MethodWorkspaceRefreshPullRequest, s.RefreshPullRequest, rpc.AllowRemote)
+	rpc.Register(router, rpc.MethodWorkspaceListPullRequests, s.ListPullRequests, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodWorkspacePullRequestOpened, s.PullRequestOpened)
-	rpc.Register(router, rpc.MethodWorkspaceGetPullRequest, s.GetPullRequest)
+	rpc.Register(router, rpc.MethodWorkspaceGetPullRequest, s.GetPullRequest, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodWorkspaceReadPullRequestFeedback, s.ReadPullRequestFeedback)
 	rpc.Register(router, rpc.MethodWorkspaceSetActive, onTerminals(s, (*term.Manager).SetActiveWorkspace))
 	rpc.Register(router, rpc.MethodWorkspaceRename, s.Rename)
 	rpc.Register(router, rpc.MethodWorkspaceUpdate, s.Update)
-	rpc.Register(router, rpc.MethodWorkspaceHealth, s.Health)
+	rpc.Register(router, rpc.MethodWorkspaceHealth, s.Health, rpc.AllowRemote)
 	rpc.RegisterNoParams(router, rpc.MethodWorkspaceListLocalFolders, s.ListLocalFolders)
 }
 

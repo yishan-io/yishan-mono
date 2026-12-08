@@ -1,26 +1,32 @@
 package rpc
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"sync"
-	"time"
 
 	"github.com/gorilla/websocket"
 
 	relayprotocol "yishan/packages/relay-protocol-go"
 )
 
-const (
-	websocketWriteTimeout = 5 * time.Second
-)
-
 var errConnectionClosed = errors.New("connection is closed")
 
-// Connection is the state of one WebSocket connection: write serialization,
+// Transport carries the frames of one connection: a local WebSocket, or a
+// client multiplexed over the relay. Connection serializes the calls.
+type Transport interface {
+	WriteText(data []byte) error
+	WriteBinary(data []byte) error
+	Close() error
+}
+
+// Connection is the state of one client connection: write serialization,
 // close hooks, the frontend event stream, and terminal session subscriptions.
-// The zero value is usable (no underlying socket) for tests.
+// The zero value is usable (no transport) for tests.
 type Connection struct {
-	conn                            *websocket.Conn
+	transport                       Transport
+	remote                          bool
 	writeMu                         sync.Mutex
 	closeOnce                       sync.Once
 	closeHooksMu                    sync.Mutex
@@ -41,19 +47,35 @@ type subscriptionHandle struct {
 	done           chan struct{} // closed when the stream has returned
 }
 
-// NewConnection wraps a WebSocket connection.
+// NewConnection wraps a local WebSocket connection. A nil conn gives a
+// connection without a transport (tests).
 func NewConnection(conn *websocket.Conn) *Connection {
-	return &Connection{conn: conn, subscriptions: make(map[string]subscriptionHandle)}
+	connection := &Connection{subscriptions: make(map[string]subscriptionHandle)}
+	if conn != nil {
+		connection.transport = socketTransport{conn: conn}
+	}
+	return connection
 }
 
-// IsOpen reports whether the connection has an underlying WebSocket socket.
+// NewRemoteConnection wraps a client that reaches the daemon through the
+// relay. Only methods registered with AllowRemote can be called on it.
+func NewRemoteConnection(transport Transport) *Connection {
+	return &Connection{transport: transport, remote: true, subscriptions: make(map[string]subscriptionHandle)}
+}
+
+// Remote reports whether the client reaches the daemon through the relay.
+func (c *Connection) Remote() bool {
+	return c != nil && c.remote
+}
+
+// IsOpen reports whether the connection still has its transport.
 func (c *Connection) IsOpen() bool {
 	if c == nil {
 		return false
 	}
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
-	return c.conn != nil
+	return c.transport != nil
 }
 
 // TerminalInputSessionID resolves the session id prefix of a binary frame,
@@ -68,37 +90,35 @@ func (c *Connection) TerminalInputSessionID(raw []byte) string {
 	return c.lastTerminalInputSessionID
 }
 
-// WriteJSON writes a JSON message to the connection with a write deadline.
+// WriteJSON writes one JSON text frame.
 func (c *Connection) WriteJSON(v any) error {
-	return c.write(func() error { return c.conn.WriteJSON(v) })
+	data, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Errorf("encode message: %w", err)
+	}
+	return c.write(func(transport Transport) error { return transport.WriteText(data) })
 }
 
-// WriteBinary sends a binary WebSocket frame. Used for terminal I/O fast-path
+// WriteBinary sends a binary frame. Used for terminal I/O fast-path
 // to avoid JSON marshal overhead on every PTY output chunk.
 func (c *Connection) WriteBinary(data []byte) error {
-	return c.write(func() error { return c.conn.WriteMessage(websocket.BinaryMessage, data) })
+	return c.write(func(transport Transport) error { return transport.WriteBinary(data) })
 }
 
-func (c *Connection) write(write func() error) error {
+// write sends one frame and closes the connection when it fails. A frame
+// above the relay limit fails alone: the connection stays usable.
+func (c *Connection) write(write func(Transport) error) error {
 	c.writeMu.Lock()
-	if c.conn == nil {
+	if c.transport == nil {
 		c.writeMu.Unlock()
 		return errConnectionClosed
 	}
-	err := c.writeWithDeadline(write)
+	err := write(c.transport)
 	c.writeMu.Unlock()
-	if err != nil {
+	if err != nil && !errors.Is(err, relayprotocol.ErrFrameTooLarge) {
 		c.Close()
 	}
 	return err
-}
-
-func (c *Connection) writeWithDeadline(write func() error) error {
-	if err := c.conn.SetWriteDeadline(time.Now().Add(websocketWriteTimeout)); err != nil {
-		return err
-	}
-	defer func() { _ = c.conn.SetWriteDeadline(time.Time{}) }()
-	return write()
 }
 
 // Notify sends a server-initiated JSON-RPC notification.
@@ -107,25 +127,25 @@ func (c *Connection) Notify(method string, params any) error {
 }
 
 // Close runs close hooks, cancels terminal subscriptions and the event stream,
-// then closes the underlying socket. Safe to call multiple times.
+// then closes the transport. Safe to call multiple times.
 func (c *Connection) Close() {
 	c.closeOnce.Do(func() {
-		conn := c.detachConnection()
+		transport := c.detachTransport()
 		c.runCloseHooks()
 		c.cancelSubscriptions()
 		c.DetachEventStream()
-		if conn != nil {
-			_ = conn.Close() // best-effort cleanup; error is irrelevant at this point
+		if transport != nil {
+			_ = transport.Close() // best-effort cleanup; error is irrelevant at this point
 		}
 	})
 }
 
-func (c *Connection) detachConnection() *websocket.Conn {
+func (c *Connection) detachTransport() Transport {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
-	conn := c.conn
-	c.conn = nil
-	return conn
+	transport := c.transport
+	c.transport = nil
+	return transport
 }
 
 func (c *Connection) runCloseHooks() {

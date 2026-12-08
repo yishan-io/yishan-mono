@@ -21,7 +21,7 @@ type RecentSessionList struct {
 
 // Register binds the recent session list RPC.
 func (s *Service) Register(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodAgentListRecentSessions, s.listRPC)
+	rpc.Register(router, rpc.MethodAgentListRecentSessions, s.listRPC, rpc.AllowRemote)
 }
 
 func (s *Service) listRPC(_ context.Context, req RecentSessionListParams) (RecentSessionList, error) {

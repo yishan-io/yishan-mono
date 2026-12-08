@@ -53,11 +53,17 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 			return s.deps.Git.Inspect(ctx, req.Path)
 		},
 	)
-	rpc.Register(router, rpc.MethodGitListChanges, onWorkspace[rpc.GitStatusParams](s, (*git.Client).ListChanges))
+	rpc.Register(
+		router,
+		rpc.MethodGitListChanges,
+		onWorkspace[rpc.GitStatusParams](s, (*git.Client).ListChanges),
+		rpc.AllowRemote,
+	)
 	rpc.Register(
 		router,
 		rpc.MethodGitBranchStatus,
 		onWorkspace[rpc.GitStatusParams](s, (*git.Client).BranchStatus),
+		rpc.AllowRemote,
 	)
 	rpc.Register(router, rpc.MethodGitBranches, onWorkspaceWith(
 		s, func(ctx context.Context, root string, _ rpc.GitStatusParams) (git.BranchList, error) {
@@ -88,6 +94,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 				return s.deps.Git.BranchDiffSummary(ctx, root, req.TargetBranch)
 			},
 		),
+		rpc.AllowRemote,
 	)
 	rpc.Register(
 		router,
@@ -108,6 +115,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 				return s.deps.Git.ReadBranchComparisonDiff(ctx, root, req.TargetBranch, req.Path)
 			},
 		),
+		rpc.AllowRemote,
 	)
 }
 

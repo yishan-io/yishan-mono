@@ -494,6 +494,8 @@ export type ComputerUseStatus = {
 export type ConnectionStatus = {
   enabled: boolean;
   url: string;
+  remoteAccess: boolean;
+  state: string;
   connected: boolean;
   connectedAt?: string;
   lastError?: string;
@@ -1646,6 +1648,10 @@ export type SetEnabledParams = {
   enabled: boolean;
 };
 
+export type SetRemoteAccessParams = {
+  enabled: boolean;
+};
+
 export type SkillDetail = {
   name: string;
   description: string;
@@ -2111,6 +2117,7 @@ export type DaemonMethods = {
   "app.persistAuthTokens": { params: TokenUpdate; result: OKResult };
   "app.relayStatus": { params: undefined; result: ConnectionStatus };
   "app.reloadAuthConfig": { params: undefined; result: OKResult };
+  "app.setRemoteAccess": { params: SetRemoteAccessParams; result: ConnectionStatus };
   "app.startLogin": { params: StartLoginParams; result: StartLoginResult };
   "browser.attachHost": { params: undefined; result: BrowserAttachHostResult };
   "browser.call": { params: BrowserCallParams; result: unknown };

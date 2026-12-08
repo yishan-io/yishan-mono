@@ -1,7 +1,10 @@
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { toastStore } from "@renderer/toast/toastStore";
+import type { ConnectionStatus } from "@shared/contracts/generated/daemon";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DaemonSettingsView } from "./DaemonSettingsView";
@@ -13,7 +16,16 @@ const mocked = vi.hoisted(() => ({
   readDaemonLog: vi.fn(),
   restartDaemon: vi.fn(),
   setDaemonQuitOnExit: vi.fn(),
+  relayStatus: vi.fn(),
+  setRemoteAccess: vi.fn(),
 }));
+
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({
+    "app.relayStatus": mocked.relayStatus,
+    "app.setRemoteAccess": mocked.setRemoteAccess,
+  })),
+);
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -62,6 +74,9 @@ describe("DaemonSettingsView", () => {
       daemonInfo: { daemonId: "daemon-123", version: "0.2.0", wsUrl: "ws://127.0.0.1:4242/ws" },
     });
     mocked.setDaemonQuitOnExit.mockResolvedValue({ ok: true });
+    mocked.relayStatus.mockReset();
+    mocked.setRemoteAccess.mockReset();
+    mocked.relayStatus.mockResolvedValue(relayStatus({ remoteAccess: false, state: "off" }));
   });
 
   afterEach(() => {
@@ -240,4 +255,45 @@ describe("DaemonSettingsView", () => {
       expect((toggle as HTMLInputElement).checked).toBe(true);
     });
   });
+
+  it("turns remote access on from the relay section", async () => {
+    mocked.getDaemonInfo.mockResolvedValue({ version: "0.2.0", daemonId: "daemon-123", wsUrl: "ws://x/ws" });
+    const turnedOn = relayStatus({ remoteAccess: true, state: "connecting" });
+    mocked.setRemoteAccess.mockImplementation(async () => {
+      mocked.relayStatus.mockResolvedValue(turnedOn);
+      return turnedOn;
+    });
+
+    renderWithQueryClient(<DaemonSettingsView />);
+
+    const toggle = await screen.findByRole("switch", { name: "settings.daemon.relay.rows.remoteAccess" });
+    expect(screen.getByText("settings.daemon.relay.status.off")).toBeTruthy();
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(mocked.setRemoteAccess).toHaveBeenCalledWith({ enabled: true }));
+    expect(await screen.findByText("settings.daemon.relay.status.connecting")).toBeTruthy();
+  });
+
+  it("tells a relay that cannot connect apart from one that is off", async () => {
+    mocked.getDaemonInfo.mockResolvedValue({ version: "0.2.0", daemonId: "daemon-123", wsUrl: "ws://x/ws" });
+    mocked.relayStatus.mockResolvedValue(
+      relayStatus({ remoteAccess: true, state: "connecting", lastError: "dial failed: refused" }),
+    );
+
+    renderWithQueryClient(<DaemonSettingsView />);
+
+    expect(await screen.findByText("settings.daemon.relay.status.cannotConnect")).toBeTruthy();
+    expect(screen.getByText("dial failed: refused")).toBeTruthy();
+  });
 });
+
+function relayStatus(overrides: Partial<ConnectionStatus>): ConnectionStatus {
+  return {
+    enabled: true,
+    url: "https://relay.yishan.io",
+    remoteAccess: false,
+    state: "off",
+    connected: false,
+    ...overrides,
+  };
+}

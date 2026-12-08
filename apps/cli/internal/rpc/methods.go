@@ -88,6 +88,7 @@ const (
 	MethodAppStartLogin        = "app.startLogin"
 	MethodAppFinishLogin       = "app.finishLogin"
 	MethodAppRelayStatus       = "app.relayStatus"
+	MethodAppSetRemoteAccess   = "app.setRemoteAccess"
 
 	MethodFileRead   = "file.read"
 	MethodFileList   = "file.list"

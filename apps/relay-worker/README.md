@@ -29,7 +29,7 @@ bun run test --maxWorkers=2   # runs inside workerd via @cloudflare/vitest-plugi
 
 ```bash
 cp .dev.vars.example .dev.vars          # JWT_ACCESS_SECRET=dev-relay-secret
-bunx wrangler dev --port 8787           # Worker + Durable Objects in local workerd
+bunx wrangler dev --port 8788           # Worker + Durable Objects in local workerd (8787 is api-service)
 python3 -m http.server 3333 -d test     # or: bunx serve test
 ```
 
@@ -37,7 +37,9 @@ Open http://127.0.0.1:3333. The page signs dev access tokens with the secret fro
 (or uses a pasted real token), opens several client columns, and can run a **fake daemon** that answers
 every request with the client id it came from. Use it to check that replies and events stay with their
 client, that clients see `offline` when the daemon stops, and that `/api/v1/me/nodes` follows.
-"Show daemon token" prints the command for a real daemon (`--relay-token`), once the daemon speaks v2.
+"Show daemon token" prints the command for a real daemon (`--relay-token`, which counts as remote access
+turned on); set Node ID to that daemon's id. The desktop dev daemon already uses `--relay-url http://127.0.0.1:8788`.
+Against `wss://relay.yishan.io`, paste a real token from `yishan auth token` instead.
 
 ## Deploy
 

@@ -2,65 +2,232 @@ package relay
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog/log"
+
 	"yishan/apps/cli/internal/rpc"
+	relayprotocol "yishan/packages/relay-protocol-go"
 )
 
-// runSession runs one relay connection session: it reads relay frames,
-// answers relay heartbeats, and dispatches everything else to the rpc server.
+const (
+	// pingInterval is how often the daemon sends relayprotocol.PingFrame.
+	pingInterval = 30 * time.Second
+	// readTimeout ends a session that has received nothing, not even a pong,
+	// for this long.
+	readTimeout       = 2*pingInterval + 15*time.Second
+	relayWriteTimeout = 10 * time.Second
+	// maxClients bounds the clients of one relay session; each has its own
+	// dispatcher with up to rpc.Server.MaxInFlightPerConnection handlers.
+	maxClients = 32
+)
+
+var errSessionClosed = errors.New("relay session is closed")
+
+// session is one relay connection (protocol v2). Every client of the relay
+// is a virtual connection: its own rpc.Connection and dispatcher, so clients
+// never see each other's replies or events, and a slow request of one client
+// never blocks another.
+type session struct {
+	server *rpc.Server
+	conn   *websocket.Conn
+
+	writeMu sync.Mutex
+	closed  bool
+
+	mu      sync.Mutex
+	clients map[string]*remoteClient
+}
+
+// runSession runs one relay connection until it fails or ctx ends.
 func (c *Client) runSession(ctx context.Context, conn *websocket.Conn) {
-	connState := rpc.NewConnection(conn)
-	defer connState.Close()
+	s := &session{server: c.server, conn: conn, clients: make(map[string]*remoteClient)}
+	defer func() { _ = conn.Close() }() // ends the session; the error does not matter
+	defer s.closeAll()
+	readDone := make(chan struct{})
+	defer close(readDone)
+	go s.keepAlive(ctx, c.pingEvery, readDone)
+	s.readLoop()
+}
 
-	sessionDone := make(chan struct{})
-	defer close(sessionDone)
-	go closeSessionOnCancellation(ctx, connState, sessionDone)
-
+// keepAlive sends heartbeats until the read loop ends, and closes the socket
+// when ctx ends so the read loop returns.
+func (s *session) keepAlive(ctx context.Context, every time.Duration, readDone <-chan struct{}) {
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
 	for {
-		msgType, payload, err := conn.ReadMessage()
-		if err != nil {
-			if websocket.IsUnexpectedCloseError(
-				err,
-				websocket.CloseGoingAway,
-				websocket.CloseAbnormalClosure,
-				websocket.CloseNormalClosure,
-			) {
-				log.Warn().Err(err).Msg("relay websocket read failed")
-			} else {
-				log.Info().Err(err).Msg("relay websocket disconnected")
+		select {
+		case <-readDone:
+			return
+		case <-ctx.Done():
+			_ = s.conn.Close() // unblocks the read loop; the error does not matter
+			return
+		case <-ticker.C:
+			if err := s.write(websocket.TextMessage, []byte(relayprotocol.PingFrame)); err != nil {
+				return
 			}
-			return
-		}
-
-		if msgType == websocket.BinaryMessage {
-			c.server.HandleBinaryFrame(connState, payload)
-			continue
-		}
-
-		// Handle relay-level messages before dispatching to the rpc server.
-		if c.handleRelayMessage(connState, payload) {
-			continue
-		}
-
-		resp := c.server.HandleMessage(ctx, connState, payload)
-		if resp == nil {
-			continue
-		}
-		if err := connState.WriteJSON(resp); err != nil {
-			log.Warn().Err(err).Msg("relay websocket write failed")
-			return
 		}
 	}
 }
 
-// closeSessionOnCancellation closes the connection to unblock ReadMessage when
-// the client context is canceled while the relay peer is idle.
-func closeSessionOnCancellation(ctx context.Context, connState *rpc.Connection, sessionDone <-chan struct{}) {
-	select {
-	case <-ctx.Done():
-		connState.Close()
-	case <-sessionDone:
+func (s *session) readLoop() {
+	for {
+		_ = s.conn.SetReadDeadline(time.Now().Add(readTimeout)) // a failure shows up in ReadMessage
+		messageType, payload, err := s.conn.ReadMessage()
+		if err != nil {
+			logReadError(err)
+			return
+		}
+		// Terminal traffic is not offered to remote clients: binary frames
+		// are dropped.
+		if messageType == websocket.TextMessage {
+			s.handleText(payload)
+		}
 	}
+}
+
+func logReadError(err error) {
+	if websocket.IsUnexpectedCloseError(
+		err,
+		websocket.CloseGoingAway,
+		websocket.CloseAbnormalClosure,
+		websocket.CloseNormalClosure,
+	) {
+		log.Warn().Err(err).Msg("relay websocket read failed")
+		return
+	}
+	log.Info().Err(err).Msg("relay websocket disconnected")
+}
+
+func (s *session) handleText(payload []byte) {
+	if string(payload) == relayprotocol.PongFrame {
+		return
+	}
+	envelope, err := relayprotocol.DecodeEnvelope(payload)
+	if err != nil {
+		log.Warn().Err(err).Msg("relay: dropped invalid frame")
+		return
+	}
+	switch envelope.Kind {
+	case relayprotocol.KindOpen:
+		s.open(envelope.ClientID)
+	case relayprotocol.KindClose:
+		s.clientGone(envelope.ClientID)
+	case relayprotocol.KindMsg:
+		s.deliver(envelope.ClientID, []byte(envelope.Payload))
+	}
+}
+
+// open starts a virtual connection. An open for a known client replaces it.
+func (s *session) open(clientID string) {
+	s.clientGone(clientID)
+	client := &remoteClient{id: clientID, session: s}
+	client.connection = rpc.NewRemoteConnection(client)
+	client.dispatcher = s.server.NewDispatcher(client.connection)
+
+	s.mu.Lock()
+	full := len(s.clients) >= maxClients
+	if !full {
+		s.clients[clientID] = client
+	}
+	s.mu.Unlock()
+	if full {
+		log.Warn().Str("clientId", clientID).Msg("relay: too many clients; closing the new one")
+		client.connection.Close()
+	}
+}
+
+// clientGone closes the virtual connection of a client the relay reports
+// disconnected. Its close hooks cancel event streams and subscriptions.
+func (s *session) clientGone(clientID string) {
+	s.mu.Lock()
+	client := s.clients[clientID]
+	s.mu.Unlock()
+	if client != nil {
+		client.gone.Store(true)
+		client.connection.Close()
+	}
+}
+
+func (s *session) deliver(clientID string, payload []byte) {
+	s.mu.Lock()
+	client := s.clients[clientID]
+	s.mu.Unlock()
+	if client == nil {
+		log.Debug().Str("clientId", clientID).Msg("relay: dropped frame for an unknown client")
+		return
+	}
+	if client.dispatcher.TryDispatch(payload) {
+		return
+	}
+	if reply := busyReply(payload); reply != nil {
+		if err := client.connection.WriteJSON(reply); err != nil {
+			log.Warn().Err(err).Msg("relay: busy reply write failed")
+		}
+	}
+}
+
+// busyReply answers a request that found every handler slot of its client
+// taken. Notifications (no id) get no answer.
+func busyReply(payload []byte) *relayprotocol.Response {
+	var request struct {
+		ID json.RawMessage `json:"id"`
+	}
+	if json.Unmarshal(payload, &request) != nil || len(request.ID) == 0 {
+		return nil
+	}
+	return &relayprotocol.Response{
+		JSONRPC: "2.0",
+		ID:      request.ID,
+		Error:   &relayprotocol.RPCError{Code: rpc.CodeServerError, Message: "too many requests in flight"},
+	}
+}
+
+// release forgets a closed client and lets its running handlers finish.
+func (s *session) release(client *remoteClient) {
+	s.mu.Lock()
+	if s.clients[client.id] == client {
+		delete(s.clients, client.id)
+	}
+	s.mu.Unlock()
+	go client.dispatcher.Close()
+}
+
+// closeAll closes every virtual connection when the relay connection ends.
+func (s *session) closeAll() {
+	s.writeMu.Lock()
+	s.closed = true
+	s.writeMu.Unlock()
+
+	s.mu.Lock()
+	clients := make([]*remoteClient, 0, len(s.clients))
+	for _, client := range s.clients {
+		clients = append(clients, client)
+	}
+	s.mu.Unlock()
+	for _, client := range clients {
+		client.gone.Store(true)
+		client.connection.Close()
+	}
+}
+
+// write sends one frame on the relay socket. Writes of all clients share the
+// socket, so they are serialized here. A failed write closes the socket,
+// which ends the session.
+func (s *session) write(messageType int, data []byte) error {
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+	if s.closed {
+		return errSessionClosed
+	}
+	_ = s.conn.SetWriteDeadline(time.Now().Add(relayWriteTimeout)) // a failure shows up in WriteMessage
+	err := s.conn.WriteMessage(messageType, data)
+	if err != nil {
+		_ = s.conn.Close() // ends the read loop; the error does not matter
+	}
+	return err
 }

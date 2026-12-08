@@ -4,15 +4,14 @@ import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { DaemonConnectionSection } from "@renderer/ui/settings/DaemonConnectionSection";
 import { DaemonControlsSection } from "@renderer/ui/settings/DaemonControlsSection";
 import { DaemonRelaySection } from "@renderer/ui/settings/DaemonRelaySection";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DaemonLogDialog } from "./daemonSettings/DaemonLogDialog";
 import { useDaemonConnectionState } from "./daemonSettings/useDaemonConnectionState";
 import { useDaemonLogDialog } from "./daemonSettings/useDaemonLogDialog";
 import { useQuitOnExitSetting } from "./daemonSettings/useQuitOnExitSetting";
-
-/** Remote access through the relay is not offered yet, so its status stays hidden until it is. */
-const SHOW_RELAY_STATUS = false;
+import { useRemoteAccess } from "./daemonSettings/useRemoteAccess";
 
 /** Renders one settings panel for inspecting the local daemon connection. */
 export function DaemonSettingsView() {
@@ -21,6 +20,7 @@ export function DaemonSettingsView() {
   const daemonState = useDaemonConnectionState();
   const quitOnExitState = useQuitOnExitSetting();
   const logDialogState = useDaemonLogDialog();
+  const remoteAccess = useRemoteAccess();
 
   useDialogRegistration(isConfirmOpen || logDialogState.isOpen);
 
@@ -47,9 +47,13 @@ export function DaemonSettingsView() {
         onQuitOnExitChange={quitOnExitState.setQuitOnExit}
       />
 
-      {SHOW_RELAY_STATUS ? (
-        <DaemonRelaySection daemonInfo={daemonState.daemonInfo} isLoading={daemonState.isLoading} />
-      ) : null}
+      <DaemonRelaySection
+        status={remoteAccess.status}
+        isLoading={remoteAccess.isLoading}
+        isSaving={remoteAccess.isSaving}
+        saveError={remoteAccess.saveError ? getErrorMessage(remoteAccess.saveError) : null}
+        onRemoteAccessChange={remoteAccess.setRemoteAccess}
+      />
 
       <ConfirmDialog
         open={isConfirmOpen}

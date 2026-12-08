@@ -17,7 +17,7 @@ func (s *Service) registerFile(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodFileDelete, onWorkspaceWith(s, s.deleteFile))
 	rpc.Register(router, rpc.MethodFileMove, onWorkspaceWith(s, s.moveFile))
 	rpc.Register(router, rpc.MethodFileMkdir, onWorkspaceWith(s, s.makeDirectory))
-	rpc.Register(router, rpc.MethodFileDiff, onWorkspaceWith(s, s.readFileDiff))
+	rpc.Register(router, rpc.MethodFileDiff, onWorkspaceWith(s, s.readFileDiff), rpc.AllowRemote)
 }
 
 func (s *Service) readFile(_ context.Context, root string, req rpc.FileReadParams) (rpc.FileReadResult, error) {

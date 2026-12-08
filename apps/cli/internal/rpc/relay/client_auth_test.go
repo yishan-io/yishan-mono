@@ -1,19 +1,10 @@
 package relay
 
 import (
-	"context"
-	"encoding/json"
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/gorilla/websocket"
-
-	"yishan/apps/cli/internal/rpc"
 )
 
 // fakeTokens is a TokenSource the test signs in and out.
@@ -56,48 +47,45 @@ func (f *fakeTokens) set(signedIn bool) {
 }
 
 func TestClient_Run_ConnectsAtSignInAndClosesAtSignOut(t *testing.T) {
-	upgrader := websocket.Upgrader{CheckOrigin: func(_ *http.Request) bool { return true }}
-	peerConnected := make(chan struct{}, 1)
-	peerClosed := make(chan struct{}, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		conn, err := upgrader.Upgrade(writer, request, nil)
-		if err != nil {
-			return
-		}
-		defer conn.Close()
-		peerConnected <- struct{}{}
-		_, _, _ = conn.ReadMessage()
-		peerClosed <- struct{}{}
-	}))
-	defer server.Close()
-
+	relay := newFakeRelay(t)
 	tokens := &fakeTokens{}
 	client := NewClient(ClientConfig{
-		Session: tokens,
-		URL:     "ws" + strings.TrimPrefix(server.URL, "http"),
-		Server: rpc.NewServer(rpc.HandlerFunc(
-			func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
-		)),
+		Session: tokens, Enabled: true, URL: relay.url, Server: noopServer(), RemoteAccess: true,
 	})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go client.Run(ctx)
+	runClient(t, client)
 
 	// Signed out, the client waits; the first retry would come only after
-	// reconnectInitialDelay, so a dial within a second comes from the sign-in.
-	time.Sleep(100 * time.Millisecond)
+	// reconnectInitialDelay, so a dial within testTimeout comes from the sign-in.
+	waitForState(t, client, StateSignedOut)
 	tokens.set(true)
-	expectSignal(t, peerConnected, "the relay was not dialed right after sign-in")
+	peer := relay.accept(t)
 
 	tokens.set(false)
-	expectSignal(t, peerClosed, "the relay session was not closed at sign-out")
+	expectPeerClosed(t, peer, "the relay session was not closed at sign-out")
+	waitForState(t, client, StateSignedOut)
 }
 
-func expectSignal(t *testing.T, signal <-chan struct{}, failure string) {
+// expectPeerClosed reads until the daemon closes the relay connection.
+func expectPeerClosed(t *testing.T, peer *relayPeer, failure string) {
 	t.Helper()
-	select {
-	case <-signal:
-	case <-time.After(time.Second):
-		t.Fatal(failure)
+	_ = peer.conn.SetReadDeadline(time.Now().Add(testTimeout))
+	for {
+		if _, _, err := peer.conn.ReadMessage(); err != nil {
+			if isTimeout(err) {
+				t.Fatal(failure)
+			}
+			return
+		}
+	}
+}
+
+func waitForState(t *testing.T, client *Client, want State) {
+	t.Helper()
+	deadline := time.Now().Add(testTimeout)
+	for client.Status().Snapshot().State != want {
+		if time.Now().After(deadline) {
+			t.Fatalf("state = %q, want %q", client.Status().Snapshot().State, want)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }

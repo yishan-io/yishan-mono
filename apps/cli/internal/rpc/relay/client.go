@@ -7,23 +7,21 @@ import (
 	"math/rand"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog/log"
 
-	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/version"
 	"yishan/apps/cli/internal/rpc"
+	relayprotocol "yishan/packages/relay-protocol-go"
 )
 
 const (
 	reconnectInitialDelay = 2 * time.Second
 	reconnectMaxDelay     = 30 * time.Second
-
-	// tokenEarlyRefreshWindow refreshes the token this long before it expires.
-	tokenEarlyRefreshWindow = 60 * time.Second
 )
 
 // TokenSource supplies user authentication for the relay connection.
@@ -34,41 +32,56 @@ type TokenSource interface {
 	AuthChanged() <-chan struct{}
 }
 
-// ClientConfig wires the relay client. Server handles incoming JSON-RPC and
-// binary terminal frames on the relay connection (remote control).
+// ClientConfig wires the relay client. Server handles the JSON-RPC requests
+// of the clients that reach this daemon through the relay.
 type ClientConfig struct {
-	Session     TokenSource
-	NodeID      string
+	Session TokenSource
+	NodeID  string
+	// Enabled is false when this daemon runs without a relay at all.
+	Enabled     bool
 	URL         string
 	StaticToken string
 	Server      *rpc.Server
+	// Settings keeps the remote access setting; RemoteAccess is its stored
+	// value at start.
+	Settings     SettingStore
+	RemoteAccess bool
 	// OnConnected receives a coalesced notification for each successful relay connection.
 	// It must return when ctx is canceled.
 	OnConnected func(ctx context.Context)
 }
 
 // Client is the relay WebSocket client: the reconnect loop, the per-session
-// read loop, the connection handle, and the connection status. It is the single owner of the relay connection state.
+// read loop, the remote access switch, and the connection status. It is the
+// single owner of the relay connection state.
 type Client struct {
 	runtime     TokenSource
 	nodeID      string
 	url         string
 	staticToken string
 	server      *rpc.Server
+	settings    SettingStore
+	access      *accessSwitch
 	onConnected func(context.Context)
 	status      *Status
+	pingEvery   time.Duration
 }
 
 // NewClient creates a relay client. The reconnect loop starts via Run.
 func NewClient(cfg ClientConfig) *Client {
+	enabled := cfg.Enabled && cfg.URL != ""
+	remoteAccess := cfg.RemoteAccess || cfg.StaticToken != ""
 	return &Client{
 		runtime:     cfg.Session,
 		nodeID:      cfg.NodeID,
 		url:         cfg.URL,
 		staticToken: cfg.StaticToken,
 		server:      cfg.Server,
+		settings:    cfg.Settings,
+		access:      newAccessSwitch(remoteAccess),
 		onConnected: cfg.OnConnected,
-		status:      NewStatus(cfg.URL != "", cfg.URL),
+		status:      newStatus(enabled, cfg.URL, remoteAccess),
+		pingEvery:   pingInterval,
 	}
 }
 
@@ -77,9 +90,9 @@ func (c *Client) Status() *Status {
 	return c.status
 }
 
-// Run runs the reconnect loop until ctx is cancelled. It fetches the user's
-// access token, dials the relay, runs one session per successful dial, and reconnects with
-// exponential backoff on failure.
+// Run runs the reconnect loop until ctx is cancelled. While remote access is
+// on and the user is signed in, it dials the relay, runs one session per
+// successful dial, and reconnects with exponential backoff on failure.
 func (c *Client) Run(ctx context.Context) {
 	endpoint, err := normalizeWSURL(c.url)
 	if err != nil {
@@ -87,151 +100,140 @@ func (c *Client) Run(ctx context.Context) {
 		c.status.setDisconnected("invalid relay url: " + err.Error())
 		return
 	}
-
-	var cachedToken string
-	var cachedTokenExpiry time.Time
-
-	// Static token provided (local dev) — use it directly, skip the API.
-	if c.staticToken != "" {
-		cachedToken = c.staticToken
-		cachedTokenExpiry = time.Now().Add(365 * 24 * time.Hour) // effectively never expires
-	}
-
 	notifier := newConnectionNotifier(ctx, c.onConnected)
 	defer notifier.wait()
 
 	delay := reconnectInitialDelay
-	loggedWaitingForLogin := false
-	for {
-		select {
-		case <-ctx.Done():
-			log.Debug().Msg("relay client loop stopped")
-			return
-		default:
-		}
-
-		// Taken before the credentials are read, so a sign-in after the read ends the wait below.
-		changed := c.authChanged()
-		if c.staticToken == "" && (c.runtime == nil || !c.runtime.APIConfigured()) {
-			// Running without login is a normal state (e.g. a remote daemon):
-			// say so once instead of warning on every retry.
-			if !loggedWaitingForLogin {
-				log.Info().Msg("relay client idle until login")
-				loggedWaitingForLogin = true
-			}
-			c.status.setDisconnected("waiting for API credentials")
+	for ctx.Err() == nil {
+		// Taken before the state is read, so a change after the read ends the wait below.
+		changed := c.changes()
+		conn, ok := c.connect(ctx, endpoint)
+		if !ok {
 			if !pause(ctx, &delay, changed) {
 				return
 			}
 			continue
 		}
-
-		loggedWaitingForLogin = false
-
-		// Reuse the cached token if it is still valid; only fetch a fresh one
-		// when the token is missing or about to expire.
-		now := time.Now()
-		if c.staticToken == "" && (cachedToken == "" || now.After(cachedTokenExpiry.Add(-tokenEarlyRefreshWindow))) {
-			token, expiry, err := c.accessToken()
-			if err != nil {
-				log.Warn().Err(err).Str("nodeId", c.nodeID).Msg("relay access token unavailable")
-				c.status.setDisconnected("access token unavailable: " + err.Error())
-				if !pause(ctx, &delay, changed) {
-					return
-				}
-				continue
-			}
-			cachedToken = token
-			cachedTokenExpiry = expiry
-		}
-
-		endpointWithMetadata := appendClientMetadata(endpoint, c.nodeID)
-		headers := http.Header{}
-		headers.Set("Authorization", "Bearer "+cachedToken)
-		conn, resp, err := websocket.DefaultDialer.DialContext(ctx, endpointWithMetadata, headers)
-		if err != nil {
-			statusCode := 0
-			responseBody := ""
-			if resp != nil {
-				statusCode = resp.StatusCode
-				if resp.Body != nil {
-					body, readErr := io.ReadAll(io.LimitReader(resp.Body, 2048))
-					_ = resp.Body.Close()
-					if readErr == nil {
-						responseBody = strings.TrimSpace(string(body))
-					}
-				}
-			}
-
-			logWarn := log.Warn().Err(err).Str("relay_url", endpointWithMetadata)
-			if statusCode > 0 {
-				logWarn = logWarn.Int("status", statusCode)
-			}
-			if responseBody != "" {
-				logWarn = logWarn.Str("response_body", responseBody)
-			}
-			logWarn.Msg("relay websocket dial failed")
-			c.status.setDisconnected("dial failed: " + err.Error())
-			if !pause(ctx, &delay, changed) {
-				return
-			}
-			continue
-		}
-
-		log.Info().
-			Str("relay_url", endpointWithMetadata).
-			Str("nodeId", c.nodeID).
-			Str("daemonVersion", version.Version).
-			Msg("relay websocket connected")
 		delay = reconnectInitialDelay
-		// Invalidate the cached token after a successful session ends so the
-		// next reconnect always gets a fresh token.
-		cachedToken = ""
 		c.status.setConnected(time.Now().UTC())
 		notifier.notify()
 
 		sessionCtx, endSession := context.WithCancel(ctx)
-		go c.endOnSignOut(sessionCtx, endSession)
+		go c.endWhenNotReady(sessionCtx, endSession)
 		c.runSession(sessionCtx, conn)
 		endSession()
 		c.status.setDisconnected("session ended")
 	}
 }
 
-// accessToken returns the user's access token, refreshing it first when it is
-// about to expire. The relay authenticates nodes with this token plus the
-// nodeId query parameter, so the node never registers with the API.
-func (c *Client) accessToken() (string, time.Time, error) {
-	token, expiresAt, err := c.runtime.EnsureFreshAccessToken()
+// connect dials the relay when remote access is on and the user is signed
+// in. It records why it did not connect in the status.
+func (c *Client) connect(ctx context.Context, endpoint string) (*websocket.Conn, bool) {
+	if state := c.readiness(); state != StateConnecting {
+		c.status.setIdle(state)
+		return nil, false
+	}
+	token, err := c.accessToken()
 	if err != nil {
-		return "", time.Time{}, fmt.Errorf("get access token: %w", err)
+		log.Warn().Err(err).Str("nodeId", c.nodeID).Msg("relay access token unavailable")
+		c.status.setDisconnected("access token unavailable: " + err.Error())
+		return nil, false
 	}
-	expiry, ok := cloudapi.ParseExpiry(expiresAt)
-	if !ok {
-		// Without a known expiry, check again on the next reconnect window.
-		expiry = time.Now().Add(5 * time.Minute)
+	conn, err := c.dial(ctx, endpoint, token)
+	if err != nil {
+		c.status.setDisconnected("dial failed: " + err.Error())
+		return nil, false
 	}
-	return token, expiry, nil
+	return conn, true
 }
 
-// authChanged returns the channel that is closed at the next sign-in or
-// sign-out, or nil, which never fires, when the token is static.
-func (c *Client) authChanged() <-chan struct{} {
-	if c.staticToken != "" || c.runtime == nil {
-		return nil
+// readiness tells whether the client may connect now (StateConnecting), or
+// why not. A static token (local dev) counts as remote access turned on.
+func (c *Client) readiness() State {
+	if c.staticToken != "" {
+		return StateConnecting
 	}
-	return c.runtime.AuthChanged()
+	if !c.access.enabled() {
+		return StateOff
+	}
+	if c.runtime == nil || !c.runtime.APIConfigured() {
+		return StateSignedOut
+	}
+	return StateConnecting
+}
+
+// accessToken returns the user's access token. The session refreshes it
+// first when it is about to expire. The relay authenticates nodes with this
+// token plus the nodeId query parameter.
+func (c *Client) accessToken() (string, error) {
+	if c.staticToken != "" {
+		return c.staticToken, nil
+	}
+	token, _, err := c.runtime.EnsureFreshAccessToken()
+	if err != nil {
+		return "", fmt.Errorf("get access token: %w", err)
+	}
+	return token, nil
+}
+
+func (c *Client) dial(ctx context.Context, endpoint string, token string) (*websocket.Conn, error) {
+	target := appendClientMetadata(endpoint, c.nodeID)
+	headers := http.Header{}
+	headers.Set("Authorization", "Bearer "+token)
+	conn, resp, err := websocket.DefaultDialer.DialContext(ctx, target, headers)
+	if err != nil {
+		logDialFailure(err, target, resp)
+		return nil, err
+	}
+	log.Info().
+		Str("relay_url", target).
+		Str("nodeId", c.nodeID).
+		Str("daemonVersion", version.Version).
+		Msg("relay websocket connected")
+	return conn, nil
+}
+
+func logDialFailure(err error, target string, resp *http.Response) {
+	event := log.Warn().Err(err).Str("relay_url", target)
+	if resp != nil {
+		event = event.Int("status", resp.StatusCode)
+		if resp.Body != nil {
+			body, readErr := io.ReadAll(io.LimitReader(resp.Body, 2048))
+			_ = resp.Body.Close() // the body was only read for the log
+			if readErr == nil && len(body) > 0 {
+				event = event.Str("response_body", strings.TrimSpace(string(body)))
+			}
+		}
+	}
+	event.Msg("relay websocket dial failed")
+}
+
+// changes are the channels closed at the next change that can make the client
+// connect or disconnect: sign-in or sign-out, and the remote access switch.
+type changes struct {
+	auth   <-chan struct{}
+	access <-chan struct{}
+}
+
+func (c *Client) changes() changes {
+	next := changes{access: c.access.changed()}
+	if c.staticToken == "" && c.runtime != nil {
+		next.auth = c.runtime.AuthChanged()
+	}
+	return next
 }
 
 // pause waits out the reconnect delay and returns false once ctx ends. A
-// sign-in or sign-out ends the wait at once and starts the delays over.
-func pause(ctx context.Context, delay *time.Duration, changed <-chan struct{}) bool {
+// change ends the wait at once and starts the delays over.
+func pause(ctx context.Context, delay *time.Duration, changed changes) bool {
 	timer := time.NewTimer(*delay)
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
 		return false
-	case <-changed:
+	case <-changed.auth:
+		*delay = reconnectInitialDelay
+	case <-changed.access:
 		*delay = reconnectInitialDelay
 	case <-timer.C:
 		*delay = nextDelay(*delay)
@@ -239,24 +241,22 @@ func pause(ctx context.Context, delay *time.Duration, changed <-chan struct{}) b
 	return true
 }
 
-// endOnSignOut ends the relay session when the user signs out. It returns
-// when ctx ends.
-func (c *Client) endOnSignOut(ctx context.Context, end context.CancelFunc) {
+// endWhenNotReady ends the relay session at sign-out or when remote access is
+// turned off. It returns when ctx ends.
+func (c *Client) endWhenNotReady(ctx context.Context, end context.CancelFunc) {
 	for {
-		changed := c.authChanged()
-		if changed == nil {
-			return
-		}
-		// Read after taking the channel, so a sign-out in between is not missed.
-		if !c.runtime.APIConfigured() {
-			log.Info().Msg("signed out; closing the relay session")
+		// Read after taking the channels, so a change in between is not missed.
+		changed := c.changes()
+		if state := c.readiness(); state != StateConnecting {
+			log.Info().Str("state", string(state)).Msg("closing the relay session")
 			end()
 			return
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-changed:
+		case <-changed.auth:
+		case <-changed.access:
 		}
 	}
 }
@@ -287,6 +287,7 @@ func appendClientMetadata(endpoint string, nodeID string) string {
 	if nodeID != "" {
 		query.Set("nodeId", nodeID)
 	}
+	query.Set(relayprotocol.ProtocolQueryParam, strconv.Itoa(relayprotocol.ProtocolVersion))
 	if version.Version != "" {
 		query.Set("version", version.Version)
 	}
@@ -320,52 +321,4 @@ func normalizeWSURL(raw string) (string, error) {
 	}
 
 	return parsed.String(), nil
-}
-
-// connectionNotifier serializes successful-connection callbacks and retains at
-// most one pending notification while a callback is in progress.
-type connectionNotifier struct {
-	callback      func(context.Context)
-	notifications chan struct{}
-	done          chan struct{}
-}
-
-func newConnectionNotifier(ctx context.Context, callback func(context.Context)) *connectionNotifier {
-	notifier := &connectionNotifier{
-		callback:      callback,
-		notifications: make(chan struct{}, 1),
-		done:          make(chan struct{}),
-	}
-	if callback == nil {
-		close(notifier.done)
-		return notifier
-	}
-	go notifier.run(ctx)
-	return notifier
-}
-
-func (n *connectionNotifier) notify() {
-	if n.callback == nil {
-		return
-	}
-	select {
-	case n.notifications <- struct{}{}:
-	default:
-	}
-}
-
-func (n *connectionNotifier) run(ctx context.Context) {
-	defer close(n.done)
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-n.notifications:
-			n.callback(ctx)
-		}
-	}
-}
-
-func (n *connectionNotifier) wait() {
-	<-n.done
 }

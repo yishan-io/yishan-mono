@@ -40,7 +40,7 @@
 
   <fieldset>
     <legend>Connection</legend>
-    <label>Relay URL <input id="relayUrl" value="ws://127.0.0.1:8787" /></label>
+    <label>Relay URL <input id="relayUrl" value="ws://127.0.0.1:8788" /></label>
     <label>User ID <input id="userId" value="dev-user" /></label>
     <label>Node ID <input id="nodeId" value="dev-node" /></label>
     <label>Dev secret (JWT_ACCESS_SECRET) <input id="secret" value="dev-relay-secret" /></label>
@@ -324,7 +324,7 @@
       $("info").textContent =
         `Daemon token (valid ${TOKEN_TTL_SECONDS / 60} min):\n${token}\n\n` +
         `cd apps/cli && go run . daemon run --relay-url ${httpUrl} --relay-token <token>\n` +
-        "(needs a daemon that speaks protocol v2; until then use the fake daemon)";
+        "Set Node ID to the daemon's id (Settings → Daemon, or daemonId in /healthz).";
     };
   </script>
 </body>

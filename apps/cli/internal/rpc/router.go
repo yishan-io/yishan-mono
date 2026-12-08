@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 	"sync"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // Router dispatches JSON-RPC methods to namespace handlers. A dotted method
@@ -41,12 +43,16 @@ func (r *Router) Register(namespace string, handler Handler) {
 }
 
 // Call implements Handler: it routes the method and invokes the target
-// handler.
+// handler. A remote connection may only call methods registered with
+// AllowRemote.
 func (r *Router) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
 	r.mu.RLock()
 	entry, typed := r.methods[method]
 	handler := r.route(method)
 	r.mu.RUnlock()
+	if connection.Remote() && !(typed && entry.info.Remote) {
+		return nil, apperror.New(apperror.Forbidden, "method not available remotely: "+method)
+	}
 	if typed {
 		return entry.call(ctx, connection, params)
 	}

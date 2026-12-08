@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"sync"
 
 	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog/log"
@@ -84,16 +83,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		onConnect.OnConnect(connection, r)
 	}
 	defer connection.Close()
-	connCtx, cancelConn := context.WithCancel(context.Background())
-	defer cancelConn()
-
-	maxInFlight := s.MaxInFlightPerConnection
-	if maxInFlight <= 0 {
-		maxInFlight = maxInFlightPerConnection
-	}
-	jsonRPCSem := make(chan struct{}, maxInFlight)
-	var inFlight sync.WaitGroup
-	defer inFlight.Wait()
+	dispatcher := s.NewDispatcher(connection)
+	defer dispatcher.Close()
 
 	for {
 		msgType, payload, err := conn.ReadMessage()
@@ -114,31 +105,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.HandleBinaryFrame(connection, payload)
 			continue
 		}
-
-		// Dispatch JSON-RPC requests asynchronously so that slow handlers
-		// never block the read loop (and therefore never starve terminal input).
-		//
-		// Use a connection-lifetime context rather than r.Context(). After the
-		// WebSocket upgrade the HTTP request context is no longer meaningful —
-		// it's tied to the upgrade request, not the WS lifetime. Each handler
-		// method still manages its own timeout budget internally.
-		jsonRPCSem <- struct{}{}
-		inFlight.Add(1)
-		go func(data []byte) {
-			defer func() {
-				<-jsonRPCSem
-				inFlight.Done()
-			}()
-
-			resp := s.HandleMessage(connCtx, connection, data)
-			if resp == nil {
-				return
-			}
-
-			if err := connection.WriteJSON(resp); err != nil {
-				log.Error().Err(err).Msg("websocket write failed")
-			}
-		}(payload)
+		dispatcher.Dispatch(payload)
 	}
 }
 

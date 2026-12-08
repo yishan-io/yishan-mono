@@ -25,7 +25,7 @@ func registerMethods(
 	svc *services,
 	session *account.Session,
 	events *eventbus.Hub,
-	relayStatus func() relay.ConnectionStatus,
+	relayClient *relay.Client,
 ) {
 	svc.Workspaces.Register(router)
 	registerHostRPC(router, events)
@@ -37,7 +37,7 @@ func registerMethods(
 	svc.Preferences.Register(router)
 	svc.DefaultModel.Register(router)
 	session.Register(router)
-	relay.Register(router, relayStatus)
+	relayClient.Register(router)
 	svc.Terminals.Register(router)
 	svc.Projects.Register(router)
 	svc.LocalTasks.Register(router)
