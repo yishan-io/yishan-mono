@@ -95,19 +95,28 @@ func (s *Service) Refresh(ctx context.Context) (ListResult, error) {
 }
 
 // Record folds a reading into its family's snapshot, then saves and
-// announces the snapshot when its content changed. A not-configured reading
-// removes the snapshot; the removal is announced as an empty snapshot.
+// announces the snapshot when its content changed. A reading with the same
+// content but a newer read time is announced, so the frontend shows when the
+// usage was last read, but not saved: DeepSeek is polled every minute and
+// Codex reports on every agent reply, and a stale saved time only costs an
+// earlier poll after a restart. A not-configured reading removes the
+// snapshot; the removal is announced as an empty snapshot.
 func (s *Service) Record(reading Reading) {
 	if reading.Status == StatusNotConfigured {
 		s.remove(reading.Family)
 		return
 	}
 	s.mu.Lock()
-	next, changed := apply(s.snapshots[reading.Family], reading)
+	next, what := apply(s.snapshots[reading.Family], reading)
 	s.snapshots[reading.Family] = next
 	s.mu.Unlock()
-	if changed {
-		s.announce(next)
+	switch what {
+	case changeContent:
+		s.save()
+		s.publish(next)
+	case changeReadTime:
+		s.publish(next)
+	case changeNone:
 	}
 }
 
@@ -118,13 +127,13 @@ func (s *Service) remove(family Family) {
 	delete(s.snapshots, family)
 	s.mu.Unlock()
 	if ok {
-		s.announce(Snapshot{Family: family, Windows: []Window{}, Status: StatusNotConfigured})
+		s.save()
+		s.publish(Snapshot{Family: family, Windows: []Window{}, Status: StatusNotConfigured})
 	}
 }
 
-// announce saves the snapshots and sends the changed one.
-func (s *Service) announce(next Snapshot) {
-	s.save()
+// publish sends the changed snapshot to the frontend.
+func (s *Service) publish(next Snapshot) {
 	if s.deps.Events != nil {
 		s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicSubscriptionUsageChanged, Payload: next})
 	}

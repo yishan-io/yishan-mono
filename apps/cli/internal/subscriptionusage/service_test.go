@@ -93,7 +93,7 @@ func TestService_RecordAnnouncesAndSavesChanges(t *testing.T) {
 	service, clock, _ := newTestService(t, events)
 
 	service.Record(okReading(clock.now, 10))
-	service.Record(okReading(clock.now.Add(time.Minute), 10)) // same content
+	service.Record(okReading(clock.now.Add(-time.Second), 99)) // older: dropped
 	if events.count() != 1 {
 		t.Fatalf("events = %d, want 1", events.count())
 	}
@@ -102,6 +102,27 @@ func TestService_RecordAnnouncesAndSavesChanges(t *testing.T) {
 	result, _ := reloaded.List(context.Background())
 	if len(result.Snapshots) != 1 || result.Snapshots[0].Windows[0].UsedPercent != 10 {
 		t.Errorf("reloaded = %+v", result.Snapshots)
+	}
+}
+
+func TestService_RecordAnnouncesReadTimeWithoutSaving(t *testing.T) {
+	events := &recordedEvents{}
+	service, clock, _ := newTestService(t, events)
+	service.Record(okReading(clock.now, 10))
+
+	readAt := clock.now.Add(time.Minute)
+	service.Record(okReading(readAt, 10)) // same content, newer read
+	if events.count() != 2 {
+		t.Fatalf("events = %d, want the read time announced", events.count())
+	}
+	if sent, _ := events.events[1].Payload.(Snapshot); sent.ObservedAt != FormatTime(readAt) {
+		t.Errorf("announced observedAt = %q, want %q", sent.ObservedAt, FormatTime(readAt))
+	}
+
+	reloaded := NewService(Deps{StatePath: service.deps.StatePath})
+	result, _ := reloaded.List(context.Background())
+	if len(result.Snapshots) != 1 || result.Snapshots[0].ObservedAt != FormatTime(clock.now) {
+		t.Errorf("saved = %+v, want the first read time kept on disk", result.Snapshots)
 	}
 }
 
