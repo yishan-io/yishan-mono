@@ -2,7 +2,7 @@
 
 import { buildWorkspace } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditFolderDialog } from "./EditFolderDialog";
@@ -17,7 +17,9 @@ function renderWithQueryClient(element: ReactElement) {
   return render(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
 }
 
+// Unmount every dialog so no React or MUI work outlives the jsdom environment.
 afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
 });
 
@@ -48,12 +50,15 @@ describe("EditFolderDialog", () => {
 
   it("clears the color when no color is chosen", async () => {
     mocked.updateFolder.mockResolvedValueOnce(undefined);
+    const onClose = vi.fn();
     const folder = buildWorkspace({ id: "folder-1", kind: "folder", name: "notes", icon: "bot", color: "#40A02B" });
-    renderWithQueryClient(<EditFolderDialog folder={folder} onClose={vi.fn()} />);
+    renderWithQueryClient(<EditFolderDialog folder={folder} onClose={onClose} />);
 
     fireEvent.click(screen.getByRole("button", { name: "project.config.noColor" }));
     fireEvent.click(screen.getByRole("button", { name: /common.actions.save/ }));
 
-    await waitFor(() => expect(mocked.updateFolder).toHaveBeenCalledWith("folder-1", { color: "" }));
+    // Wait for the save to settle, not only to start, so its renders finish inside the test.
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(mocked.updateFolder).toHaveBeenCalledWith("folder-1", { color: "" });
   });
 });
