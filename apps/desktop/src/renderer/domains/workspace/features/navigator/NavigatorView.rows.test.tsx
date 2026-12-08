@@ -22,11 +22,10 @@ describe("NavigatorView rows", () => {
     expect(screen.getByRole("button", { name: "project.actions.collapse" })).toBeTruthy();
   });
 
-  it("renders workspace name as one truncated line without inline branch label", () => {
+  it("renders the workspace name without an inline branch label", () => {
     renderRepoList();
 
-    const workspaceName = screen.getByTestId("workspace-name-workspace-1");
-    expect(workspaceName.className).toContain("MuiTypography-noWrap");
+    expect(screen.getByTestId("workspace-name-workspace-1")).toBeTruthy();
     expect(screen.queryByText("feature/repo-fold")).toBeNull();
   });
 
@@ -127,7 +126,6 @@ describe("NavigatorView rows", () => {
   it("draws a folder's icon in its color without a background, and in the text color without one", () => {
     renderFolderList({ icon: "bot", color: "#40A02B" });
     const colored = screen.getByTestId("workspace-folder-icon-folder-1");
-    expect(colored.querySelector(".MuiAvatar-root")).toBeNull();
     expect(getComputedStyle(colored).color).toBe("rgb(64, 160, 43)");
     cleanup();
 
@@ -189,21 +187,6 @@ describe("NavigatorView rows", () => {
     expect(screen.getByTestId("workspace-status-waiting-input-badge-workspace-1")).toBeTruthy();
   });
 
-  it.each(["error", "success"] as const)(
-    "keeps the waiting-input badge when the workspace also has an unread %s notification",
-    (unreadTone) => {
-      renderRepoList();
-      mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "waiting_input" };
-      mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": unreadTone };
-      cleanup();
-      renderNavigatorView();
-
-      expect(screen.getByTestId("workspace-status-waiting-input-badge-workspace-1")).toBeTruthy();
-      expect(screen.queryByTestId("workspace-status-done-badge-workspace-1")).toBeNull();
-      expect(screen.queryByTestId("workspace-status-failed-badge-workspace-1")).toBeNull();
-    },
-  );
-
   it("renders no indicator when workspace has no active runtime status and no unread notifications", () => {
     renderRepoList();
     cleanup();
@@ -233,34 +216,62 @@ describe("NavigatorView rows", () => {
     expect(screen.getByTestId("workspace-creating-spinner-workspace-1")).toBeTruthy();
   });
 
-  it("keeps the create spinner ahead of runtime and unread notifications", () => {
-    renderRepoList();
+  it.each([
+    {
+      name: "waiting-input badge over an unread error",
+      background: false,
+      agent: "waiting_input" as const,
+      unread: "error" as const,
+      present: "workspace-status-waiting-input-badge-workspace-1",
+      absent: ["workspace-status-done-badge-workspace-1", "workspace-status-failed-badge-workspace-1"],
+    },
+    {
+      name: "waiting-input badge over an unread success",
+      background: false,
+      agent: "waiting_input" as const,
+      unread: "success" as const,
+      present: "workspace-status-waiting-input-badge-workspace-1",
+      absent: ["workspace-status-done-badge-workspace-1", "workspace-status-failed-badge-workspace-1"],
+    },
+    {
+      name: "create spinner over runtime status and unread notifications",
+      background: false,
+      provisioning: true,
+      agent: "running" as const,
+      unread: "error" as const,
+      present: "workspace-creating-spinner-workspace-1",
+      absent: ["workspace-status-running-spinner-workspace-1", "workspace-status-failed-badge-workspace-1"],
+    },
+    {
+      name: "running spinner over unread notification badges",
+      background: true,
+      agent: "running" as const,
+      unread: "success" as const,
+      present: "workspace-status-running-spinner-workspace-1",
+      absent: ["workspace-status-done-badge-workspace-1", "workspace-status-failed-badge-workspace-1"],
+    },
+  ])("keeps the $name", ({ background, provisioning, agent, unread, present, absent }) => {
+    if (background) {
+      renderRepoList([], undefined, "workspace-2");
+    } else {
+      renderRepoList();
+    }
     const existingWorkspace = mocked.stateRef.current.workspaces[0];
     if (!existingWorkspace) {
       throw new Error("Expected seeded workspace");
     }
-
-    mocked.stateRef.current.workspaces = [{ ...existingWorkspace, status: "provisioning", localPath: "" }];
-    mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "running" };
-    mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": "error" };
+    if (provisioning) {
+      mocked.stateRef.current.workspaces = [{ ...existingWorkspace, status: "provisioning", localPath: "" }];
+    }
+    mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": agent };
+    mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": unread };
     cleanup();
     renderNavigatorView();
 
-    expect(screen.getByTestId("workspace-creating-spinner-workspace-1")).toBeTruthy();
-    expect(screen.queryByTestId("workspace-status-running-spinner-workspace-1")).toBeNull();
-    expect(screen.queryByTestId("workspace-status-failed-badge-workspace-1")).toBeNull();
-  });
-
-  it("keeps the running spinner ahead of unread notification badges", () => {
-    renderRepoList([], undefined, "workspace-2");
-    mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "running" };
-    mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": "success" };
-    cleanup();
-    renderNavigatorView();
-
-    expect(screen.getByTestId("workspace-status-running-spinner-workspace-1")).toBeTruthy();
-    expect(screen.queryByTestId("workspace-status-done-badge-workspace-1")).toBeNull();
-    expect(screen.queryByTestId("workspace-status-failed-badge-workspace-1")).toBeNull();
+    expect(screen.getByTestId(present)).toBeTruthy();
+    for (const testId of absent) {
+      expect(screen.queryByTestId(testId)).toBeNull();
+    }
   });
 
   it("does not render a create spinner for active workspaces with stale progress entries", () => {

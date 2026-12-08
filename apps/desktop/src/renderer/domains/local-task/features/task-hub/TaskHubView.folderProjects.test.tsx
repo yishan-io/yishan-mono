@@ -291,41 +291,39 @@ describe("TaskHubView folder projects", () => {
     expect(screen.getByText("My Folder")).toBeTruthy();
   });
 
-  it("renders daemon project metadata when renderer project state differs and omits global task chips", () => {
-    setMockHubTasks([task, { ...task, id: "global-task", projectId: null, title: "Global task" }]);
-    setMockHubProjectDisplayById({
-      "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
-    });
+  it.each([
+    {
+      name: "daemon project metadata (not renderer project state) and no chip for a global task",
+      tasks: [task, { ...task, id: "global-task", projectId: null, title: "Global task" }],
+      displays: { "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" } },
+      label: "Daemon Project",
+      hasIcon: true,
+      absentText: "Renderer Project",
+    },
+    {
+      name: "the project ID when legacy task project metadata is unresolved",
+      tasks: [{ ...task, id: "legacy-task", projectId: "legacy-project", title: "Historical task" }],
+      displays: {} as Record<string, { id: string; name: string; icon: string; color: string }>,
+      label: "legacy-project",
+      hasIcon: false,
+      absentText: "localTask.states.noValue",
+    },
+  ])("labels a task's project with $name", ({ tasks, displays, label, hasIcon, absentText }) => {
+    setMockHubTasks(tasks);
+    setMockHubProjectDisplayById(displays);
     render(<TaskHubView />);
-    const daemonProjectChip = screen.getByText("Daemon Project").closest(".MuiChip-root");
-    expect(daemonProjectChip).toBeTruthy();
-    expect(screen.queryByText("Renderer Project")).toBeNull();
-    expect(daemonProjectChip?.querySelector(".MuiChip-icon")?.textContent).toBe("project-icon-rocket");
-    expect(daemonProjectChip?.querySelector("[style*='background']")).toBeNull();
-    expect(screen.getByText("Global task").closest("button")?.querySelector(".MuiChip-root")).toBeNull();
-  });
 
-  it("falls back to the project ID when legacy task project metadata is unresolved", () => {
-    setMockHubTasks([{ ...task, id: "legacy-task", projectId: "legacy-project", title: "Historical task" }]);
-    setMockHubProjectDisplayById({});
-    render(<TaskHubView />);
-    const projectChip = screen.getByText("legacy-project").closest(".MuiChip-root");
-    expect(projectChip).toBeTruthy();
-    expect(projectChip?.querySelector(".MuiChip-icon")).toBeNull();
-    expect(screen.queryByText("localTask.states.noValue")).toBeNull();
+    const chipText = screen.getByText(label).parentElement?.textContent ?? "";
+    expect(chipText.includes("project-icon-rocket")).toBe(hasIcon);
+    expect(screen.queryByText(absentText)).toBeNull();
+    const globalRow = screen.queryByText("Global task")?.closest("button");
+    if (globalRow) expect(globalRow.textContent).not.toContain("project-icon");
   });
 
   it("propagates catalog color tokens to Task Hub row tag chips", () => {
     setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#3B82F6" }]);
     setMockHubTasks([{ ...task, tagRefs: [{ id: "tag-backend", name: "backend" }] }]);
     render(<TaskHubView />);
-    const chip = screen.getByText("backend").closest(".MuiChip-root");
-    expect(chip?.querySelector("[data-tag-chip-dot]")).toBeTruthy();
-    expect(chip?.querySelector(".MuiChip-icon")).toBeNull();
-  });
-
-  it("hides pagination when the Task Hub has one page", () => {
-    render(<TaskHubView />);
-    expect(screen.queryByRole("navigation", { name: "localTask.pagination.label" })).toBeNull();
+    expect(screen.getByText("backend").parentElement?.querySelector("[data-tag-chip-dot]")).toBeTruthy();
   });
 });

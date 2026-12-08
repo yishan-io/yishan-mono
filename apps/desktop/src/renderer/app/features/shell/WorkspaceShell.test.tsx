@@ -131,7 +131,7 @@ describe("WorkspaceShell", () => {
     commandMocks.loadWorkspaceSnapshot.mockImplementation(load);
   }
 
-  it("loads the workspace snapshot on mount", async () => {
+  it("loads the workspace snapshot and restores the running terminal sessions on mount", async () => {
     render(
       <MemoryRouter>
         <WorkspaceShell />
@@ -140,17 +140,6 @@ describe("WorkspaceShell", () => {
 
     await waitFor(() => {
       expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it("restores the running daemon terminal sessions on mount", async () => {
-    render(
-      <MemoryRouter>
-        <WorkspaceShell />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
       expect(loadTerminalSessions).toHaveBeenCalledTimes(1);
     });
   });

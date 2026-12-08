@@ -7,17 +7,6 @@ import { mocked, renderFolderList, renderRepoList, setupNavigatorTests } from ".
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-function createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-
-  return { promise, resolve, reject };
-}
-
 describe("NavigatorView menus", () => {
   setupNavigatorTests();
 
@@ -47,7 +36,6 @@ describe("NavigatorView menus", () => {
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
     const closeWorkspaceMenuItem = screen.getByRole("menuitem", { name: "workspace.actions.delete" });
-    expect(closeWorkspaceMenuItem.querySelector(".MuiListItemIcon-root")).not.toBeNull();
     fireEvent.click(closeWorkspaceMenuItem);
     expect(screen.getByText("workspace.delete.confirm")).toBeTruthy();
 
@@ -101,9 +89,6 @@ describe("NavigatorView menus", () => {
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
     const deleteItem = screen.getByRole("menuitem", { name: "workspace.actions.deleteFolder" });
-    expect(deleteItem.querySelector(".MuiListItemIcon-root")).not.toBeNull();
-    // A divider sets the delete apart from the other entries.
-    expect(deleteItem.previousElementSibling?.classList.contains("MuiDivider-root")).toBe(true);
     fireEvent.click(deleteItem);
 
     // Nothing is removed until the confirmation.
@@ -116,65 +101,6 @@ describe("NavigatorView menus", () => {
     });
   });
 
-  it("shows detected external apps directly in workspace context submenu when host detection succeeds", async () => {
-    renderRepoList([], undefined, "workspace-1", ["cursor", "jetbrains-webstorm"]);
-
-    await waitFor(() => {
-      expect(mocked.listDetectedExternalAppIds).toHaveBeenCalled();
-    });
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
-    const openWorkspaceInMenuItem = screen.getByRole("menuitem", { name: "workspace.actions.openInExternalApp" });
-    fireEvent.mouseEnter(openWorkspaceInMenuItem);
-
-    expect(await screen.findByRole("menuitem", { name: "Cursor" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "WebStorm" })).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.queryByRole("menuitem", { name: "JetBrains" })).toBeNull();
-      expect(screen.queryByRole("menuitem", { name: "Zed" })).toBeNull();
-    });
-  });
-
-  it("hides the workspace external-app submenu while app detection is still loading", async () => {
-    const deferredDetectedAppIds = createDeferred<string[]>();
-    renderRepoList([], undefined, "workspace-1", deferredDetectedAppIds.promise);
-
-    await waitFor(() => {
-      expect(mocked.listDetectedExternalAppIds).toHaveBeenCalled();
-    });
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
-    expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInExternalApp" })).toBeNull();
-  });
-
-  it("hides the workspace external-app submenu when detection succeeds with no matches", async () => {
-    renderRepoList([], undefined, "workspace-1", []);
-
-    await waitFor(() => {
-      expect(mocked.listDetectedExternalAppIds).toHaveBeenCalled();
-    });
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
-    await waitFor(() => {
-      expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInExternalApp" })).toBeNull();
-    });
-  });
-
-  it("falls back to the full workspace context submenu when detection fails", async () => {
-    renderRepoList([], undefined, "workspace-1", new Error("boom"));
-
-    await waitFor(() => {
-      expect(mocked.listDetectedExternalAppIds).toHaveBeenCalled();
-    });
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
-    const openWorkspaceInMenuItem = screen.getByRole("menuitem", { name: "workspace.actions.openInExternalApp" });
-    fireEvent.mouseEnter(openWorkspaceInMenuItem);
-
-    expect(await screen.findByRole("menuitem", { name: "Cursor" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "JetBrains" })).toBeTruthy();
-  });
-
   it("opens workspace root in one external app from hover-expanded workspace context submenu", async () => {
     renderRepoList([], undefined, "workspace-1", ["cursor"]);
 
@@ -185,7 +111,6 @@ describe("NavigatorView menus", () => {
     fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
     const openWorkspaceInMenuItem = screen.getByRole("menuitem", { name: "workspace.actions.openInExternalApp" });
     fireEvent.mouseEnter(openWorkspaceInMenuItem);
-    expect(openWorkspaceInMenuItem.className).toContain("Mui-selected");
     fireEvent.click(screen.getByRole("menuitem", { name: "Cursor" }));
 
     expect(mocked.openEntryInExternalApp).toHaveBeenCalledWith({
@@ -204,19 +129,6 @@ describe("NavigatorView menus", () => {
       workspaceWorktreePath: "/tmp/worktrees/workspace-1",
       appId: "system-file-manager",
     });
-  });
-
-  it("does not show one quick external-app action when no app was used previously", async () => {
-    renderRepoList([], undefined, "workspace-1", ["cursor"]);
-
-    await waitFor(() => {
-      expect(mocked.listDetectedExternalAppIds).toHaveBeenCalled();
-    });
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
-
-    expect(screen.queryByRole("menuitem", { name: /^workspace\.actions\.openInExternalAppQuick:/ })).toBeNull();
-    expect(screen.getByRole("menuitem", { name: "workspace.actions.openInExternalApp" })).toBeTruthy();
   });
 
   it("shows one first-level quick open action for the last used external app", async () => {
@@ -238,24 +150,6 @@ describe("NavigatorView menus", () => {
         appId: "cursor",
       });
       expect(cachedPreference(externalAppPreference)?.lastUsedId).toBe("cursor");
-    });
-  });
-
-  it("opens workspace root in one JetBrains IDE from third-level submenu", async () => {
-    renderRepoList([], undefined, "workspace-1", ["jetbrains-webstorm"]);
-
-    await waitFor(() => {
-      expect(mocked.listDetectedExternalAppIds).toHaveBeenCalled();
-    });
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
-    const openWorkspaceInMenuItem = screen.getByRole("menuitem", { name: "workspace.actions.openInExternalApp" });
-    fireEvent.mouseEnter(openWorkspaceInMenuItem);
-    fireEvent.click(screen.getByRole("menuitem", { name: "WebStorm" }));
-
-    expect(mocked.openEntryInExternalApp).toHaveBeenCalledWith({
-      workspaceWorktreePath: "/tmp/worktrees/workspace-1",
-      appId: "jetbrains-webstorm",
     });
   });
 

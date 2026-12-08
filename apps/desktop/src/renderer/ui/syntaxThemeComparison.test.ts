@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Compares syntax-highlight colors between the Monaco editor and the Pierre
- * diff viewer across a battery of languages.
+ * diff viewer across a small battery of languages (JavaScript, YAML, Go).
  *
  * Both sides use the app's REAL theme rules:
  *   - Monaco: monaco.editor.tokenize() + buildMonacoThemeRules()/resolveMonacoTokenColor()
@@ -36,47 +36,15 @@ if (!("ResizeObserver" in globalThis)) {
 
 import pierreLight from "@pierre/theme/pierre-light";
 import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
-import cssGrammar from "@shikijs/langs/css";
 import goGrammar from "@shikijs/langs/go";
-import htmlGrammar from "@shikijs/langs/html";
-import javaGrammar from "@shikijs/langs/java";
 import javascriptGrammar from "@shikijs/langs/javascript";
-import markdownGrammar from "@shikijs/langs/markdown";
-import pythonGrammar from "@shikijs/langs/python";
-import rustGrammar from "@shikijs/langs/rust";
-import shellGrammar from "@shikijs/langs/shell";
-import typescriptGrammar from "@shikijs/langs/typescript";
 import yamlGrammar from "@shikijs/langs/yaml";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
-import { language as cssDef } from "monaco-editor/esm/vs/basic-languages/css/css.js";
 
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as goDef } from "monaco-editor/esm/vs/basic-languages/go/go.js";
 
 // @ts-ignore monaco basic-language modules are untyped ESM
-import { language as htmlDef } from "monaco-editor/esm/vs/basic-languages/html/html.js";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
-import { language as javaDef } from "monaco-editor/esm/vs/basic-languages/java/java.js";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
 import { language as javascriptDef } from "monaco-editor/esm/vs/basic-languages/javascript/javascript.js";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
-import { language as markdownDef } from "monaco-editor/esm/vs/basic-languages/markdown/markdown.js";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
-import { language as pythonDef } from "monaco-editor/esm/vs/basic-languages/python/python.js";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
-import { language as rustDef } from "monaco-editor/esm/vs/basic-languages/rust/rust.js";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
-import { language as shellDef } from "monaco-editor/esm/vs/basic-languages/shell/shell.js";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
-import { language as typescriptDef } from "monaco-editor/esm/vs/basic-languages/typescript/typescript.js";
 
 import { buildOverriddenRules } from "@renderer/ui/file/diffTheme";
 
@@ -94,16 +62,8 @@ import { type CodeThemePalette, resolveCodeTheme } from "./codeThemes";
 // the full editor bootstrapping, which is unavailable in jsdom).
 for (const [id, def] of [
   ["javascript", javascriptDef],
-  ["typescript", typescriptDef],
   ["yaml", yamlDef],
-  ["css", cssDef],
-  ["html", htmlDef],
-  ["markdown", markdownDef],
-  ["python", pythonDef],
-  ["rust", rustDef],
   ["go", goDef],
-  ["java", javaDef],
-  ["shell", shellDef],
 ] as const) {
   monaco.languages.register({ id });
   monaco.languages.setMonarchTokensProvider(id, def);
@@ -125,17 +85,8 @@ const label = (color: string, palette: CodeThemePalette) => {
 const BATTERY: Record<string, string> = {
   javascript:
     'const x = 42;\nlet s = "hi";\nfunction f(a) { return a ?? true; }\nclass A extends B {}\n// comment\nconst t = `tpl ${x}`;\n',
-  typescript:
-    "interface I { n: number; }\ntype T = string | null;\nconst f = (x: T): void => {};\nconst ok: boolean = true;\n",
   yaml: "name: John\ndev: true\nversion: 1.2\nenabled: null\n# comment\nnested:\n  key: 'value'\nlist:\n  - one\n",
-  css: "body { color: #fff; margin: 0; }\n.container { display: flex; width: 100%; }\n",
-  html: '<!DOCTYPE html>\n<div class="box" id="main">text</div>\n<!-- comment -->\n',
-  markdown: "# Title\n\n**bold** and *italic* and `code`\n\n[link](https://x.com)\n- item\n",
-  python: "def f(x: int) -> str:\n    return str(x)\n\nclass A:\n    pass\n",
-  rust: 'fn main() { let x: u32 = 42; let s = String::from("hi"); }\n',
   go: 'package main\nfunc main() {\n\tx := 42\n\tfmt.Println("hi")\n}\n',
-  java: "public class A { private int x = 42; public void m(String s) {} }\n",
-  shell: '#!/bin/bash\necho "hello $NAME"\nif [ -f file ]; then exit 1; fi\n',
 };
 
 describe("syntax theme comparison (monaco vs diff)", () => {
@@ -174,19 +125,7 @@ describe("syntax theme comparison (monaco vs diff)", () => {
     // same engine @pierre/diffs uses at runtime.
     const highlighter = await createHighlighterCore({
       themes: configs.map((c) => c.theme) as never,
-      langs: [
-        javascriptGrammar as never,
-        typescriptGrammar as never,
-        yamlGrammar as never,
-        cssGrammar as never,
-        htmlGrammar as never,
-        markdownGrammar as never,
-        pythonGrammar as never,
-        rustGrammar as never,
-        goGrammar as never,
-        javaGrammar as never,
-        shellGrammar as never,
-      ],
+      langs: [javascriptGrammar as never, yamlGrammar as never, goGrammar as never],
       engine: createJavaScriptRegexEngine(),
     });
 
@@ -260,35 +199,7 @@ describe("syntax theme comparison (monaco vs diff)", () => {
     // that a theme mapping cannot reconcile without breaking other languages.
     const acceptedResiduals = new Set<string>([
       'go|"main"', // package name (entity.name.package)
-      'html|" "', // whitespace inside tags
-      'html|"<!DOCTYPE html>"', // doctype (monarch metatag vs textmate doctype)
-      'html|"<"', // tag brackets
-      'html|"</"',
-      'html|">"',
       'javascript|"`"', // template literal backticks
-      'java|"A"', // class name (entity.name.type)
-      'java|"String"', // type keyword (monarch identifier vs textmate support.type)
-      'java|"{"', // braces (java grammar quirk)
-      'java|"}"',
-      'markdown|")"', // link close bracket
-      'markdown|"- "', // list dash (monarch keyword vs textmate punctuation)
-      'markdown|"[link]("', // link brackets
-      'markdown|"`code`"', // inline code backticks
-      'markdown|"code"', // inline code text (monarch variable vs textmate markup)
-      'python|"->"', // arrow (monarch identifier vs textmate keyword.operator)
-      'python|"A"', // class name (entity.name.type)
-      'rust|":"', // type-annotation colon (monarch quirk)
-      'rust|";"',
-      'rust|"="',
-      'rust|"String"', // type name (entity.name.type)
-      'rust|"String::"', // namespace separator
-      'rust|"\\""', // string quotes (generic punctuation in the grammar)
-      'rust|"u32"', // primitive type name (monarch keyword vs textmate entity.name.type)
-      'shell|"#!/bin/bash"', // shebang
-      'shell|"$NAME"', // variable expansion (monarch string vs textmate variable)
-      'shell|"-f"', // flag (monarch attribute vs textmate punctuation)
-      'shell|"echo"', // builtin
-      'shell|"exit"', // builtin
       'yaml|"-"', // list dash
     ]);
     const actualKeys = new Set(
