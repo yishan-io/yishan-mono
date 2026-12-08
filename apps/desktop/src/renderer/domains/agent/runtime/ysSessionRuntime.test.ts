@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
-import type { AgentSessionEventEnvelope } from "@shared/contracts/agentSession";
-import type { SessionSnapshot } from "@shared/contracts/generated/daemon";
+import type { AgentSessionEventEnvelope } from "@yishan-io/core/daemon";
+import type { SessionSnapshot } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";

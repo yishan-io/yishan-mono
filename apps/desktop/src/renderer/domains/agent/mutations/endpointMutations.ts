@@ -1,7 +1,7 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { AgentEndpoint, AgentEndpointInput } from "@shared/contracts/generated/daemon";
+import type { AgentEndpoint, AgentEndpointInput } from "@yishan-io/core/daemon/generated";
 import { endpointKeys } from "../queries/endpointQueries";
 import { refreshProviders } from "./providerMutations";
 

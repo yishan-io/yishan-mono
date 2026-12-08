@@ -1,5 +1,5 @@
 import { buildWorkspace } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 import { orderNavigatorWorkspaces } from "./navigatorOrder";
 

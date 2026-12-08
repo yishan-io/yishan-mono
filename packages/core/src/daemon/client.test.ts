@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DaemonClient, type RpcClientOptions } from "./client";
 
 /**
- * Characterization tests for the desktop8 Phase 31 transport client
+ * Characterization tests for the daemon transport client
  * (behavior preserved from the pre-refactor DaemonClient).
  */
 

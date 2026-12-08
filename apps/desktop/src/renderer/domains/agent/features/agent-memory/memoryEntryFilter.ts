@@ -1,4 +1,4 @@
-import type { MemoryEntryView } from "@shared/contracts/generated/daemon";
+import type { MemoryEntryView } from "@yishan-io/core/daemon/generated";
 
 /**
  * The entries that match a search, newest first: by updated date, then created date, then slug. The search

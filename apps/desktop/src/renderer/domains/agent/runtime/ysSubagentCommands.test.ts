@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
-import type { SubagentRun } from "@shared/contracts/generated/daemon";
+import type { SubagentRun } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";

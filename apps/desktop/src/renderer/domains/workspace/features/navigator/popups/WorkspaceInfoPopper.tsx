@@ -1,5 +1,5 @@
 import { Paper, Popper, Stack, Typography } from "@mui/material";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 
 type WorkspaceInfoPopperProps = {

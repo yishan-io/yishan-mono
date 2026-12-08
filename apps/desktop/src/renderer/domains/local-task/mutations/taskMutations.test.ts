@@ -1,4 +1,4 @@
-import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
+import type { Task, WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));

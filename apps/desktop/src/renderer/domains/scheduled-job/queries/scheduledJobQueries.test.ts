@@ -7,7 +7,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({});
 });
 
-import type { Job, Run } from "@shared/contracts/generated/daemon";
+import type { Job, Run } from "@yishan-io/core/daemon/generated";
 import { prependRun, removeJob, scheduledJobQueries, upsertJob } from "./scheduledJobQueries";
 
 const scope: QueryScope = { daemonId: "d1" };

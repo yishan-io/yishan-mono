@@ -1,4 +1,4 @@
-import type { Job } from "@shared/contracts/generated/daemon";
+import type { Job } from "@yishan-io/core/daemon/generated";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { computeNextRunEstimate, describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";

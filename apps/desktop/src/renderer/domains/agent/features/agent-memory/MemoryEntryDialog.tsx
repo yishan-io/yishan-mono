@@ -2,8 +2,8 @@ import { Box, Button, MenuItem, Stack, TextField } from "@mui/material";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
 import { SwitchField } from "@renderer/ui/common/SwitchField";
-import type { MemoryEntryView } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { MemoryEntryView } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 

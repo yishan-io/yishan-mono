@@ -7,7 +7,7 @@ import (
 	"yishan/apps/cli/internal/daemon/app"
 )
 
-const generatedPath = "../../../desktop/src/shared/contracts/generated/daemon.ts"
+const generatedPath = "../../../../packages/core/src/daemon/generated.ts"
 
 // TestGeneratedContractIsCurrent is the "regenerated without diff" check: it
 // fails when the committed TypeScript contract no longer matches the Go

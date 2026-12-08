@@ -1,4 +1,4 @@
-import type { GitCommit, GitCommitFile } from "@shared/contracts/generated/daemon";
+import type { GitCommit, GitCommitFile } from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
 import { normalizeGitChangePath } from "../../queries/changeSections";
 import type { GitChangeKind, GitChangeSections } from "../../queries/changeSections";

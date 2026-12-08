@@ -1,4 +1,4 @@
-import type { SubagentRun as WireSubagentRun } from "@shared/contracts/generated/daemon";
+import type { SubagentRun as WireSubagentRun } from "@yishan-io/core/daemon/generated";
 import { castDraft } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";

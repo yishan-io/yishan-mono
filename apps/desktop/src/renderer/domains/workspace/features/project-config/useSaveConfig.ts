@@ -1,8 +1,8 @@
 import { DEFAULT_PROJECT_ICON_ID } from "@renderer/ui/project/projectIconPresets";
 import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import { updateProjectConfig } from "../../mutations/projectMutations";
 import { type ConfigDraft, DEFAULT_ICON_BG_COLOR } from "./useConfigDraft";
 

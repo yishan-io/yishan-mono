@@ -1,5 +1,5 @@
 import { Box, Tooltip } from "@mui/material";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { LuCircle, LuCircleCheck, LuCircleX, LuLink2Off, LuLoaderCircle } from "react-icons/lu";
 
 const STATUS_ICONS: Record<string, typeof LuCircle> = {

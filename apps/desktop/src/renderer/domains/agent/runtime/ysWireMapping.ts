@@ -1,10 +1,10 @@
-import type { AgentSessionEvent, AgentSessionMessage } from "@shared/contracts/agentSession";
+import type { AgentSessionEvent, AgentSessionMessage } from "@yishan-io/core/daemon";
 import type {
   AgentSessionModelInfo,
   UIAnswer,
   UIRequest,
   SessionStats as WireSessionStats,
-} from "@shared/contracts/generated/daemon";
+} from "@yishan-io/core/daemon/generated";
 import { normalizeIncomingAgentMessage } from "../chat/inboundMessage";
 import type {
   AgentMessage,

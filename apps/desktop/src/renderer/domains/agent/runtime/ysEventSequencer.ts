@@ -1,4 +1,4 @@
-import type { AgentSessionEventEnvelope } from "@shared/contracts/agentSession";
+import type { AgentSessionEventEnvelope } from "@yishan-io/core/daemon";
 
 /**
  * Orders one session's events by seq. Each event is applied exactly once and

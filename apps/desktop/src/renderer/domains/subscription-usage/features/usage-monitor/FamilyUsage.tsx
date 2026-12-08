@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { formatTimeAgo } from "@renderer/ui/common/formatTimeAgo";
-import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daemon";
+import type { SubscriptionUsageSnapshot } from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { BalanceRows } from "./BalanceRows";

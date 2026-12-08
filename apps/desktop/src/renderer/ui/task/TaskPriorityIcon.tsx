@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 
 const ACTIVE_BAR_COUNT_BY_PRIORITY: Record<string, number> = {
   low: 1,

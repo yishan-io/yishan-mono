@@ -1,5 +1,5 @@
 import { InstallButton, InstallCard } from "@renderer/ui/settings/InstallCard";
-import type { Status } from "@shared/contracts/generated/daemon";
+import type { Status } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 
 type Props = {

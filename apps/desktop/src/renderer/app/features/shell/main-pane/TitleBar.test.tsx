@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { buildWorkspace } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TitleBar } from "./TitleBar";
 

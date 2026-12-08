@@ -1,4 +1,4 @@
-import type { AgentSessionEvent, AgentSessionMessage } from "@shared/contracts/agentSession";
+import type { AgentSessionEvent, AgentSessionMessage } from "@yishan-io/core/daemon";
 import { truncateMessageContent } from "../chat/inboundMessage";
 import { applyStreamDelta, cloneAgentMessage } from "../chat/streamMessages";
 import type { AgentMessage } from "../chat/types";

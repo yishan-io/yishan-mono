@@ -1,7 +1,7 @@
 import { Box, Tooltip, Typography } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
 import { openLink } from "@renderer/domains/browser";
-import type { GitPullRequestCheck, GitPullRequestDeployment } from "@shared/contracts/generated/daemon";
+import type { GitPullRequestCheck, GitPullRequestDeployment } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuCircleDashed, LuCircleSlash, LuLoaderCircle, LuX } from "react-icons/lu";

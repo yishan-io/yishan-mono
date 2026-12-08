@@ -1,5 +1,5 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import type { Tag } from "@shared/contracts/generated/daemon";
+import type { Tag } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuTrash2 } from "react-icons/lu";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";

@@ -4,9 +4,9 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 import { FILETREE_DRAG_MIME } from "@renderer/domains/files";
 import { createTestQueryClient } from "@renderer/testing/renderWithQueryClient";
-import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, createEvent, fireEvent, render as renderPlain, screen, waitFor } from "@testing-library/react";
+import type { FileSearchResult } from "@yishan-io/core/daemon/generated";
 import { type ReactElement, createRef, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RichComposer, type RichComposerHandle } from "./RichComposer";

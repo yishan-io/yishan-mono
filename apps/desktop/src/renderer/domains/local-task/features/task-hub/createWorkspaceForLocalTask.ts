@@ -1,5 +1,5 @@
 import { createWorkspace, getProject, projectPrimaryWorkspace } from "@renderer/domains/workspace";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 
 const workspaceLaunchesInFlight = new Map<string, Promise<string>>();
 

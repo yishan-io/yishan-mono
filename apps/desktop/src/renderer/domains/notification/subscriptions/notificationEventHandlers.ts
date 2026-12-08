@@ -4,7 +4,7 @@ import { terminalSessionStore } from "@renderer/domains/terminal";
 import { getProjectOfWorkspace, getWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
+import type { DaemonEventPayload } from "@yishan-io/core/daemon";
 import { notificationPreference } from "../queries/notificationPreference";
 
 const DEDUPE_WINDOW_MS = 1_500;

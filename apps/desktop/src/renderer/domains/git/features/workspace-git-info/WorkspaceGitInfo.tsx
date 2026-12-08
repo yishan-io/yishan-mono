@@ -1,7 +1,7 @@
 import { Box, Stack, Typography } from "@mui/material";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuGitBranch } from "react-icons/lu";

@@ -8,7 +8,7 @@ import { useIsScheduledJobBusy, useScheduledJobActions } from "../../hooks/useSc
 
 import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
 import { JobStatusIndicator } from "@renderer/ui/scheduled-job/JobStatusIndicator";
-import type { Job } from "@shared/contracts/generated/daemon";
+import type { Job } from "@yishan-io/core/daemon/generated";
 
 type Props = {
   job: Job;

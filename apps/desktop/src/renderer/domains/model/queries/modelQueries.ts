@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
+import type { ModelInfo } from "@yishan-io/core/daemon/generated";
 
 /** A model to choose, under its full "provider/model" id. A custom endpoint's model carries the endpoint's name. */
 export type ModelChoice = ModelInfo & { provider?: string; providerName?: string; custom?: boolean };

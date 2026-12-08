@@ -7,9 +7,9 @@ import {
   seedProjects,
   seedWorkspaces,
 } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, initI18n } from "../../../../i18n";
 import { MainPane } from "./MainPane";

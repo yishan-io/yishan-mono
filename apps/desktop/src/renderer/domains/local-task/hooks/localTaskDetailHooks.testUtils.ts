@@ -1,5 +1,5 @@
-import type { ContextDetails, Details, Task } from "@shared/contracts/generated/daemon";
 import { act } from "@testing-library/react";
+import type { ContextDetails, Details, Task } from "@yishan-io/core/daemon/generated";
 import { vi } from "vitest";
 import { create } from "zustand";
 import type { LocalTaskLoadState } from "../queries/localTaskQueries";

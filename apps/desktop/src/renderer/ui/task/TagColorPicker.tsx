@@ -1,7 +1,7 @@
 import { Alert, Box, Button, InputBase, Popover, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { Tag } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TagHsvPicker } from "./TagHsvPicker";

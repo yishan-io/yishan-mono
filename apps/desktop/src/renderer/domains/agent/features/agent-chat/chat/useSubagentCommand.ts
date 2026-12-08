@@ -1,6 +1,6 @@
 import { showToast } from "@renderer/toast/toastStore";
-import type { AgentSessionListRolesResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { AgentSessionListRolesResult } from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";

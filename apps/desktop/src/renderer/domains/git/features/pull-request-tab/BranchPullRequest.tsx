@@ -1,6 +1,6 @@
 import { Stack } from "@mui/material";
 import { useWorkspace } from "@renderer/domains/workspace";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { MergeControls } from "./MergeControls";
 import { PullRequestHeader } from "./PullRequestHeader";
 import { PullRequestChecks, PullRequestDeployments } from "./PullRequestStatus";

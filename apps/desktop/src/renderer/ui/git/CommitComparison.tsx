@@ -1,5 +1,5 @@
 import { Autocomplete, type AutocompleteRenderInputParams, Box, LinearProgress, TextField } from "@mui/material";
-import type { GitCommit, GitCommitComparison } from "@shared/contracts/generated/daemon";
+import type { GitCommit, GitCommitComparison } from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

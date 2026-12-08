@@ -1,9 +1,9 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { delay } from "@shared/async/delay";
-import type { AgentSessionEventEnvelope } from "@shared/contracts/agentSession";
-import type { SessionSnapshot } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { AgentSessionEventEnvelope } from "@yishan-io/core/daemon";
+import type { SessionSnapshot } from "@yishan-io/core/daemon/generated";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import { disposeAgentChatStreamBuffer, flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";

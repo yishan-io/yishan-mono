@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Task } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import { TaskList } from "./TaskList";

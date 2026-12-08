@@ -1,4 +1,4 @@
-import type { Template } from "@shared/contracts/generated/daemon";
+import type { Template } from "@yishan-io/core/daemon/generated";
 import { useCallback, useState } from "react";
 import { useLocalTaskTemplates, useSaveLocalTaskTemplates } from "../../hooks/useLocalTaskCatalogs";
 import { MAX_CUSTOM_TEMPLATES, isBuiltInTemplate } from "./templateCollection";

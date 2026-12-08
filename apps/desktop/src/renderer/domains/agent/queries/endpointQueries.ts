@@ -1,11 +1,11 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
+import { queryOptions } from "@tanstack/react-query";
 import type {
   AgentEndpoint,
   AgentEndpointModel,
   AgentSessionDiscoverEndpointModelsParams,
-} from "@shared/contracts/generated/daemon";
-import { queryOptions } from "@tanstack/react-query";
+} from "@yishan-io/core/daemon/generated";
 
 /** Listing models waits on the endpoint itself; the daemon gives up after 15 seconds. */
 const DISCOVER_TIMEOUT_MS = 20_000;

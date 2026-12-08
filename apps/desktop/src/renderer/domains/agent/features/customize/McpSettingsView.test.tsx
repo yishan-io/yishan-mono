@@ -3,8 +3,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import type { McpServerInfo } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { McpServerInfo } from "@yishan-io/core/daemon/generated";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { McpSettingsView } from "./McpSettingsView";

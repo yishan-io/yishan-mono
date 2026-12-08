@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { seedWorkspaces } from "../../../workspace/queries/workspaceData.testUtils";

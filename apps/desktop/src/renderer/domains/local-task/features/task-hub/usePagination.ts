@@ -1,4 +1,4 @@
-import type { LocalTaskListParams, Task } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams, Task } from "@yishan-io/core/daemon/generated";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export const TASK_HUB_PAGE_SIZE = 20;

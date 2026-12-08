@@ -16,7 +16,7 @@ import (
 	"yishan/apps/cli/internal/daemon/app"
 )
 
-//go:generate go run . -out ../../../desktop/src/shared/contracts/generated/daemon.ts
+//go:generate go run . -out ../../../../packages/core/src/daemon/generated.ts
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {

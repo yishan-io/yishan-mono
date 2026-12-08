@@ -3,7 +3,7 @@ import { getProjectOfWorkspace, getWorkspace, workspaceStore } from "@renderer/d
 import { i18n } from "@renderer/i18n";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import {
   type PullRequestAttention,
   isSamePullRequest,

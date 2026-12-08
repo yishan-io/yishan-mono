@@ -1,4 +1,4 @@
-import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daemon";
+import type { SubscriptionUsageSnapshot } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 import { replaceSnapshot } from "./subscriptionUsageQueries";
 

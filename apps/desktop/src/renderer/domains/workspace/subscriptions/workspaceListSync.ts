@@ -1,5 +1,5 @@
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
 import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";

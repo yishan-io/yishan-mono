@@ -1,4 +1,4 @@
-import type { MemoryChangeView } from "@shared/contracts/generated/daemon";
+import type { MemoryChangeView } from "@yishan-io/core/daemon/generated";
 
 /** The changes of one batch: what one save, one extraction or one undo did. */
 export type MemoryBatch = {

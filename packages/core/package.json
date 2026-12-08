@@ -3,12 +3,15 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./daemon": "./src/daemon/index.ts",
+    "./daemon/generated": "./src/daemon/generated.ts"
   },
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "biome check src"
+    "lint": "biome check src",
+    "test": "vitest run"
   },
   "license": "MIT"
 }

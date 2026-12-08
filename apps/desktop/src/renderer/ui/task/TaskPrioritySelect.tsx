@@ -1,5 +1,5 @@
 import { FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { TaskPriorityLabel } from "./TaskPriorityLabel";
 import { COMPACT_TASK_SELECT_SX, TASK_PRIORITIES } from "./taskOptions";

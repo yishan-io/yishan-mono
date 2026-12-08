@@ -4,8 +4,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { toastStore } from "@renderer/toast/toastStore";
-import type { ConnectionStatus } from "@shared/contracts/generated/daemon";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ConnectionStatus } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DaemonSettingsView } from "./DaemonSettingsView";
 

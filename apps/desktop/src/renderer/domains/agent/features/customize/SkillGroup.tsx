@@ -1,7 +1,7 @@
 import { Box, ButtonBase, CircularProgress, Divider, Paper, Typography } from "@mui/material";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { RowActionsMenu, type RowActionsMenuItem } from "@renderer/ui/common/RowActionsMenu";
-import type { SkillInfo } from "@shared/contracts/generated/daemon";
+import type { SkillInfo } from "@yishan-io/core/daemon/generated";
 import { Fragment, type ReactNode } from "react";
 
 type Props = {

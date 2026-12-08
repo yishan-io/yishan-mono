@@ -1,4 +1,4 @@
-import type { BrowserAgentRequest } from "@shared/contracts/browserAgent";
+import type { BrowserAgentRequest } from "@yishan-io/core/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
 import { runAgentRequest } from "./runAgentRequest";

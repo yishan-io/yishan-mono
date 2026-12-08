@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import type { AgentSessionMessage } from "@shared/contracts/agentSession";
-import type { SessionSnapshot, SubagentRun } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
+import type { AgentSessionMessage } from "@yishan-io/core/daemon";
+import type { SessionSnapshot, SubagentRun } from "@yishan-io/core/daemon/generated";
 import { cloneAgentMessage } from "../chat/streamMessages";
 import { agentChatStore } from "../state/agentChatStore";
 import { DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";

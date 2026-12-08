@@ -2,7 +2,7 @@ import { PREFERENCE_SCOPE } from "@renderer/domains/preferences";
 import type { QueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams } from "@yishan-io/core/daemon/generated";
 import {
   HUB_FILTER_PREFERENCE,
   localTaskKeys,

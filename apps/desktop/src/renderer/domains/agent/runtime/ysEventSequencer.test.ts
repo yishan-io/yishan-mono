@@ -1,4 +1,4 @@
-import type { AgentSessionEventEnvelope } from "@shared/contracts/agentSession";
+import type { AgentSessionEventEnvelope } from "@yishan-io/core/daemon";
 import { describe, expect, it, vi } from "vitest";
 import { YsEventSequencer } from "./ysEventSequencer";
 

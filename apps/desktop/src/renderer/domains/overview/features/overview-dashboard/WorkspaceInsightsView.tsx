@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { InsightsTable } from "@renderer/ui/workspace/InsightsTable";
-import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
+import type { OverviewWorkspaceInsightsResult } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOverviewWorkspaceInsights } from "../../hooks/useOverviewData";

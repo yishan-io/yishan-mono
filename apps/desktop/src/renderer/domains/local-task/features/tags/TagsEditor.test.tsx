@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Tag } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Tag } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import { TagsEditor } from "./TagsEditor";

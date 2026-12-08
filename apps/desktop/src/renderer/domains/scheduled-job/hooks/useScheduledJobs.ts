@@ -1,8 +1,8 @@
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { ScheduledJobCreateParams, ScheduledJobUpdateParams } from "@shared/contracts/generated/daemon";
-import type { Job } from "@shared/contracts/generated/daemon";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ScheduledJobCreateParams, ScheduledJobUpdateParams } from "@yishan-io/core/daemon/generated";
+import type { Job } from "@yishan-io/core/daemon/generated";
 import {
   prependRun,
   removeJob,

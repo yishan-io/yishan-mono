@@ -1,6 +1,6 @@
 import { Box, Button, IconButton, Tooltip } from "@mui/material";
 import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
-import type { Job } from "@shared/contracts/generated/daemon";
+import type { Job } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPencil, LuPlay, LuTrash2, LuZap } from "react-icons/lu";
 

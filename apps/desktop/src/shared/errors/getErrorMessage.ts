@@ -1,30 +1,7 @@
-/**
- * Extracts a human-readable message from an unknown thrown value.
- *
- * When the value is an `Error` instance its `.message` property is returned.
- * For all other values `String(value)` is used as the fallback so the caller
- * always receives a plain string regardless of what was thrown.
- *
- * This module lives in `shared/` so both the main process and renderer process
- * can import from the same source.
- *
- * @example
- * ```ts
- * try {
- *   await riskyOperation();
- * } catch (error) {
- *   const message = getErrorMessage(error);
- *   showToast(message);
- * }
- * ```
- */
-export function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
+import { getErrorMessage } from "@yishan-io/core";
 
-  return String(error);
-}
+/** Message of an unknown thrown value; the one copy lives in `@yishan-io/core`. */
+export { getErrorMessage };
 
 /** Returns true when one daemon/workspace RPC failed because the workspace is not open yet. */
 export function isWorkspaceNotFoundError(error: unknown): boolean {

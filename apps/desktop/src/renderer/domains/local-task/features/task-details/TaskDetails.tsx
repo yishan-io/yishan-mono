@@ -1,5 +1,5 @@
 import { Box, Stack, Typography } from "@mui/material";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { DescriptionMarkdown } from "./DescriptionMarkdown";
 import { DetailsSidebar } from "./DetailsSidebar";

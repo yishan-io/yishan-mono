@@ -1,6 +1,6 @@
 import { useQueryScope } from "@renderer/domains/session";
-import type { Tag } from "@shared/contracts/generated/daemon";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import type { Tag } from "@yishan-io/core/daemon/generated";
 import { saveLocalTaskTemplates } from "../mutations/taskMutations";
 import { localTaskQueries } from "../queries/localTaskQueries";
 

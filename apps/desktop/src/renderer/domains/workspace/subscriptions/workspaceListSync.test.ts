@@ -1,5 +1,5 @@
 import { buildWorkspace, seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it } from "vitest";
 import { removeWorkspace } from "../queries/workspaceCache";
 import { seedWorkspaces } from "../queries/workspaceData.testUtils";

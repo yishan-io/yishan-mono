@@ -1,4 +1,4 @@
-import type { FileSearchResult } from "@shared/contracts/generated/daemon";
+import type { FileSearchResult } from "@yishan-io/core/daemon/generated";
 import type { KeyboardEvent, RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { focusComposer, getComposerText, setComposerCaretOffset, setComposerContent } from "./composerDom";

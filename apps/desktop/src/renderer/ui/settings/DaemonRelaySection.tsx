@@ -2,7 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator, type StatusIndicatorColor } from "@renderer/ui/common/StatusIndicator";
-import type { ConnectionStatus } from "@shared/contracts/generated/daemon";
+import type { ConnectionStatus } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { SettingsCard } from "./SettingsCard";
 import { SettingsControlRow } from "./SettingsControlRow";

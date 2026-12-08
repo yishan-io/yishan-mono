@@ -1,5 +1,5 @@
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
-import type { BrowserAgentRequest } from "@shared/contracts/browserAgent";
+import type { BrowserAgentRequest } from "@yishan-io/core/daemon";
 import { describe, expect, it, vi } from "vitest";
 import { startBrowserAgentHost } from "./browserAgentHost";
 

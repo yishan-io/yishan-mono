@@ -3,9 +3,9 @@ import { useQueryScope } from "@renderer/domains/session";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import { EmptyListText } from "@renderer/ui/common/EmptyListText";
-import type { McpServerInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
+import type { McpServerInfo } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { customizeQueries } from "../../queries/customizeQueries";
 

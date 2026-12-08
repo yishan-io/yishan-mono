@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { Job, Run } from "@shared/contracts/generated/daemon";
+import type { Job, Run } from "@yishan-io/core/daemon/generated";
 import type { IconType } from "react-icons";
 import { LuCircleCheck, LuCircleX, LuClock, LuRefreshCw } from "react-icons/lu";
 

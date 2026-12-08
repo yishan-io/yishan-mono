@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 
 export const projectKeys = {
   all: (scope: QueryScope) => [scope, "project"] as const,

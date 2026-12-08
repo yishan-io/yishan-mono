@@ -1,4 +1,4 @@
-import type { Tag } from "@shared/contracts/generated/daemon";
+import type { Tag } from "@yishan-io/core/daemon/generated";
 
 /** Canonical hex values for the six named presets, keyed by their i18n slug. */
 export const TASK_TAG_COLORS = {

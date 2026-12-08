@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { OverviewTokenUsageResult } from "@shared/contracts/generated/daemon";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { OverviewTokenUsageResult } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overviewStore } from "../../state/overviewStore";
 import { DailyCostChartView } from "./DailyCostChartView";

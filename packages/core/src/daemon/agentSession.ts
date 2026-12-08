@@ -1,4 +1,4 @@
-import type { AgentSessionModelInfo, CompactionResult, PromptQueue, UIRequest, Usage } from "./generated/daemon";
+import type { AgentSessionModelInfo, CompactionResult, PromptQueue, UIRequest, Usage } from "./generated";
 
 /**
  * The parts of the Yishan agent's session protocol that the generated daemon

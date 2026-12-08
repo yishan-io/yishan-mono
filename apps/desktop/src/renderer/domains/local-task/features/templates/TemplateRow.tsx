@@ -1,6 +1,6 @@
 import { Box, Button, Chip, Typography } from "@mui/material";
 import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
-import type { Template } from "@shared/contracts/generated/daemon";
+import type { Template } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { isBuiltInTemplate } from "./templateCollection";
 

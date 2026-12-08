@@ -19,8 +19,8 @@ var knownTypes = map[reflect.Type]string{
 	reflect.TypeFor[time.Time]():       "string", // RFC 3339 text
 	reflect.TypeFor[time.Duration]():   "number", // nanoseconds (v1 semantics)
 	reflect.TypeFor[json.RawMessage](): "unknown",
-	// A tagged union of session events; the desktop keeps the event types next
-	// to the event contract (src/shared/contracts/agentSession.ts).
+	// A tagged union of session events; packages/core keeps the event types next
+	// to the event contract (packages/core/src/daemon/agentSession.ts).
 	reflect.TypeFor[nativeagentsvc.SessionEventEnvelope](): "unknown",
 }
 

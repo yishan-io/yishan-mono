@@ -1,4 +1,4 @@
-import type { DaemonMethods } from "@shared/contracts/generated/daemon";
+import type { DaemonMethods } from "@yishan-io/core/daemon/generated";
 import { vi } from "vitest";
 
 type DaemonCallHandlers = {

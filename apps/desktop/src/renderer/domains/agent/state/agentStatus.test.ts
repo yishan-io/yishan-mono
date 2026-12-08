@@ -1,6 +1,6 @@
 import { workspaceStore } from "@renderer/domains/workspace";
+import type { DaemonEventPayload } from "@yishan-io/core/daemon";
 import { afterEach, describe, expect, it } from "vitest";
-import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { clearAgentStatus, recordAgentStatus, resetAgentStatuses } from "./agentStatus";
 
 const initialWorkspaceState = workspaceStore.getState();

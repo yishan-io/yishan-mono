@@ -1,5 +1,5 @@
 import type { NotificationTone } from "@renderer/ui/notification/notificationTone";
-import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
+import type { DaemonEventPayload } from "@yishan-io/core/daemon";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 

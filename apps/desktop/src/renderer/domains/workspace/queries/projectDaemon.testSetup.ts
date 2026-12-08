@@ -17,7 +17,7 @@ const rpcMocks = vi.hoisted(() => ({
   listProjects: vi.fn(),
   workspaceList: vi.fn(async () => []),
   workspaceListLocalFolders: vi.fn(
-    async () => [] as Array<Partial<import("@shared/contracts/generated/daemon").WorkspaceRecord> & { id: string }>,
+    async () => [] as Array<Partial<import("@yishan-io/core/daemon/generated").WorkspaceRecord> & { id: string }>,
   ),
 }));
 

@@ -1,6 +1,6 @@
 import { Box, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
-import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams } from "@yishan-io/core/daemon/generated";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuListFilter, LuRefreshCw, LuSearch } from "react-icons/lu";

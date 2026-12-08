@@ -1,5 +1,5 @@
 import { DeleteProjectDialog, WorkspaceErrorState, useProjects } from "@renderer/domains/workspace";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 
 type ErrorPaneProps = {

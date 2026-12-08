@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { SessionSummary } from "@shared/contracts/generated/daemon";
+import type { SessionSummary } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { loadTerminalSessions } from "./daemonSessions";

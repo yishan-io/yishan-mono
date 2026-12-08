@@ -1,9 +1,9 @@
 import { projectPrimaryWorkspace } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createWorkspaceForLocalTask } from "./createWorkspaceForLocalTask";
 

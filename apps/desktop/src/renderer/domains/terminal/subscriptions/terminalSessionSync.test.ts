@@ -4,8 +4,8 @@ import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceDat
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
+import type { DaemonEventPayload } from "@yishan-io/core/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { closeSession } from "../features/terminal-tab/closeSession";
 import { terminalQueries } from "../queries/terminalQueries";
 import { rememberClosedSession, resetClosedSessionsForTests } from "../state/closedSessions";

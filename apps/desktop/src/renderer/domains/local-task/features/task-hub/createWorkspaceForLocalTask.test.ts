@@ -1,5 +1,5 @@
 import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createWorkspaceForLocalTask } from "./createWorkspaceForLocalTask";
 

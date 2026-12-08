@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { type DaemonEventPayload, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import type { AgentLoginEvent } from "@shared/contracts/agentLogin";
+import type { AgentLoginEvent } from "@yishan-io/core/daemon";
 
 /** A running subscription sign-in. */
 export type ProviderSignIn = {

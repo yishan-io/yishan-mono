@@ -10,7 +10,7 @@ import {
 } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
-import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
+import type { DaemonEventPayload } from "@yishan-io/core/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationPreference } from "../queries/notificationPreference";
 import { startNotificationEventHandlers } from "./notificationEventHandlers";

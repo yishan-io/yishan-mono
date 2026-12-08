@@ -5,9 +5,9 @@ import { useProjectsAndFolders, workspaceStore } from "@renderer/domains/workspa
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
 import { ProjectField } from "@renderer/ui/project/ProjectField";
-import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
+import type { Job } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateScheduledJob, useUpdateScheduledJob } from "../../hooks/useScheduledJobs";

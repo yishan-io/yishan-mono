@@ -3,7 +3,7 @@ import { FormField } from "@renderer/ui/common/FormField";
 import { SwitchField } from "@renderer/ui/common/SwitchField";
 import { ColorField } from "@renderer/ui/project/ColorField";
 import { IconField } from "@renderer/ui/project/IconField";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { projectPrimaryWorkspace } from "../../queries/projectLookups";

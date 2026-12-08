@@ -1,5 +1,5 @@
-import type { AgentSessionEvent } from "@shared/contracts/agentSession";
-import type { SubagentRun as WireSubagentRun } from "@shared/contracts/generated/daemon";
+import type { AgentSessionEvent } from "@yishan-io/core/daemon";
+import type { SubagentRun as WireSubagentRun } from "@yishan-io/core/daemon/generated";
 import type { SubagentRun, SubagentRuns } from "./subagentRuns";
 import type { ToolExecutionState } from "./transcript/types";
 

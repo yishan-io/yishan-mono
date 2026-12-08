@@ -1,7 +1,7 @@
 import { Alert, Button, ButtonGroup, Divider, Menu, MenuItem, Stack } from "@mui/material";
 import { MenuCheck } from "@renderer/ui/common/MenuCheck";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";

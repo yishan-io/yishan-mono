@@ -1,4 +1,4 @@
-import type { AgentSessionErrorReason } from "@shared/contracts/agentSession";
+import type { AgentSessionErrorReason } from "@yishan-io/core/daemon";
 
 /**
  * Returns the agentSession.* error reason carried in a rejected call's

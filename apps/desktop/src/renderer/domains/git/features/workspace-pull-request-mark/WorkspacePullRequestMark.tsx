@@ -1,8 +1,8 @@
 import { Box, Tooltip } from "@mui/material";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
+import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuGitPullRequest } from "react-icons/lu";
 import { hasGit } from "../../queries/changeQueries";

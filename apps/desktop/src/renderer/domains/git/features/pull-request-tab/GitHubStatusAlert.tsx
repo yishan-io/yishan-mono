@@ -1,6 +1,6 @@
 import { Alert, Link } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
-import type { GitHubStatus } from "@shared/contracts/generated/daemon";
+import type { GitHubStatus } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 
 const GH_INSTALL_URL = "https://cli.github.com";

@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { OverviewQueryParams, OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
+import type { OverviewQueryParams, OverviewWorkspaceInsightsResult } from "@yishan-io/core/daemon/generated";
 import type { OverviewTimeRange } from "../overviewTypes";
 
 /** The Overview filters the user picks; they and the scope key every query. */

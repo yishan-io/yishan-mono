@@ -3,8 +3,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import type { AgentRoleInfo } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { AgentRoleInfo } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 
