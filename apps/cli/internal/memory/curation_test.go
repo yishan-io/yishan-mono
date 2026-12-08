@@ -2,7 +2,6 @@ package memory
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,45 +10,53 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 )
 
-func TestCurationScopesListUserAndProject(t *testing.T) {
+func TestCurationScopesListUserAndProjects(t *testing.T) {
 	f := newServiceFixture(t)
 	withWorkspaceSources(f)
+	if _, err := f.svc.Save(context.Background(), saveRequest(Target{Scope: ScopeProject, ProjectID: "bare"},
+		"Release from tags")); err != nil {
+		t.Fatal(err)
+	}
 	scopes := f.svc.CurationScopes(context.Background())
-	if len(scopes) != 2 || scopes[0].Target.Scope != ScopeUser || scopes[1].Target.ProjectID != "p1" ||
-		scopes[1].ContextRoot != f.contextRoot {
+	if len(scopes) != 3 || scopes[0].Target.Scope != ScopeUser {
 		t.Fatalf("scopes = %+v", scopes)
+	}
+	byProject := map[string]CurationScope{}
+	for _, scope := range scopes[1:] {
+		byProject[scope.Target.ProjectID] = scope
+	}
+	if p1 := byProject["p1"]; p1.Dir != f.projectDir || p1.ContextRoot != f.contextRoot {
+		t.Fatalf("p1 scope = %+v", p1)
+	}
+	if bare := byProject["bare"]; bare.Dir != filepath.Join(f.home, "projects", "bare") || bare.ContextRoot != "" {
+		t.Fatalf("bare scope = %+v", bare)
 	}
 }
 
-func TestTheBackgroundWorkLeavesAForeignContextRootAlone(t *testing.T) {
+func TestCurationLeavesTheArchivesOfAForeignContextRootAlone(t *testing.T) {
 	f := newServiceFixture(t)
 	withWorkspaceSources(f)
 	f.svc.ownsRoot = func(string) bool { return false }
 	ctx := context.Background()
 
-	if scopes := f.svc.CurationScopes(ctx); len(scopes) != 1 || scopes[0].Target.Scope != ScopeUser {
-		t.Fatalf("scopes = %+v, want the user scope only", scopes)
+	req := saveRequest(projectTarget, "Squash merge on main")
+	req.Origin = Origin{Actor: ActorCuration, BatchID: NewBatchID()}
+	if _, err := f.svc.Save(ctx, req); err != nil {
+		t.Fatalf("curation save into the data directory: %v", err)
 	}
-	for _, actor := range []string{ActorExtraction, ActorCuration} {
-		req := saveRequest(projectTarget, "Squash merge on main")
-		req.Origin = Origin{Actor: actor, BatchID: NewBatchID()}
-		if _, err := f.svc.Save(ctx, req); !errors.Is(err, ErrForeignContext) {
-			t.Fatalf("%s save = %v, want ErrForeignContext", actor, err)
-		}
+	scopes := f.svc.CurationScopes(ctx)
+	if len(scopes) != 2 || scopes[1].Target.ProjectID != "p1" || scopes[1].ContextRoot != "" {
+		t.Fatalf("scopes = %+v, want p1 without its foreign context root", scopes)
 	}
 	if _, err := os.Stat(filepath.Join(f.contextRoot, "memory")); !os.IsNotExist(err) {
-		t.Fatalf("the background work wrote into a foreign context root: %v", err)
-	}
-	// The user and the agents still write there.
-	if _, err := f.svc.Save(ctx, saveRequest(projectTarget, "Merge commits on main")); err != nil {
-		t.Fatal(err)
+		t.Fatalf("an entry was written into the context root: %v", err)
 	}
 }
 
 func TestLatestChangeIgnoresTheCurationAndUndo(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
-	dir := filepath.Join(f.contextRoot, "memory")
+	dir := f.projectDir
 	if id, err := f.svc.LatestChange(ctx, dir); err != nil || id != 0 {
 		t.Fatalf("empty scope: %d, %v", id, err)
 	}

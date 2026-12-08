@@ -71,7 +71,7 @@ func TestSearch_PicksUpHandEditsInUserMemory(t *testing.T) {
 
 func TestReconcile_IndexesAllScopesAndRefreshesIndexFiles(t *testing.T) {
 	f := newServiceFixture(t)
-	projectDir := filepath.Join(f.contextRoot, "memory")
+	projectDir := f.projectDir
 	userDir := filepath.Join(f.home, "user")
 	for _, dir := range []string{projectDir, userDir} {
 		e := entry.Entry{Slug: "hand-made", Type: entry.TypeConvention, Title: "Hand made", Created: "2026-12-01",
@@ -95,19 +95,35 @@ func TestReconcile_IndexesAllScopesAndRefreshesIndexFiles(t *testing.T) {
 	}
 }
 
-func TestOnWorkspaceFilesChanged_FollowsProjectEntries(t *testing.T) {
+func TestSearch_FollowsHandEditsOfProjectEntries(t *testing.T) {
 	f := newServiceFixture(t)
 	saved := savePhrase(t, f, projectTarget, "Project rule")
-	rel := filepath.Join(".my-context", "memory", saved.Slug+entry.FileExt)
-	if err := os.Remove(filepath.Join(f.contextRoot, "memory", saved.Slug+entry.FileExt)); err != nil {
+	if err := os.Remove(filepath.Join(f.projectDir, saved.Slug+entry.FileExt)); err != nil {
 		t.Fatal(err)
 	}
-	f.svc.OnWorkspaceFilesChanged(f.worktree, "p1", []string{rel})
 	if scopes := searchScopes(t, f, SearchRequest{ProjectID: "p1"}); len(scopes) != 0 {
 		t.Fatalf("deleted entry still found: %v", scopes)
 	}
-	indexFile, _ := os.ReadFile(filepath.Join(f.contextRoot, "memory", entry.IndexFileName))
+	indexFile, _ := os.ReadFile(filepath.Join(f.projectDir, entry.IndexFileName))
 	if strings.Contains(string(indexFile), saved.Slug) {
 		t.Fatalf("INDEX.md still lists the deleted entry: %s", indexFile)
+	}
+}
+
+func TestLegacyEntryDirIsNotIndexedAsDocuments(t *testing.T) {
+	f := newServiceFixture(t)
+	legacy := filepath.Join(f.contextRoot, "memory")
+	e := entry.Entry{Slug: "old", Type: entry.TypeDecision, Title: "Old", Created: "2026-12-01",
+		Updated: "2026-12-01", Status: entry.StatusActive, Body: "Left behind by thyme."}
+	if err := entry.Save(legacy, e); err != nil {
+		t.Fatal(err)
+	}
+	f.svc.OnWorkspaceFilesChanged(f.worktree, "p1", []string{filepath.Join(".my-context", "memory", "old.md")})
+	if _, err := f.svc.Reconcile([]index.WorkspaceRef{{WorktreePath: f.worktree, ProjectID: "p1"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if results, err := f.svc.Search(context.Background(), SearchRequest{Query: "thyme"}); err != nil ||
+		len(results) != 0 {
+		t.Fatalf("Search = %+v, %v; want the legacy directory left out", results, err)
 	}
 }

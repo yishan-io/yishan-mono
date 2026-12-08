@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 const (
@@ -95,14 +96,15 @@ func (b *backup) relDir() string {
 }
 
 // save copies paths, files or whole directories, into the backup. Missing
-// paths are skipped; a path saved before is not copied again.
-func (b *backup) save(paths ...string) error {
+// paths are skipped; a path saved before is not copied again, and neither is
+// one inside a path recorded as created: what is there now the upgrade wrote.
+func (b *backup) Save(paths ...string) error {
 	for _, path := range paths {
 		err := filepath.WalkDir(path, func(walked string, entry fs.DirEntry, err error) error {
 			if errors.Is(err, fs.ErrNotExist) && walked == path {
 				return nil
 			}
-			if err != nil || entry.IsDir() || b.saved[walked] {
+			if err != nil || entry.IsDir() || b.saved[walked] || layouts.InsideAny(walked, b.manifest.Created) {
 				return err
 			}
 			return b.saveEntry(walked, entry)
@@ -150,7 +152,7 @@ func (b *backup) backupPath(path string) string {
 }
 
 func homeOrExternalPath(home, path string) string {
-	if rel, ok := relInside(home, path); ok {
+	if rel, ok := layouts.RelInside(home, path); ok {
 		return rel
 	}
 	volume := filepath.VolumeName(path)
@@ -159,7 +161,7 @@ func homeOrExternalPath(home, path string) string {
 }
 
 // created records paths the upgrade is about to create.
-func (b *backup) created(paths ...string) error {
+func (b *backup) Created(paths ...string) error {
 	b.manifest.Created = append(b.manifest.Created, paths...)
 	return b.writeManifest()
 }
@@ -223,11 +225,13 @@ func fileSHA256(path string) (string, error) {
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-// relInside returns path relative to dir when path is inside dir.
-func relInside(dir, path string) (string, bool) {
-	rel, err := filepath.Rel(dir, path)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", false
+// holdsMarker reports whether the backup holds the home marker, which a
+// restore then puts back instead of removing it.
+func (m manifest) holdsMarker(home string) bool {
+	for _, file := range m.Files {
+		if file.Path == markerPath(home) {
+			return true
+		}
 	}
-	return rel, true
+	return false
 }

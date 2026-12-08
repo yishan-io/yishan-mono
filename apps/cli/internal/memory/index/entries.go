@@ -6,13 +6,16 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/memory/entry"
 )
 
-// EntryDirName is the directory of project entries inside a context root.
-const EntryDirName = "memory"
+// LegacyEntryDirName is the directory inside a context root that held the
+// project entries before 0.30. The 0.30 home upgrade moves them to the data
+// directory; document indexing still skips a leftover one.
+const LegacyEntryDirName = "memory"
 
 // EntryDir is the memory directory of one scope. ProjectID is set for the
 // project scope.
@@ -22,9 +25,10 @@ type EntryDir struct {
 	ProjectID string
 }
 
-// ProjectEntryDir returns the entry directory of a project's context root.
-func ProjectEntryDir(contextRoot string, projectID string) EntryDir {
-	return EntryDir{Dir: filepath.Join(contextRoot, EntryDirName), Scope: ScopeProject, ProjectID: projectID}
+// ProjectEntryDir returns the entry directory of a project: one directory
+// per project id under projectsDir.
+func ProjectEntryDir(projectsDir string, projectID string) EntryDir {
+	return EntryDir{Dir: filepath.Join(projectsDir, projectID), Scope: ScopeProject, ProjectID: projectID}
 }
 
 // scanEntryDir reads the entry files of dir. Files that break the entry
@@ -91,10 +95,23 @@ func (db *DB) IndexEntryFile(path string, dir EntryDir) error {
 	return db.UpsertFile(file.row(time.Now().Unix()))
 }
 
-// IsEntryPath reports whether path is a direct child of the project entry
-// directory of contextRoot.
-func IsEntryPath(path string, contextRoot string) bool {
-	return contextRoot != "" && filepath.Dir(filepath.Clean(path)) == filepath.Join(contextRoot, EntryDirName)
+// IsLegacyEntryPath reports whether path is inside the pre-0.30 project
+// entry directory of contextRoot, which is not indexed as documents.
+func IsLegacyEntryPath(path string, contextRoot string) bool {
+	if contextRoot == "" {
+		return false
+	}
+	_, inside := relInside(filepath.Join(contextRoot, LegacyEntryDirName), filepath.Clean(path))
+	return inside
+}
+
+// relInside returns path relative to dir when path is inside dir.
+func relInside(dir, path string) (string, bool) {
+	rel, err := filepath.Rel(dir, path)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return rel, true
 }
 
 // ReconcileEntryDir makes the index rows of one entry directory match its

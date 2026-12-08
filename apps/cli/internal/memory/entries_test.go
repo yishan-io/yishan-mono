@@ -30,7 +30,7 @@ func TestSave_CreatesEntriesInEachScope(t *testing.T) {
 	ctx := context.Background()
 	wantDirs := map[Scope]string{
 		ScopeUser:    filepath.Join(f.home, "user"),
-		ScopeProject: filepath.Join(f.contextRoot, "memory"),
+		ScopeProject: f.projectDir,
 	}
 	for _, target := range []Target{userTarget, projectTarget} {
 		saved, err := f.svc.Save(ctx, saveRequest(target, "Squash merge on main"))
@@ -137,7 +137,8 @@ func TestEntryDir_RejectsBadTargets(t *testing.T) {
 		"org scope":          {Target{Scope: "org"}, ErrInvalidTarget},
 		"project without id": {Target{Scope: ScopeProject}, ErrInvalidTarget},
 		"unknown project":    {Target{Scope: ScopeProject, ProjectID: "nope"}, ErrInvalidTarget},
-		"no context root":    {Target{Scope: ScopeProject, ProjectID: "bare"}, ErrNoContextRoot},
+		"path project id":    {Target{Scope: ScopeProject, ProjectID: "../p1"}, ErrInvalidTarget},
+		"dot project id":     {Target{Scope: ScopeProject, ProjectID: ".."}, ErrInvalidTarget},
 	}
 	for name, tc := range cases {
 		if _, err := f.svc.List(ctx, tc.target, false); !errors.Is(err, tc.want) {
@@ -150,7 +151,30 @@ func TestEntryDir_RejectsBadTargets(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer homeless.Close()
-	if _, err := homeless.List(ctx, userTarget, false); !errors.Is(err, ErrScopeUnavailable) {
-		t.Fatalf("List without a home = %v, want ErrScopeUnavailable", err)
+	for _, target := range []Target{userTarget, projectTarget} {
+		if _, err := homeless.List(ctx, target, false); !errors.Is(err, ErrScopeUnavailable) {
+			t.Fatalf("List(%s) without a home = %v, want ErrScopeUnavailable", target.Scope, err)
+		}
+	}
+}
+
+func TestProjectMemoryNeedsNoContextRoot(t *testing.T) {
+	f := newServiceFixture(t)
+	ctx := context.Background()
+	bare := Target{Scope: ScopeProject, ProjectID: "bare"}
+
+	saved, err := f.svc.Save(ctx, saveRequest(bare, "Release from tags"))
+	if err != nil {
+		t.Fatalf("Save without a context root: %v", err)
+	}
+	if _, err := entry.Load(filepath.Join(f.home, "projects", "bare"), saved.Slug); err != nil {
+		t.Fatalf("entry not in the project directory: %v", err)
+	}
+	if got, err := f.svc.Get(ctx, bare, saved.Slug); err != nil || got.Title != "Release from tags" {
+		t.Fatalf("Get = %+v, %v", got, err)
+	}
+	results, err := f.svc.Search(ctx, SearchRequest{Query: "tags", ProjectID: "bare", RemoteHost: true})
+	if err != nil || len(results) != 1 || results[0].Slug != saved.Slug || results[0].ProjectID != "bare" {
+		t.Fatalf("Search = %+v, %v", results, err)
 	}
 }

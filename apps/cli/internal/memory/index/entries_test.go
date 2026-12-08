@@ -28,10 +28,11 @@ func TestReconcile_IndexesEntriesOfEveryScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	worktree := workspaceWithContext(t, contextRoot)
-	project := ProjectEntryDir(contextRoot, "p1")
+	project := ProjectEntryDir(t.TempDir(), "p1")
 	user := EntryDir{Dir: t.TempDir(), Scope: ScopeUser}
 	projectPath := saveTestEntry(t, project.Dir, "squash", "project marigold")
 	userPath := saveTestEntry(t, user.Dir, "tone", "user marigold")
+	legacyPath := saveTestEntry(t, filepath.Join(contextRoot, LegacyEntryDirName), "old", "legacy marigold")
 	if err := os.WriteFile(filepath.Join(project.Dir, entry.IndexFileName), []byte("marigold"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +41,7 @@ func TestReconcile_IndexesEntriesOfEveryScope(t *testing.T) {
 	}
 
 	result, err := db.Reconcile(ReconcileInput{
-		Workspaces: []WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}}, EntryDirs: []EntryDir{user},
+		Workspaces: []WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}}, EntryDirs: []EntryDir{user, project},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -51,6 +52,7 @@ func TestReconcile_IndexesEntriesOfEveryScope(t *testing.T) {
 	assertEntryRow(t, db, projectPath, ScopeProject, "p1")
 	assertEntryRow(t, db, userPath, ScopeUser, "")
 	assertIndexed(t, db, filepath.Join(project.Dir, entry.IndexFileName), false)
+	assertIndexed(t, db, legacyPath, false)
 }
 
 func TestIndexEntryFile_FollowsTheFile(t *testing.T) {
@@ -86,18 +88,19 @@ func TestIndexEntryFile_FollowsTheFile(t *testing.T) {
 	}
 }
 
-func TestIsEntryPath(t *testing.T) {
+func TestIsLegacyEntryPath(t *testing.T) {
 	root := "/ctx"
 	cases := map[string]bool{
-		"/ctx/memory/rule.md": true, "/ctx/memory/sub/rule.md": false, "/ctx/rule.md": false,
+		"/ctx/memory/rule.md": true, "/ctx/memory/sub/rule.md": true, "/ctx/rule.md": false,
+		"/ctx/memory-notes/rule.md": false,
 	}
 	for path, want := range cases {
-		if got := IsEntryPath(path, root); got != want {
-			t.Errorf("IsEntryPath(%q) = %t, want %t", path, got, want)
+		if got := IsLegacyEntryPath(path, root); got != want {
+			t.Errorf("IsLegacyEntryPath(%q) = %t, want %t", path, got, want)
 		}
 	}
-	if IsEntryPath("/ctx/memory/rule.md", "") {
-		t.Error("IsEntryPath without a context root must be false")
+	if IsLegacyEntryPath("/ctx/memory/rule.md", "") {
+		t.Error("IsLegacyEntryPath without a context root must be false")
 	}
 }
 

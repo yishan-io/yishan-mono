@@ -1,16 +1,23 @@
 import { readFile } from "node:fs/promises";
 import { dataPath, homePath } from "./endpoint";
 
-/** The upgrade backs up the data and converts the 0.27 memory files: it can take far longer than a CLI command. */
+/** The upgrade backs up the data and moves or converts memory files: it can take far longer than a CLI command. */
 export const upgradeTimeoutMs = 10 * 60_000;
 
-/** The Yishan home marker the CLI writes to data/home.json once the home has the current layout. */
+/** The Yishan home marker the CLI writes to data/home.json: the layout the home has. */
 export type HomeMarker = {
   layout: number;
   /** The upgrade's backup directory, relative to the Yishan home. */
   backup?: string;
   /** What the upgrade could not convert; `yishan upgrade --retry` tries again. */
   problems?: string[];
+};
+
+/** What `yishan upgrade --check --output json` prints: the home's layout against the one the CLI reads. */
+export type LayoutCheck = {
+  layout: number;
+  currentLayout: number;
+  needsUpgrade: boolean;
 };
 
 /** Hooks around a home upgrade, for the app to tell the user. */

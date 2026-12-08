@@ -10,7 +10,19 @@ linters:
     # Lines longer than the limit set below.
     - lll
     - depguard
+    # Calls of named functions, where an import rule is too coarse.
+    - forbidigo
   settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        # The schema migrates only when the daemon opens the database, after
+        # the home upgrade ran (cmd daemon start/run/restart). The layout steps
+        # read the schema the home had; a migration elsewhere could run before
+        # the upgrade.
+        - pattern: '^sqlite\.Migrate$'
+          pkg: '^yishan/apps/cli/internal/platform/sqlite$'
+          msg: migrate the database only in daemon/bootstrap.go, after the home upgrade
     depguard:
       rules:
         # Production boundaries do not restrict test fixtures.
@@ -70,21 +82,35 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Keep daemon runtime independent of the service graph.
-        # One-time upgrades of the Yishan home run before the daemon starts.
+        # The home upgrade runs before the daemon starts. The framework only
+        # runs the layout steps; each step lives in upgrade/layouts/layoutN.
         home-upgrade:
           list-mode: lax
           files: ['**/internal/upgrade/*.go', '!$test']
           allow:
             - yishan/apps/cli/internal/daemon/runtime$
             - yishan/apps/cli/internal/daemonctl$
-            - yishan/apps/cli/internal/localtask$
-            - yishan/apps/cli/internal/memory$
-            - yishan/apps/cli/internal/memory/index$
             - yishan/apps/cli/internal/platform/config$
-            - yishan/apps/cli/internal/platform/sqlite$
+            - yishan/apps/cli/internal/upgrade/layouts
           deny:
             - pkg: yishan/apps/cli/internal/
-              desc: Run upgrade steps through the owning packages' public functions.
+              desc: The upgrade framework runs layout steps; put what a step does in its layouts package.
+        # A layout step is frozen: it works on the files the older layout left,
+        # not through business code that keeps changing.
+        home-upgrade-layouts:
+          list-mode: lax
+          files:
+            - '**/internal/upgrade/layouts/*.go'
+            - '**/internal/upgrade/layouts/**/*.go'
+            - '!**/internal/upgrade/layouts/layouttest/*.go'
+            - '!$test'
+          allow:
+            - yishan/apps/cli/internal/platform/config$
+            - yishan/apps/cli/internal/platform/sqlite$
+            - yishan/apps/cli/internal/upgrade/layouts$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: A layout step must not depend on business code; read and write the old files directly.
         daemon-control:
           list-mode: lax
           files: ['**/internal/daemonctl/*.go', '!$test']
@@ -160,8 +186,9 @@ linters:
             - '!**/internal/**/store/**/*.go'
             # The composition root opens the databases.
             - '!**/internal/daemon/bootstrap.go'
-            # The home upgrade migrates the database before the daemon starts.
-            - '!**/internal/upgrade/*.go'
+            # The layout steps of the home upgrade migrate and read the database before the daemon starts.
+            - '!**/internal/upgrade/layouts/*.go'
+            - '!**/internal/upgrade/layouts/**/*.go'
           deny:
             - pkg: yishan/apps/cli/internal/platform/sqlite$
               desc: Open databases at the composition boundary and inject the SQL handle.
@@ -275,6 +302,12 @@ linters:
       - linters:
           - lll
         source: '^\s*//go:generate '
+      # The daemon composition root migrates the database; tests build their
+      # own migrated databases.
+      - path: (internal/daemon/bootstrap\.go|_test\.go)$
+        linters:
+          - forbidigo
+        text: 'use of `(sqlite\.)?Migrate`'
       # Tests assert on behavior; unchecked errors in setup and cleanup there
       # are noise, not bugs.
       - path: _test\.go

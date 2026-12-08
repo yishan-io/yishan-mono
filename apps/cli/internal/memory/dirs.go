@@ -2,8 +2,13 @@ package memory
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"path/filepath"
+	"io/fs"
+	"os"
+	"strings"
+
+	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/memory/index"
 )
@@ -23,53 +28,65 @@ func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error
 	}
 }
 
-// writeDir returns the entry directory a write of origin goes to. The
-// background work may not write to a context root another home owns.
-func (s *Service) writeDir(ctx context.Context, origin Origin, t Target) (index.EntryDir, error) {
-	dir, err := s.entryDir(ctx, t)
-	if err != nil || t.Scope != ScopeProject || !isBackgroundActor(origin.Actor) {
-		return dir, err
-	}
-	if root := filepath.Dir(dir.Dir); !s.ownsContextRoot(root) {
-		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrForeignContext, root)
-	}
-	return dir, nil
-}
-
-func (s *Service) ownsContextRoot(contextRoot string) bool {
-	return s.ownsRoot == nil || s.ownsRoot(contextRoot)
-}
-
-func isBackgroundActor(actor string) bool {
-	return actor == ActorExtraction || actor == ActorCuration
-}
-
 func (s *Service) userEntryDir() index.EntryDir {
 	return index.EntryDir{Dir: s.userDir, Scope: index.ScopeUser}
 }
 
+// projectEntryDir returns the entry directory of a known project. It depends
+// on nothing but the project id: no checkout or context directory.
 func (s *Service) projectEntryDir(ctx context.Context, projectID string) (index.EntryDir, error) {
-	if projectID == "" {
-		return index.EntryDir{}, fmt.Errorf("%w: project id is required", ErrInvalidTarget)
+	if !isProjectDirName(projectID) {
+		return index.EntryDir{}, fmt.Errorf("%w: invalid project id %q", ErrInvalidTarget, projectID)
 	}
-	if s.projects == nil {
-		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrNoContextRoot, projectID)
+	if s.projectsDir == "" {
+		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrScopeUnavailable, ScopeProject)
 	}
-	info, err := s.projects.ResolveProject(ctx, projectID)
-	if err != nil {
-		return index.EntryDir{}, fmt.Errorf("resolve project %s: %w", projectID, err)
+	if s.projects != nil {
+		ok, err := s.projects.HasProject(ctx, projectID)
+		if err != nil {
+			return index.EntryDir{}, fmt.Errorf("look up project %s: %w", projectID, err)
+		}
+		if !ok {
+			return index.EntryDir{}, fmt.Errorf("%w: unknown project %s", ErrInvalidTarget, projectID)
+		}
 	}
-	if info.ContextRoot == "" {
-		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrNoContextRoot, projectID)
-	}
-	return index.ProjectEntryDir(info.ContextRoot, projectID), nil
+	return index.ProjectEntryDir(s.projectsDir, projectID), nil
 }
 
-// ownEntryDirs lists the entry directories the service keeps itself: the
-// user's.
-func (s *Service) ownEntryDirs() []index.EntryDir {
-	if s.userDir == "" {
+// isProjectDirName reports whether a project id can name its entry
+// directory: one path segment, not "." or "..".
+func isProjectDirName(projectID string) bool {
+	return projectID != "" && projectID != "." && projectID != ".." &&
+		!strings.ContainsAny(projectID, `/\`+"\x00")
+}
+
+// projectEntryDirs lists the entry directory of every project that has one.
+func (s *Service) projectEntryDirs() []index.EntryDir {
+	if s.projectsDir == "" {
 		return nil
 	}
-	return []index.EntryDir{s.userEntryDir()}
+	items, err := os.ReadDir(s.projectsDir)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			log.Warn().Err(err).Str("dir", s.projectsDir).Msg("memory: list project directories failed")
+		}
+		return nil
+	}
+	var dirs []index.EntryDir
+	for _, item := range items {
+		if item.IsDir() && isProjectDirName(item.Name()) {
+			dirs = append(dirs, index.ProjectEntryDir(s.projectsDir, item.Name()))
+		}
+	}
+	return dirs
+}
+
+// ownEntryDirs lists the entry directories the service keeps: the user's and
+// every project's.
+func (s *Service) ownEntryDirs() []index.EntryDir {
+	var dirs []index.EntryDir
+	if s.userDir != "" {
+		dirs = append(dirs, s.userEntryDir())
+	}
+	return append(dirs, s.projectEntryDirs()...)
 }

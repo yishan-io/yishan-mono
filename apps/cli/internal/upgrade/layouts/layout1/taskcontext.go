@@ -1,4 +1,4 @@
-package upgrade
+package layout1
 
 import (
 	"fmt"
@@ -6,12 +6,13 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
-	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 // legacyTaskContextDirName is the directory of a 0.27 project context that
@@ -32,7 +33,7 @@ const (
 // shallowest directory of a task is its context, and the copies stay.
 func findLegacyTaskContexts(home string) ([]string, error) {
 	contexts := filepath.Join(home, "contexts")
-	if !exists(contexts) {
+	if !layouts.Exists(contexts) {
 		return nil, nil
 	}
 	shallowest := map[string]string{}
@@ -72,10 +73,10 @@ func shallower(a, b string) bool {
 }
 
 // moveTaskContexts moves each legacy task context to the task's context path
-// in the data directory (localtask.ContextPath). A directory of a task the
+// in the data directory (taskContextPath). A directory of a task the
 // database no longer has stays where it is, as does one whose new place is
 // taken; the report says so.
-func moveTaskContexts(home string, dirs []string, report *Report) error {
+func moveTaskContexts(home string, dirs []string, report layouts.Report) error {
 	if len(dirs) == 0 {
 		return nil
 	}
@@ -89,16 +90,16 @@ func moveTaskContexts(home string, dirs []string, report *Report) error {
 		taskID := filepath.Base(dir)
 		createdAt, ok := created[taskID]
 		if !ok {
-			report.warn("left the context of a task that no longer exists: %s", dir)
+			report.Warn("left the context of a task that no longer exists: %s", dir)
 			continue
 		}
-		target, err := localtask.ContextPath(dataDir, localtask.Task{ID: taskID, CreatedAt: createdAt})
+		target, err := taskContextPath(dataDir, taskID, createdAt)
 		if err != nil {
-			report.warn("left the context of task %s: %v", taskID, err)
+			report.Warn("left the context of task %s: %v", taskID, err)
 			continue
 		}
-		if exists(target) {
-			report.warn("left the context of task %s: %s already exists", taskID, target)
+		if layouts.Exists(target) {
+			report.Warn("left the context of task %s: %s already exists", taskID, target)
 			continue
 		}
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -111,7 +112,7 @@ func moveTaskContexts(home string, dirs []string, report *Report) error {
 		removeIfEmpty(filepath.Dir(dir))
 		moved++
 	}
-	report.done("moved %d task contexts to %s", moved, filepath.Join(dataDir, localtask.TasksDirName))
+	report.Done("moved %d task contexts to %s", moved, filepath.Join(dataDir, tasksDirName))
 	return nil
 }
 
@@ -119,7 +120,7 @@ func moveTaskContexts(home string, dirs []string, report *Report) error {
 // dataDir.
 func taskCreationTimes(dataDir string) (map[string]string, error) {
 	created := map[string]string{}
-	if !exists(filepath.Join(dataDir, "yishan.db")) {
+	if !layouts.Exists(filepath.Join(dataDir, "yishan.db")) {
 		return created, nil
 	}
 	database, err := sqlite.OpenReadOnly(dataDir)
@@ -140,4 +141,23 @@ func taskCreationTimes(dataDir string) (map[string]string, error) {
 		created[id] = createdAt
 	}
 	return created, rows.Err()
+}
+
+// tasksDirName is the directory of the data directory that holds the task
+// contexts in layout 1, grouped by the month each task was created in.
+const tasksDirName = "tasks"
+
+var monthPattern = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])`)
+
+// taskContextPath is where layout 1 keeps a task's context:
+// tasks/<YYYY-MM>/<task id> of the data directory. The creation time is a
+// date, an SQLite datetime or an RFC 3339 time; all start with the month.
+func taskContextPath(dataDir, taskID, createdAt string) (string, error) {
+	if taskID == "" || taskID == "." || taskID == ".." || strings.ContainsAny(taskID, "/\\") {
+		return "", fmt.Errorf("task id %q is not a directory name", taskID)
+	}
+	if !monthPattern.MatchString(createdAt) {
+		return "", fmt.Errorf("task created at %q has no month", createdAt)
+	}
+	return filepath.Join(dataDir, tasksDirName, createdAt[:len("2006-01")], taskID), nil
 }

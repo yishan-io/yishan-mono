@@ -103,8 +103,9 @@ func (f diskFile) row(indexedAt int64) memoryFile {
 	}
 }
 
-// ReconcileInput lists everything the index covers. The entry directories of
-// projects come from the workspaces; EntryDirs adds the user one.
+// ReconcileInput lists everything the index covers: the documents of the
+// workspaces' context roots, the task documents and the entry directories of
+// every scope.
 type ReconcileInput struct {
 	Workspaces   []WorkspaceRef
 	TaskContexts []TaskContextRef
@@ -131,8 +132,6 @@ func scanSources(in ReconcileInput) ([]diskFile, []error, error) {
 		if docs, err := scanContextDir(contextRoot, ref.ProjectID); err == nil {
 			files = append(files, docs...)
 		}
-		entries, problems := scanEntryDir(ProjectEntryDir(contextRoot, ref.ProjectID))
-		files, invalid = append(files, entries...), append(invalid, problems...)
 	}
 	for _, dir := range in.EntryDirs {
 		entries, problems := scanEntryDir(dir)
@@ -145,13 +144,14 @@ func scanSources(in ReconcileInput) ([]diskFile, []error, error) {
 	return append(files, taskFiles...), invalid, nil
 }
 
-// scanContextDir reads the documents of a context root. The entry and task
-// context directories are scanned on their own.
+// scanContextDir reads the documents of a context root. The task context
+// directory is scanned on its own; a leftover pre-0.30 entry directory is not
+// documents.
 func scanContextDir(contextRoot string, projectID string) ([]diskFile, error) {
 	var files []diskFile
 	skipped := map[string]bool{
 		filepath.Join(filepath.Clean(contextRoot), taskContextDirectory): true,
-		filepath.Join(filepath.Clean(contextRoot), EntryDirName):         true,
+		filepath.Join(filepath.Clean(contextRoot), LegacyEntryDirName):   true,
 	}
 	err := filepath.WalkDir(contextRoot, func(path string, item os.DirEntry, walkErr error) error {
 		if walkErr != nil {

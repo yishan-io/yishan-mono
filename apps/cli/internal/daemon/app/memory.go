@@ -13,7 +13,6 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/project"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 // fileChangeBacklog bounds the file change events waiting for memory indexing.
@@ -28,7 +27,8 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		Config:      memory.LoadConfig(context.Background(), st.Preferences),
 		Preferences: st.Preferences,
 		UserDir:     cfg.Memory.User,
-		Projects:    memoryProjects{projects: svc.Projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
+		ProjectsDir: cfg.Memory.Projects,
+		Projects:    memoryProjects{projects: svc.Projects},
 		Sources:     memorySources(st, svc),
 
 		OwnsContextRoot: ownsContextRoot,
@@ -45,8 +45,8 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 	return mem
 }
 
-// ownsContextRoot reports whether this daemon's extraction and curation may
-// write to contextRoot. The default home owns every root, since it writes the
+// ownsContextRoot reports whether this daemon's curation may distill the
+// archive/ files of contextRoot. The default home owns every root, since it writes the
 // context links in the user's own clones. Another home, such as the
 // development home, owns only the roots inside it: a workspace there can be
 // one of the user's clones, whose .my-context links into the default home.
@@ -67,34 +67,21 @@ func ownsContextRoot(contextRoot string) bool {
 
 // MemoryDirs places the memory entry directories; see memory.Deps.
 type MemoryDirs struct {
-	User string
+	User     string
+	Projects string
 }
 
-// memoryProjects resolves a project's context directory through
-// the project's primary workspace on this node.
+// memoryProjects checks project ids against the project service.
 type memoryProjects struct {
-	projects   *project.Service
-	workspaces *workspacestore.Workspaces
-	nodeID     string
+	projects *project.Service
 }
 
-func (m memoryProjects) ResolveProject(ctx context.Context, projectID string) (memory.ProjectInfo, error) {
+func (m memoryProjects) HasProject(ctx context.Context, projectID string) (bool, error) {
 	_, ok, err := m.projects.Project(ctx, projectID)
 	if err != nil {
-		return memory.ProjectInfo{}, fmt.Errorf("read project: %w", err)
+		return false, fmt.Errorf("read project: %w", err)
 	}
-	if !ok {
-		return memory.ProjectInfo{}, fmt.Errorf("%w: unknown project %s", memory.ErrInvalidTarget, projectID)
-	}
-	var info memory.ProjectInfo
-	primary, ok, err := m.workspaces.Primary(ctx, projectID, m.nodeID)
-	if err != nil {
-		return memory.ProjectInfo{}, fmt.Errorf("read primary workspace: %w", err)
-	}
-	if ok && primary.LocalPath != "" {
-		info.ContextRoot = index.ResolveContextRoot(primary.LocalPath)
-	}
-	return info, nil
+	return ok, nil
 }
 
 // reconcileMemoryOnStart rebuilds the memory index from disk in the

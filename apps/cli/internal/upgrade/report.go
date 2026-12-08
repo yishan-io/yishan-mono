@@ -37,23 +37,30 @@ type Report struct {
 	Err error
 }
 
-func (r *Report) done(format string, args ...any) {
+func (r *Report) addDone(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
 	r.Done = append(r.Done, line)
 	log.Info().Msg("upgrade: " + line)
 }
 
-func (r *Report) fail(format string, args ...any) {
+func (r *Report) addFailed(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
 	r.Failed = append(r.Failed, line)
 	log.Warn().Msg("upgrade: not converted: " + line)
 }
 
-func (r *Report) warn(format string, args ...any) {
+func (r *Report) addWarning(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
 	r.Warnings = append(r.Warnings, line)
 	log.Warn().Msg("upgrade: " + line)
 }
+
+// stepReport is the Report as the layout steps write to it.
+type stepReport struct{ r *Report }
+
+func (s stepReport) Done(format string, args ...any) { s.r.addDone(format, args...) }
+func (s stepReport) Warn(format string, args ...any) { s.r.addWarning(format, args...) }
+func (s stepReport) Fail(format string, args ...any) { s.r.addFailed(format, args...) }
 
 // Markdown renders the report for the backup directory.
 func (r Report) Markdown() string {

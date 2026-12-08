@@ -6,20 +6,23 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/daemonctl"
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 // setAsidePrefix names the directory a restore moves the upgraded entries to.
-const setAsidePrefix = "0.28"
+const setAsidePrefix = "set-aside"
 
 // Restore puts the files of a backup back where they were and sets aside
-// what the upgrade created, under backups/0.28-<time>/, so the home is as it
-// was before the upgrade. backupName is a directory under backups/ or a path.
+// what the upgrade created, under backups/set-aside-<time>/, so the home is
+// as it was before the upgrade. A backup that holds the home marker puts it
+// back; otherwise the marker is removed. backupName is a directory under backups/ or a path.
 // It stops the daemon first and checks the whole backup before it changes
 // anything. It returns the set-aside directory.
 func Restore(home, backupName string, now time.Time) (string, error) {
@@ -41,7 +44,13 @@ func Restore(home, backupName string, now time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for _, path := range m.Created {
+	// Parents first: a created path inside another moves along with it.
+	created := slices.Clone(m.Created)
+	slices.SortStableFunc(created, func(a, b string) int {
+		return strings.Count(filepath.Clean(a), string(filepath.Separator)) -
+			strings.Count(filepath.Clean(b), string(filepath.Separator))
+	})
+	for _, path := range created {
 		if err := moveAside(home, setAside, path); err != nil {
 			return setAside, err
 		}
@@ -50,6 +59,9 @@ func Restore(home, backupName string, now time.Time) (string, error) {
 		if err := restoreFile(dir, home, setAside, file); err != nil {
 			return setAside, err
 		}
+	}
+	if m.holdsMarker(home) {
+		return setAside, nil
 	}
 	return setAside, removeMarker(home)
 }
@@ -73,8 +85,8 @@ func verifyBackup(dir string, m manifest) error {
 
 // stopDaemons stops the daemon of every layout of home.
 func stopDaemons(home string) error {
-	for _, dir := range append([]string{filepath.Join(home, config.RunDirName)}, legacySourceDirs(home)...) {
-		if !exists(dir) {
+	for _, dir := range daemonRunDirs(home) {
+		if !layouts.Exists(dir) {
 			continue
 		}
 		if err := daemonctl.StopIn(dir, stopTimeout); err != nil {
@@ -87,7 +99,7 @@ func stopDaemons(home string) error {
 // moveAside moves path, when it is there, into the set-aside directory at
 // its home-relative path.
 func moveAside(home, setAside, path string) error {
-	if !exists(path) {
+	if !layouts.Exists(path) {
 		return nil
 	}
 	target := filepath.Join(setAside, homeOrExternalPath(home, path))
@@ -142,7 +154,7 @@ func ListBackups(home string) ([]string, error) {
 	}
 	var names []string
 	for _, entry := range entries {
-		if entry.IsDir() && exists(filepath.Join(home, BackupsDirName, entry.Name(), manifestFileName)) {
+		if entry.IsDir() && layouts.Exists(filepath.Join(home, BackupsDirName, entry.Name(), manifestFileName)) {
 			names = append(names, entry.Name())
 		}
 	}

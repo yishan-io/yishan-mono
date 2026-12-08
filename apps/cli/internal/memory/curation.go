@@ -12,11 +12,10 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/memory/index"
-	"yishan/apps/cli/internal/memory/legacy"
 )
 
 // CurationScope is one memory directory the curation tidies. ContextRoot is
-// set for a project, whose archive/ the curation distills.
+// set for a project whose archive/ the curation distills.
 type CurationScope struct {
 	Target      Target
 	Dir         string
@@ -31,19 +30,33 @@ type TaskOutcome struct {
 	Text      string
 }
 
-// CurationScopes lists the scopes the curation looks at: the user's, every
-// project with a context directory the daemon's workspaces link, and those
-// projects' orgs.
+// CurationScopes lists the scopes the curation looks at: the user's, and
+// every project that has entries or a workspace. ContextRoot is set for a
+// project whose workspaces link a context root the daemon owns.
 func (s *Service) CurationScopes(ctx context.Context) []CurationScope {
 	var scopes []CurationScope
 	if s.userDir != "" {
 		scopes = append(scopes, CurationScope{Target: Target{Scope: ScopeUser}, Dir: s.userEntryDir().Dir})
 	}
-	for _, dir := range s.contextProjectDirs(ctx) {
+	roots := s.ownedContextRoots(ctx)
+	seen := map[string]bool{}
+	add := func(dir index.EntryDir) {
+		if seen[dir.ProjectID] {
+			return
+		}
+		seen[dir.ProjectID] = true
 		scopes = append(scopes, CurationScope{
 			Target: Target{Scope: ScopeProject, ProjectID: dir.ProjectID}, Dir: dir.Dir,
-			ContextRoot: filepath.Dir(dir.Dir),
+			ContextRoot: roots[dir.ProjectID],
 		})
+	}
+	for _, dir := range s.projectEntryDirs() {
+		add(dir)
+	}
+	if s.projectsDir != "" {
+		for _, projectID := range sortedKeys(roots) {
+			add(index.ProjectEntryDir(s.projectsDir, projectID))
+		}
 	}
 	return scopes
 }
@@ -61,7 +74,7 @@ func (s *Service) PruneHistory(ctx context.Context, before time.Time) (int64, er
 }
 
 // PendingArchives lists the archive/*.md files of a context root that are
-// not distilled yet (distilled ones carry legacy.MigratedSuffix), by name.
+// not distilled yet (distilled ones carry distilledSuffix), by name.
 func (s *Service) PendingArchives(contextRoot string) []string {
 	matches, err := filepath.Glob(filepath.Join(contextRoot, "archive", "*.md"))
 	if err != nil {
@@ -71,10 +84,13 @@ func (s *Service) PendingArchives(contextRoot string) []string {
 	return matches
 }
 
-// MarkArchiveDistilled renames an archive file with legacy.MigratedSuffix, so
-// it is not distilled again.
+// distilledSuffix marks an archive file whose facts curation took in.
+const distilledSuffix = ".migrated"
+
+// MarkArchiveDistilled renames an archive file with distilledSuffix, so it is
+// not distilled again.
 func (s *Service) MarkArchiveDistilled(path string) error {
-	if err := os.Rename(path, path+legacy.MigratedSuffix); err != nil {
+	if err := os.Rename(path, path+distilledSuffix); err != nil {
 		return fmt.Errorf("mark archive %s distilled: %w", path, err)
 	}
 	return nil
@@ -104,9 +120,9 @@ func (s *Service) TaskOutcomes(ctx context.Context) []TaskOutcome {
 	return outcomes
 }
 
-// contextProjectDirs lists the project entry directory of every context root
-// the daemon's workspaces link and the daemon owns, once each.
-func (s *Service) contextProjectDirs(ctx context.Context) []index.EntryDir {
+// ownedContextRoots maps each project with a workspace to the first context
+// root its workspaces link that the daemon owns. A root is listed once.
+func (s *Service) ownedContextRoots(ctx context.Context) map[string]string {
 	if s.sources == nil {
 		return nil
 	}
@@ -116,17 +132,29 @@ func (s *Service) contextProjectDirs(ctx context.Context) []index.EntryDir {
 		return nil
 	}
 	seen := map[string]bool{}
-	var dirs []index.EntryDir
+	roots := map[string]string{}
 	for _, ref := range refs {
 		contextRoot := index.ResolveContextRoot(ref.WorktreePath)
-		if contextRoot == "" || seen[contextRoot] {
+		if ref.ProjectID == "" || !isProjectDirName(ref.ProjectID) || contextRoot == "" || seen[contextRoot] {
 			continue
 		}
 		seen[contextRoot] = true
-		if !s.ownsContextRoot(contextRoot) {
-			continue
+		if _, ok := roots[ref.ProjectID]; !ok && s.ownsContextRoot(contextRoot) {
+			roots[ref.ProjectID] = contextRoot
 		}
-		dirs = append(dirs, index.ProjectEntryDir(contextRoot, ref.ProjectID))
 	}
-	return dirs
+	return roots
+}
+
+func (s *Service) ownsContextRoot(contextRoot string) bool {
+	return s.ownsRoot == nil || s.ownsRoot(contextRoot)
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }

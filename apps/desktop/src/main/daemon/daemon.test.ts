@@ -41,6 +41,37 @@ describe("Daemon", () => {
     expect(onFinish).toHaveBeenCalledWith({ layout: 1, problems: ["MEMORY.md"] });
   });
 
+  it("upgrades a home with an older layout even when an old daemon is healthy", async () => {
+    const check = { exitCode: 0, stdout: '{"layout":1,"currentLayout":2,"needsUpgrade":true}', stderr: "" };
+    const run = vi.fn().mockResolvedValueOnce(check).mockResolvedValue({ exitCode: 0, stdout: "", stderr: "" });
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response("{}"));
+    const readMarker = vi.fn().mockResolvedValueOnce({ layout: 1 }).mockResolvedValue({ layout: 2 });
+    const onFinish = vi.fn();
+    const manager = new Daemon({ run, fetch, readMarker, upgrade: { onFinish } });
+
+    await manager.ensureStarted();
+
+    expect(run).toHaveBeenNthCalledWith(1, ["upgrade", "--check", "--output", "json"]);
+    expect(run).toHaveBeenNthCalledWith(2, ["upgrade"], { timeoutMs: 600_000 });
+    expect(onFinish).toHaveBeenCalledWith({ layout: 2 });
+  });
+
+  it("skips the upgrade when the CLI reads the home's layout or cannot tell", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response("{}"));
+    const current = { exitCode: 0, stdout: '{"layout":2,"currentLayout":2,"needsUpgrade":false}', stderr: "" };
+    const older = { exitCode: 2, stdout: "", stderr: "unknown flag: --check" };
+    for (const check of [current, older]) {
+      const run = vi.fn().mockResolvedValue(check);
+      const logger = { warn: vi.fn() };
+      const manager = new Daemon({ run, fetch, logger, readMarker: async () => ({ layout: 2 }) });
+
+      await manager.ensureStarted();
+
+      expect(run).toHaveBeenCalledOnce();
+      expect(run).toHaveBeenCalledWith(["upgrade", "--check", "--output", "json"]);
+    }
+  });
+
   it("does not start the daemon when the upgrade fails", async () => {
     const run = vi.fn().mockResolvedValue({ exitCode: 1, stdout: "", stderr: "the backup is in backups/0.27-x" });
     const onFinish = vi.fn();
@@ -130,7 +161,9 @@ describe("Daemon", () => {
       wsUrl: "ws://127.0.0.1:65000/ws",
     });
 
-    expect(run).not.toHaveBeenCalled();
+    // Only the layout check: the healthy daemon is not restarted.
+    expect(run).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledWith(["upgrade", "--check", "--output", "json"]);
     expect(logger.warn).not.toHaveBeenCalled();
   });
 

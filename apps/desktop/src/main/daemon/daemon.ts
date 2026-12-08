@@ -6,7 +6,7 @@ import { type CliCommandResult, type CliCommandRunner, runCli } from "./cli";
 import { DevDaemon } from "./devProcess";
 import { type DaemonInfo, fetchInfo, waitUntilHealthy } from "./health";
 import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./settings";
-import { type HomeMarker, type UpgradeHooks, readHomeMarker, upgradeTimeoutMs } from "./upgrade";
+import { type HomeMarker, type LayoutCheck, type UpgradeHooks, readHomeMarker, upgradeTimeoutMs } from "./upgrade";
 
 /** Health checks before starting: is a daemon already running? */
 const precheckRetryCount = 1;
@@ -94,11 +94,12 @@ export class Daemon {
   }
 
   /**
-   * Upgrades a Yishan home without the marker before anything else: the upgrade stops a daemon of an older
-   * version, which would otherwise answer the health check and keep running on the old data.
+   * Upgrades a Yishan home with an older layout before anything else: the upgrade stops a daemon of an older
+   * version, which would otherwise answer the health check and keep running on the old data. A marker is not
+   * enough to skip it: the CLI tells whether the marker's layout is older than the one it reads.
    */
   private async upgradeIfNeeded(): Promise<void> {
-    if (await this.readMarker()) return;
+    if ((await this.readMarker()) && !(await this.cliNeedsUpgrade())) return;
     this.upgradeHooks.onStart?.();
     let marker: HomeMarker | null = null;
     try {
@@ -108,6 +109,20 @@ export class Daemon {
       marker = await this.readMarker();
     } finally {
       this.upgradeHooks.onFinish?.(marker);
+    }
+  }
+
+  /** Asks the CLI whether the home's layout is older than the one it reads; a CLI that cannot tell needs none. */
+  private async cliNeedsUpgrade(): Promise<boolean> {
+    const result = await this.run(["upgrade", "--check", "--output", "json"]);
+    if (result.error || result.exitCode !== 0) {
+      this.logger.warn(formatFailure("check the Yishan home layout", result));
+      return false;
+    }
+    try {
+      return (JSON.parse(result.stdout) as LayoutCheck).needsUpgrade === true;
+    } catch {
+      return false;
     }
   }
 
