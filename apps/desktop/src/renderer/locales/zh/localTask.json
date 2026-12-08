@@ -8,6 +8,15 @@
     "templates": {
       "select": "任务模板",
       "name": "模板名称",
+      "content": "模板内容",
+      "add": "新建模板",
+      "edit": "编辑",
+      "view": "查看",
+      "manage": "管理",
+      "createTitle": "新建模板",
+      "editTitle": "编辑模板",
+      "viewTitle": "内置模板",
+      "builtIn": "内置",
       "save": "保存模板",
       "delete": "删除模板",
       "deleteTitle": "删除模板？",
@@ -15,7 +24,20 @@
       "confirmDelete": "删除模板",
       "agentDefault": "智能体默认模板",
       "setAgentDefault": "设为智能体默认模板",
-      "loading": "正在加载模板…"
+      "optionAgentDefault": "{{name}}（智能体默认）",
+      "loading": "正在加载模板…",
+      "settings": {
+        "title": "任务模板",
+        "description": "新建本地任务时从这些 Markdown 模板开始，智能体使用默认模板。最多 {{max}} 个自定义模板。",
+        "list": "任务模板"
+      },
+      "errors": {
+        "nameRequired": "请输入模板名称。",
+        "contentRequired": "请输入模板内容。",
+        "nameTooLong": "模板名称最多 {{maxName}} 个字符。",
+        "contentTooLong": "模板内容最多 {{maxContent}} 个字符。",
+        "tooMany": "最多只能保留 {{max}} 个自定义模板，请先删除一个。"
+      }
     },
     "fields": {
       "title": "标题",

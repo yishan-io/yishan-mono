@@ -64,6 +64,8 @@ vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
 vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
+// The create-task dialog's template picker links to settings.
+vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: { title?: string; taskId?: string; error?: string }) =>

@@ -28,6 +28,7 @@ import {
   SkillsSettingsView,
   SubagentsSettingsView,
   TaskTagsSettingsView,
+  TaskTemplatesSettingsView,
   TerminalSettingsView,
   WorkspaceSettingsView,
 } from "./settingsLazyPages";
@@ -104,6 +105,8 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
       return <WorkspaceSettingsView />;
     case "localTags":
       return <TaskTagsSettingsView />;
+    case "taskTemplates":
+      return <TaskTemplatesSettingsView />;
     case "daemon":
       return <DaemonSettingsView />;
     case "cli":

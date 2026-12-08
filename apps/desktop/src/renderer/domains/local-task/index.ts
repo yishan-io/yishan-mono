@@ -8,3 +8,4 @@ export { tasksRightPanel } from "./rightPanel";
 export { TaskHubView } from "./features/task-hub/TaskHubView";
 
 export { TaskTagsSettingsView } from "./features/tags/TagsSettingsView";
+export { TaskTemplatesSettingsView } from "./features/templates/TaskTemplatesSettingsView";

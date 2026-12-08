@@ -21,6 +21,9 @@ export const LinkSettingsView = lazy(() =>
 export const TaskTagsSettingsView = lazy(() =>
   import("@renderer/domains/local-task").then((m) => ({ default: m.TaskTagsSettingsView })),
 );
+export const TaskTemplatesSettingsView = lazy(() =>
+  import("@renderer/domains/local-task").then((m) => ({ default: m.TaskTemplatesSettingsView })),
+);
 export const MarkdownSettingsView = lazy(() =>
   import("@renderer/domains/files").then((m) => ({ default: m.MarkdownSettingsView })),
 );

@@ -8,6 +8,7 @@ import {
   LuCpu,
   LuDownload,
   LuExternalLink,
+  LuFileText,
   LuGitBranch,
   LuGlobe,
   LuHammer,
@@ -385,6 +386,21 @@ export const LOCAL_TAGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.localTasks.keywords.tags",
       "settings.localTasks.keywords.colors",
       "settings.localTasks.keywords.aliases",
+    ],
+  },
+];
+
+export const LOCAL_TASK_TEMPLATES_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+  {
+    id: "local-task-templates",
+    tab: "taskTemplates",
+    icon: LuFileText,
+    labelKey: "settings.localTasks.templates.title",
+    sectionLabelKey: "settings.items.taskTemplates",
+    keywordKeys: [
+      "settings.localTasks.templates.description",
+      "settings.localTasks.keywords.templates",
+      "settings.localTasks.keywords.agentDefault",
     ],
   },
 ];
