@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `wrangler dev`. Any value works locally; the test page
+# signs its tokens with the same value.
+JWT_ACCESS_SECRET=dev-relay-secret

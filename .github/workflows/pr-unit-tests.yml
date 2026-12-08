@@ -61,8 +61,13 @@ jobs:
               - 'apps/cli/**'
               # The drift test in apps/cli/tools/tsgen compares this generated file.
               - 'apps/desktop/src/shared/contracts/generated/**'
+              - 'packages/relay-protocol-go/**'
             relay:
               - 'apps/relay/**'
+            relay_worker:
+              - 'apps/relay-worker/**'
+              # Shared protocol v2 fixtures (testdata/v2-fixtures.json).
+              - 'packages/relay-protocol-go/**'
 
       - name: Build test matrix
         id: build-matrix
@@ -82,6 +87,7 @@ jobs:
           CORE_CHANGED: ${{ steps.changes.outputs.core }}
           CLI_CHANGED: ${{ steps.changes.outputs.cli }}
           RELAY_CHANGED: ${{ steps.changes.outputs.relay }}
+          RELAY_WORKER_CHANGED: ${{ steps.changes.outputs.relay_worker }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -103,6 +109,10 @@ jobs:
 
           if (has('API_SERVICE_CHANGED')) {
             addTarget('api-service', 'apps/api-service', 'bun run test');
+          }
+
+          if (has('RELAY_WORKER_CHANGED')) {
+            addTarget('relay-worker', 'apps/relay-worker', 'bun run typecheck && bun run test');
           }
 
           if (
@@ -205,6 +215,11 @@ jobs:
         working-directory: apps/cli
         env:
           CGO_ENABLED: '0'
+        run: go test ./...
+
+      - name: Run relay protocol unit tests
+        if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
+        working-directory: packages/relay-protocol-go
         run: go test ./...
 
       - name: Setup Go for relay tests

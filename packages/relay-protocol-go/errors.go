@@ -13,4 +13,7 @@ const (
 const (
 	CodeAuthFailed  = -32001
 	CodeNodeOffline = -32002
+	// CodeFrameTooLarge answers a request whose frame or reply is above the
+	// relay frame limits (MaxClientFrameBytes, MaxFrameBytes).
+	CodeFrameTooLarge = -32003
 )

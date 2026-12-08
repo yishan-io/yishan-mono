@@ -1,0 +1,164 @@
+{
+  "constants": {
+    "protocolVersion": 2,
+    "protocolQueryParam": "protocol",
+    "maxFrameBytes": 33554432,
+    "maxClientFrameBytes": 1048576,
+    "maxClientIdLength": 64,
+    "closeReplaced": 4000,
+    "closeUpgradeRequired": 4426,
+    "pingFrame": "{\"jsonrpc\":\"2.0\",\"method\":\"relay.ping\"}",
+    "pongFrame": "{\"jsonrpc\":\"2.0\",\"method\":\"relay.pong\"}",
+    "methodNodeStatus": "relay.nodeStatus",
+    "methodAuth": "relay.auth",
+    "codeNodeOffline": -32002,
+    "codeFrameTooLarge": -32003
+  },
+  "envelopes": [
+    {
+      "name": "open",
+      "envelope": {
+        "kind": "open",
+        "clientId": "c_0123456789abcdef"
+      },
+      "wire": "{\"v\":2,\"kind\":\"open\",\"clientId\":\"c_0123456789abcdef\"}"
+    },
+    {
+      "name": "close",
+      "envelope": {
+        "kind": "close",
+        "clientId": "c_0123456789abcdef"
+      },
+      "wire": "{\"v\":2,\"kind\":\"close\",\"clientId\":\"c_0123456789abcdef\"}"
+    },
+    {
+      "name": "msg request",
+      "envelope": {
+        "kind": "msg",
+        "clientId": "c_1",
+        "payload": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"daemon.ping\"}"
+      },
+      "wire": "{\"v\":2,\"kind\":\"msg\",\"clientId\":\"c_1\",\"payload\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"daemon.ping\\\"}\"}"
+    },
+    {
+      "name": "msg with escapes, html and unicode",
+      "envelope": {
+        "kind": "msg",
+        "clientId": "c_1",
+        "payload": "{\"jsonrpc\":\"2.0\",\"id\":\"a<b>&c\",\"method\":\"file.diff\",\"params\":{\"text\":\"line1\\nline2\\t\\\"q\\\" \\\\ 中文 🚀 \\u001b[0m\"}}"
+      },
+      "wire": "{\"v\":2,\"kind\":\"msg\",\"clientId\":\"c_1\",\"payload\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":\\\"a<b>&c\\\",\\\"method\\\":\\\"file.diff\\\",\\\"params\\\":{\\\"text\\\":\\\"line1\\\\nline2\\\\t\\\\\\\"q\\\\\\\" \\\\\\\\ 中文 🚀 \\\\u001b[0m\\\"}}\"}"
+    },
+    {
+      "name": "msg opaque non-json payload",
+      "envelope": {
+        "kind": "msg",
+        "clientId": "c_2",
+        "payload": "not json at all"
+      },
+      "wire": "{\"v\":2,\"kind\":\"msg\",\"clientId\":\"c_2\",\"payload\":\"not json at all\"}"
+    }
+  ],
+  "invalidEnvelopes": [
+    {
+      "name": "version 1",
+      "wire": "{\"v\":1,\"kind\":\"msg\",\"clientId\":\"c_1\",\"payload\":\"x\"}"
+    },
+    {
+      "name": "missing version",
+      "wire": "{\"kind\":\"msg\",\"clientId\":\"c_1\",\"payload\":\"x\"}"
+    },
+    {
+      "name": "unknown kind",
+      "wire": "{\"v\":2,\"kind\":\"chunk\",\"clientId\":\"c_1\",\"payload\":\"x\"}"
+    },
+    {
+      "name": "msg without payload",
+      "wire": "{\"v\":2,\"kind\":\"msg\",\"clientId\":\"c_1\"}"
+    },
+    {
+      "name": "msg with empty payload",
+      "wire": "{\"v\":2,\"kind\":\"msg\",\"clientId\":\"c_1\",\"payload\":\"\"}"
+    },
+    {
+      "name": "payload not a string",
+      "wire": "{\"v\":2,\"kind\":\"msg\",\"clientId\":\"c_1\",\"payload\":{\"jsonrpc\":\"2.0\"}}"
+    },
+    {
+      "name": "open with payload",
+      "wire": "{\"v\":2,\"kind\":\"open\",\"clientId\":\"c_1\",\"payload\":\"x\"}"
+    },
+    {
+      "name": "missing client id",
+      "wire": "{\"v\":2,\"kind\":\"open\"}"
+    },
+    {
+      "name": "empty client id",
+      "wire": "{\"v\":2,\"kind\":\"open\",\"clientId\":\"\"}"
+    },
+    {
+      "name": "client id with space",
+      "wire": "{\"v\":2,\"kind\":\"open\",\"clientId\":\"c 1\"}"
+    },
+    {
+      "name": "client id too long",
+      "wire": "{\"v\":2,\"kind\":\"open\",\"clientId\":\"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}"
+    },
+    {
+      "name": "not json",
+      "wire": "hello"
+    },
+    {
+      "name": "json array",
+      "wire": "[1,2]"
+    }
+  ],
+  "binary": [
+    {
+      "name": "terminal output frame",
+      "clientId": "c_1",
+      "frameHex": "027331006869",
+      "wireHex": "635f3100027331006869"
+    },
+    {
+      "name": "frame containing NUL",
+      "clientId": "c_abc",
+      "frameHex": "00ff00",
+      "wireHex": "635f6162630000ff00"
+    }
+  ],
+  "invalidBinary": [
+    {
+      "name": "no terminator",
+      "wireHex": "635f31"
+    },
+    {
+      "name": "empty client id",
+      "wireHex": "00027331006869"
+    },
+    {
+      "name": "empty frame",
+      "wireHex": "635f3100"
+    },
+    {
+      "name": "empty",
+      "wireHex": ""
+    },
+    {
+      "name": "client id with space",
+      "wireHex": "6320310078"
+    }
+  ],
+  "nodeStatus": [
+    {
+      "status": "online",
+      "clientId": "c_0123456789abcdef",
+      "wire": "{\"jsonrpc\":\"2.0\",\"method\":\"relay.nodeStatus\",\"params\":{\"status\":\"online\",\"clientId\":\"c_0123456789abcdef\"}}"
+    },
+    {
+      "status": "offline",
+      "clientId": "c_0123456789abcdef",
+      "wire": "{\"jsonrpc\":\"2.0\",\"method\":\"relay.nodeStatus\",\"params\":{\"status\":\"offline\",\"clientId\":\"c_0123456789abcdef\"}}"
+    }
+  ]
+}
