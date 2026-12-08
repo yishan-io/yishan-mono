@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"strings"
 
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
@@ -76,3 +77,21 @@ func define(
 // Definitions lists the tools the extension registers, as a settings page
 // shows them; they are not for running.
 func Definitions() []extension.ToolDefinition { return tools{}.definitions() }
+
+// Tools are the scheduled job tools over backend, whose projectId defaults to
+// projectID (a project's id, or a local folder workspace's id); with none,
+// they ask for one.
+func Tools(backend Backend, projectID string) []extension.ToolDefinition {
+	return tools{backend: backend, projectID: projectID, timezone: LocalTimezone}.definitions()
+}
+
+// Guide is the tools' prompt snippets and guidelines, for a client that gets
+// them as instructions instead of in its system prompt.
+func Guide() string {
+	var lines []string
+	for _, definition := range Definitions() {
+		lines = append(lines, definition.PromptSnippet)
+		lines = append(lines, definition.PromptGuidelines...)
+	}
+	return "Scheduled jobs:\n- " + strings.Join(lines, "\n- ")
+}

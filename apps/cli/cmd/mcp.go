@@ -22,10 +22,12 @@ var mcpCmd = &cobra.Command{
 	Short: "Start MCP server for AI agents",
 	Long: `Start a Model Context Protocol (MCP) server that AI coding agents
 can connect to via stdio. The MCP server exposes yishan workspace
-management, the Local Task tools and the browser tools (for the
-workspace's browser tabs in the desktop app) as MCP tools. Tasks belong to
-YISHAN_PROJECT_ID, else to the project of the workspace that holds the
-working directory, else they are global.
+management, the Local Task tools, the browser tools (for the workspace's
+browser tabs in the desktop app) and the scheduled job tools as MCP tools.
+Tasks belong to YISHAN_PROJECT_ID, else to the project of the workspace that
+holds the working directory, else they are global. Scheduled jobs default to
+the same project, else to the local folder workspace; a scheduled run's own
+agent does not get the scheduled job tools.
 
 Requires a running daemon. Start one with:
   yishan daemon start
@@ -86,12 +88,14 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 
 	server := mcp.NewServer(
 		&mcp.Implementation{Name: "yishan", Version: "0.1.0"},
-		&mcp.ServerOptions{Instructions: mcptools.Instructions()},
+		&mcp.ServerOptions{Instructions: mcptools.Instructions(mcptools.OffersScheduledJobs())},
 	)
-	mcptools.RegisterTasks(server, daemonClient, currentTaskProjectID(daemonClient))
+	projectID := currentTaskProjectID(daemonClient)
+	mcptools.RegisterTasks(server, daemonClient, projectID)
 	workspaceID := currentBrowserWorkspaceID(daemonClient)
 	mcptools.RegisterBrowser(server, daemonClient, workspaceID)
 	mcptools.RegisterPullRequests(server, daemonClient, workspaceID)
+	registerScheduledJobs(server, daemonClient, projectID, workspaceID)
 
 	mcp.AddTool(
 		server,

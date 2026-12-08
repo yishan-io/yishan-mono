@@ -29,7 +29,7 @@ func connectTaskServer(t *testing.T, daemon *fakeTaskDaemon) (*mcp.ClientSession
 	t.Helper()
 	server := mcp.NewServer(
 		&mcp.Implementation{Name: "yishan", Version: "test"},
-		&mcp.ServerOptions{Instructions: Instructions()},
+		&mcp.ServerOptions{Instructions: Instructions(false)},
 	)
 	RegisterTasks(server, daemon, "p1")
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
