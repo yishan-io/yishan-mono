@@ -95,6 +95,8 @@ export class NodeSession extends DurableObject<RelayEnv> {
     const userId = request.headers.get(SESSION_HEADERS.userId) ?? "";
     const nodeId = request.headers.get(SESSION_HEADERS.nodeId) ?? "";
     const daemonVersion = request.headers.get(SESSION_HEADERS.daemonVersion) ?? "";
+    // First, so a failed index write refuses the connection instead of leaving it half set up.
+    await userNodesStub(this.env, userId).nodeConnected(nodeId, daemonVersion);
     for (const previous of this.ctx.getWebSockets(DAEMON_TAG)) {
       previous.serializeAttachment({ role: "replaced" } satisfies SocketAttachment);
       previous.close(CLOSE_REPLACED, "replaced by a newer connection of this node");
@@ -106,7 +108,6 @@ export class NodeSession extends DurableObject<RelayEnv> {
       server.send(encodeEnvelope({ kind: "open", clientId }));
       socket.send(nodeStatusFrame("online", clientId));
     }
-    await userNodesStub(this.env, userId).nodeConnected(nodeId, daemonVersion);
     return new Response(null, { status: 101, webSocket: client });
   }
 
