@@ -6,8 +6,11 @@ name = "yishan-relay"
 main = "src/worker.ts"
 compatibility_date = "2026-11-01"
 
-# Test address only (https://yishan-relay.<account>.workers.dev). relay.yishan.io
-# moves here when the Go relay is retired.
+# relay.yishan.io is the address daemons and clients use. The workers.dev
+# address (https://yishan-relay.<account>.workers.dev) stays on for testing.
+routes = [
+  { pattern = "relay.yishan.io", custom_domain = true }
+]
 workers_dev = true
 
 [observability]

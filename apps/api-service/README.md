@@ -45,7 +45,6 @@ Copy `.dev.vars.example` to `.dev.vars` (Wrangler local dev):
 - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`
 - `RESEND_API_KEY`, `RESEND_FROM_EMAIL`
 - `OPENROUTER_API_KEY` (voice transcription)
-- `RELAY_URL`, `RELAY_API_TOKEN`
 
 ## Scripts
 
@@ -99,7 +98,6 @@ wrangler secret put GOOGLE_CLIENT_ID
 wrangler secret put GOOGLE_CLIENT_SECRET
 wrangler secret put GITHUB_CLIENT_ID
 wrangler secret put GITHUB_CLIENT_SECRET
-wrangler secret put RELAY_API_TOKEN
 wrangler secret put RESEND_API_KEY
 wrangler secret put OPENROUTER_API_KEY
 ```

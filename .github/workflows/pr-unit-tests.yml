@@ -21,7 +21,6 @@ jobs:
       bun_matrix: ${{ steps.build-matrix.outputs.bun_matrix }}
       run_bun: ${{ steps.build-matrix.outputs.run_bun }}
       run_cli: ${{ steps.build-matrix.outputs.run_cli }}
-      run_relay: ${{ steps.build-matrix.outputs.run_relay }}
     steps:
       - name: Detect changed paths
         id: changes
@@ -62,8 +61,6 @@ jobs:
               # The drift test in apps/cli/tools/tsgen compares this generated file.
               - 'apps/desktop/src/shared/contracts/generated/**'
               - 'packages/relay-protocol-go/**'
-            relay:
-              - 'apps/relay/**'
             relay_worker:
               - 'apps/relay-worker/**'
               # Shared protocol v2 fixtures (testdata/v2-fixtures.json).
@@ -86,7 +83,6 @@ jobs:
           PI_CODEGRAPH_CHANGED: ${{ steps.changes.outputs.pi_codegraph }}
           CORE_CHANGED: ${{ steps.changes.outputs.core }}
           CLI_CHANGED: ${{ steps.changes.outputs.cli }}
-          RELAY_CHANGED: ${{ steps.changes.outputs.relay }}
           RELAY_WORKER_CHANGED: ${{ steps.changes.outputs.relay_worker }}
         run: |
           node <<'NODE'
@@ -164,7 +160,6 @@ jobs:
             `bun_matrix=${JSON.stringify({ include: bunTargets })}`,
             `run_bun=${bunTargets.length > 0}`,
             `run_cli=${has('CLI_CHANGED')}`,
-            `run_relay=${has('RELAY_CHANGED')}`,
           ];
 
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `${outputs.join('\n')}\n`);
@@ -198,50 +193,35 @@ jobs:
     name: Go unit tests
     runs-on: ubuntu-latest
     needs: detect-changes
-    if: ${{ needs.detect-changes.outputs.run_cli == 'true' || needs.detect-changes.outputs.run_relay == 'true' }}
+    if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Go for CLI tests
-        if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
+      - name: Setup Go
         uses: actions/setup-go@v5
         with:
           go-version-file: apps/cli/go.mod
           cache-dependency-path: apps/cli/go.sum
 
       - name: Run CLI unit tests
-        if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
         working-directory: apps/cli
         env:
           CGO_ENABLED: '0'
         run: go test ./...
 
       - name: Run relay protocol unit tests
-        if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
         working-directory: packages/relay-protocol-go
-        run: go test ./...
-
-      - name: Setup Go for relay tests
-        if: ${{ needs.detect-changes.outputs.run_relay == 'true' }}
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: apps/relay/go.mod
-          cache-dependency-path: apps/relay/go.sum
-
-      - name: Run relay unit tests
-        if: ${{ needs.detect-changes.outputs.run_relay == 'true' }}
-        working-directory: apps/relay
         run: go test ./...
 
   go-lint:
     name: Go lint
     runs-on: ubuntu-latest
     needs: detect-changes
-    if: ${{ needs.detect-changes.outputs.run_cli == 'true' || needs.detect-changes.outputs.run_relay == 'true' }}
+    if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
     env:
-      # golangci-lint v2.15.0 needs Go >= 1.26 to build, newer than either
-      # module's go directive, so lint pins its own toolchain.
+      # golangci-lint v2.15.0 needs Go >= 1.26 to build, newer than the
+      # CLI module's go directive, so lint pins its own toolchain.
       GOLANGCI_LINT: github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
     steps:
       - name: Checkout
@@ -251,18 +231,10 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.27.4'
-          cache-dependency-path: |
-            apps/cli/go.sum
-            apps/relay/go.sum
+          cache-dependency-path: apps/cli/go.sum
 
       - name: Lint CLI
-        if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
         working-directory: apps/cli
         env:
           CGO_ENABLED: '0'
-        run: go run "$GOLANGCI_LINT" run ./...
-
-      - name: Lint relay
-        if: ${{ needs.detect-changes.outputs.run_relay == 'true' }}
-        working-directory: apps/relay
         run: go run "$GOLANGCI_LINT" run ./...
