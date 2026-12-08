@@ -2,6 +2,7 @@ package upgrade
 
 import (
 	"context"
+	"database/sql"
 	"maps"
 	"os"
 	"path/filepath"
@@ -85,8 +86,7 @@ func TestRunMovesProjectEntriesOfALayout1HomeAndRestorePutsThemBack(t *testing.T
 	}
 	projects := filepath.Join(home, "data", "memory", "projects")
 	for _, path := range []string{
-		filepath.Join(projects, "p1", "squash-merge-on-main.md"), filepath.Join(projects, "p1", "INDEX.md"),
-		filepath.Join(projects, "p2", "release-from-tags.md"),
+		filepath.Join(projects, "p1", "squash-merge-on-main.md"), filepath.Join(projects, "p2", "release-from-tags.md"),
 	} {
 		if !exists(path) {
 			t.Errorf("%s is missing after the upgrade", path)
@@ -132,8 +132,9 @@ func dataSnapshot(t *testing.T, userHome string) map[string]string {
 	return files
 }
 
-// assertIndexedIn checks that a search of the memory finds the entry slug of
-// projectID in its new directory.
+// assertIndexedIn starts the memory as the daemon does, with a reconcile,
+// and checks that a search finds the entry slug of projectID in its new
+// directory, listed in its INDEX.md.
 func assertIndexedIn(t *testing.T, home, projectID, slug string) {
 	t.Helper()
 	dirs := memoryDirsOf(filepath.Join(home, "data"))
@@ -142,6 +143,12 @@ func assertIndexedIn(t *testing.T, home, projectID, slug string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = svc.Close() }()
+	if _, err := svc.Reconcile(nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(readLegacyFile(t, filepath.Join(dirs.project(projectID), "INDEX.md")), slug) {
+		t.Fatalf("INDEX.md of %s does not list %s", projectID, slug)
+	}
 	results, err := svc.Search(context.Background(),
 		memory.SearchRequest{Query: "walnut", ProjectID: projectID, RemoteHost: true})
 	if err != nil {
@@ -222,4 +229,89 @@ func TestRetryMovesTheProjectEntriesAnUpgradeCouldNot(t *testing.T) {
 	if marker, _, _ := ReadMarker(home); len(marker.Problems) != 0 || marker.Layout != CurrentLayout {
 		t.Fatalf("marker after the retry = %+v", marker)
 	}
+}
+
+func TestLayout2PointsTheMemoryHistoryAndMarksAtTheNewDirectory(t *testing.T) {
+	userHome := userHomeFor(t)
+	home := writeLayout1Home(t, userHome)
+	dirs := memoryDirsOf(filepath.Join(home, "data"))
+	svc, err := dirs.open() // creates the memory tables, as a 0.28 daemon did
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = svc.Close()
+	old := filepath.Join(home, "contexts", "acme", "app", "memory")
+	execMemoryDB(t, dirs.index,
+		`INSERT INTO memory_history (batch_id, at, actor, op, scope, project_id, dir, slug, after)
+		VALUES ('b1', 1, 'user', 'create', 'project', 'p1', ?, 'squash-merge-on-main', 'x')`, old)
+	execMemoryDB(t, dirs.index,
+		`INSERT INTO memory_extraction_marks (source, key, mark, updated_at) VALUES ('curate', ?, '7', 1)`, old)
+
+	runUpgrade(t, home)
+
+	if got := queryMemoryDB(t, dirs.index, `SELECT dir FROM memory_history WHERE batch_id = 'b1'`); got !=
+		dirs.project("p1") {
+		t.Fatalf("history dir = %q", got)
+	}
+	if got := queryMemoryDB(t, dirs.index, `SELECT key FROM memory_extraction_marks WHERE mark = '7'`); got !=
+		dirs.project("p1") {
+		t.Fatalf("curation mark key = %q", got)
+	}
+}
+
+func TestLayout2GoesOnAfterAnInterruptedMove(t *testing.T) {
+	userHome := userHomeFor(t)
+	home := writeLayout1Home(t, userHome)
+	old := filepath.Join(home, "contexts", "acme", "app", "memory", "squash-merge-on-main.md")
+	moved := filepath.Join(home, "data", "memory", "projects", "p1", "squash-merge-on-main.md")
+	writeLegacyFile(t, moved, readLegacyFile(t, old)) // copied by a run that stopped before removing it
+
+	report := runUpgrade(t, home)
+
+	if len(report.Failed) != 0 || !exists(moved) {
+		t.Fatalf("report = %+v", report)
+	}
+	assertMissing(t, filepath.Dir(old))
+}
+
+func TestLayout2LeavesADirectoryWithSubdirectories(t *testing.T) {
+	userHome := userHomeFor(t)
+	home := writeLayout1Home(t, userHome)
+	legacy := filepath.Join(home, "contexts", "acme", "app", "memory")
+	writeLegacyFile(t, filepath.Join(legacy, "drafts", "note.md"), "draft")
+
+	report := runUpgrade(t, home)
+
+	if len(report.Failed) != 1 || !strings.Contains(report.Failed[0], "not a file") {
+		t.Fatalf("report = %+v", report)
+	}
+	if !exists(filepath.Join(legacy, "squash-merge-on-main.md")) {
+		t.Fatal("a refused move touched the entries")
+	}
+}
+
+func execMemoryDB(t *testing.T, path, statement string, args ...any) {
+	t.Helper()
+	database, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = database.Close() }()
+	if _, err := database.Exec(statement, args...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func queryMemoryDB(t *testing.T, path, query string) string {
+	t.Helper()
+	database, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = database.Close() }()
+	var value string
+	if err := database.QueryRow(query).Scan(&value); err != nil {
+		t.Fatal(err)
+	}
+	return value
 }

@@ -16,7 +16,8 @@ import (
 // home without a marker: Yishan 0.27 and older, or nothing at all yet.
 // 1 is the 0.28 layout: data/, cloud/, run/, logs/ and cache/. 2 is the 0.30
 // layout: project memory entries in data/memory/projects/<projectId>/
-// instead of the memory/ directory of each context root.
+// instead of the memory/ directory of each context root. It is the To of the
+// last layout step.
 const CurrentLayout = 2
 
 // markerFileName is the version marker in the data directory.

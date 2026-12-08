@@ -55,12 +55,3 @@ func (m *Marks) Set(ctx context.Context, source, key, mark string, at time.Time)
 	}
 	return nil
 }
-
-// Rekey moves the marks of key from to key to, replacing marks to had.
-func (m *Marks) Rekey(ctx context.Context, from, to string) error {
-	_, err := m.db.ExecContext(ctx, `UPDATE OR REPLACE memory_extraction_marks SET key = ? WHERE key = ?`, to, from)
-	if err != nil {
-		return fmt.Errorf("rekey extraction marks of %s: %w", from, err)
-	}
-	return nil
-}

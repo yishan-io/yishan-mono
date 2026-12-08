@@ -178,12 +178,3 @@ func (h *History) Prune(ctx context.Context, before time.Time) (int64, error) {
 	}
 	return result.RowsAffected()
 }
-
-// MoveDir points the changes recorded for the directory from at the
-// directory to, after its entries moved there.
-func (h *History) MoveDir(ctx context.Context, from, to string) error {
-	if _, err := h.db.ExecContext(ctx, `UPDATE memory_history SET dir = ? WHERE dir = ?`, to, from); err != nil {
-		return fmt.Errorf("move memory history of %s: %w", from, err)
-	}
-	return nil
-}

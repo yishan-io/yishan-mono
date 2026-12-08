@@ -16,6 +16,7 @@ import (
 var (
 	upgradeDryRun bool
 	upgradeRetry  bool
+	upgradeCheck  bool
 )
 
 var upgradeCmd = &cobra.Command{
@@ -25,7 +26,8 @@ var upgradeCmd = &cobra.Command{
 this version reads. The daemon commands start, run and restart do this on
 their own; this command runs it by hand. The backup goes to backups/ in the
 Yishan home, and "yishan upgrade restore" puts it back.`,
-	Example: `  yishan upgrade --dry-run
+	Example: `  yishan upgrade --check --output json
+  yishan upgrade --dry-run
   yishan upgrade
   yishan upgrade --retry`,
 	Args: cobra.NoArgs,
@@ -73,6 +75,9 @@ func runUpgrade(cmd *cobra.Command, _ []string) error {
 	home, err := config.HomeDir()
 	if err != nil {
 		return err
+	}
+	if upgradeCheck {
+		return checkLayout(home)
 	}
 	if upgradeDryRun {
 		plan, err := upgrade.Check(home)
@@ -126,29 +131,52 @@ func printUpgradePlan(plan upgrade.Plan) error {
 	case plan.UpToDate:
 		fmt.Printf("%s has the current layout: nothing to upgrade.\n", plan.Home)
 		return nil
-	case plan.Fresh(), plan.FromLayout > 0 && len(plan.ProjectEntries) == 0 && plan.MemoryProblem == "":
+	case plan.Fresh():
 		fmt.Printf("%s has no data of an older version: the upgrade only marks it.\n", plan.Home)
 		return nil
 	}
-	fmt.Printf("The upgrade of %s backs up and then moves:\n", plan.Home)
-	for _, move := range plan.Moves {
-		fmt.Printf("  %s -> %s\n", move.From[0], move.To[0])
+	fmt.Printf("The upgrade of %s (layout %d) backs up what it changes, then:\n", plan.Home, plan.Layout)
+	for _, step := range plan.Steps {
+		fmt.Printf("Layout %d (Yishan %s):\n", step.To, step.Release)
+		lines := step.Plan.Describe()
+		if len(lines) == 0 {
+			lines = []string{"nothing to change"}
+		}
+		for _, line := range lines {
+			fmt.Printf("  %s\n", line)
+		}
 	}
-	if plan.LegacyMemoryDir != "" {
-		fmt.Printf("It converts the 0.27 user memory in %s.\n", plan.LegacyMemoryDir)
+	return nil
+}
+
+// layoutCheck is what yishan upgrade --check prints.
+type layoutCheck struct {
+	Layout        int  `json:"layout"`
+	CurrentLayout int  `json:"currentLayout"`
+	NeedsUpgrade  bool `json:"needsUpgrade"`
+}
+
+// checkLayout compares the layout of the home with the one this build
+// reads. It only reads the marker, so a caller can run it before every
+// daemon start.
+func checkLayout(home string) error {
+	marker, _, err := upgrade.ReadMarker(home)
+	if err != nil {
+		return err
 	}
-	if len(plan.Moves) > 0 {
-		fmt.Println("After the move it converts the 0.27 MEMORY.md files of the projects' context directories.")
+	check := layoutCheck{
+		Layout: marker.Layout, CurrentLayout: upgrade.CurrentLayout,
+		NeedsUpgrade: marker.Layout < upgrade.CurrentLayout,
 	}
-	for _, file := range plan.MemoryFiles {
-		fmt.Printf("It converts %s.\n", file.Path)
+	if output.IsJSON() {
+		return output.PrintAny(check)
 	}
-	for _, dir := range plan.ProjectEntries {
-		fmt.Printf("It moves the memory entries of project %s out of %s.\n", dir.ProjectID, dir.Dir)
+	if check.NeedsUpgrade {
+		fmt.Printf("%s has layout %d; this version reads layout %d: run yishan upgrade.\n", home, check.Layout,
+			check.CurrentLayout)
+		return nil
 	}
-	if plan.MemoryProblem != "" {
-		fmt.Printf("It cannot list the project memory files yet: %s\n", plan.MemoryProblem)
-	}
+	fmt.Printf("%s has the current layout (%d).\n", home, check.Layout)
 	return nil
 }
 
@@ -175,8 +203,10 @@ func printUpgradeReport(report upgrade.Report) error {
 
 func init() {
 	upgradeCmd.Flags().BoolVar(&upgradeDryRun, "dry-run", false, "list what the upgrade would do and change nothing")
+	upgradeCmd.Flags().BoolVar(&upgradeCheck, "check", false,
+		"only compare the home's layout with the one this version reads (reads the marker only)")
 	upgradeCmd.Flags().BoolVar(&upgradeRetry, "retry", false,
-		"convert again the memory files an earlier upgrade could not convert (stops the daemon)")
+		"do again what an earlier upgrade listed as problems (stops the daemon)")
 	upgradeCmd.AddCommand(upgradeRestoreCmd)
 	rootCmd.AddCommand(upgradeCmd)
 }

@@ -232,3 +232,14 @@ func relInside(dir, path string) (string, bool) {
 	}
 	return rel, true
 }
+
+// holdsMarker reports whether the backup holds the home marker, which a
+// restore then puts back instead of removing it.
+func (m manifest) holdsMarker(home string) bool {
+	for _, file := range m.Files {
+		if file.Path == markerPath(home) {
+			return true
+		}
+	}
+	return false
+}

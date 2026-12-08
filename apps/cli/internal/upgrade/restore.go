@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -42,7 +44,13 @@ func Restore(home, backupName string, now time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for _, path := range m.Created {
+	// Parents first: a created path inside another moves along with it.
+	created := slices.Clone(m.Created)
+	slices.SortStableFunc(created, func(a, b string) int {
+		return strings.Count(filepath.Clean(a), string(filepath.Separator)) -
+			strings.Count(filepath.Clean(b), string(filepath.Separator))
+	})
+	for _, path := range created {
 		if err := moveAside(home, setAside, path); err != nil {
 			return setAside, err
 		}
