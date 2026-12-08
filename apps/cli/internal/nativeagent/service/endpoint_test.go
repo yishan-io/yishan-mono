@@ -72,3 +72,47 @@ func TestSaveEndpoint_InvalidInputIsInvalidParams(t *testing.T) {
 		t.Fatalf("SaveEndpoint(bad URL) = %v", err)
 	}
 }
+
+// TestEndpointSession_RunsATurnAgainstTheEndpoint runs a session turn on an
+// OpenAI-compatible endpoint, as LiteLLM serves one.
+func TestEndpointSession_RunsATurnAgainstTheEndpoint(t *testing.T) {
+	var authorization string
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authorization = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "text/event-stream")
+		for _, chunk := range []string{
+			`{"id":"1","choices":[{"index":0,"delta":{"role":"assistant","content":"pong from the gateway"}}]}`,
+			`{"id":"1","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}`,
+			"[DONE]",
+		} {
+			_, _ = w.Write([]byte("data: " + chunk + "\n\n"))
+		}
+	}))
+	defer gateway.Close()
+	f := newFixture(t)
+	saved, err := f.service.SaveEndpoint(t.Context(), AgentSessionSaveEndpointParams{
+		Endpoint: AgentEndpointInput{Name: "Gateway", BaseURL: gateway.URL + "/v1", API: "openai-completions",
+			Models: []AgentEndpointModel{{ID: "team/gpt-x"}}},
+		APIKey: "sk-team",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.Start(t.Context(), nil, AgentSessionStartParams{
+		Protocol: AgentSessionProtocol, SessionID: "s", TabID: "tab-s", WorkspaceID: "w1", CWD: f.cwd,
+		Model: &ModelRef{Provider: saved.ID, ID: "team/gpt-x"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.Prompt(t.Context(), AgentSessionPromptParams{SessionID: "s", Text: "ping"}); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the gateway's answer", func() bool {
+		page, err := f.service.GetMessages(t.Context(), AgentSessionGetMessagesParams{SessionID: "s"})
+		raw, _ := json.Marshal(page)
+		return err == nil && strings.Contains(string(raw), "pong from the gateway")
+	})
+	if authorization != "Bearer sk-team" {
+		t.Fatalf("Authorization = %q", authorization)
+	}
+}
