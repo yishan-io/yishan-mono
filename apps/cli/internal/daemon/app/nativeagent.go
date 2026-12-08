@@ -21,6 +21,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/credential"
 	"yishan/apps/cli/internal/nativeagent/defaultmodel"
 	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
+	"yishan/apps/cli/internal/nativeagent/ext/providerobserver"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/nativeagent/session"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
@@ -62,7 +63,7 @@ func newNativeAgent(
 	}
 	hooks := agentHooks{tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse)}
 	if svc.SubscriptionUsage != nil {
-		hooks.responseHeaders = recordResponseHeaders(svc.SubscriptionUsage)
+		hooks.providerObserver = observeCodexUsage(svc.SubscriptionUsage)
 	}
 	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, hooks)
 	if err != nil {
@@ -204,7 +205,7 @@ func composeNativeAgent(
 		DefaultModel:      hooks.defaultModel,
 		SecretSealer:      cipher,
 		BuiltinMCP:        hooks.builtinMCP,
-		ResponseHeaders:   hooks.responseHeaders,
+		ProviderObserver:  hooks.providerObserver,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)
@@ -298,8 +299,9 @@ type agentHooks struct {
 	tools        nativeagent.Tools
 	defaultModel func() session.ModelRef
 	builtinMCP   mcpservers.Builtins
-	// responseHeaders observes every model response's headers; nil observes none.
-	responseHeaders func(headers map[string]string)
+	// providerObserver observes model responses and stream events; the zero
+	// value observes none.
+	providerObserver providerobserver.Observer
 }
 
 // builtinMCP is Yishan's own MCP servers for the agent: computer use while it

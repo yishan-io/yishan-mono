@@ -1,13 +1,14 @@
 package subscriptionusage
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
 
 var (
-	mergeT0      = time.Date(2026, 12, 8, 2, 0, 0, 0, time.UTC)
-	mergeWindows = []Window{{Kind: WindowSession, UsedPercent: 10}}
+	mergeT0        = time.Date(2026, 12, 8, 2, 0, 0, 0, time.UTC)
+	sessionWindows = []Window{{Kind: WindowSession, UsedPercent: 10}}
 )
 
 func okReading(at time.Time, used float64) Reading {
@@ -64,10 +65,33 @@ func TestApply_FailureKeepsWindows(t *testing.T) {
 	}
 }
 
+func TestApply_PartialReadingKeepsOtherWindows(t *testing.T) {
+	model := Window{Kind: WindowWeekly, Model: "Fable", UsedPercent: 4}
+	current, _ := apply(Snapshot{}, Reading{
+		Family: FamilyAnthropic, Source: SourceClaudeUsageCommand, Status: StatusOK, At: mergeT0,
+		Windows: []Window{{Kind: WindowSession, UsedPercent: 10}, {Kind: WindowWeekly, UsedPercent: 2}, model},
+	})
+	next, _ := apply(current, Reading{
+		Family: FamilyAnthropic, Source: SourceClaudeStatusLine, Status: StatusOK, At: mergeT0.Add(time.Minute),
+		Windows: []Window{{Kind: WindowSession, UsedPercent: 23}, {Kind: WindowWeekly, UsedPercent: 3}}, Partial: true,
+	})
+	want := []Window{{Kind: WindowSession, UsedPercent: 23}, {Kind: WindowWeekly, UsedPercent: 3}, model}
+	if !slices.Equal(next.Windows, want) {
+		t.Errorf("windows = %+v, want %+v", next.Windows, want)
+	}
+	full, _ := apply(next, Reading{
+		Family: FamilyAnthropic, Source: SourceClaudeUsageCommand, Status: StatusOK, At: mergeT0.Add(2 * time.Minute),
+		Windows: []Window{{Kind: WindowSession, UsedPercent: 24}},
+	})
+	if len(full.Windows) != 1 {
+		t.Errorf("a full reading kept old windows: %+v", full.Windows)
+	}
+}
+
 func TestApply_KeepsCreditsAndPlanAReadingLacks(t *testing.T) {
 	current := Snapshot{
 		Family: FamilyOpenAI, Plan: "pro", Credits: &Credits{HasCredits: true, Balance: "5"},
-		Windows: mergeWindows, ObservedAt: FormatTime(mergeT0),
+		Windows: sessionWindows, ObservedAt: FormatTime(mergeT0),
 	}
 	next, _ := apply(current, Reading{
 		Family: FamilyOpenAI, Source: SourceAgentResponse, Status: StatusOK, At: mergeT0.Add(time.Minute),

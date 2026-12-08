@@ -133,6 +133,10 @@ type Reading struct {
 	Status  Status
 	Message string
 	At      time.Time
+	// Partial marks a source that reports only some of the windows, such as
+	// the status line without the per-model ones: the windows it leaves out
+	// keep their last reading.
+	Partial bool
 }
 
 // FormatTime renders t for the wire; the zero time is empty.

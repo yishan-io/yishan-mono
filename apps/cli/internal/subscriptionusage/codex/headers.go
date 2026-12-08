@@ -1,7 +1,8 @@
 // Package codex reads the usage of the ChatGPT (Codex) subscription with the
-// Yishan agent's own sign-in: the rate-limit headers of its model responses
-// (ParseResponseHeaders) and ChatGPT's usage endpoint (NewUsagePoller). It
-// never reads the Codex CLI's credentials.
+// Yishan agent's own sign-in: what its model replies carry (the response
+// headers over HTTP, ParseResponseHeaders; the codex.rate_limits event over
+// the WebSocket, ParseStreamEvent) and ChatGPT's usage endpoint
+// (NewUsagePoller). It never reads the Codex CLI's credentials.
 package codex
 
 import (
@@ -40,7 +41,7 @@ func ParseResponseHeaders(headers map[string]string, at time.Time) (subscription
 	}
 	return subscriptionusage.Reading{
 		Family: subscriptionusage.FamilyOpenAI, Source: subscriptionusage.SourceAgentResponse, Windows: windows,
-		Credits: headerCredits(codex), Status: subscriptionusage.StatusOK, At: at,
+		Credits: headerCredits(codex), Status: subscriptionusage.StatusOK, At: at, Partial: true,
 	}, true
 }
 

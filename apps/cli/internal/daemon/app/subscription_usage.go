@@ -5,11 +5,15 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/rs/zerolog/log"
 	agentcommand "yishan/apps/cli/internal/agent/command"
+
 	"yishan/apps/cli/internal/nativeagent"
+	"yishan/apps/cli/internal/nativeagent/ext/providerobserver"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/shellenv"
@@ -79,12 +83,28 @@ func realClaude() (string, []string, bool) {
 	return binary, env, ok
 }
 
-// recordResponseHeaders records the Codex windows a Yishan agent model
-// response's headers carry; other responses are ignored.
-func recordResponseHeaders(usage *subscriptionusage.Service) func(headers map[string]string) {
-	return func(headers map[string]string) {
-		if reading, ok := codex.ParseResponseHeaders(headers, time.Now()); ok {
-			usage.Record(reading)
-		}
+// observeCodexUsage records the Codex windows a Yishan agent reply carries:
+// in its response headers over HTTP, or in a codex.rate_limits event over the
+// WebSocket. Other replies and events are ignored.
+func observeCodexUsage(usage *subscriptionusage.Service) providerobserver.Observer {
+	var logged sync.Once
+	return providerobserver.Observer{
+		Headers: func(headers map[string]string) {
+			if reading, ok := codex.ParseResponseHeaders(headers, time.Now()); ok {
+				usage.Record(reading)
+			}
+		},
+		StreamEvent: func(data any) {
+			if !codex.IsRateLimitsEvent(data) {
+				return
+			}
+			reading, ok := codex.ParseStreamEvent(data, time.Now())
+			// The event's form is not documented: show the first one, so a
+			// change in it can be told from a plan without limits.
+			logged.Do(func() { log.Info().Interface("event", data).Bool("read", ok).Msg("Codex rate limits event") })
+			if ok {
+				usage.Record(reading)
+			}
+		},
 	}
 }

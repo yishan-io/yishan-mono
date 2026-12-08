@@ -1,7 +1,7 @@
 // Package claude reads the usage of the Claude subscription through Claude
 // Code only, so its sign-in never leaves Claude Code: the status line input
 // of Yishan-launched sessions (Feed, fed by StatusLine) and Claude Code's own
-// /usage (NewUsagePoller).
+// /usage and auth status for the plan (NewUsagePoller).
 package claude
 
 import (
@@ -128,6 +128,6 @@ func (f *Feed) Next() (subscriptionusage.Reading, bool, error) {
 	}
 	return subscriptionusage.Reading{
 		Family: subscriptionusage.FamilyAnthropic, Source: subscriptionusage.SourceClaudeStatusLine, Windows: windows,
-		Status: subscriptionusage.StatusOK, At: info.ModTime(),
+		Status: subscriptionusage.StatusOK, At: info.ModTime(), Partial: true,
 	}, true, nil
 }

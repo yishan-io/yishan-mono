@@ -19,6 +19,9 @@ func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
 	if len(reading.Windows) > 0 {
 		next.Source = reading.Source
 		next.Windows = reading.Windows
+		if reading.Partial {
+			next.Windows = mergeWindows(current.Windows, reading.Windows)
+		}
 		next.ObservedAt = FormatTime(reading.At)
 		if reading.Plan != "" {
 			next.Plan = reading.Plan
@@ -28,6 +31,23 @@ func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
 		}
 	}
 	return next, !sameContent(current, next)
+}
+
+// mergeWindows updates the windows a partial reading reports, matched by
+// kind and model, keeps the others in place, and appends the new ones.
+func mergeWindows(current, reported []Window) []Window {
+	merged := slices.Clone(current)
+	for _, window := range reported {
+		index := slices.IndexFunc(merged, func(known Window) bool {
+			return known.Kind == window.Kind && known.Model == window.Model
+		})
+		if index < 0 {
+			merged = append(merged, window)
+		} else {
+			merged[index] = window
+		}
+	}
+	return merged
 }
 
 // sameContent compares everything but the times.
