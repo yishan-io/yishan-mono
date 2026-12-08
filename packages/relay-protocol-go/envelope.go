@@ -1,6 +1,7 @@
 // Package relayprotocol owns the wire protocol shared by the CLI daemon
-// (apps/cli) and the relay server (apps/relay): JSON-RPC 2.0 envelopes,
-// relay heartbeat method constants, and the binary PTY frame format.
+// (apps/cli) and the relay (apps/relay, apps/relay-worker): JSON-RPC 2.0
+// envelopes, relay heartbeat method constants, the binary PTY frame format,
+// and the v2 multiplexing envelope (v2.go).
 //
 // The module contains wire types, protocol constants, encoding helpers, and
 // compatibility tests only. Connection state, reconnect behavior, token
