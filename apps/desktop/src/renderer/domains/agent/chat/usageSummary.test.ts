@@ -31,79 +31,100 @@ function buildAssistantMessage(input: { totalTokens: number; costTotal: number }
   } as AgentMessage;
 }
 
-describe("buildAgentChatUsageSummary (desktop8 Phase 29: numeric calculation stays in Model)", () => {
-  it("reports zero usage for a fresh session when the model exposes a context window", () => {
-    const summary = buildAgentChatUsageSummary([], buildModel(128_000));
-    expect(summary?.contextTokens).toBe(0);
-    expect(summary?.contextPercent).toBe(0);
-    expect(summary?.totalCostUsd).toBe(0);
+function legacyAssistant(usage: Record<string, unknown>): AgentMessage {
+  return {
+    id: "assistant-legacy",
+    role: "assistant",
+    content: [{ type: "text", text: "done" }],
+    usage,
+    stopReason: "stop",
+  } as AgentMessage;
+}
+
+describe("buildAgentChatUsageSummary", () => {
+  it.each<{ name: string; messages: AgentMessage[]; contextWindow: number; expected: Record<string, number> }>([
+    {
+      name: "a fresh session reports zero usage",
+      messages: [],
+      contextWindow: 128_000,
+      expected: { contextTokens: 0, contextPercent: 0, totalCostUsd: 0 },
+    },
+    {
+      name: "the latest assistant context tokens are used",
+      messages: [
+        buildAssistantMessage({ totalTokens: 40, costTotal: 0.1 }),
+        buildAssistantMessage({ totalTokens: 90, costTotal: 0.2 }),
+      ],
+      contextWindow: 100,
+      expected: { contextTokens: 90, contextPercent: 90 },
+    },
+    {
+      name: "context percentages keep at most one decimal place",
+      messages: [buildAssistantMessage({ totalTokens: 1, costTotal: 0.25 })],
+      contextWindow: 64,
+      expected: { contextPercent: 1.6 },
+    },
+    {
+      name: "an estimated token tail is added after the latest assistant usage snapshot",
+      messages: [
+        buildAssistantMessage({ totalTokens: 80, costTotal: 0.25 }),
+        { id: "user-1", role: "user", content: "12345678" } as AgentMessage,
+      ],
+      contextWindow: 100,
+      expected: { contextTokens: 82 },
+    },
+    {
+      name: "assistant thinking text is ignored in fallback estimation",
+      messages: [
+        {
+          id: "assistant-thinking",
+          role: "assistant",
+          content: [{ type: "thinking", thinking: "12345678" }],
+          stopReason: "stop",
+        } as AgentMessage,
+      ],
+      contextWindow: 100,
+      expected: { contextTokens: 0 },
+    },
+    {
+      name: "legacy usage.total is used when totalTokens is unavailable",
+      messages: [
+        legacyAssistant({ input: 80, output: 20, cacheRead: 0, cacheWrite: 0, total: 100, cost: { total: 0.25 } }),
+      ],
+      contextWindow: 100,
+      expected: { contextPercent: 100 },
+    },
+    {
+      name: "context is fully char-estimated when no assistant usage exists yet",
+      messages: [
+        {
+          id: "assistant-streaming",
+          role: "assistant",
+          content: [{ type: "text", text: "a".repeat(800) }],
+        } as AgentMessage,
+      ],
+      contextWindow: 128_000,
+      expected: { contextTokens: 200 },
+    },
+    {
+      name: "the cache rate is derived from input + cache-read tokens",
+      messages: [
+        legacyAssistant({ input: 100, output: 0, cacheRead: 300, cacheWrite: 0, total: 400, cost: { total: 0 } }),
+      ],
+      contextWindow: 128_000,
+      expected: { cacheRatePercent: 75 },
+    },
+  ])("$name", ({ messages, contextWindow, expected }) => {
+    expect(buildAgentChatUsageSummary(messages, buildModel(contextWindow))).toMatchObject(expected);
   });
 
-  it("uses the latest assistant context tokens and sums session cost", () => {
-    const messages: AgentMessage[] = [
+  it("sums session cost across assistant messages", () => {
+    const messages = [
       buildAssistantMessage({ totalTokens: 40, costTotal: 0.1 }),
       buildAssistantMessage({ totalTokens: 90, costTotal: 0.2 }),
     ];
 
-    const summary = buildAgentChatUsageSummary(messages, buildModel(100));
-    expect(summary?.contextTokens).toBe(90);
-    expect(summary?.contextPercent).toBe(90);
-    expect(summary?.totalCostUsd).toBeCloseTo(0.3, 5);
-  });
-
-  it("keeps context percentages to at most one decimal place", () => {
-    const messages: AgentMessage[] = [buildAssistantMessage({ totalTokens: 1, costTotal: 0.25 })];
-
-    expect(buildAgentChatUsageSummary(messages, buildModel(64))?.contextPercent).toBe(1.6);
-  });
-
-  it("adds an estimated token tail after the latest assistant usage snapshot", () => {
-    const messages: AgentMessage[] = [
-      buildAssistantMessage({ totalTokens: 80, costTotal: 0.25 }),
-      {
-        id: "user-1",
-        role: "user",
-        content: "12345678",
-      },
-    ] as AgentMessage[];
-
-    expect(buildAgentChatUsageSummary(messages, buildModel(100))?.contextTokens).toBe(82);
-  });
-
-  it("ignores assistant thinking text in fallback estimation", () => {
-    const messages: AgentMessage[] = [
-      {
-        id: "assistant-thinking",
-        role: "assistant",
-        content: [{ type: "thinking", thinking: "12345678" }],
-        stopReason: "stop",
-      } as AgentMessage,
-    ];
-
-    expect(buildAgentChatUsageSummary(messages, buildModel(100))?.contextTokens).toBe(0);
-  });
-
-  it("falls back to legacy usage.total when totalTokens is unavailable", () => {
-    const messages: AgentMessage[] = [
-      {
-        id: "assistant-legacy-total",
-        role: "assistant",
-        content: [{ type: "text", text: "done" }],
-        usage: {
-          input: 80,
-          output: 20,
-          cacheRead: 0,
-          cacheWrite: 0,
-          total: 100,
-          cost: {
-            total: 0.25,
-          },
-        },
-        stopReason: "stop",
-      } as AgentMessage,
-    ];
-
-    expect(buildAgentChatUsageSummary(messages, buildModel(100))?.contextPercent).toBe(100);
+    expect(buildAgentChatUsageSummary(messages, buildModel(100))?.totalCostUsd).toBeCloseTo(0.3, 5);
   });
 
   it("returns null when the current model does not expose a context window", () => {
@@ -140,16 +161,6 @@ describe("buildAgentChatUsageSummary (desktop8 Phase 29: numeric calculation sta
     );
   });
 
-  it("fully char-estimates ctx when no assistant usage exists yet", () => {
-    const streamingMessage = {
-      id: "assistant-streaming",
-      role: "assistant",
-      content: [{ type: "text", text: "a".repeat(800) }],
-    } as AgentMessage;
-
-    expect(buildAgentChatUsageSummary([streamingMessage], buildModel(128_000))?.contextTokens).toBe(200);
-  });
-
   it("uses four billing fields for session totals when totalTokens is only a context snapshot", () => {
     const billedAssistantMessage = {
       id: "assistant-billed-total",
@@ -177,26 +188,5 @@ describe("buildAgentChatUsageSummary (desktop8 Phase 29: numeric calculation sta
     ).toEqual({ input: 11, output: 22, cacheRead: 33, cacheWrite: 44, cost: 0.6 });
     expect(buildAgentChatUsageSummary(messages, buildModel(1_000))?.totalSessionTokens).toBe(100);
     expect(buildAgentChatUsageSummary(messages, buildModel(1_000))?.contextTokens).toBe(999);
-  });
-
-  it("derives the cache rate percent from input + cache-read tokens", () => {
-    const messages: AgentMessage[] = [
-      {
-        id: "assistant-cache",
-        role: "assistant",
-        content: [{ type: "text", text: "done" }],
-        usage: {
-          input: 100,
-          output: 0,
-          cacheRead: 300,
-          cacheWrite: 0,
-          total: 400,
-          cost: { total: 0 },
-        },
-        stopReason: "stop",
-      } as AgentMessage,
-    ];
-
-    expect(buildAgentChatUsageSummary(messages, buildModel(128_000))?.cacheRatePercent).toBe(75);
   });
 });

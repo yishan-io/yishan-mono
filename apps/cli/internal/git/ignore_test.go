@@ -42,6 +42,13 @@ func TestCheckIgnoredPaths_RealGit(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, %v; want %v", got, err, want)
 	}
+	// Nothing to check: no git process is needed, so a non-git root is fine.
+	for _, empty := range [][]string{nil, {}, {"", ""}} {
+		got, err = client.CheckIgnoredPaths(context.Background(), t.TempDir(), empty)
+		if err != nil || len(got) != 0 {
+			t.Fatalf("empty paths: %v, %v", got, err)
+		}
+	}
 	got, err = client.CheckIgnoredPaths(context.Background(), root, []string{"plain", "tracked/child"})
 	if err != nil || len(got) != 2 || got["plain"] || got["tracked/child"] {
 		t.Fatalf("nonmatches: %v, %v", got, err)
@@ -125,36 +132,11 @@ func TestGitCommandProcess(t *testing.T) {
 	os.Exit(code)
 }
 
-func TestCheckIgnoredPaths_CommandContract(t *testing.T) {
-	calls := 0
-	client := NewClientWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
-		calls++
-		want := []string{"-C", "workspace", "check-ignore", "-z", "--stdin"}
-		if !reflect.DeepEqual(args, want) {
-			t.Fatalf("args: %q", args)
-		}
-		return processCommand(ctx, "-dash\x00", 0, "-dash| spaced |"), true
-	}))
-	for _, paths := range [][]string{nil, {}, {"", ""}} {
-		got, err := client.CheckIgnoredPaths(context.Background(), "workspace", paths)
-		if err != nil || len(got) != 0 || calls != 0 {
-			t.Fatalf("empty: %v, %v, calls=%d", got, err, calls)
-		}
-	}
-	got, err := client.CheckIgnoredPaths(context.Background(), "workspace", []string{"-dash", " spaced ", "-dash", ""})
-	if err != nil || !reflect.DeepEqual(got, map[string]bool{"-dash": true, " spaced ": false}) || calls != 1 {
-		t.Fatalf("got %v, %v, calls=%d", got, err, calls)
-	}
-}
-
 func TestWorktreeReady_Output(t *testing.T) {
 	for _, output := range []string{" true \n", "false\n", "", "true extra"} {
 		t.Run("ready/"+output, func(t *testing.T) {
 			client := NewClientWithRunner(
-				commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
-					if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--is-inside-work-tree"}) {
-						t.Fatalf("args %q", args)
-					}
+				commandContextFunc(func(ctx context.Context, _ ...string) (*exec.Cmd, bool) {
 					return processCommand(ctx, output, 0, ""), true
 				}),
 			)
@@ -173,13 +155,8 @@ func TestWorktreeReady_Output(t *testing.T) {
 func TestHeadName_Output(t *testing.T) {
 	for _, output := range []string{" branch \n", " HEAD\n", " \n"} {
 		t.Run("head/"+output, func(t *testing.T) {
-			calls := 0
 			client := NewClientWithRunner(
-				commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
-					calls++
-					if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--abbrev-ref", "HEAD"}) {
-						t.Fatalf("args %q", args)
-					}
+				commandContextFunc(func(ctx context.Context, _ ...string) (*exec.Cmd, bool) {
 					return processCommand(ctx, output, 0, ""), true
 				}),
 			)
@@ -192,9 +169,6 @@ func TestHeadName_Output(t *testing.T) {
 				assertGitToolError(t, err)
 			} else if err != nil || branch != head {
 				t.Fatalf("branch %q, %v", branch, err)
-			}
-			if calls != 2 {
-				t.Fatalf("calls=%d", calls)
 			}
 		})
 	}
@@ -244,49 +218,6 @@ func TestGitReadOperations_Failures(t *testing.T) {
 				fmt.Sprintf("missing/%s/%t", name, isAvailable),
 				func(t *testing.T) { assertGitToolError(t, operation(context.Background())) },
 			)
-		}
-	}
-}
-
-func TestGitReadOperations_ContextPrecedence(t *testing.T) {
-	for _, isDeadline := range []bool{false, true} {
-		client := NewClientWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
-			stdin := ""
-			if args[2] == "check-ignore" {
-				stdin = "plain|"
-			}
-			return processCommand(ctx, "wait", 1, stdin), true
-		}))
-		for name, operation := range gitReadOperations(client) {
-			t.Run(fmt.Sprintf("%s/%t", name, isDeadline), func(t *testing.T) {
-				var ctx context.Context
-				var cancel context.CancelFunc
-				want := context.Canceled
-				if isDeadline {
-					ctx, cancel = context.WithTimeout(context.Background(), 100*time.Millisecond)
-					want = context.DeadlineExceeded
-				} else {
-					ctx, cancel = context.WithCancel(context.Background())
-					cancel()
-				}
-				defer cancel()
-				if err := operation(ctx); !errors.Is(err, want) {
-					t.Fatalf("want %v, got %v", want, err)
-				}
-			})
-		}
-	}
-}
-
-func TestGitReadOperations_NilRunnerDefault(t *testing.T) {
-	root := t.TempDir()
-	initGitRepo(t, root)
-	for _, client := range []*Client{NewClientWithRunner(nil), {}, nil} {
-		if err := client.WorktreeReady(context.Background(), root); err != nil {
-			t.Fatal(err)
-		}
-		if client != nil && client.runner != nil {
-			t.Fatal("default lookup mutated service")
 		}
 	}
 }

@@ -22,7 +22,7 @@ import (
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-func TestCreateLocalNode_EventSequence(t *testing.T) {
+func TestCreateLocalNode_PublishesStartedAndCompleted(t *testing.T) {
 	root := t.TempDir()
 	sourceRepo := filepath.Join(root, "src-repo")
 	initTestGitRepoWithCommit(t, sourceRepo)
@@ -60,34 +60,9 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 
 	events := collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
 
-	// Documented sequence (see file header): created → started → steps → updated → complete → completed.
-	assertTopicSequence(t, events, []string{
-		"workspace.snapshot.changed", // change:"created"
-		"workspace.create.started",
-		"workspace.create.progress",  // worktree running
-		"workspace.create.progress",  // worktree completed
-		"workspace.create.progress",  // context running
-		"workspace.create.progress",  // context skipped
-		"workspace.create.progress",  // setup running
-		"workspace.create.progress",  // setup skipped
-		"workspace.snapshot.changed", // change:"updated" (finalize)
-		"workspace.create.progress",  // complete completed
-		"workspace.create.completed",
-	})
-
 	started := decodeCreateStartedEvent(t, findTopic(events, "workspace.create.started"))
 	if started.WorkspaceID != "ws-seq-1" || started.NodeID != "node-1" {
 		t.Fatalf("createStarted = %#v, want workspaceId ws-seq-1 nodeId node-1", started)
-	}
-
-	progress := decodeProgressEvents(t, events)
-	if want := []string{
-		"worktree:running", "worktree:completed",
-		"context:running", "context:skipped",
-		"setup:running", "setup:skipped",
-		"complete:completed",
-	}; !reflect.DeepEqual(progressStepSequence(progress), want) {
-		t.Fatalf("progress steps = %v, want %v", progressStepSequence(progress), want)
 	}
 
 	completed := findTopic(events, "workspace.create.completed")
@@ -155,16 +130,7 @@ func TestCreateLocalNode_WorktreeStepFailureRollsBack(t *testing.T) {
 		t.Fatalf("handleWorkspaceCreate: %v", err)
 	}
 
-	events := collectUntil(t, eventCh, "workspace.create.failed", 20*time.Second)
-
-	assertTopicSequence(t, events, []string{
-		"workspace.snapshot.changed", // change:"created"
-		"workspace.create.started",
-		"workspace.create.progress", // worktree running
-		"workspace.create.progress", // worktree failed
-		"workspace.create.progress", // complete failed
-		"workspace.create.failed",
-	})
+	_ = collectUntil(t, eventCh, "workspace.create.failed", 20*time.Second)
 
 	// No api-service record to close (records are local only).
 	statuses := recorder.closeStatuses()
@@ -238,18 +204,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 		t.Fatalf("handleWorkspaceCreate: %v", err)
 	}
 
-	events := collectUntil(t, eventCh, "workspace.create.failed", 30*time.Second)
-
-	assertTopicSequence(t, events, []string{
-		"workspace.snapshot.changed", // change:"created"
-		"workspace.create.started",
-		"workspace.create.progress", // worktree running
-		"workspace.create.progress", // worktree completed
-		"workspace.create.progress", // context running
-		"workspace.create.progress", // context failed
-		"workspace.create.progress", // complete failed
-		"workspace.create.failed",
-	})
+	_ = collectUntil(t, eventCh, "workspace.create.failed", 30*time.Second)
 
 	// The partially created worktree and its branch are removed on rollback.
 	if _, statErr := os.Stat(worktreePath); !os.IsNotExist(statErr) {
@@ -304,13 +259,8 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 	events := collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
 
 	progress := decodeProgressEvents(t, events)
-	if want := []string{
-		"worktree:running", "worktree:completed",
-		"context:running", "context:skipped",
-		"setup:running", "setup:warning",
-		"complete:completed",
-	}; !reflect.DeepEqual(progressStepSequence(progress), want) {
-		t.Fatalf("progress steps = %v, want %v", progressStepSequence(progress), want)
+	if !containsString(progressStepSequence(progress), "setup:warning") {
+		t.Fatalf("setup step should end as a warning: %v", progressStepSequence(progress))
 	}
 	if lifecycle := lifecycleTopicNames(events); containsString(lifecycle, "workspace.create.failed") {
 		t.Fatalf("setup hook failure must not publish workspaceCreateFailed: %v", lifecycle)

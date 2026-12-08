@@ -2,33 +2,36 @@ package localtask
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestNormalizeTags_NormalizesDeduplicatesAndPreservesFirstOrder(t *testing.T) {
-	tags, err := NormalizeTags([]string{"\u00a0Straße\u00a0", "alpha", "STRASSE", "ALPHA"})
-	if err != nil {
-		t.Fatalf("normalize tags: %v", err)
+func TestNormalizeTags(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   []string
+		want    []string
+		invalid bool
+	}{
+		{"deduplicates by key and keeps first display", []string{"\u00a0Straße\u00a0", "alpha", "STRASSE", "ALPHA"},
+			[]string{"Straße", "alpha"}, false},
+		{"normalizes display to NFC", []string{"cafe\u0301"}, []string{"café"}, false},
+		{"rejects whitespace-only tags", []string{"\t\n\u00a0"}, nil, true},
 	}
-	want := []string{"Straße", "alpha"}
-	if len(tags) != len(want) {
-		t.Fatalf("normalized tag count = %d, want %d", len(tags), len(want))
-	}
-	for index, tag := range tags {
-		if tag != want[index] {
-			t.Fatalf("tag %d = %q, want %q", index, tag, want[index])
-		}
-	}
-}
-
-func TestNormalizeTags_NormalizesDisplayToNFC(t *testing.T) {
-	tags, err := NormalizeTags([]string{"cafe\u0301"})
-	if err != nil {
-		t.Fatalf("normalize combining tag: %v", err)
-	}
-	if len(tags) != 1 || tags[0] != "café" {
-		t.Fatalf("normalized tags = %#v, want []string{\"café\"}", tags)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			tags, err := NormalizeTags(test.input)
+			if test.invalid {
+				if !errors.Is(err, ErrInvalidTask) {
+					t.Fatalf("error = %v, want %v", err, ErrInvalidTask)
+				}
+				return
+			}
+			if err != nil || !slices.Equal(tags, test.want) {
+				t.Fatalf("NormalizeTags = %#v, %v; want %#v", tags, err, test.want)
+			}
+		})
 	}
 }
 
@@ -76,12 +79,6 @@ func TestNormalizeTags_EnforcesCodePointAndTagLimits(t *testing.T) {
 	}
 	if _, err := NormalizeTags(tags); !errors.Is(err, ErrInvalidTask) {
 		t.Fatalf("normalize too many tags error = %v, want %v", err, ErrInvalidTask)
-	}
-}
-
-func TestNormalizeTags_RejectsWhitespaceOnlyTags(t *testing.T) {
-	if _, err := NormalizeTags([]string{"\t\n\u00a0"}); !errors.Is(err, ErrInvalidTask) {
-		t.Fatalf("normalize whitespace tag error = %v, want %v", err, ErrInvalidTask)
 	}
 }
 

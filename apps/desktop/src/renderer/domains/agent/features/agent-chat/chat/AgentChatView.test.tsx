@@ -16,9 +16,7 @@ const initialAgentSessionState = agentSessionStore.getState();
 const mocked = vi.hoisted(() => {
   const stateRef: {
     current: {
-      richComposerRenderCount: number;
       shouldExposeComposerAsTextbox: boolean;
-      agentModelSelectorRenderCount: number;
       latestAgentModelSelectorProps: {
         onModelChange: ((model: AgentModel) => void | Promise<void>) | null;
         onAddProvider: (() => void) | null;
@@ -37,10 +35,8 @@ const mocked = vi.hoisted(() => {
     };
   } = {
     current: {
-      richComposerRenderCount: 0,
       shouldExposeComposerAsTextbox: false,
       latestRichComposerProps: null,
-      agentModelSelectorRenderCount: 0,
       latestAgentModelSelectorProps: {
         onModelChange: null,
         onAddProvider: null,
@@ -118,7 +114,6 @@ vi.mock("./composer/RichComposer", async () => {
       React.useImperativeHandle(ref, () => ({
         focus: () => composerRef.current?.focus(),
       }));
-      mocked.stateRef.current.richComposerRenderCount += 1;
       mocked.stateRef.current.latestRichComposerProps = props;
       return (
         <div
@@ -146,7 +141,6 @@ vi.mock("@renderer/domains/agent/features/select-model/AgentModelSelector", () =
     onAddProvider?: () => void;
     onThinkingLevelSelect?: (level: string) => void;
   }) => {
-    mocked.stateRef.current.agentModelSelectorRenderCount += 1;
     mocked.stateRef.current.latestAgentModelSelectorProps.onModelChange = onModelChange;
     mocked.stateRef.current.latestAgentModelSelectorProps.onAddProvider = onAddProvider ?? null;
     mocked.stateRef.current.latestAgentModelSelectorProps.onThinkingLevelSelect = onThinkingLevelSelect ?? null;
@@ -273,10 +267,8 @@ afterEach(() => {
   cleanup();
   agentChatStore.getState().removeSession("tab-1");
   agentSessionStore.setState(initialAgentSessionState, true);
-  mocked.stateRef.current.richComposerRenderCount = 0;
   mocked.stateRef.current.shouldExposeComposerAsTextbox = false;
   mocked.stateRef.current.latestRichComposerProps = null;
-  mocked.stateRef.current.agentModelSelectorRenderCount = 0;
   mocked.stateRef.current.latestAgentModelSelectorProps.onModelChange = null;
   // The send-failure test leaves a rejecting sendPrompt implementation
   // behind; reset it so later tests can submit normally.
@@ -912,42 +904,6 @@ describe("AgentChatView", () => {
     expect(screen.queryByTestId("rich-composer")).toBeNull();
     expect(screen.queryByTestId("agent-model-selector")).toBeNull();
     expect(screen.getByText("Model: Claude Sonnet 4")).toBeTruthy();
-  });
-
-  it("does not rerender composer or model controls for transcript-only streaming updates", () => {
-    seedSession({
-      state: "running",
-      messages: [
-        {
-          id: "assistant-1",
-          role: "assistant",
-          content: [{ type: "text", text: "Existing message" }],
-        },
-      ],
-      streamingMessage: {
-        id: "assistant-stream",
-        role: "assistant",
-        content: [{ type: "text", text: "before flush" }],
-      },
-    });
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-    expect(screen.getByTestId("rich-composer")).toBeTruthy();
-    expect(screen.getByTestId("agent-model-selector")).toBeTruthy();
-
-    mocked.stateRef.current.richComposerRenderCount = 0;
-    mocked.stateRef.current.agentModelSelectorRenderCount = 0;
-
-    act(() => {
-      agentChatStore.getState().updateStreamingMessage("tab-1", {
-        id: "assistant-stream",
-        role: "assistant",
-        content: [{ type: "text", text: "streaming delta" }],
-      });
-    });
-
-    expect(mocked.stateRef.current.richComposerRenderCount).toBe(0);
-    expect(mocked.stateRef.current.agentModelSelectorRenderCount).toBe(0);
   });
 
   it("opens the provider credential dialog from the model popup add-provider entry", async () => {

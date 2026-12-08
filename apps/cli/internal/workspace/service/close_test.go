@@ -104,7 +104,7 @@ func TestWorkspaceClose_LocalNode_TakesLocalClosePath(t *testing.T) {
 	}
 }
 
-func TestCloseLocalNode_RecordSequence(t *testing.T) {
+func TestCloseLocalNode_RemovesWorkspaceAndPublishesSnapshot(t *testing.T) {
 	var recorder apiCallRecorder
 	apiServer := newWorkspaceAPIStub(t, &recorder)
 	database := openMigratedTestDB(t)

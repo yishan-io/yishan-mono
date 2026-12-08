@@ -312,113 +312,32 @@ function buildStoreState(isInitializing: boolean) {
 }
 
 describe("MainPane", () => {
-  it("renders unsupported file view for unsupported file tabs", () => {
+  it.each([
+    { reason: "type", path: "data/main.sqlite", title: "main.sqlite" },
+    { reason: "size", path: "logs/big.log", title: "big.log" },
+  ] as const)("renders the unsupported file view (%s) instead of the editor", ({ reason, path, title }) => {
     fileSessionStore.getState().open({
       workspaceId: "workspace-1",
-      path: "data/main.sqlite",
-      view: "file",
-      isPreview: false,
-      unsupported: "type",
-    });
-    mocked.stateRef.current = {
-      ...buildStoreState(false),
-      tabs: [
-        {
-          id: fileSessionKey("workspace-1", "data/main.sqlite"),
-          workspaceId: "workspace-1",
-          title: "main.sqlite",
-          pinned: false,
-          kind: "file",
-        },
-      ],
-      selectedTabId: fileSessionKey("workspace-1", "data/main.sqlite"),
-    };
-
-    render(<MainPane />);
-
-    expect(screen.getByTestId("unsupported-file-view").textContent).toContain("data/main.sqlite");
-    expect(screen.queryByTestId("file-editor-view")).toBeNull();
-  });
-
-  it("renders large-file unsupported hint for large file tabs", () => {
-    fileSessionStore.getState().open({
-      workspaceId: "workspace-1",
-      path: "logs/big.log",
+      path,
       view: "file",
       isPreview: false,
       content: "",
-      unsupported: "size",
+      unsupported: reason,
     });
     mocked.stateRef.current = {
       ...buildStoreState(false),
       tabs: [
-        {
-          id: fileSessionKey("workspace-1", "logs/big.log"),
-          workspaceId: "workspace-1",
-          title: "big.log",
-          pinned: false,
-          kind: "file",
-        },
+        { id: fileSessionKey("workspace-1", path), workspaceId: "workspace-1", title, pinned: false, kind: "file" },
       ],
-      selectedTabId: fileSessionKey("workspace-1", "logs/big.log"),
+      selectedTabId: fileSessionKey("workspace-1", path),
     };
 
     render(<MainPane />);
 
-    expect(screen.getByTestId("unsupported-file-view").getAttribute("data-reason")).toBe("size");
-  });
-
-  it("passes terminal tab id to terminal view", () => {
-    mocked.stateRef.current = {
-      workspaces: [
-        {
-          id: "workspace-1",
-          projectId: "repo-1",
-          branch: "origin/main",
-          title: "Workspace 1",
-          name: "Workspace 1",
-          localPath: "/tmp/workspace-1",
-        },
-      ],
-      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
-      selectedProjectId: "repo-1",
-      selectedWorkspaceId: "workspace-1",
-      tabs: [
-        {
-          id: "terminal-tab-1",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: {
-            title: "Terminal",
-          },
-        },
-      ],
-      selectedTabId: "terminal-tab-1",
-      listDetectedPorts: vi.fn().mockResolvedValue([]),
-      activateProject: vi.fn(),
-      activateWorkspace: vi.fn(),
-      selectTab: vi.fn(),
-      createTab: vi.fn(),
-      openTab: vi.fn(),
-      closeTab: vi.fn(),
-      closeOtherTabs: vi.fn(),
-      closeAllTabs: vi.fn(),
-      toggleTabPinned: vi.fn(),
-      reorderTab: vi.fn(),
-      renameTab: vi.fn(),
-      readFile: vi.fn(),
-      readDiff: vi.fn(),
-      readCommitDiff: vi.fn(),
-      readBranchComparisonDiff: vi.fn(),
-      refreshDiffTabContent: vi.fn(),
-    };
-
-    render(<MainPane />);
-
-    const terminalView = screen.getByTestId("terminal-view");
-    expect(terminalView.getAttribute("data-tab-id")).toBe("terminal-tab-1");
+    const view = screen.getByTestId("unsupported-file-view");
+    expect(view.textContent).toContain(path);
+    expect(view.getAttribute("data-reason")).toBe(reason);
+    expect(screen.queryByTestId("file-editor-view")).toBeNull();
   });
 
   it("scopes terminal views to the selected workspace pane", () => {
@@ -656,16 +575,6 @@ describe("MainPane", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("main-pane-macos-controls-inset")).toBeNull();
     });
-  });
-
-  it("marks the main pane top header as draggable", () => {
-    mocked.stateRef.current = buildStoreState(false);
-
-    render(<MainPane />);
-
-    const repoSelectorButton = screen.getByRole("button", { name: "project.selected" });
-    const header = repoSelectorButton.closest("header");
-    expect(header?.classList.contains("electron-webkit-app-region-drag")).toBe(true);
   });
 
   it("shows repo and workspace title dropdowns and allows switching", () => {

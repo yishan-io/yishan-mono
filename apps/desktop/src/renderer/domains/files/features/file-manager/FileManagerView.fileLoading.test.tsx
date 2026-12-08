@@ -379,328 +379,138 @@ describe("FileManagerView file loading", () => {
     );
   });
 
-  it("reconciles externally renamed loaded descendants on file-change refresh", async () => {
+  type RefreshPhase = "initial" | "refreshed";
+  type PhaseResponses = {
+    recursive: Array<{ path: string; isIgnored: boolean }>;
+    shallow?: Array<{ path: string; isIgnored: boolean }>;
+  };
+  type RefreshScenario = {
+    name: string;
+    initial: PhaseResponses;
+    refreshed: PhaseResponses;
+    initialFiles: string[];
+    /** Directory loaded lazily before the refresh, and the tree expected right after. */
+    ensure?: { path: string; files: string[] };
+    trigger: { kind: "event"; changedPaths?: string[] } | { kind: "button" };
+    finalFiles?: string[];
+    finalIgnored?: string[];
+  };
+
+  const refreshScenarios: RefreshScenario[] = [
+    {
+      name: "keeps a renamed descendant while its old name is reported changed",
+      initial: { recursive: asEntries(["src/", "src/new-name.ts"]), shallow: asEntries(["src/new-name.ts"]) },
+      refreshed: { recursive: asEntries(["src/", "src/new-name.ts"]), shallow: asEntries(["src/new-name.ts"]) },
+      initialFiles: ["src/", "src/new-name.ts"],
+      ensure: { path: "src", files: ["src/", "src/new-name.ts"] },
+      trigger: { kind: "event", changedPaths: ["src/old-name.ts", "src/new-name.ts"] },
+      finalFiles: ["src/", "src/new-name.ts"],
+    },
+    {
+      name: "evicts stale .my-context direct children when the lazy listing omits them",
+      initial: {
+        recursive: asEntries([".my-context/", ".my-context/old.md"]),
+        shallow: asEntries([".my-context/sub/", ".my-context/sub/moved.md"]),
+      },
+      refreshed: {
+        recursive: asEntries([".my-context/", ".my-context/old.md"]),
+        shallow: asEntries([".my-context/sub/", ".my-context/sub/moved.md"]),
+      },
+      initialFiles: [".my-context/", ".my-context/old.md"],
+      ensure: { path: ".my-context", files: [".my-context/", ".my-context/sub/", ".my-context/sub/moved.md"] },
+      trigger: { kind: "event", changedPaths: [".my-context", ".my-context/sub"] },
+      finalFiles: [".my-context/", ".my-context/sub/", ".my-context/sub/moved.md"],
+    },
+    {
+      name: "keeps loaded descendants when the recursive root list only includes the parent directory",
+      initial: {
+        recursive: asEntries([".opencode/"]),
+        shallow: asEntries([".opencode/agents/", ".opencode/agents/main.md"]),
+      },
+      refreshed: {
+        recursive: asEntries([".opencode/"]),
+        shallow: asEntries([".opencode/agents/", ".opencode/agents/main.md"]),
+      },
+      initialFiles: [".opencode/"],
+      ensure: { path: ".opencode", files: [".opencode/", ".opencode/agents/", ".opencode/agents/main.md"] },
+      trigger: { kind: "event" },
+      finalFiles: [".opencode/", ".opencode/agents/", ".opencode/agents/main.md"],
+    },
+    {
+      name: "removes the stale old filename after an external mv a.txt -> b.txt",
+      initial: { recursive: asEntries(["src/", "src/a.txt"]), shallow: asEntries(["src/", "src/a.txt"]) },
+      refreshed: { recursive: asEntries(["src/", "src/b.txt"]), shallow: asEntries(["src/", "src/b.txt"]) },
+      initialFiles: ["src/", "src/a.txt"],
+      ensure: { path: "src", files: ["src/", "src/a.txt"] },
+      trigger: { kind: "event", changedPaths: ["src/a.txt", "src/b.txt"] },
+      finalFiles: ["src/", "src/b.txt"],
+    },
+    {
+      // Regression: "src" was never loaded, so the refresh falls back to the root
+      // listing, which is authoritative and must not be merged with stale entries.
+      name: "removes a deleted file when its parent directory was not explicitly loaded",
+      initial: { recursive: asEntries(["src/", "src/foo.ts", "src/bar.ts"]) },
+      refreshed: { recursive: asEntries(["src/", "src/bar.ts"]) },
+      initialFiles: ["src/", "src/bar.ts", "src/foo.ts"],
+      trigger: { kind: "event", changedPaths: ["src/foo.ts"] },
+      finalFiles: ["src/", "src/bar.ts"],
+    },
+    {
+      name: "fully replaces deep .my-context entries on a manual refresh",
+      initial: { recursive: asEntries([".my-context/", ".my-context/sub/", ".my-context/sub/old.md"]) },
+      refreshed: { recursive: asEntries([".my-context/", ".my-context/new.md"]) },
+      initialFiles: [".my-context/", ".my-context/sub/", ".my-context/sub/old.md"],
+      trigger: { kind: "button" },
+      finalFiles: [".my-context/", ".my-context/new.md"],
+    },
+    {
+      name: "keeps the ignored marker stable across inconsistent refresh payloads",
+      initial: { recursive: asEntries([".opencode/"], [".opencode/"]) },
+      refreshed: { recursive: asEntries([".opencode/"]) },
+      initialFiles: [".opencode/"],
+      trigger: { kind: "event" },
+      finalIgnored: [".opencode/"],
+    },
+  ];
+
+  it.each(refreshScenarios)("$name", async (scenario) => {
+    let phase: RefreshPhase = "initial";
     mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
-        if (input.recursive === false && input.relativePath === "src") {
-          // After the rename, the shallow read returns only the new name.
-          return { files: asEntries(["src/new-name.ts"]) };
+      async (input: { workspaceId: string; relativePath?: string; recursive?: boolean }) => {
+        const responses = scenario[phase];
+        if (input.recursive === false && input.relativePath === scenario.ensure?.path) {
+          return { files: responses.shallow ?? [] };
         }
 
-        if (input.recursive) {
-          return { files: asEntries(["src/", "src/new-name.ts"]) };
-        }
-
-        return { files: asEntries([]) };
+        return { files: input.recursive ? responses.recursive : [] };
       },
     );
+    const currentFiles = () => (mocks.repoFileTreePropsRef.current?.files as string[]) ?? [];
 
     const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
+    await waitFor(() => expect(currentFiles()).toEqual(scenario.initialFiles));
 
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/new-name.ts"]);
-    });
+    if (scenario.ensure) {
+      await getFileTreeProps().onEnsurePathLoaded?.(scenario.ensure.path);
+      await waitFor(() => expect(currentFiles()).toEqual(scenario.ensure?.files));
+    }
 
-    await getFileTreeProps().onEnsurePathLoaded?.("src");
+    phase = "refreshed";
+    if (scenario.trigger.kind === "button") {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    } else {
+      emitFilesChanged("workspace-1", scenario.trigger.changedPaths);
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
+    }
 
-    // After ensurePathLoaded the shallow response returns new-name.ts, merged
-    // into the tree (which already had it from the initial recursive load).
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/new-name.ts"]);
-    });
-
-    emitFilesChanged("workspace-1", ["src/old-name.ts", "src/new-name.ts"]);
-
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    // Shallow refresh returns new-name.ts; old-name.ts is in changedPaths
-    // but absent from the response so it's evicted. new-name.ts survives.
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/new-name.ts"]);
-    });
-  });
-
-  it("evicts stale .my-context direct children when refresh reports parent directory changes", async () => {
-    mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
-        if (input.recursive === false && input.relativePath === ".my-context") {
-          return {
-            files: asEntries([".my-context/sub/", ".my-context/sub/moved.md"]),
-          };
-        }
-
-        if (input.recursive) {
-          return { files: asEntries([".my-context/", ".my-context/old.md"]) };
-        }
-
-        return { files: asEntries([]) };
-      },
-    );
-
-    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        ".my-context/",
-        ".my-context/old.md",
-      ]);
-    });
-
-    await getFileTreeProps().onEnsurePathLoaded?.(".my-context");
-
-    // The fresh lazy listing is authoritative: omitted direct children are evicted.
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        ".my-context/",
-        ".my-context/sub/",
-        ".my-context/sub/moved.md",
-      ]);
-    });
-
-    emitFilesChanged("workspace-1", [".my-context", ".my-context/sub"]);
-
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        ".my-context/",
-        ".my-context/sub/",
-        ".my-context/sub/moved.md",
-      ]);
-    });
-  });
-
-  it("keeps loaded descendants after refresh when recursive root list only includes parent directory", async () => {
-    mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
-        if (input.recursive === false && input.relativePath === ".opencode") {
-          return {
-            files: asEntries([".opencode/agents/", ".opencode/agents/main.md"]),
-          };
-        }
-
-        if (input.recursive) {
-          return { files: asEntries([".opencode/"]) };
-        }
-
-        return { files: asEntries([]) };
-      },
-    );
-
-    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([".opencode/"]);
-    });
-
-    await getFileTreeProps().onEnsurePathLoaded?.(".opencode");
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        ".opencode/",
-        ".opencode/agents/",
-        ".opencode/agents/main.md",
-      ]);
-    });
-
-    emitFilesChanged("workspace-1");
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        ".opencode/",
-        ".opencode/agents/",
-        ".opencode/agents/main.md",
-      ]);
-    });
-  });
-
-  it("fully replaces deep .my-context entries on file tree refresh", async () => {
-    let recursiveCallCount = 0;
-    mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
-        if (input.recursive) {
-          recursiveCallCount += 1;
-          if (recursiveCallCount === 1) {
-            return {
-              files: asEntries([".my-context/", ".my-context/sub/", ".my-context/sub/old.md"]),
-            };
-          }
-
-          return { files: asEntries([".my-context/", ".my-context/new.md"]) };
-        }
-
-        return { files: asEntries([]) };
-      },
-    );
-
-    render(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        ".my-context/",
-        ".my-context/sub/",
-        ".my-context/sub/old.md",
-      ]);
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        ".my-context/",
-        ".my-context/new.md",
-      ]);
-    });
-  });
-
-  it("keeps ignored marker stable across inconsistent refresh payloads", async () => {
-    let recursiveCallCount = 0;
-    mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
-        if (input.recursive) {
-          recursiveCallCount += 1;
-          if (recursiveCallCount === 1) {
-            return { files: asEntries([".opencode/"], [".opencode/"]) };
-          }
-
-          return { files: asEntries([".opencode/"]) };
-        }
-
-        return { files: asEntries([]) };
-      },
-    );
-
-    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect(getFileTreeProps().ignoredPaths ?? []).toContain(".opencode/");
-    });
-
-    emitFilesChanged("workspace-1");
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect(getFileTreeProps().ignoredPaths ?? []).toContain(".opencode/");
-    });
-  });
-
-  it("removes stale old filename after external mv a.txt -> b.txt", async () => {
-    const directoryEntries = ["src/"];
-    let recursiveLeafName = "a.txt";
-    let loadedLeafName = "a.txt";
-
-    mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
-        if (input.recursive === false && input.relativePath === "src") {
-          return { files: asEntries(["src/", `src/${loadedLeafName}`]) };
-        }
-
-        if (input.recursive) {
-          return {
-            files: asEntries([...directoryEntries, `src/${recursiveLeafName}`]),
-          };
-        }
-
-        return { files: asEntries([]) };
-      },
-    );
-
-    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/a.txt"]);
-    });
-
-    await getFileTreeProps().onEnsurePathLoaded?.("src");
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/a.txt"]);
-    });
-
-    // After mv a.txt -> b.txt: daemon now returns b.txt on shallow read.
-    recursiveLeafName = "b.txt";
-    loadedLeafName = "b.txt";
-    emitFilesChanged("workspace-1", ["src/a.txt", "src/b.txt"]);
-
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/b.txt"]);
-    });
-  });
-
-  it("removes deleted file from tree when parent directory was not explicitly loaded", async () => {
-    // Regression test: when an AI deletes src/foo.ts and "src" is not in
-    // loadedDirectoryPaths, the refresh falls back to root (recursive). The
-    // root result is authoritative and must not be merged with stale entries —
-    // the deleted file must disappear from the tree rather than persisting as
-    // an orange "changed" entry.
-    let deleted = false;
-
-    mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
-        if (input.recursive) {
-          if (deleted) {
-            // After deletion: foo.ts is gone, bar.ts survives.
-            return { files: asEntries(["src/", "src/bar.ts"]) };
-          }
-          return { files: asEntries(["src/", "src/foo.ts", "src/bar.ts"]) };
-        }
-
-        return { files: asEntries([]) };
-      },
-    );
-
-    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
-        "src/",
-        "src/bar.ts",
-        "src/foo.ts",
-      ]);
-    });
-
-    // AI deletes src/foo.ts — daemon sends file-change event with that path.
-    // "src" was never explicitly loaded (no onEnsurePathLoaded call), so the
-    // refresh resolves to the root directory.
-    deleted = true;
-    emitFilesChanged("workspace-1", ["src/foo.ts"]);
-
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/bar.ts"]);
-    });
+    if (scenario.finalFiles) {
+      await waitFor(() => expect(currentFiles()).toEqual(scenario.finalFiles));
+    }
+    if (scenario.finalIgnored) {
+      await waitFor(() =>
+        expect(getFileTreeProps().ignoredPaths ?? []).toEqual(expect.arrayContaining(scenario.finalIgnored ?? [])),
+      );
+    }
   });
 
   it("includes ignored directories in the initial recursive load", async () => {

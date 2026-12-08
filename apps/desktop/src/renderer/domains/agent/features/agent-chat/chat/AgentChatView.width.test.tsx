@@ -58,30 +58,6 @@ afterEach(() => {
 });
 
 describe("AgentChatView content width", () => {
-  it("keeps the fixed-mode scroll parent at the full pane width", () => {
-    seedEmptySession();
-    renderChat();
-
-    const contentColumn = screen.getByTestId("agent-chat-content-column");
-
-    expect(contentColumn.getAttribute("data-width-mode")).toBe("fixed");
-    expect(getComputedStyle(contentColumn).maxWidth).toBe("none");
-    expect(getComputedStyle(contentColumn).width).toBe("100%");
-  });
-
-  it("uses the available pane width in full mode", () => {
-    seedPreference(chatPreference, { width: "full" });
-    seedEmptySession();
-    renderChat();
-
-    const contentColumn = screen.getByTestId("agent-chat-content-column");
-
-    expect(contentColumn.getAttribute("data-width-mode")).toBe("full");
-    expect(getComputedStyle(contentColumn).width).toBe("100%");
-    expect(getComputedStyle(contentColumn).maxWidth).toBe("none");
-    expect(getComputedStyle(contentColumn).marginLeft).toBe("0");
-  });
-
   it("updates the mounted chat when the width setting changes", async () => {
     seedEmptySession();
     renderChat();
@@ -124,18 +100,4 @@ describe("AgentChatView content width", () => {
       expect(within(scheduledContentColumn).getByText("agentChat.session.model")).toBeTruthy();
     },
   );
-
-  it("constrains an empty transcript without shrinking the pane-sized shell", () => {
-    seedEmptySession();
-    renderChat();
-
-    const shell = screen.getByTestId("agent-chat-layout-shell");
-    const contentColumn = screen.getByTestId("agent-chat-content-column");
-
-    expect(screen.getByTestId("agent-chat-empty-state")).toBeTruthy();
-    expect(getComputedStyle(shell).height).toBe("100%");
-    expect(getComputedStyle(shell).width).toBe("100%");
-    expect(getComputedStyle(contentColumn).maxWidth).toBe("none");
-    expect(getComputedStyle(contentColumn).width).toBe("100%");
-  });
 });

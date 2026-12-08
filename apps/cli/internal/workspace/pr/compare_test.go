@@ -7,39 +7,22 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-func TestPrMeaningfullyChanged_NilBoth(t *testing.T) {
-	if prMeaningfullyChanged(nil, nil) {
-		t.Fatal("expected no change when both PRs are nil")
-	}
-}
-
-func TestPrMeaningfullyChanged_NilToValue(t *testing.T) {
-	if !prMeaningfullyChanged(nil, &workspace.PullRequest{Number: 1}) {
-		t.Fatal("expected change from nil to a PR")
-	}
-}
-
-func TestPrMeaningfullyChanged_ValueToNil(t *testing.T) {
-	if !prMeaningfullyChanged(&workspace.PullRequest{Number: 1}, nil) {
-		t.Fatal("expected change from a PR to nil")
-	}
-}
-
-func TestPrMeaningfullyChanged_IgnoresUpdatedAt(t *testing.T) {
-	prev := &workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-01-01T00:00:00Z"}
-	next := &workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-02-01T00:00:00Z"}
-	if prMeaningfullyChanged(prev, next) {
-		t.Fatal("expected UpdatedAt-only difference to be ignored")
-	}
-}
-
-func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
+func TestPrMeaningfullyChanged(t *testing.T) {
 	cases := []struct {
 		name   string
 		prev   *workspace.PullRequest
 		next   *workspace.PullRequest
 		change bool
 	}{
+		{"nil to nil", nil, nil, false},
+		{"nil to value", nil, &workspace.PullRequest{Number: 1}, true},
+		{"value to nil", &workspace.PullRequest{Number: 1}, nil, true},
+		{
+			"updatedAt only is ignored",
+			&workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-01-01T00:00:00Z"},
+			&workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-02-01T00:00:00Z"},
+			false,
+		},
 		{"number", &workspace.PullRequest{Number: 1}, &workspace.PullRequest{Number: 2}, true},
 		{"title", &workspace.PullRequest{Title: "a"}, &workspace.PullRequest{Title: "b"}, true},
 		{
@@ -97,32 +80,30 @@ func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 	}
 }
 
-func TestChecksEqual_ComparesFields(t *testing.T) {
-	base := []github.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}
-	if !checksEqual(base, []github.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}) {
-		t.Fatal("expected identical checks to be equal")
+func TestChecksAndDeploymentsEqual(t *testing.T) {
+	checks := []github.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}
+	deployments := []github.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}
+	cases := []struct {
+		name string
+		got  bool
+		want bool
+	}{
+		{"identical checks", checksEqual(checks, append([]github.PullRequestCheck(nil), checks...)), true},
+		{"differing check state", checksEqual(checks,
+			[]github.PullRequestCheck{{Name: "ci", State: "FAILED", Workflow: "unit"}}), false},
+		{"differing check workflow", checksEqual(checks,
+			[]github.PullRequestCheck{{Name: "ci", State: "PASSED"}}), false},
+		{"nil checks", checksEqual(nil, nil), true},
+		{"identical deployments", deploymentsEqual(deployments,
+			append([]github.PullRequestDeployment(nil), deployments...)), true},
+		{"differing environment", deploymentsEqual(deployments,
+			[]github.PullRequestDeployment{{ID: 1, Environment: "staging", State: "ACTIVE"}}), false},
+		{"different deployment lengths", deploymentsEqual(deployments, nil), false},
 	}
-	if checksEqual(base, []github.PullRequestCheck{{Name: "ci", State: "FAILED", Workflow: "unit"}}) {
-		t.Fatal("expected differing state to be detected")
-	}
-	if checksEqual(base, []github.PullRequestCheck{{Name: "ci", State: "PASSED"}}) {
-		t.Fatal("expected different lengths to be detected")
-	}
-	if !checksEqual(nil, nil) {
-		t.Fatal("expected nil vs nil to be equal")
-	}
-}
-
-func TestDeploymentsEqual_ComparesFields(t *testing.T) {
-	base := []github.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}
-	if !deploymentsEqual(base, []github.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}) {
-		t.Fatal("expected identical deployments to be equal")
-	}
-	if deploymentsEqual(base, []github.PullRequestDeployment{{ID: 1, Environment: "staging", State: "ACTIVE"}}) {
-		t.Fatal("expected differing environment to be detected")
-	}
-	if deploymentsEqual(base, nil) {
-		t.Fatal("expected different lengths to be detected")
+	for _, tc := range cases {
+		if tc.got != tc.want {
+			t.Errorf("%s = %v, want %v", tc.name, tc.got, tc.want)
+		}
 	}
 }
 

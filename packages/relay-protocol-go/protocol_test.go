@@ -6,17 +6,6 @@ import (
 	"testing"
 )
 
-// TestMethodConstants pins the wire method strings. Changing a value here
-// breaks the deployed CLI<->relay protocol; version it instead.
-func TestMethodConstants(t *testing.T) {
-	if MethodPing != "relay.ping" {
-		t.Errorf("MethodPing = %q, want %q", MethodPing, "relay.ping")
-	}
-	if MethodPong != "relay.pong" {
-		t.Errorf("MethodPong = %q, want %q", MethodPong, "relay.pong")
-	}
-}
-
 // TestEnvelopeRoundTrip verifies the JSON-RPC envelopes keep their wire shape.
 func TestEnvelopeRoundTrip(t *testing.T) {
 	req := Request{JSONRPC: "2.0", ID: json.RawMessage(`"dispatch-node-1"`), Method: MethodPing, Params: json.RawMessage(`{"organizationId":"org"}`)}

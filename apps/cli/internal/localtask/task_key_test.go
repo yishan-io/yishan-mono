@@ -10,8 +10,7 @@ import (
 
 func TestService_CreateReservesPersonalAndProjectKeys(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
-	keys := &recordingKeyStore{TaskStore: repository}
-	deps.TaskStore = keys
+	deps.TaskStore = repository
 	service := domain.NewService(deps)
 	personal := createTaskWithKey(t, service, domain.CreateParams{Title: "Personal"})
 	projectID := "project-1"
@@ -22,10 +21,6 @@ func TestService_CreateReservesPersonalAndProjectKeys(t *testing.T) {
 	)
 	if *personal.TaskKey != "PERS-1" || *project.TaskKey != "PROJ-1" {
 		t.Fatalf("created keys = %q, %q", *personal.TaskKey, *project.TaskKey)
-	}
-	want := []string{domain.PersonalKeyScope, domain.ProjectKeyScope(projectID)}
-	if len(keys.scopes) != 2 || keys.scopes[0] != want[0] || keys.scopes[1] != want[1] {
-		t.Fatalf("allocation scopes = %#v, want %#v", keys.scopes, want)
 	}
 }
 

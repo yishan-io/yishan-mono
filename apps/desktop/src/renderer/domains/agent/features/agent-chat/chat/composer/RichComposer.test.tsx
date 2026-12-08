@@ -106,30 +106,26 @@ describe("RichComposer", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("does not rewrite equivalent quoted text HTML after input", () => {
+  it.each([
+    {
+      name: "equivalent quoted text",
+      html: `He said "it's ready"`,
+      emitted: `He said "it's ready"`,
+      inputType: undefined,
+    },
+    { name: "plain-text IME DOM", html: "<span>你好 </span>", emitted: undefined, inputType: "insertText" },
+  ])("does not rewrite $name after input", ({ html, emitted, inputType }) => {
     const onChange = vi.fn();
     render(<RichComposer placeholder="Type a message…" onChange={onChange} />);
 
     const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    textbox.innerHTML = `He said "it's ready"`;
-    const originalTextNode = textbox.firstChild;
+    textbox.innerHTML = html;
+    const originalNode = textbox.firstChild;
 
-    fireEvent.input(textbox);
+    fireEvent.input(textbox, inputType ? { isComposing: false, inputType } : undefined);
 
-    expect(onChange).toHaveBeenCalledWith(`He said "it's ready"`);
-    expect(textbox.firstChild).toBe(originalTextNode);
-  });
-
-  it("does not rewrite plain-text DOM after input", () => {
-    render(<RichComposer placeholder="Type a message…" />);
-
-    const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    textbox.innerHTML = "<span>你好 </span>";
-    const nativeCompositionNode = textbox.firstChild;
-
-    fireEvent.input(textbox, { isComposing: false, inputType: "insertText" });
-
-    expect(textbox.firstChild).toBe(nativeCompositionNode);
+    if (emitted) expect(onChange).toHaveBeenCalledWith(emitted);
+    expect(textbox.firstChild).toBe(originalNode);
   });
 
   it("defers controlled markup synchronization until the final input after compositionend", () => {
@@ -205,27 +201,19 @@ describe("RichComposer", () => {
     expect(onChange).toHaveBeenLastCalledWith("你好");
   });
 
-  it("suppresses Chromium's trailing input after a canceled composition", () => {
+  it.each([
+    { name: "a controlled draft", props: { value: "draft" }, typed: false },
+    { name: "an uncontrolled draft", props: {}, typed: true },
+  ])("does not emit a change for a canceled composition over $name", ({ props, typed }) => {
     const onChange = vi.fn();
-    render(<RichComposer placeholder="Type a message…" value="draft" onChange={onChange} />);
+    render(<RichComposer placeholder="Type a message…" onChange={onChange} {...props} />);
 
     const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    fireEvent.compositionStart(textbox);
-    fireEvent.compositionEnd(textbox);
-    fireEvent.input(textbox, { isComposing: false, inputType: "insertText" });
-
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it("does not emit a change for an uncontrolled canceled composition", () => {
-    const onChange = vi.fn();
-    render(<RichComposer placeholder="Type a message…" onChange={onChange} />);
-
-    const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    textbox.innerText = "draft";
-    fireEvent.input(textbox, { isComposing: false, inputType: "insertText" });
-    onChange.mockClear();
-
+    if (typed) {
+      textbox.innerText = "draft";
+      fireEvent.input(textbox, { isComposing: false, inputType: "insertText" });
+      onChange.mockClear();
+    }
     fireEvent.compositionStart(textbox);
     fireEvent.compositionEnd(textbox);
     fireEvent.input(textbox, { isComposing: false, inputType: "insertText" });
@@ -310,34 +298,31 @@ describe("RichComposer", () => {
     expect(onChange).toHaveBeenLastCalledWith("你好 ");
   });
 
-  it("does not treat input after compositionend as final when the IME finalized before it", () => {
+  it.each([
+    {
+      name: "the IME finalized before compositionend",
+      commitInputs: [{ isComposing: true }, { isComposing: false }],
+      followUp: { isComposing: false },
+    },
+    {
+      name: "the commit input is marked composing before compositionend",
+      commitInputs: [
+        { isComposing: true, inputType: "insertCompositionText" },
+        { isComposing: true, inputType: "insertText" },
+      ],
+      followUp: { isComposing: false, inputType: "insertText" },
+    },
+  ])("treats later input as ordinary typing when $name", ({ commitInputs, followUp }) => {
     render(<RichComposer placeholder="Type a message…" slashCommands={SLASH_COMMANDS} />);
 
     const textbox = screen.getByRole("textbox", { name: "Type a message…" });
     fireEvent.compositionStart(textbox);
     textbox.innerText = "/brain";
-    fireEvent.input(textbox, { isComposing: true });
-    fireEvent.input(textbox, { isComposing: false });
+    for (const init of commitInputs) fireEvent.input(textbox, init);
     fireEvent.compositionEnd(textbox);
 
     textbox.innerText = "/brainx";
-    fireEvent.input(textbox, { isComposing: false });
-
-    expect(textbox.querySelector(".composer-slash")?.textContent).toBe("/brainx");
-  });
-
-  it("recognizes an IME commit input before compositionend even when it is marked composing", () => {
-    render(<RichComposer placeholder="Type a message…" slashCommands={SLASH_COMMANDS} />);
-
-    const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    fireEvent.compositionStart(textbox);
-    textbox.innerText = "/brain";
-    fireEvent.input(textbox, { isComposing: true, inputType: "insertCompositionText" });
-    fireEvent.input(textbox, { isComposing: true, inputType: "insertText" });
-    fireEvent.compositionEnd(textbox);
-
-    textbox.innerText = "/brainx";
-    fireEvent.input(textbox, { isComposing: false, inputType: "insertText" });
+    fireEvent.input(textbox, followUp);
 
     expect(textbox.querySelector(".composer-slash")?.textContent).toBe("/brainx");
   });
@@ -450,41 +435,27 @@ describe("RichComposer", () => {
     await waitFor(() => expect(textbox.textContent).toBe("external value"));
   });
 
-  it("cancels a pending composition timeout when another composition begins", () => {
-    vi.useFakeTimers();
-    try {
-      const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
-      render(<RichComposer placeholder="Type a message…" />);
+  it.each(["another composition begins", "the composer unmounts"])(
+    "cancels a pending composition timeout when %s",
+    (trigger) => {
+      vi.useFakeTimers();
+      try {
+        const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
+        const rendered = render(<RichComposer placeholder="Type a message…" />);
+        const textbox = screen.getByRole("textbox", { name: "Type a message…" });
 
-      const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-      fireEvent.compositionStart(textbox);
-      textbox.innerText = "你";
-      fireEvent.compositionEnd(textbox);
-      fireEvent.compositionStart(textbox);
+        fireEvent.compositionStart(textbox);
+        textbox.innerText = "你";
+        fireEvent.compositionEnd(textbox);
+        if (trigger === "the composer unmounts") rendered.unmount();
+        else fireEvent.compositionStart(textbox);
 
-      expect(clearTimeoutSpy).toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("cleans up a pending composition timeout on unmount", () => {
-    vi.useFakeTimers();
-    try {
-      const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
-      const renderedComposer = render(<RichComposer placeholder="Type a message…" />);
-      const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-
-      fireEvent.compositionStart(textbox);
-      textbox.innerText = "你";
-      fireEvent.compositionEnd(textbox);
-      renderedComposer.unmount();
-
-      expect(clearTimeoutSpy).toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+        expect(clearTimeoutSpy).toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("clears a controlled draft after a successful Enter submit", async () => {
     const onSubmit = vi.fn(async () => undefined);
@@ -660,19 +631,6 @@ describe("RichComposer", () => {
     expect(onChange).toHaveBeenLastCalledWith("/brainstorm ");
   });
 
-  it("scrolls the selected slash command into view when using arrow keys", () => {
-    render(<RichComposer placeholder="Type a message…" slashCommands={SLASH_COMMANDS} />);
-
-    const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    textbox.innerText = "/";
-    fireEvent.input(textbox);
-    scrollIntoViewMock.mockClear();
-
-    fireEvent.keyDown(textbox, { key: "ArrowDown" });
-
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest" });
-  });
-
   it("supports Tab to insert the currently selected slash command", () => {
     const onChange = vi.fn();
 
@@ -688,26 +646,18 @@ describe("RichComposer", () => {
     expect(onChange).toHaveBeenLastCalledWith("/claude ");
   });
 
-  it("renders inserted skills with the skill slash token class", () => {
+  it.each([
+    { typed: "/br", command: "/brainstorm", tokenClass: ".composer-slash-skill" },
+    { typed: "/cl", command: "/claude", tokenClass: ".composer-slash-agent" },
+  ])("renders an inserted $command with its category token class", ({ typed, command, tokenClass }) => {
     render(<RichComposer placeholder="Type a message…" slashCommands={SLASH_COMMANDS} />);
 
     const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    textbox.innerText = "/br";
+    textbox.innerText = typed;
     fireEvent.input(textbox);
-    fireEvent.click(screen.getByRole("button", { name: "/brainstorm" }));
+    fireEvent.click(screen.getByRole("button", { name: command }));
 
-    expect(textbox.querySelector(".composer-slash-skill")?.textContent).toBe("/brainstorm");
-  });
-
-  it("renders inserted agents with the agent slash token class", () => {
-    render(<RichComposer placeholder="Type a message…" slashCommands={SLASH_COMMANDS} />);
-
-    const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    textbox.innerText = "/cl";
-    fireEvent.input(textbox);
-    fireEvent.click(screen.getByRole("button", { name: "/claude" }));
-
-    expect(textbox.querySelector(".composer-slash-agent")?.textContent).toBe("/claude");
+    expect(textbox.querySelector(tokenClass)?.textContent).toBe(command);
   });
 
   it("calls onFilesDrop and suppresses native insertion when a file-tree file is dropped", async () => {
@@ -870,43 +820,35 @@ describe("RichComposer", () => {
       expect(onChange).toHaveBeenLastCalledWith("see ");
     });
 
-    it("wraps selection from the last result back to the first on ArrowDown", async () => {
+    it.each([
+      {
+        name: "wraps from the last result back to the first on ArrowDown",
+        text: "@src",
+        keys: ["ArrowDown", "ArrowDown", "Enter"],
+        expected: "src/renderer/App.tsx",
+      },
+      {
+        name: "wraps ArrowUp from the first result to the last",
+        text: "@src",
+        keys: ["ArrowUp", "Enter"],
+        expected: "src/renderer/main.tsx",
+      },
+      { name: "inserts the selected file with Tab", text: "@docs", keys: ["Tab"], expected: "docs/coding-guide.md" },
+    ])("selection $name", async ({ text, keys, expected }) => {
       mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
-
       render(
         <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-      textbox.innerText = "@src";
+      textbox.innerText = text;
       fireEvent.input(textbox);
-      await screen.findByRole("button", { name: "src/renderer/App.tsx" });
+      await screen.findAllByRole("button", { name: /^(src|docs)\// });
 
-      fireEvent.keyDown(textbox, { key: "ArrowDown" });
-      fireEvent.keyDown(textbox, { key: "ArrowDown" });
-      fireEvent.keyDown(textbox, { key: "Enter" });
+      for (const key of keys) fireEvent.keyDown(textbox, { key });
 
-      expect(onMentionFile).toHaveBeenCalledWith("src/renderer/App.tsx", false);
-    });
-
-    it("inserts the selected file with Tab", async () => {
-      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
-      const onMentionFile = vi.fn();
-
-      render(
-        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
-      );
-
-      const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-      textbox.innerText = "@docs";
-      fireEvent.input(textbox);
-      await screen.findByRole("button", { name: "docs/coding-guide.md" });
-
-      fireEvent.keyDown(textbox, { key: "Tab" });
-
-      expect(onMentionFile).toHaveBeenCalledWith("docs/coding-guide.md", false);
-      expect(textbox.textContent).toBe("");
+      expect(onMentionFile).toHaveBeenCalledWith(expected, false);
     });
 
     it("closes the mention menu on Escape without inserting", async () => {
@@ -992,10 +934,33 @@ describe("RichComposer", () => {
       expect(textbox.textContent).toBe("see ");
     });
 
-    it("closes the mention menu and submits when Enter is pressed with no results", async () => {
+    it.each([
+      {
+        name: "submits when Enter is pressed with no results",
+        search: async () => [] as FileSearchResult[],
+        text: "@zzz",
+        status: "No matching files",
+        submits: true,
+      },
+      {
+        name: "does not submit when Enter is pressed after the search failed",
+        search: async (): Promise<FileSearchResult[]> => {
+          throw new Error("daemon unavailable");
+        },
+        text: "@src",
+        status: "Search failed",
+        submits: false,
+      },
+      {
+        name: "does not submit while mention results are still loading",
+        search: () => new Promise<FileSearchResult[]>(() => {}),
+        text: "@src",
+        status: "Searching files…",
+        submits: false,
+      },
+    ])("$name", async ({ search, text, status, submits }) => {
       const onSubmit = vi.fn();
-      mocks.searchFiles.mockImplementation(async () => []);
-
+      mocks.searchFiles.mockImplementation(search);
       render(
         <RichComposer
           placeholder="Type a message…"
@@ -1006,64 +971,19 @@ describe("RichComposer", () => {
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-      textbox.innerText = "@zzz";
+      textbox.innerText = text;
       fireEvent.input(textbox);
-      await screen.findByText("No matching files");
+      await screen.findByText(status);
 
       fireEvent.keyDown(textbox, { key: "Enter" });
 
-      expect(onSubmit).toHaveBeenCalledWith("@zzz");
-      expect(screen.queryByText("No matching files")).toBeNull();
-    });
-
-    it("does not submit when Enter is pressed after the search failed", async () => {
-      const onSubmit = vi.fn();
-      mocks.searchFiles.mockImplementation(async () => {
-        throw new Error("daemon unavailable");
-      });
-
-      render(
-        <RichComposer
-          placeholder="Type a message…"
-          onSubmit={onSubmit}
-          mentionWorkspaceId="workspace-1"
-          onMentionFile={vi.fn()}
-        />,
-      );
-
-      const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-      textbox.innerText = "@src";
-      fireEvent.input(textbox);
-      await screen.findByText("Search failed");
-
-      fireEvent.keyDown(textbox, { key: "Enter" });
-
-      expect(onSubmit).not.toHaveBeenCalled();
-      expect(textbox.textContent).toBe("@src");
-    });
-
-    it("does not submit while mention results are still loading", async () => {
-      const onSubmit = vi.fn();
-      mocks.searchFiles.mockImplementation(() => new Promise<FileSearchResult[]>(() => {}));
-
-      render(
-        <RichComposer
-          placeholder="Type a message…"
-          onSubmit={onSubmit}
-          mentionWorkspaceId="workspace-1"
-          onMentionFile={vi.fn()}
-        />,
-      );
-
-      const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-      textbox.innerText = "@src";
-      fireEvent.input(textbox);
-      await screen.findByText("Searching files…");
-
-      fireEvent.keyDown(textbox, { key: "Enter" });
-
-      expect(onSubmit).not.toHaveBeenCalled();
-      expect(textbox.textContent).toBe("@src");
+      if (submits) {
+        expect(onSubmit).toHaveBeenCalledWith(text);
+        expect(screen.queryByText(status)).toBeNull();
+      } else {
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(textbox.textContent).toBe(text);
+      }
     });
 
     it("shows the searching state while results are pending", async () => {
@@ -1099,25 +1019,6 @@ describe("RichComposer", () => {
 
       expect(await screen.findByText("Searching files…")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "src/renderer/main.tsx" })).toBeNull();
-    });
-
-    it("wraps ArrowUp from the first result to the last", async () => {
-      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
-      const onMentionFile = vi.fn();
-
-      render(
-        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
-      );
-
-      const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-      textbox.innerText = "@src";
-      fireEvent.input(textbox);
-      await screen.findByRole("button", { name: "src/renderer/App.tsx" });
-
-      fireEvent.keyDown(textbox, { key: "ArrowUp" });
-      fireEvent.keyDown(textbox, { key: "Enter" });
-
-      expect(onMentionFile).toHaveBeenCalledWith("src/renderer/main.tsx", false);
     });
 
     it("clamps the selection when results shrink", async () => {

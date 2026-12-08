@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { describeTabKindLifecycle } from "@renderer/app/contracts/tabKind.testUtils";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +20,13 @@ afterEach(() => {
   browserSessionStore.setState(initial, true);
 });
 
+describeTabKindLifecycle("browserTabKind", {
+  kind: browserTabKind,
+  open: (name) => open(`https://${name}.example`),
+  hasSession: (key) => browserSessionStore.getState().sessions[key] !== undefined,
+  isRevealPending: (key) => browserSessionStore.getState().sessions[key]?.shouldSelect === true,
+});
+
 describe("browserTabKind", () => {
   it("offers one session per page with its title, favicon as icon, and reveal request", () => {
     const a = open("https://a.example");
@@ -31,36 +39,6 @@ describe("browserTabKind", () => {
       { key: a, workspaceId: "w1", title: "Page A", icon: "https://a.example/icon.png", shouldSelect: true },
       { key: b, workspaceId: "w2", title: "Browser", icon: undefined, shouldSelect: false },
     ]);
-  });
-
-  it("notifies subscribers when a page changes and stops after unsubscribe", () => {
-    const listener = vi.fn();
-    const stop = browserTabKind.subscribe(listener);
-
-    const id = open("https://a.example");
-    browserSessionStore.getState().setTitle(id, "Page A");
-    expect(listener).toHaveBeenCalledTimes(2);
-
-    listener.mockClear();
-    stop();
-    open("https://b.example");
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  it("removes the session when the tab is closed", () => {
-    const id = open("https://a.example");
-
-    browserTabKind.onClose(id);
-
-    expect(browserSessionStore.getState().sessions[id]).toBeUndefined();
-  });
-
-  it("drops the reveal request once revealed", () => {
-    const id = open("https://a.example");
-
-    browserTabKind.onRevealed?.(id);
-
-    expect(browserSessionStore.getState().sessions[id]?.shouldSelect).toBe(false);
   });
 
   it("does not keep the tab mounted through the shell: the page stays mounted by itself while hidden", () => {

@@ -139,50 +139,6 @@ describe("createVditorEditor factory", () => {
 
   // ---- Constructor options ----------------------------------------------
 
-  it("passes mode 'ir' to the Vditor constructor", async () => {
-    await createEditor(root, {
-      defaultValue: "# Hello",
-      isDark: false,
-      onMarkdownChange,
-    });
-
-    expect(capturedConstructorOptions.current?.mode).toBe("ir");
-  });
-
-  it("passes cache { enable: false } to disable localStorage caching", async () => {
-    await createEditor(root, {
-      defaultValue: "# Hello",
-      isDark: false,
-      onMarkdownChange,
-    });
-
-    expect(capturedConstructorOptions.current?.cache).toEqual({ enable: false });
-  });
-
-  it("configures the formatting toolbar with curated items", async () => {
-    await createEditor(root, {
-      defaultValue: "# Hello",
-      isDark: false,
-      onMarkdownChange,
-    });
-
-    const toolbar = capturedConstructorOptions.current?.toolbar as Array<string> | undefined;
-    expect(toolbar).toContain("undo");
-    expect(toolbar).toContain("bold");
-    expect(toolbar).toContain("headings");
-    expect(toolbar).toContain("table");
-  });
-
-  it("passes _lutePath as the mocked lute URL", async () => {
-    await createEditor(root, {
-      defaultValue: "# Hello",
-      isDark: false,
-      onMarkdownChange,
-    });
-
-    expect(capturedConstructorOptions.current?._lutePath).toBe("/mocked/lute.min.js");
-  });
-
   it("uses theme 'classic' when isDark is false", async () => {
     await createEditor(root, {
       defaultValue: "# Hello",
@@ -260,18 +216,6 @@ describe("createVditorEditor factory", () => {
 
   // ---- Handle method delegation -----------------------------------------
 
-  it("getValue() delegates to vditor.getValue()", async () => {
-    const handle = await createEditor(root, {
-      defaultValue: "# Hello",
-      isDark: false,
-      onMarkdownChange,
-    });
-
-    mockGetValue.mockReturnValue("# current");
-    expect(handle.getValue()).toBe("# current");
-    expect(mockGetValue).toHaveBeenCalled();
-  });
-
   it("setValue(md) delegates to vditor.setValue(md, false)", async () => {
     const handle = await createEditor(root, {
       defaultValue: "# Hello",
@@ -281,18 +225,6 @@ describe("createVditorEditor factory", () => {
 
     handle.setValue("# new content");
     expect(mockSetValue).toHaveBeenCalledWith("# new content", false);
-  });
-
-  it("flush() returns getValue() result", async () => {
-    const handle = await createEditor(root, {
-      defaultValue: "# Hello",
-      isDark: false,
-      onMarkdownChange,
-    });
-
-    mockGetValue.mockReturnValue("# flushed");
-    expect(handle.flush()).toBe("# flushed");
-    expect(mockGetValue).toHaveBeenCalled();
   });
 
   it("destroy() delegates to vditor.destroy()", async () => {

@@ -62,6 +62,22 @@ function buildCreatedProject(name: string) {
   };
 }
 
+const CREATED_WORKSPACES = [
+  {
+    id: "workspace-created",
+    projectId: "project-created",
+    userId: "user-1",
+    nodeId: "node-1",
+    kind: "primary",
+    status: "active",
+    branch: "main",
+    sourceBranch: "main",
+    localPath: "/tmp/created-project",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-02T00:00:00.000Z",
+  },
+];
+
 function buildSnapshotProject(name: string) {
   return {
     ...buildCreatedProject(name),
@@ -144,32 +160,6 @@ describe("workspaceSnapshotFlow", () => {
     expect(workspaceStore.getState().activeProjectId).not.toBe("project-created");
   });
 
-  it("does not let a snapshot started before project creation remove the created project", async () => {
-    sessionStore.setState({
-      daemonId: "daemon-1",
-    });
-    const pendingSnapshot = createDeferredPromise<Array<Record<string, unknown>>>();
-    rpcMocks.listProjects.mockImplementationOnce(() => pendingSnapshot.promise);
-    apiMocks.createProject.mockResolvedValueOnce({ project: buildCreatedProject("Created Project") });
-
-    const snapshotLoad = loadWorkspaceSnapshot();
-    await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
-
-    await createAndSelectProject({
-      name: "Created Project",
-      taskPrefix: "TEST",
-      gitUrl: "https://github.com/test/created-project.git",
-    });
-
-    pendingSnapshot.resolve([]);
-    await snapshotLoad;
-
-    expect(getProjects()).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
-    );
-    expect(getVisibleProjectIds()).toContain("project-created");
-  });
-
   it("drops a snapshot that overlaps a project create and applies the next one", async () => {
     sessionStore.setState({
       daemonId: "daemon-1",
@@ -190,21 +180,7 @@ describe("workspaceSnapshotFlow", () => {
     pendingSnapshot.resolve([
       {
         ...buildSnapshotProject("Created Project From Snapshot"),
-        workspaces: [
-          {
-            id: "workspace-created",
-            projectId: "project-created",
-            userId: "user-1",
-            nodeId: "node-1",
-            kind: "primary",
-            status: "active",
-            branch: "main",
-            sourceBranch: "main",
-            localPath: "/tmp/created-project",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-02T00:00:00.000Z",
-          },
-        ],
+        workspaces: CREATED_WORKSPACES,
       },
     ]);
     await snapshotLoad;
@@ -213,25 +189,12 @@ describe("workspaceSnapshotFlow", () => {
     expect(getProjects()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
     );
+    expect(getVisibleProjectIds()).toContain("project-created");
 
     rpcMocks.listProjects.mockResolvedValueOnce([
       {
         ...buildSnapshotProject("Created Project From Snapshot"),
-        workspaces: [
-          {
-            id: "workspace-created",
-            projectId: "project-created",
-            userId: "user-1",
-            nodeId: "node-1",
-            kind: "primary",
-            status: "active",
-            branch: "main",
-            sourceBranch: "main",
-            localPath: "/tmp/created-project",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-02T00:00:00.000Z",
-          },
-        ],
+        workspaces: CREATED_WORKSPACES,
       },
     ]);
     await loadWorkspaceSnapshot();

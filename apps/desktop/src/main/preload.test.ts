@@ -79,8 +79,8 @@ describe("preload bridge", () => {
     vi.clearAllMocks();
   });
 
-  it("exposes desktop helpers and an immutable bridge", async () => {
-    const { bridge, desktop } = await loadPreloadBridge();
+  it("exposes the platform and resolves dropped file paths through electron", async () => {
+    const { desktop } = await loadPreloadBridge();
 
     expect(mocks.exposeInMainWorld).toHaveBeenCalledWith(
       "desktop",

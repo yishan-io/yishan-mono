@@ -116,6 +116,20 @@ function firstWorkspace() {
   return workspace;
 }
 
+type LifecycleChange = "switch" | "root" | "relink" | "unmount";
+
+/** Ends the current workspace identity: switch away, move its root, relink its node, or unmount. */
+function applyLifecycleChange(kind: LifecycleChange, hook: { rerender: () => void; unmount: () => void }) {
+  if (kind === "unmount") {
+    hook.unmount();
+    return;
+  }
+  if (kind === "switch") mocks.selectedId = "b";
+  if (kind === "root") firstWorkspace().localPath = "/new";
+  if (kind === "relink") firstWorkspace().nodeId = "other";
+  hook.rerender();
+}
+
 describe("ordinary file-tree queue through operations", () => {
   beforeEach(() => {
     mocks.create.mockReset().mockResolvedValue(undefined);
@@ -143,36 +157,90 @@ describe("ordinary file-tree queue through operations", () => {
     vi.restoreAllMocks();
   });
 
-  it.each(["switch", "root", "relink", "unmount"])("does not continue a blocked create after %s", async (kind) => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const hook = renderHook(useFileOperations);
-    await flush();
-    const blocked = deferred<void>();
-    mocks.create.mockReturnValueOnce(blocked.promise);
-    let operation!: Promise<void>;
-    act(() => {
-      operation = hook.result.current.onCreateFile("same.ts");
+  describe.each(["switch", "root", "relink", "unmount"] as const)("when the workspace identity ends by %s", (kind) => {
+    it("does not continue a blocked create", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const hook = renderHook(useFileOperations);
+      await flush();
+      const blocked = deferred<void>();
+      mocks.create.mockReturnValueOnce(blocked.promise);
+      let operation!: Promise<void>;
+      act(() => {
+        operation = hook.result.current.onCreateFile("same.ts");
+      });
+      applyLifecycleChange(kind, hook);
+      await flush();
+      const calls = mocks.batch.mock.calls.length;
+      await act(async () => {
+        blocked.resolve();
+        await operation;
+      });
+      expect(mocks.batch).toHaveBeenCalledTimes(calls);
+      expect(mocks.open).not.toHaveBeenCalled();
+      expect(hook.result.current.canUndo).toBe(false);
+      await act(async () => {
+        await hook.result.current.onUndo();
+      });
+      expect(mocks.remove).not.toHaveBeenCalled();
     });
-    if (kind === "unmount") hook.unmount();
-    else {
-      if (kind === "switch") mocks.selectedId = "b";
-      if (kind === "root") firstWorkspace().localPath = "/new";
-      if (kind === "relink") firstWorkspace().nodeId = "other";
-      hook.rerender();
-    }
-    await flush();
-    const calls = mocks.batch.mock.calls.length;
-    await act(async () => {
-      blocked.resolve();
-      await operation;
+
+    it("rejects covering and lazy callers without success continuations", async () => {
+      const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const hook = renderHook(useFileOperations);
+      await flush();
+      await act(async () => {
+        await hook.result.current.ensurePathLoaded("src");
+      });
+      const active = deferred<Batch>();
+      const lazy = deferred<{ files: ReturnType<typeof entries> }>();
+      mocks.batch.mockReturnValueOnce(active.promise);
+      mocks.lazy.mockReturnValueOnce(lazy.promise);
+      const continuation = vi.fn();
+      let outcomes!: Promise<PromiseSettledResult<unknown>[]>;
+      act(() => {
+        const requests = [
+          hook.result.current.onRefresh(),
+          hook.result.current.onRefresh(),
+          hook.result.current.ensurePathLoaded("src"),
+          hook.result.current.ensurePathLoaded("other"),
+        ];
+        outcomes = Promise.allSettled(requests.map((request) => request.then(continuation)));
+        // Also exercise intentional fire-and-forget callers.
+        hook.result.current.onRefresh();
+        hook.result.current.ensurePathLoaded("ignored");
+      });
+      applyLifecycleChange(kind, hook);
+      // Cancellation settles callers even while the uncancellable transports remain blocked.
+      const settled = await outcomes;
+      expect(settled.map((result) => result.status)).toEqual(Array(4).fill("rejected"));
+      for (const result of settled)
+        if (result.status === "rejected") {
+          expect(result.reason.name).toBe("FileTreeRefreshCancelledError");
+        }
+      expect(continuation).not.toHaveBeenCalled();
+      await act(async () => {
+        active.resolve(response(["obsolete.ts"], false));
+        lazy.resolve({ files: entries(["other/obsolete.ts"]) });
+      });
+      expect(mocks.batch).toHaveBeenCalledTimes(kind === "unmount" ? 2 : 3);
+      expect(errors).not.toHaveBeenCalled();
     });
-    expect(mocks.batch).toHaveBeenCalledTimes(calls);
-    expect(mocks.open).not.toHaveBeenCalled();
-    expect(hook.result.current.canUndo).toBe(false);
-    await act(async () => {
-      await hook.result.current.onUndo();
+
+    it("rejects old lifecycle writes and obsolete pending", async () => {
+      const old = deferred<Batch>();
+      const current = deferred<Batch>();
+      mocks.batch.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
+      const hook = renderHook(useFileOperations);
+      await change(["obsolete.ts"]);
+      expect(mocks.batch).toHaveBeenCalledTimes(1);
+      applyLifecycleChange(kind, hook);
+      const remounted = kind === "unmount" ? renderHook(useFileOperations) : hook;
+      await flush();
+      await act(async () => current.resolve(response(["current.ts"])));
+      await act(async () => old.resolve(response(["obsolete.ts"], false)));
+      expect(remounted.result.current.repoFiles).toEqual(["current.ts"]);
+      expect(mocks.batch).toHaveBeenCalledTimes(2);
     });
-    expect(mocks.remove).not.toHaveBeenCalled();
   });
 
   it("keeps current creates usable and reports real active move failures", async () => {
@@ -310,57 +378,6 @@ describe("ordinary file-tree queue through operations", () => {
     expect(hook.result.current.repoFiles).toContain("lib/added.ts");
   });
 
-  it.each(["switch", "root", "relink", "unmount"])(
-    "rejects covering and lazy callers on %s without success continuations",
-    async (kind) => {
-      const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      const hook = renderHook(useFileOperations);
-      await flush();
-      await act(async () => {
-        await hook.result.current.ensurePathLoaded("src");
-      });
-      const active = deferred<Batch>();
-      const lazy = deferred<{ files: ReturnType<typeof entries> }>();
-      mocks.batch.mockReturnValueOnce(active.promise);
-      mocks.lazy.mockReturnValueOnce(lazy.promise);
-      const continuation = vi.fn();
-      let outcomes!: Promise<PromiseSettledResult<unknown>[]>;
-      act(() => {
-        const requests = [
-          hook.result.current.onRefresh(),
-          hook.result.current.onRefresh(),
-          hook.result.current.ensurePathLoaded("src"),
-          hook.result.current.ensurePathLoaded("other"),
-        ];
-        outcomes = Promise.allSettled(requests.map((request) => request.then(continuation)));
-        // Also exercise intentional fire-and-forget callers.
-        hook.result.current.onRefresh();
-        hook.result.current.ensurePathLoaded("ignored");
-      });
-      if (kind === "unmount") hook.unmount();
-      else {
-        if (kind === "switch") mocks.selectedId = "b";
-        if (kind === "root") firstWorkspace().localPath = "/new";
-        if (kind === "relink") firstWorkspace().nodeId = "other";
-        hook.rerender();
-      }
-      // Cancellation settles callers even while the uncancellable transports remain blocked.
-      const settled = await outcomes;
-      expect(settled.map((result) => result.status)).toEqual(Array(4).fill("rejected"));
-      for (const result of settled)
-        if (result.status === "rejected") {
-          expect(result.reason.name).toBe("FileTreeRefreshCancelledError");
-        }
-      expect(continuation).not.toHaveBeenCalled();
-      await act(async () => {
-        active.resolve(response(["obsolete.ts"], false));
-        lazy.resolve({ files: entries(["other/obsolete.ts"]) });
-      });
-      expect(mocks.batch).toHaveBeenCalledTimes(kind === "unmount" ? 2 : 3);
-      expect(errors).not.toHaveBeenCalled();
-    },
-  );
-
   it("lets a full root request dominate targeted pending work and resolves loadAll/manual against that request", async () => {
     const hook = renderHook(useFileOperations);
     await flush();
@@ -388,19 +405,6 @@ describe("ordinary file-tree queue through operations", () => {
     expect(hook.result.current.repoFiles).toEqual(["renamed.ts"]);
     await manual;
     expect(hook.result.current.repoFiles).toEqual(["renamed.ts"]);
-  });
-
-  it("publishes dirty root results while the merged followup is blocked, without restoring them as fresh cache", async () => {
-    const dirty = deferred<Batch>();
-    const fresh = deferred<Batch>();
-    mocks.batch.mockReturnValueOnce(dirty.promise).mockReturnValueOnce(fresh.promise);
-    const hook = renderHook(useFileOperations);
-    await act(async () => dirty.resolve(response(["interim.ts"], false)));
-    expect(hook.result.current.repoFiles).toEqual(["interim.ts"]);
-    expect(mocks.batch).toHaveBeenCalledTimes(2);
-    expect(mocks.batch.mock.calls[0]?.[0].includeFreshness).toBe(true);
-    await act(async () => fresh.resolve(response(["fresh.ts"])));
-    expect(hook.result.current.repoFiles).toEqual(["fresh.ts"]);
   });
 
   it("keeps mixed-directory dirty followups until fresh, including manual caller coverage", async () => {
@@ -566,32 +570,6 @@ describe("ordinary file-tree queue through operations", () => {
     restored.dispose();
   });
 
-  it.each(["switch", "root", "relink", "unmount"])(
-    "rejects old lifecycle writes and obsolete pending after %s",
-    async (kind) => {
-      const old = deferred<Batch>();
-      const current = deferred<Batch>();
-      mocks.batch.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
-      const hook = renderHook(useFileOperations);
-      await change(["obsolete.ts"]);
-      expect(mocks.batch).toHaveBeenCalledTimes(1);
-      if (kind === "unmount") {
-        hook.unmount();
-      } else {
-        if (kind === "switch") mocks.selectedId = "b";
-        if (kind === "root") firstWorkspace().localPath = "/new";
-        if (kind === "relink") firstWorkspace().nodeId = "other";
-        hook.rerender();
-      }
-      const remounted = kind === "unmount" ? renderHook(useFileOperations) : hook;
-      await flush();
-      await act(async () => current.resolve(response(["current.ts"])));
-      await act(async () => old.resolve(response(["obsolete.ts"], false)));
-      expect(remounted.result.current.repoFiles).toEqual(["current.ts"]);
-      expect(mocks.batch).toHaveBeenCalledTimes(2);
-    },
-  );
-
   it("does not restore dirty cache after switching away and back, or accept an old same-identity request", async () => {
     const dirty = deferred<Batch>();
     const old = deferred<Batch>();
@@ -681,6 +659,7 @@ describe("ordinary file-tree queue through operations", () => {
     });
     for (let i = 0; i < 3; i++) await change([`arrival-${i}.ts`]);
     await act(async () => first.resolve(response(["first.ts"], false)));
+    expect(mocks.batch.mock.calls[0]?.[0].includeFreshness).toBe(true);
     expect(hook.result.current.repoFiles).toEqual(["first.ts"]);
     expect(didResolve).toBe(false);
     await change(["later.ts"]);

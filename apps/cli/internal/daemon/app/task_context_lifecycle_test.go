@@ -109,7 +109,7 @@ func bootstrapTaskContextApp(t *testing.T, database *sql.DB, dataDir string) *Ap
 	t.Helper()
 	app, err := Bootstrap(Config{
 		NodeID: "node-1", Database: database, CacheDir: t.TempDir(), DataDir: dataDir,
-		TokenUsage: newRecordingTokenUsage(database),
+		TokenUsage: &recordingTokenUsage{},
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)

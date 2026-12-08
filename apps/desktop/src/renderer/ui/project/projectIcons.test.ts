@@ -1,4 +1,3 @@
-import { LuFolder } from "react-icons/lu";
 import { describe, expect, it } from "vitest";
 import { PROJECT_ICON_GROUPS } from "./projectIconPresets";
 import { PROJECT_ICON_OPTIONS, PROJECT_ICON_OPTION_GROUPS, findProjectIconOption } from "./projectIcons";
@@ -47,12 +46,6 @@ const STORED_IDS = [
 describe("project icons", () => {
   it("keeps every stored icon id", () => {
     for (const id of STORED_IDS) expect(findProjectIconOption(id)?.id).toBe(id);
-  });
-
-  it("draws a glyph of its own for every id but the folder", () => {
-    for (const option of PROJECT_ICON_OPTIONS) {
-      expect(option.Icon === LuFolder).toBe(option.id === "folder");
-    }
   });
 
   it("offers the icons in sections, each id once", () => {

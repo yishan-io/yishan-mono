@@ -171,35 +171,6 @@ describe("FileManagerView external file tree refresh", () => {
     expect(screen.getByTestId("repo-file-tree").textContent).toBe("2");
   });
 
-  it("refreshes again on each reported change", async () => {
-    mocks.listFiles
-      .mockResolvedValueOnce({ files: asEntries(["src/a.ts"]) })
-      .mockResolvedValueOnce({ files: asEntries(["src/a.ts", "src/b.ts"]) })
-      .mockResolvedValueOnce({
-        files: asEntries(["src/a.ts", "src/b.ts", "src/c.ts"]),
-      });
-
-    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect(mocks.listFiles).toHaveBeenCalledTimes(1);
-    });
-
-    emitFilesChanged("workspace-1");
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect(mocks.listFiles).toHaveBeenCalledTimes(2);
-    });
-
-    emitFilesChanged("workspace-1");
-    rerender(<FileManagerView useChangeKinds={() => ({})} />);
-
-    await waitFor(() => {
-      expect(mocks.listFiles).toHaveBeenCalledTimes(3);
-    });
-  });
-
   it("refreshes all files on refresh button click", async () => {
     mocks.listFiles.mockResolvedValue({ files: asEntries(["src/a.ts"]) });
     mocks.listFiles.mockResolvedValueOnce({ files: asEntries(["src/a.ts"]) });

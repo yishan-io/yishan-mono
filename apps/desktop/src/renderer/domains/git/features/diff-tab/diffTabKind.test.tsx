@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { describeTabKindLifecycle } from "@renderer/app/contracts/tabKind.testUtils";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -51,6 +52,13 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describeTabKindLifecycle("diffTabKind", {
+  kind: diffTabKind,
+  open: (name) => open(`${name}.ts`),
+  hasSession: (key) => diffSessionStore.getState().sessions[key] !== undefined,
+  isRevealPending: (key) => diffSessionStore.getState().sessions[key]?.shouldSelect === true,
+});
+
 describe("diffTabKind", () => {
   it("offers one session per diff with a 'diff: name' title and its preview mark", () => {
     const key = open("src/a.ts", { isPreview: true });
@@ -67,27 +75,6 @@ describe("diffTabKind", () => {
         isPreview: false,
       },
     ]);
-  });
-
-  it("notifies subscribers when a session changes and stops after unsubscribe", () => {
-    const listener = vi.fn();
-    const stop = diffTabKind.subscribe(listener);
-
-    open("a.ts");
-    expect(listener).toHaveBeenCalled();
-
-    listener.mockClear();
-    stop();
-    open("b.ts");
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  it("removes the session when the tab is closed", () => {
-    const key = open("a.ts");
-
-    diffTabKind.onClose(key);
-
-    expect(diffSessionStore.getState().sessions[key]).toBeUndefined();
   });
 
   it("drops the reveal request and the replaced key once revealed", () => {

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"testing"
 
 	"yishan/apps/cli/internal/apperror"
@@ -19,45 +18,31 @@ func fakeCallHandler(tag string) Handler {
 	)
 }
 
-func TestRouter_DottedMethodRoutesToNamespace(t *testing.T) {
-	router := NewRouter()
-	router.Register("git", fakeCallHandler("git"))
-	router.Register("system", fakeCallHandler("system"))
-
-	got, err := router.Call(context.Background(), &Connection{}, "git.status", nil)
-	if err != nil {
-		t.Fatalf("Call: %v", err)
+func TestRouter_Routing(t *testing.T) {
+	cases := []struct {
+		name       string
+		namespaces []string
+		method     string
+		want       string
+	}{
+		{"dotted method routes to its namespace", []string{"git", "system"}, "git.status", "git"},
+		{"bare method routes to the exact registration", []string{"list", "system"}, "list", "list"},
+		{"unknown namespace falls back to system", []string{"workspace", "system"}, "daemon.ping", "system"},
 	}
-	if got != "git" {
-		t.Fatalf("routed to %v, want git handler", got)
-	}
-}
-
-func TestRouter_BareMethodRoutesToExactRegistration(t *testing.T) {
-	router := NewRouter()
-	router.Register("list", fakeCallHandler("list"))
-	router.Register("system", fakeCallHandler("system"))
-
-	got, err := router.Call(context.Background(), &Connection{}, "list", nil)
-	if err != nil {
-		t.Fatalf("Call: %v", err)
-	}
-	if got != "list" {
-		t.Fatalf("routed to %v, want list handler", got)
-	}
-}
-
-func TestRouter_UnknownNamespaceFallsBackToSystem(t *testing.T) {
-	router := NewRouter()
-	router.Register("workspace", fakeCallHandler("workspace"))
-	router.Register("system", fakeCallHandler("system"))
-
-	got, err := router.Call(context.Background(), &Connection{}, "daemon.ping", nil)
-	if err != nil {
-		t.Fatalf("Call: %v", err)
-	}
-	if got != "system" {
-		t.Fatalf("routed to %v, want system handler", got)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			router := NewRouter()
+			for _, namespace := range tc.namespaces {
+				router.Register(namespace, fakeCallHandler(namespace))
+			}
+			got, err := router.Call(context.Background(), &Connection{}, tc.method, nil)
+			if err != nil {
+				t.Fatalf("Call: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("routed to %v, want %s handler", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -71,28 +56,28 @@ func TestRouter_NoSystemHandlerReturnsMethodNotFound(t *testing.T) {
 	}
 }
 
-func TestHandleMessage_ParseError(t *testing.T) {
-	server := NewServer(fakeCallHandler("ok"))
-
-	resp := server.HandleMessage(context.Background(), &Connection{}, []byte("{not json"))
-	if resp == nil || resp.Error == nil || resp.Error.Code != CodeParseError {
-		t.Fatalf("expected parse error response, got %#v", resp)
+func TestHandleMessage_RejectsBadRequests(t *testing.T) {
+	cases := []struct {
+		name    string
+		message string
+		code    int
+		id      any
+	}{
+		{"parse error", `{not json`, CodeParseError, nil},
+		{"invalid request version echoes the id", `{"jsonrpc":"1.0","id":1,"method":"list"}`,
+			CodeInvalidRequest, float64(1)},
 	}
-}
-
-func TestHandleMessage_InvalidRequestVersion(t *testing.T) {
-	server := NewServer(fakeCallHandler("ok"))
-
-	resp := server.HandleMessage(
-		context.Background(),
-		&Connection{},
-		[]byte(`{"jsonrpc":"1.0","id":1,"method":"list"}`),
-	)
-	if resp == nil || resp.Error == nil || resp.Error.Code != CodeInvalidRequest {
-		t.Fatalf("expected invalid request response, got %#v", resp)
-	}
-	if resp.ID != float64(1) {
-		t.Fatalf("expected id echoed, got %#v", resp.ID)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			server := NewServer(fakeCallHandler("ok"))
+			resp := server.HandleMessage(context.Background(), &Connection{}, []byte(tc.message))
+			if resp == nil || resp.Error == nil || resp.Error.Code != tc.code {
+				t.Fatalf("expected error code %d, got %#v", tc.code, resp)
+			}
+			if tc.id != nil && resp.ID != tc.id {
+				t.Fatalf("expected id %v echoed, got %#v", tc.id, resp.ID)
+			}
+		})
 	}
 }
 
@@ -206,27 +191,4 @@ func (f BinaryFrameHandlerFunc) HandleBinaryFrame(
 	payload []byte,
 ) {
 	f(connection, opcode, sessionID, payload)
-}
-
-// TestWireMethodNamesCarryNamespaces guards the wire method naming contract:
-// each dotted method routes to its namespace and no git method name is
-// ambiguous with another namespace.
-func TestWireMethodNamesCarryNamespaces(t *testing.T) {
-	t.Parallel()
-
-	gitMethods := []string{MethodGitPrMerge, MethodGitPrClose, MethodGitInspectPath}
-	for _, method := range gitMethods {
-		ns, _, found := strings.Cut(method, ".")
-		if !found || ns != "git" {
-			t.Fatalf("expected %q to route to git namespace", method)
-		}
-	}
-
-	nonGitMethods := []string{"list", MethodWorkspaceCreate, MethodTerminalStart}
-	for _, method := range nonGitMethods {
-		ns, _, found := strings.Cut(method, ".")
-		if found && ns == "git" {
-			t.Fatalf("expected %q NOT to route to git namespace", method)
-		}
-	}
 }
