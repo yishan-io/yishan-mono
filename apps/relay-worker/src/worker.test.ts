@@ -1,5 +1,5 @@
-import { SELF } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { SELF, env } from "cloudflare:test";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CLOSE_REPLACED,
   CLOSE_UPGRADE_REQUIRED,
@@ -10,7 +10,15 @@ import {
   PONG_FRAME,
   encodeClientBinary,
 } from "./protocol";
-import { TestSocket, connectClient, connectDaemon, openSocket, signTestToken } from "./testSupport";
+import {
+  TEST_TOKEN_SETTINGS,
+  TestSocket,
+  connectClient,
+  connectDaemon,
+  openSocket,
+  signTestToken,
+} from "./testSupport";
+import app from "./worker";
 
 const ONLINE = { jsonrpc: "2.0", method: "relay.nodeStatus", params: { status: "online" } };
 const OFFLINE = { jsonrpc: "2.0", method: "relay.nodeStatus", params: { status: "offline" } };
@@ -47,6 +55,40 @@ describe("GET /healthz", () => {
   it("answers ok", async () => {
     const response = await SELF.fetch("http://relay.test/healthz");
     expect(await response.json()).toEqual({ ok: true });
+  });
+});
+
+describe("without JWT_ACCESS_SECRET", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Calls the app directly: the test pool always binds the secret.
+  async function fetchWithoutSecret(path: string, headers: Record<string, string> = {}): Promise<Response> {
+    const request = new Request(`http://relay.test${path}`, { headers });
+    return app.fetch(request, { ...env, JWT_ACCESS_SECRET: "" });
+  }
+
+  it.each([
+    ["/ws?nodeId=n1&protocol=2", { Upgrade: "websocket" }],
+    ["/client/ws?nodeId=n1", { Upgrade: "websocket" }],
+    ["/api/v1/me/nodes", {}],
+  ])("answers 503 on %s and logs the secret's name", async (path, headers) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const token = await signTestToken("u1");
+    const response = await fetchWithoutSecret(path, { ...headers, Authorization: `Bearer ${token}` });
+    expect(response.status).toBe(503);
+    expect(await response.text()).toContain("relay misconfigured");
+    expect(logged).toHaveBeenCalledOnce();
+    const message = String(logged.mock.calls[0]?.[0]);
+    expect(message).toContain("JWT_ACCESS_SECRET");
+    expect(message).not.toContain(TEST_TOKEN_SETTINGS.secret);
+  });
+
+  it("reports the missing secret on /healthz", async () => {
+    const response = await fetchWithoutSecret("/healthz");
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ ok: false, error: "JWT_ACCESS_SECRET not set" });
   });
 });
 
