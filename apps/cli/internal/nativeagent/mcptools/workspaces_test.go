@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -124,12 +125,12 @@ func TestMCPWorkspaceToolsDefaultToTheSessionsProjectAndWorkspace(t *testing.T) 
 
 func TestMCPWorkspaceCreateWaitsAndSendsProgress(t *testing.T) {
 	daemon := &fakeWorkspaceDaemon{params: map[string]any{}}
-	var mu sync.Mutex
-	var messages []string
+	// The client runs progress handlers on its own goroutine, while the
+	// result retires the call directly, so CallTool can return before the
+	// progress handler ran: collect messages on a channel and wait for them.
+	messages := make(chan string, 8)
 	session := connectWorkspaceServer(t, daemon, func(req *mcp.ProgressNotificationClientRequest) {
-		mu.Lock()
-		defer mu.Unlock()
-		messages = append(messages, req.Params.Message)
+		messages <- req.Params.Message
 	})
 	params := &mcp.CallToolParams{Name: "workspace_create", Arguments: map[string]any{
 		"branch": "fix", "taskRunPrompt": "Execute Task T-1", "taskRunAgent": "claude",
@@ -147,10 +148,13 @@ func TestMCPWorkspaceCreateWaitsAndSendsProgress(t *testing.T) {
 	if command.ProjectID != "p1" || command.TaskRun == nil || command.TaskRun.AgentKind != "claude" {
 		t.Fatalf("command = %+v", command)
 	}
-	mu.Lock()
-	defer mu.Unlock()
-	if strings.Join(messages, ",") != "worktree: completed" {
-		t.Fatalf("progress = %v", messages)
+	select {
+	case message := <-messages:
+		if message != "worktree: completed" {
+			t.Fatalf("progress = %q", message)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no progress notification received")
 	}
 }
 
