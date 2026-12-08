@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./daemon": "./src/daemon/index.ts",
-    "./daemon/generated": "./src/daemon/generated.ts"
+    "./daemon/generated": "./src/daemon/generated.ts",
+    "./relay": "./src/relay/index.ts"
   },
   "types": "./src/index.ts",
   "scripts": {

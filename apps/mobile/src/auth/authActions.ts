@@ -2,9 +2,12 @@ import { getErrorMessage } from "@yishan-io/core";
 
 import { authApi, signInDependencies, tokenManager } from "@/auth/authClient";
 import { SessionExpiredError } from "@/auth/errors";
+import { ACCOUNT_QUERY_KEY } from "@/auth/queryKeys";
 import { runSignIn } from "@/auth/signIn";
 import type { SignInProvider } from "@/auth/signInUrl";
 import type { CurrentUser } from "@/auth/tokens";
+import { forgetNode, restoreLastNode } from "@/connection/connectionActions";
+import { queryClient } from "@/queryClient";
 import { type AuthStatus, useAuthStore } from "@/state/authStore";
 
 function setStatus(status: AuthStatus): void {
@@ -14,7 +17,12 @@ function setStatus(status: AuthStatus): void {
 /** Reads the stored sign-in when the app starts; unreadable storage counts as signed out. */
 export async function restoreSession(): Promise<void> {
   try {
-    setStatus(await tokenManager.loadSessionState());
+    const state = await tokenManager.loadSessionState();
+    if (state === "signedIn") {
+      // Before the status, so the app opens on the last computer instead of flashing the picker.
+      await restoreLastNode();
+    }
+    setStatus(state);
   } catch (error) {
     console.warn(`Reading the stored sign-in failed: ${getErrorMessage(error)}`);
     setStatus("signedOut");
@@ -28,24 +36,35 @@ export async function signIn(provider: SignInProvider): Promise<boolean> {
     return false;
   }
   await tokenManager.saveTokens(tokens);
+  await restoreLastNode();
   setStatus("signedIn");
   return true;
 }
 
 /** Forgets the tokens (and revokes them when the server is reachable). */
 export async function signOut(): Promise<void> {
+  await forgetNode();
   await tokenManager.signOut();
+  queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });
   setStatus("signedOut");
 }
 
-/** Loads the signed-in user; switches to the sign-in-again screen when the session has expired. */
-export async function loadCurrentUser(): Promise<CurrentUser> {
+/**
+ * Runs a request with a valid access token (refreshed and retried once when refused);
+ * switches to the sign-in-again screen when the session has expired.
+ */
+export async function runAuthorized<T>(request: (accessToken: string) => Promise<T>): Promise<T> {
   try {
-    return await tokenManager.withAccessToken((accessToken) => authApi.fetchCurrentUser(accessToken));
+    return await tokenManager.withAccessToken(request);
   } catch (error) {
     if (error instanceof SessionExpiredError) {
       setStatus("expired");
     }
     throw error;
   }
+}
+
+/** Loads the signed-in user. */
+export function loadCurrentUser(): Promise<CurrentUser> {
+  return runAuthorized((accessToken) => authApi.fetchCurrentUser(accessToken));
 }

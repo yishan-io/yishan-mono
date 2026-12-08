@@ -1,14 +1,17 @@
 import { ActivityIndicator } from "react-native";
 
 import { useAuthStore } from "@/state/authStore";
+import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import NodePickerView from "@/views/NodePickerView";
+import NodeView from "@/views/NodeView";
 import ScreenContainer from "@/views/ScreenContainer";
 import SignInView from "@/views/SignInView";
-import SignedInView from "@/views/SignedInView";
 
-/** Home: sign-in, sign-in-again, or the signed-in account. */
+/** Home: sign-in, sign-in-again, the computer picker, or the chosen computer. */
 export default function HomeScreen() {
   const status = useAuthStore((state) => state.status);
+  const selectedNodeId = useConnectionStore((state) => state.selectedNodeId);
   const tokens = useThemeTokens();
 
   if (status === "loading") {
@@ -19,7 +22,7 @@ export default function HomeScreen() {
     );
   }
   if (status === "signedIn") {
-    return <SignedInView />;
+    return selectedNodeId ? <NodeView nodeId={selectedNodeId} /> : <NodePickerView />;
   }
   return <SignInView isExpired={status === "expired"} />;
 }
