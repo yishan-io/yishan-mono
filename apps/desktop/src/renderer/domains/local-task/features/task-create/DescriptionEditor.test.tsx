@@ -91,7 +91,7 @@ describe("DescriptionEditor", () => {
 
   it("mounts a named, usable editing surface with the current theme and language", async () => {
     const { container } = renderEditor();
-    const root = container.querySelector(".vditor-app-editor") as HTMLElement;
+    const root = container.firstElementChild as HTMLElement;
     expect(getComputedStyle(root).minHeight).toBe("280px");
     expect(getComputedStyle(root).overflow).not.toBe("hidden");
     expect(root.getAttribute("role")).toBeNull();

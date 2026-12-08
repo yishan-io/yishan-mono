@@ -14,17 +14,10 @@ import { useTranslation } from "react-i18next";
 const editorRootSx = {
   height: { xs: 280, sm: 360 },
   minHeight: 280,
-};
-
-// Vditor's stylesheet clears the editor root's border, so the frame, drawn like a text field's outline, sits on a
-// wrapper. No overflow clipping: the toolbar's dropdowns extend past it.
-const editorFrameSx = {
-  border: 1,
-  borderColor: "divider",
-  borderRadius: 1,
-  px: 0.5,
-  pb: 0.5,
-  "&:focus-within": { borderColor: "primary.main" },
+  // Framed like a text field. Vditor's stylesheet clears the border of `.vditor-app-editor.vditor`, so the doubled
+  // class outranks it. No overflow clipping: the toolbar's dropdowns extend past the frame.
+  "&&.vditor": { border: 1, borderColor: "divider", borderRadius: 1 },
+  "&&.vditor:focus-within": { borderColor: "primary.main" },
 };
 
 function setEditorAccessibility(root: HTMLElement, ariaLabel: string, disabled: boolean): void {
@@ -154,9 +147,5 @@ export function DescriptionEditor({ value, onChange, disabled, ariaLabel, placeh
     };
   }, [placeholder, vditorLang]);
 
-  return (
-    <Box sx={editorFrameSx}>
-      <Box ref={rootRef} className="vditor-app-editor" data-theme={isDark ? "dark" : "light"} sx={editorRootSx} />
-    </Box>
-  );
+  return <Box ref={rootRef} className="vditor-app-editor" data-theme={isDark ? "dark" : "light"} sx={editorRootSx} />;
 }

@@ -7,7 +7,6 @@ import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTemplates, useSaveLocalTaskTemplates } from "../../hooks/useLocalTaskCatalogs";
-import { DEFAULT_LOCAL_TASK_TEMPLATE } from "../../state/localTaskTemplateStore";
 import { DescriptionEditor } from "../task-create/DescriptionEditor";
 import {
   MAX_CUSTOM_TEMPLATES,
@@ -25,8 +24,6 @@ type Props = {
   onClose: () => void;
 };
 
-const NEW_TEMPLATE_CONTENT = DEFAULT_LOCAL_TASK_TEMPLATE.content;
-
 /** Creates or edits one custom task template; the built-in template opens read-only. */
 export function TemplateEditorDialog({ open, template, onClose }: Props) {
   const { t } = useTranslation();
@@ -41,7 +38,7 @@ export function TemplateEditorDialog({ open, template, onClose }: Props) {
   useEffect(() => {
     if (!open) return;
     setName(template?.name ?? "");
-    setContent(template?.content ?? NEW_TEMPLATE_CONTENT);
+    setContent(template?.content ?? "");
     setError(null);
   }, [open, template]);
 
