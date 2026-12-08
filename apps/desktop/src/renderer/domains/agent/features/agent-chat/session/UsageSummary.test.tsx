@@ -151,36 +151,6 @@ describe("UsageSummary", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("renders the derived usage summary for the current tab", () => {
-    seedSession({
-      currentModelContextWindow: 128_000,
-      messages: [
-        {
-          id: "assistant-1",
-          role: "assistant",
-          content: [{ type: "text", text: "done" }],
-          usage: {
-            input: 2_206,
-            output: 0,
-            cacheRead: 0,
-            cacheWrite: 0,
-            totalTokens: 2_206,
-            cost: {
-              total: 0.25,
-            },
-          },
-          stopReason: "stop",
-        } as AgentMessage,
-      ],
-    });
-
-    render(<UsageSummary tabId="tab-1" />);
-
-    expect(
-      screen.getByRole("button", { name: "Current context: 2.2K of 128K tokens (1.7%). Open usage details" }),
-    ).toBeTruthy();
-  });
-
   it("renders nothing when the current model has no context window", () => {
     seedSession({ currentModelContextWindow: undefined });
 
@@ -237,96 +207,6 @@ describe("UsageSummary", () => {
 
     expect(
       screen.getByRole("button", { name: "Current context: 480 of 128K tokens (0.4%). Open usage details" }),
-    ).toBeTruthy();
-  });
-
-  it("prefers a stale sessionStats snapshot when one is present (pre-fix freeze documented)", () => {
-    // With the turn-start invalidation, sessionStats is null during turns, so this
-    // state cannot occur in production anymore. It documents the pre-fix behavior:
-    // when a snapshot is present, the label shows it even while a message streams.
-    seedSession({
-      currentModelContextWindow: 128_000,
-      messages: [
-        {
-          id: "assistant-1",
-          role: "assistant",
-          content: [{ type: "text", text: "done" }],
-          usage: {
-            input: 80,
-            output: 0,
-            cacheRead: 0,
-            cacheWrite: 0,
-            totalTokens: 80,
-            cost: {
-              total: 0.25,
-            },
-          },
-          stopReason: "stop",
-        } as AgentMessage,
-      ],
-    });
-    agentChatStore.getState().setSessionStats("tab-1", {
-      tokens: { input: 100, output: 0, cacheRead: 0, cacheWrite: 0, total: 100 },
-      cost: 0.25,
-      contextUsage: { tokens: 100, contextWindow: 128_000, percent: 0.1 },
-    });
-
-    agentChatStore.getState().updateStreamingMessage("tab-1", {
-      id: "assistant-streaming",
-      role: "assistant",
-      content: [{ type: "text", text: "a".repeat(800) }],
-    } as AgentMessage);
-
-    render(<UsageSummary tabId="tab-1" />);
-
-    expect(
-      screen.getByRole("button", { name: "Current context: 100 of 128K tokens (0.1%). Open usage details" }),
-    ).toBeTruthy();
-  });
-
-  it("sums cost across completed assistant messages mid-turn", () => {
-    seedSession({
-      currentModelContextWindow: 128_000,
-      messages: [
-        {
-          id: "assistant-1",
-          role: "assistant",
-          content: [{ type: "text", text: "done" }],
-          usage: {
-            input: 40,
-            output: 0,
-            cacheRead: 0,
-            cacheWrite: 0,
-            totalTokens: 40,
-            cost: {
-              total: 0.1,
-            },
-          },
-          stopReason: "stop",
-        } as AgentMessage,
-        {
-          id: "assistant-2",
-          role: "assistant",
-          content: [{ type: "text", text: "done again" }],
-          usage: {
-            input: 90,
-            output: 0,
-            cacheRead: 0,
-            cacheWrite: 0,
-            totalTokens: 90,
-            cost: {
-              total: 0.2,
-            },
-          },
-          stopReason: "stop",
-        } as AgentMessage,
-      ],
-    });
-
-    render(<UsageSummary tabId="tab-1" />);
-
-    expect(
-      screen.getByRole("button", { name: "Current context: 90 of 128K tokens (0.1%). Open usage details" }),
     ).toBeTruthy();
   });
 

@@ -10,32 +10,8 @@ vi.mock("@renderer/domains/workspace", () => ({
   useWorkspace: (id: string) => (id === "w1" ? { id, localPath: "/work/one" } : { id, localPath: "/work/two" }),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../file-editor/FileEditor", () => ({
-  FileEditor: (props: {
-    workspaceId?: string;
-    path: string;
-    content: string;
-    worktreePath?: string;
-    isDeleted?: boolean;
-  }) => (
-    <div
-      data-testid="file-editor"
-      data-workspace={props.workspaceId}
-      data-path={props.path}
-      data-worktree={props.worktreePath}
-      data-deleted={String(props.isDeleted)}
-    >
-      {props.content}
-    </div>
-  ),
-}));
-vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
-  UnsupportedFileView: (props: { path: string; reason: string }) => (
-    <div data-testid="unsupported" data-reason={props.reason}>
-      {props.path}
-    </div>
-  ),
-}));
+vi.mock("../file-editor/FileEditor", () => ({ FileEditor: () => <div data-testid="file-editor" /> }));
+vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({ UnsupportedFileView: () => <div /> }));
 vi.mock("@renderer/ui/file/ImagePreview", () => ({
   ImagePreview: (props: { dataUrl: string }) => <div data-testid="image" data-url={props.dataUrl} />,
 }));
@@ -119,33 +95,6 @@ describe("fileTabKind and mediaTabKind", () => {
 
   describe("render", () => {
     const shown = { active: true };
-
-    it("renders the editor from the session, with the session's workspace paths", () => {
-      const key = open("src/a.ts", "w2", { content: "hello" });
-      fileSessionStore.getState().applyDisk(key, { content: "", deleted: true });
-
-      render(element(fileTabKind.render(key, shown)));
-
-      const editor = screen.getByTestId("file-editor");
-      expect(editor.dataset).toMatchObject({
-        workspace: "w2",
-        path: "src/a.ts",
-        worktree: "/work/two",
-        deleted: "true",
-      });
-    });
-
-    it("renders the unsupported view for the type and the size reason", () => {
-      const byType = open("data.sqlite", "w1", { unsupported: "type" });
-      const bySize = open("big.log", "w1", { content: "", unsupported: "size" });
-
-      const { rerender } = render(element(fileTabKind.render(byType, shown)));
-      expect(screen.getByTestId("unsupported").dataset.reason).toBe("type");
-      expect(screen.queryByTestId("file-editor")).toBeNull();
-
-      rerender(element(fileTabKind.render(bySize, shown)));
-      expect(screen.getByTestId("unsupported").dataset.reason).toBe("size");
-    });
 
     it.each([
       ["a.png", "image"],

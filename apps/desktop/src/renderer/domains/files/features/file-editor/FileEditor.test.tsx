@@ -196,14 +196,6 @@ afterEach(() => {
 });
 
 describe("FileEditor", () => {
-  it("creates a Monaco editor on mount", async () => {
-    renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />);
-
-    await waitFor(() => {
-      expect(mockEditorState.createCount).toBe(1);
-    });
-  });
-
   it("saves via the root capture handler when Cmd+S is pressed on the editor", async () => {
     const onSave = vi.fn();
 
@@ -258,46 +250,38 @@ describe("FileEditor", () => {
     expect(onContentChange).toHaveBeenCalledWith("next text");
   });
 
-  it("creates model with the correct language for supported files", async () => {
-    renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />);
+  it.each([
+    { name: "the language for supported files", path: "src/a.ts", field: "lastModelLanguage", expected: "typescript" },
+    {
+      name: "no language for unsupported files",
+      path: "data/file.unknown",
+      field: "lastModelLanguage",
+      expected: undefined,
+    },
+    {
+      name: "a file:// URI matching the path",
+      path: "/Users/dev/project/main.ts",
+      field: "lastModelUri",
+      expected: { scheme: "file", path: "/Users/dev/project/main.ts" },
+    },
+  ] as const)("creates the model with $name", async ({ path, field, expected }) => {
+    renderWithAppTheme(<FileEditor path={path} content="initial" />);
 
-    await waitFor(() => {
-      expect(mockEditorState.lastModelLanguage).toBe("typescript");
-    });
+    await waitFor(() => expect(mockEditorState.createCount).toBe(1));
+    expect(mockEditorState[field]).toEqual(expected);
   });
 
-  it("creates model without language for unsupported files", async () => {
-    renderWithAppTheme(<FileEditor path="data/file.unknown" content="initial" />);
-
-    await waitFor(() => {
-      expect(mockEditorState.lastModelLanguage).toBeUndefined();
-    });
-  });
-
-  it("creates model with file:// URI matching the path", async () => {
-    renderWithAppTheme(<FileEditor path="/Users/dev/project/main.ts" content="initial" />);
-
-    await waitFor(() => {
-      expect(mockEditorState.lastModelUri).toEqual({ scheme: "file", path: "/Users/dev/project/main.ts" });
-    });
-  });
-
-  it("uses dark theme when app theme mode is dark", async () => {
-    seedPreference(themePreference, { theme: "dark" });
-
-    renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />);
-
-    await waitFor(() => {
-      expect((mockEditorState.createOptions as { theme?: string })?.theme).toBe("yishan-dark");
-    });
-  });
-
-  it("uses light theme when app theme mode is light", async () => {
+  it.each([
+    { mode: "dark", theme: "yishan-dark" },
+    { mode: "light", theme: "yishan-light" },
+  ] as const)("uses the $mode editor theme when the app theme mode is $mode", async ({ mode, theme }) => {
     // The default theme is "system" + useMediaQuery → false = "light"
-    renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />, { mode: "light" });
+    if (mode === "dark") seedPreference(themePreference, { theme: "dark" });
+
+    renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />, mode === "light" ? { mode } : undefined);
 
     await waitFor(() => {
-      expect((mockEditorState.createOptions as { theme?: string })?.theme).toBe("yishan-light");
+      expect((mockEditorState.createOptions as { theme?: string })?.theme).toBe(theme);
     });
   });
 
