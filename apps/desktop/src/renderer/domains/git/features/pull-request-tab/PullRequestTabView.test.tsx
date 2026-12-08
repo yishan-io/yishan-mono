@@ -187,7 +187,8 @@ describe("PullRequestTabView", () => {
     expect(screen.getByText("quality / Lint")).toBeTruthy();
     expect(getCheckStatePresentation("SUCCESS")).toEqual({ icon: "success", color: "success.main" });
     expect(getCheckStatePresentation("FAILURE")).toEqual({ icon: "failure", color: "error.main" });
-    expect(getCheckStatePresentation("IN_PROGRESS")).toEqual({ icon: "pending", color: "text.secondary" });
+    expect(screen.getByRole("img", { name: "workspace.pr.checkState.in_progress" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "workspace.pr.checkState.failure" })).toBeTruthy();
     expect(screen.getByText("production")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "workspace.pr.viewDetails" }));
@@ -198,6 +199,21 @@ describe("PullRequestTabView", () => {
     await waitFor(() =>
       expect(mocked.refreshWorkspacePullRequest).toHaveBeenCalledWith({ workspaceId: "workspace-1" }),
     );
+  });
+
+  it.each([
+    ["SKIPPED", { icon: "skipped", color: "text.disabled" }],
+    ["NEUTRAL", { icon: "skipped", color: "text.disabled" }],
+    ["STALE", { icon: "skipped", color: "text.disabled" }],
+    ["IN_PROGRESS", { icon: "running", color: "warning.main" }],
+    ["QUEUED", { icon: "waiting", color: "text.secondary" }],
+    ["PENDING", { icon: "waiting", color: "text.secondary" }],
+    ["WAITING", { icon: "waiting", color: "text.secondary" }],
+    ["REQUESTED", { icon: "waiting", color: "text.secondary" }],
+    ["EXPECTED", { icon: "waiting", color: "text.secondary" }],
+    ["ERROR", { icon: "failure", color: "error.main" }],
+  ])("presents a %s check distinctly", (state, presentation) => {
+    expect(getCheckStatePresentation(state)).toEqual(presentation);
   });
 
   it("shows the branch pull request's unresolved review threads and opens its conversation", () => {

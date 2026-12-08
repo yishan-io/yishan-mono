@@ -1,4 +1,5 @@
 import type { GitPullRequestCheck, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import { isFailingCheckState } from "../../queries/pullRequestCheckState";
 import { livePrStatus } from "../../queries/pullRequestQueries";
 
 /** What the pane shows of the branch's pull request. */
@@ -15,11 +16,9 @@ export type PullRequestTabDerivedState = {
   prOpen: boolean;
 };
 
-const failingCheckStates = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED"]);
-
 /** Returns whether a pull request check should block merge actions. */
 export function isFailingCheck(check: GitPullRequestCheck): boolean {
-  return failingCheckStates.has(check.state.toUpperCase());
+  return isFailingCheckState(check.state);
 }
 
 /** Returns whether a live pull request can be merged from the current view. */
