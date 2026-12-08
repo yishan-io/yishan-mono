@@ -20,11 +20,16 @@ type SearchRequest struct {
 	Limit             int
 }
 
-// Search returns the matches of req, best first. The user entry directory is
-// synced first, since no watcher follows hand edits there.
-func (s *Service) Search(_ context.Context, req SearchRequest) ([]index.SearchResult, error) {
+// Search returns the matches of req, best first. The user and project entry
+// directories are synced first, since no watcher follows hand edits there.
+func (s *Service) Search(ctx context.Context, req SearchRequest) ([]index.SearchResult, error) {
 	if s.userDir != "" && !req.RemoteHost {
 		s.syncEntryDir(s.userEntryDir())
+	}
+	if req.ProjectID != "" {
+		if dir, err := s.projectEntryDir(ctx, req.ProjectID); err == nil {
+			s.syncEntryDir(dir)
+		}
 	}
 	return s.db.SearchMemory(index.SearchInput{
 		Query: req.Query, ProjectID: req.ProjectID, ExcludeUser: req.RemoteHost,
@@ -32,11 +37,9 @@ func (s *Service) Search(_ context.Context, req SearchRequest) ([]index.SearchRe
 	})
 }
 
-// Reconcile rebuilds the index from disk: the documents and project entries
-// of refs, the task
-// documents of taskContexts, and the user entries.
-// It also rewrites stale INDEX.md files. It registers taskContexts for the
-// watcher.
+// Reconcile rebuilds the index from disk: the documents of refs, the task
+// documents of taskContexts, and the user and project entries. It also
+// rewrites stale INDEX.md files. It registers taskContexts for the watcher.
 func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.TaskContextRef) (index.ReconcileResult,
 	error) {
 	entryDirs := s.ownEntryDirs()
@@ -48,11 +51,6 @@ func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.Task
 	}
 	s.registerTaskContexts(taskContexts)
 	logInvalidEntries(result.Invalid)
-	for _, ref := range refs {
-		if contextRoot := index.ResolveContextRoot(ref.WorktreePath); contextRoot != "" {
-			entryDirs = append(entryDirs, index.ProjectEntryDir(contextRoot, ref.ProjectID))
-		}
-	}
 	for _, dir := range entryDirs {
 		s.withDirLock(dir, s.refreshDirIndex)
 	}
@@ -84,16 +82,6 @@ func (s *Service) syncEntryDir(dir index.EntryDir) {
 			log.Warn().Err(err).Str("dir", dir.Dir).Msg("memory entry directory sync failed")
 		}
 	})
-}
-
-// onEntryFileChanged follows a changed or deleted project entry file.
-func (s *Service) onEntryFileChanged(path string, dir index.EntryDir) error {
-	var err error
-	s.withDirLock(dir, func(dir index.EntryDir) {
-		s.refreshDirIndex(dir)
-		err = s.db.IndexEntryFile(path, dir)
-	})
-	return err
 }
 
 func (s *Service) withDirLock(dir index.EntryDir, run func(index.EntryDir)) {

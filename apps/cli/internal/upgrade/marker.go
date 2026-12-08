@@ -14,8 +14,10 @@ import (
 
 // CurrentLayout is the layout of the Yishan home this build reads. 0 is any
 // home without a marker: Yishan 0.27 and older, or nothing at all yet.
-// 1 is the 0.28 layout: data/, cloud/, run/, logs/ and cache/.
-const CurrentLayout = 1
+// 1 is the 0.28 layout: data/, cloud/, run/, logs/ and cache/. 2 is the 0.30
+// layout: project memory entries in data/memory/projects/<projectId>/
+// instead of the memory/ directory of each context root.
+const CurrentLayout = 2
 
 // markerFileName is the version marker in the data directory.
 const markerFileName = "home.json"

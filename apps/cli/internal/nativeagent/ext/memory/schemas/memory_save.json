@@ -32,7 +32,6 @@
       "type": "string",
       "enum": [
         "project",
-        "org",
         "user"
       ],
       "description": "project (default) for this repository, org for the organization's conventions, user for the user's own preferences."

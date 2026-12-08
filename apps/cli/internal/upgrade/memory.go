@@ -2,14 +2,11 @@ package upgrade
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 
 	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 // LegacyMemory is the 0.27 MEMORY.md of one project's context root.
@@ -19,41 +16,21 @@ type LegacyMemory struct {
 	ProjectID   string
 }
 
-// findLegacyMemory lists the 0.27 MEMORY.md files of the context roots the
-// workspaces in the database of dataDir link, once per root. It skips the
-// roots another Yishan home owns.
+// findLegacyMemory lists the 0.27 MEMORY.md files of the context roots of
+// the projects in the database of dataDir, once per root. It skips the roots
+// another Yishan home owns.
 func findLegacyMemory(home, dataDir string) ([]LegacyMemory, error) {
-	if !exists(filepath.Join(dataDir, "yishan.db")) {
-		return nil, nil
-	}
-	database, err := sqlite.OpenReadOnly(dataDir)
+	roots, err := projectContextRoots(home, dataDir)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = database.Close() }() // read-only
-	rows, err := database.Query(`SELECT local_path, project_id FROM workspaces
-		WHERE COALESCE(local_path, '') <> '' AND COALESCE(project_id, '') <> '' ORDER BY created_at`)
-	if err != nil {
-		return nil, fmt.Errorf("list workspaces: %w", err)
-	}
-	defer func() { _ = rows.Close() }() // read-only
-	seen := map[string]bool{}
 	var found []LegacyMemory
-	for rows.Next() {
-		var worktree, projectID string
-		if err := rows.Scan(&worktree, &projectID); err != nil {
-			return nil, fmt.Errorf("list workspaces: %w", err)
-		}
-		root := index.ResolveContextRoot(worktree)
-		if root == "" || seen[root] || !ownsContextRoot(home, root) {
-			continue
-		}
-		seen[root] = true
-		if path := memory.LegacyProjectFile(root); exists(path) {
-			found = append(found, LegacyMemory{Path: path, ContextRoot: root, ProjectID: projectID})
+	for _, root := range roots {
+		if path := memory.LegacyProjectFile(root.ContextRoot); exists(path) {
+			found = append(found, LegacyMemory{Path: path, ContextRoot: root.ContextRoot, ProjectID: root.ProjectID})
 		}
 	}
-	return found, rows.Err()
+	return found, nil
 }
 
 // ownsContextRoot reports whether the upgrade of home may convert the memory
@@ -76,7 +53,7 @@ func ownsContextRoot(home, contextRoot string) bool {
 
 // convertMemory turns the 0.27 memory files into entries: PERSONA.md into
 // user entries, each MEMORY.md into project entries. It backs up each file
-// and the entry directory it writes first. A failure does not stop the
+// and the entry directories it writes first. A failure does not stop the
 // upgrade: the report and the marker list it, and a retry converts it.
 func convertMemory(ctx context.Context, home string, b *backup, report *Report) {
 	dataDir := filepath.Join(home, config.DataDirName)
@@ -88,14 +65,18 @@ func convertMemory(ctx context.Context, home string, b *backup, report *Report) 
 	if len(files) == 0 && legacyDir == "" {
 		return
 	}
-	memoryDir := filepath.Join(dataDir, "memory")
-	userDir := filepath.Join(memoryDir, "user")
-	indexFiles := databaseFiles(filepath.Join(memoryDir, "memory.db"))
-	if err := saveAndMark(b, append(indexFiles, userDir)...); err != nil {
+	dirs := memoryDirsOf(dataDir)
+	// Every entry directory is backed up before any conversion writes to
+	// it: several MEMORY.md files can belong to one project.
+	written := append(dirs.indexFiles(), dirs.user)
+	for _, file := range files {
+		written = append(written, dirs.project(file.ProjectID))
+	}
+	if err := saveAndMark(b, written...); err != nil {
 		report.fail("back up the memory: %v", err)
 		return
 	}
-	svc, err := memory.NewService(memory.Deps{DBPath: indexFiles[0], UserDir: userDir})
+	svc, err := dirs.open()
 	if err != nil {
 		report.fail("open the memory: %v", err)
 		return
@@ -114,13 +95,12 @@ func convertMemory(ctx context.Context, home string, b *backup, report *Report) 
 }
 
 func convertProjectMemory(ctx context.Context, svc *memory.Service, b *backup, file LegacyMemory, report *Report) {
-	entryDir := index.ProjectEntryDir(file.ContextRoot, file.ProjectID).Dir
 	if err := b.save(file.Path, memory.LegacyLockFile(file.Path)); err != nil {
 		report.fail("back up %s: %v", file.Path, err)
 		return
 	}
-	if err := saveAndMark(b, entryDir, memory.MigratedFile(file.Path)); err != nil {
-		report.fail("back up %s: %v", entryDir, err)
+	if err := saveAndMark(b, memory.MigratedFile(file.Path)); err != nil {
+		report.fail("back up %s: %v", memory.MigratedFile(file.Path), err)
 		return
 	}
 	reportConversion(report, file.Path)(svc.MigrateLegacyProject(ctx, file.ContextRoot, file.ProjectID))
@@ -147,4 +127,30 @@ func reportConversion(report *Report, path string) func(int, error) {
 
 func databaseFiles(path string) []string {
 	return []string{path, path + "-wal", path + "-shm"}
+}
+
+// memoryDirs are the places of the memory in a data directory, as the daemon
+// sets them.
+type memoryDirs struct {
+	index    string
+	user     string
+	projects string
+}
+
+func memoryDirsOf(dataDir string) memoryDirs {
+	memoryDir := filepath.Join(dataDir, "memory")
+	return memoryDirs{
+		index: filepath.Join(memoryDir, "memory.db"), user: filepath.Join(memoryDir, "user"),
+		projects: filepath.Join(memoryDir, "projects"),
+	}
+}
+
+func (d memoryDirs) indexFiles() []string { return databaseFiles(d.index) }
+
+func (d memoryDirs) project(projectID string) string { return filepath.Join(d.projects, projectID) }
+
+// open opens the memory service on the dirs, without a project check: the
+// project ids come from the database.
+func (d memoryDirs) open() (*memory.Service, error) {
+	return memory.NewService(memory.Deps{DBPath: d.index, UserDir: d.user, ProjectsDir: d.projects})
 }

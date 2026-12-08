@@ -15,11 +15,12 @@ import (
 )
 
 // setAsidePrefix names the directory a restore moves the upgraded entries to.
-const setAsidePrefix = "0.28"
+const setAsidePrefix = "set-aside"
 
 // Restore puts the files of a backup back where they were and sets aside
-// what the upgrade created, under backups/0.28-<time>/, so the home is as it
-// was before the upgrade. backupName is a directory under backups/ or a path.
+// what the upgrade created, under backups/set-aside-<time>/, so the home is
+// as it was before the upgrade. A backup that holds the home marker puts it
+// back; otherwise the marker is removed. backupName is a directory under backups/ or a path.
 // It stops the daemon first and checks the whole backup before it changes
 // anything. It returns the set-aside directory.
 func Restore(home, backupName string, now time.Time) (string, error) {
@@ -50,6 +51,9 @@ func Restore(home, backupName string, now time.Time) (string, error) {
 		if err := restoreFile(dir, home, setAside, file); err != nil {
 			return setAside, err
 		}
+	}
+	if m.holdsMarker(home) {
+		return setAside, nil
 	}
 	return setAside, removeMarker(home)
 }

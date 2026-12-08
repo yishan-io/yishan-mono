@@ -29,18 +29,21 @@ type Deps struct {
 	// UserDir holds the user's entries; empty leaves the user scope
 	// unavailable.
 	UserDir string
-	// Projects resolves a project's context directory. Without it the
-	// project scope is unavailable.
-	Projects ProjectResolver
+	// ProjectsDir holds one entry directory per project, named by the
+	// project id; empty leaves the project scope unavailable.
+	ProjectsDir string
+	// Projects checks that a project exists before its memory is used; nil
+	// accepts every project id.
+	Projects ProjectLookup
 	// Now dates entries; nil means time.Now.
 	Now func() time.Time
 	// Sources lists the workspaces and task contexts ReconcileAll indexes.
 	// Without it ReconcileAll indexes the user entries only.
 	Sources func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
-	// OwnsContextRoot reports whether the background work, extraction and
-	// curation, may write to a context root. A workspace's .my-context can
-	// link into another Yishan home, such as the default home seen from a
-	// development home. Nil owns every root.
+	// OwnsContextRoot reports whether the curation may distill a context
+	// root's archive/ files, which it renames once distilled. A workspace's
+	// .my-context can link into another Yishan home, such as the default
+	// home seen from a development home. Nil owns every root.
 	OwnsContextRoot func(contextRoot string) bool
 }
 
@@ -53,7 +56,8 @@ type Service struct {
 	history     *store.History
 	marks       *store.Marks
 	userDir     string
-	projects    ProjectResolver
+	projectsDir string
+	projects    ProjectLookup
 	now         func() time.Time
 	sources     func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
 	ownsRoot    func(string) bool
@@ -90,7 +94,7 @@ func NewService(deps Deps) (*Service, error) {
 	}
 	return &Service{
 		preferences: deps.Preferences, db: db, history: history, marks: marks,
-		userDir: deps.UserDir, projects: deps.Projects,
+		userDir: deps.UserDir, projectsDir: deps.ProjectsDir, projects: deps.Projects,
 		now: now, sources: deps.Sources, ownsRoot: deps.OwnsContextRoot,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
@@ -112,18 +116,15 @@ func (s *Service) UpdateConfig(cfg Config) {
 	s.config = cfg
 }
 
-// OnFileChanged re-indexes a single file. worktreePath is the git worktree
-// directory; the canonical context root is resolved internally.
+// OnFileChanged re-indexes a single document. worktreePath is the git
+// worktree directory; the canonical context root is resolved internally.
 func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID string) error {
 	if taskContext, documentType, ok := s.findTaskContext(filePath); ok {
 		return s.db.IndexTaskContextFileOnDisk(filePath, taskContext, documentType)
 	}
 	contextRoot := index.ResolveContextRoot(worktreePath)
-	if index.IsEntryPath(filePath, contextRoot) {
-		return s.onEntryFileChanged(filePath, index.ProjectEntryDir(contextRoot, projectID))
-	}
-	if index.IsTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) ||
-		!shouldIndexPath(filePath) {
+	if index.IsLegacyEntryPath(filePath, contextRoot) || index.IsTopLevelTaskContextPath(filePath, contextRoot) ||
+		s.isManagedTaskContextPath(filePath) || !shouldIndexPath(filePath) {
 		return nil
 	}
 	return s.db.IndexFileOnDisk(filePath, contextRoot, projectID)

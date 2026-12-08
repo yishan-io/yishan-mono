@@ -63,7 +63,7 @@ func (s *Service) Get(ctx context.Context, t Target, slug string) (entry.Entry, 
 
 // Save creates or replaces one entry and returns it as written.
 func (s *Service) Save(ctx context.Context, req SaveRequest) (entry.Entry, error) {
-	dir, err := s.writeDir(ctx, req.Origin, req.Target)
+	dir, err := s.entryDir(ctx, req.Target)
 	if err != nil {
 		return entry.Entry{}, err
 	}
@@ -99,7 +99,7 @@ func (s *Service) Save(ctx context.Context, req SaveRequest) (entry.Entry, error
 // Supersede marks slug as replaced by the active entry by of the same target.
 func (s *Service) Supersede(ctx context.Context, origin Origin, t Target, slug string, by string) (entry.Entry,
 	error) {
-	dir, err := s.writeDir(ctx, origin, t)
+	dir, err := s.entryDir(ctx, t)
 	if err != nil {
 		return entry.Entry{}, err
 	}
@@ -124,7 +124,7 @@ func (s *Service) Supersede(ctx context.Context, origin Origin, t Target, slug s
 
 // Delete removes one entry of t.
 func (s *Service) Delete(ctx context.Context, origin Origin, t Target, slug string) error {
-	dir, err := s.writeDir(ctx, origin, t)
+	dir, err := s.entryDir(ctx, t)
 	if err != nil {
 		return err
 	}

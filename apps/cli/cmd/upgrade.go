@@ -126,7 +126,7 @@ func printUpgradePlan(plan upgrade.Plan) error {
 	case plan.UpToDate:
 		fmt.Printf("%s has the current layout: nothing to upgrade.\n", plan.Home)
 		return nil
-	case plan.Fresh():
+	case plan.Fresh(), plan.FromLayout > 0 && len(plan.ProjectEntries) == 0 && plan.MemoryProblem == "":
 		fmt.Printf("%s has no data of an older version: the upgrade only marks it.\n", plan.Home)
 		return nil
 	}
@@ -143,8 +143,11 @@ func printUpgradePlan(plan upgrade.Plan) error {
 	for _, file := range plan.MemoryFiles {
 		fmt.Printf("It converts %s.\n", file.Path)
 	}
+	for _, dir := range plan.ProjectEntries {
+		fmt.Printf("It moves the memory entries of project %s out of %s.\n", dir.ProjectID, dir.Dir)
+	}
 	if plan.MemoryProblem != "" {
-		fmt.Printf("It cannot list the MEMORY.md files yet: %s\n", plan.MemoryProblem)
+		fmt.Printf("It cannot list the project memory files yet: %s\n", plan.MemoryProblem)
 	}
 	return nil
 }

@@ -10,15 +10,11 @@ import (
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// fakeProjects resolves projects from a fixed table.
-type fakeProjects map[string]ProjectInfo
+// fakeProjects knows a fixed set of projects.
+type fakeProjects map[string]bool
 
-func (f fakeProjects) ResolveProject(_ context.Context, projectID string) (ProjectInfo, error) {
-	info, ok := f[projectID]
-	if !ok {
-		return ProjectInfo{}, ErrInvalidTarget
-	}
-	return info, nil
+func (f fakeProjects) HasProject(_ context.Context, projectID string) (bool, error) {
+	return f[projectID], nil
 }
 
 type serviceFixture struct {
@@ -26,11 +22,14 @@ type serviceFixture struct {
 	home        string
 	contextRoot string
 	worktree    string
-	today       time.Time
+	// projectDir is the entry directory of p1.
+	projectDir string
+	today      time.Time
 }
 
-// newServiceFixture builds a service with a Yishan home, one project p1 in
-// org o1 whose worktree links its context root, and a settable clock.
+// newServiceFixture builds a service with a Yishan home, a project p1 whose
+// worktree links its context root, a project bare with no checkout or
+// context root, and a settable clock.
 func newServiceFixture(t *testing.T) *serviceFixture {
 	t.Helper()
 	f := &serviceFixture{home: t.TempDir(), today: time.Date(2026, 12, 4, 10, 0, 0, 0, time.Local)}
@@ -42,10 +41,12 @@ func newServiceFixture(t *testing.T) *serviceFixture {
 	if err := os.Symlink(root, filepath.Join(f.worktree, config.ContextDirName())); err != nil {
 		t.Fatal(err)
 	}
+	projectsDir := filepath.Join(f.home, "projects")
+	f.projectDir = filepath.Join(projectsDir, "p1")
 	svc, err := NewService(Deps{
 		DBPath: filepath.Join(t.TempDir(), "memory.db"), UserDir: filepath.Join(f.home, "user"),
-		Projects: fakeProjects{"p1": {ContextRoot: root}, "bare": {}},
-		Now:      func() time.Time { return f.today },
+		ProjectsDir: projectsDir, Projects: fakeProjects{"p1": true, "bare": true},
+		Now: func() time.Time { return f.today },
 	})
 	if err != nil {
 		t.Fatal(err)

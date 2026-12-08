@@ -85,7 +85,7 @@ func TestMigrateLegacy_LeavesTheFileWhenItCannotWrite(t *testing.T) {
 	projectFile := filepath.Join(f.contextRoot, "MEMORY.md")
 	writeLegacyFile(t, projectFile, "## Decisions\n\n- First rule\n- Second rule\n")
 	// A file where the memory directory belongs makes every write fail.
-	writeLegacyFile(t, filepath.Join(f.contextRoot, "memory"), "not a directory")
+	writeLegacyFile(t, f.projectDir, "not a directory")
 
 	_, err := f.svc.MigrateLegacyProject(context.Background(), f.contextRoot, "p1")
 

@@ -35,7 +35,7 @@ func TestAMemoryFileThatFailsDoesNotStopTheUpgradeAndRetryConvertsIt(t *testing.
 	home := filepath.Join(userHome, ".yishan")
 	clone := writeClone(t, filepath.Join(userHome, "code", "app"))
 	// A file where the entry directory belongs makes every write fail.
-	blocker := filepath.Join(clone, ".my-context", "memory")
+	blocker := filepath.Join(home, "data", "memory", "projects", "p1")
 	writeLegacyFile(t, blocker, "not a directory")
 	writeLegacyHome(t, home, clone)
 

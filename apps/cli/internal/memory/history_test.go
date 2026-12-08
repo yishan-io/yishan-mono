@@ -60,7 +60,7 @@ func TestUndo_RevertsAWholeBatch(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
 	old, _ := f.svc.Save(ctx, saveRequest(projectTarget, "Merge commits on main"))
-	dir := filepath.Join(f.contextRoot, "memory")
+	dir := f.projectDir
 	oldContent := readFile(t, entry.Path(dir, old.Slug))
 
 	curation := Origin{Actor: ActorCuration, BatchID: NewBatchID()}

@@ -186,7 +186,7 @@ func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
 	assertMissing(t, filepath.Join(home, "profiles", "default", "credential.yaml"))
 	for _, path := range []string{
 		filepath.Join(clone, ".my-context", "MEMORY.md.migrated"),
-		filepath.Join(clone, ".my-context", "memory", "squash-merge-on-main.md"),
+		filepath.Join(home, "data", "memory", "projects", "p1", "squash-merge-on-main.md"),
 		filepath.Join(home, "contexts", "acme", "app", "MEMORY.md.migrated"),
 		filepath.Join(home, "data", "memory", "user", "PERSONA.md.migrated"),
 	} {
@@ -195,6 +195,7 @@ func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
 		}
 	}
 	assertMissing(t, filepath.Join(home, "memory"))
+	assertMissing(t, filepath.Join(clone, ".my-context", "memory"))
 	for path, want := range map[string]string{
 		filepath.Join(home, "data", "tasks", "2026-06", "t1", "plan.md"):  "# Plan\n",
 		filepath.Join(home, "data", "tasks", "2026-11", "t2", "notes.md"): "a note\n",

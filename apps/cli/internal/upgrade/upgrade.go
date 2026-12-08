@@ -1,11 +1,13 @@
-// Package upgrade turns a Yishan 0.27 home into the 0.28 layout, once, before
-// the daemon starts. It backs up what it changes, runs every one-time step in
-// a fixed order and then writes the home marker. Restore puts a backed-up
-// home back.
+// Package upgrade turns an older Yishan home into the current layout, once,
+// before the daemon starts: a 0.27 home into the 0.28 layout (1), and a
+// layout 1 home into the 0.30 layout (2), whose project memory entries live
+// in the data directory. It backs up what it changes, runs every one-time
+// step in a fixed order and then writes the home marker. Restore puts a
+// backed-up home back.
 //
-// It is a one-off for the 0.28 release and is removed in 0.30, together with
-// the yishan upgrade command and daemonctl.StopIn. Schema changes of later
-// releases belong in sqlite migrations, not here.
+// It is a one-off for the 0.28 to 0.30 releases and is removed in 0.31,
+// together with the yishan upgrade command and daemonctl.StopIn. Schema
+// changes of later releases belong in sqlite migrations, not here.
 package upgrade
 
 import (
@@ -42,8 +44,14 @@ type Plan struct {
 	// MemoryFiles are the 0.27 MEMORY.md files of the projects' context
 	// roots. They are listed only when the database needs no move.
 	MemoryFiles []LegacyMemory
-	// MemoryProblem says why MemoryFiles could not be listed, or is "".
+	// ProjectEntries are the project entry directories in the context roots,
+	// which move to the data directory.
+	ProjectEntries []LegacyEntries
+	// MemoryProblem says why MemoryFiles or ProjectEntries could not be
+	// listed, or is "".
 	MemoryProblem string
+	// FromLayout is the layout of a home with a marker; 0 for older homes.
+	FromLayout int
 	// TaskContexts are the 0.27 task context directories, which move to the
 	// data directory.
 	TaskContexts []string
@@ -55,8 +63,8 @@ type Plan struct {
 // Fresh reports whether the home holds nothing of an older layout: the
 // upgrade only writes the marker.
 func (p Plan) Fresh() bool {
-	return !p.UpToDate && len(p.Moves) == 0 && p.LegacyMemoryDir == "" &&
-		len(p.MemoryFiles) == 0 && p.MemoryProblem == "" && len(p.TaskContexts) == 0
+	return !p.UpToDate && p.FromLayout == 0 && len(p.Moves) == 0 && p.LegacyMemoryDir == "" &&
+		len(p.MemoryFiles) == 0 && len(p.ProjectEntries) == 0 && p.MemoryProblem == "" && len(p.TaskContexts) == 0
 }
 
 // Check plans the upgrade of home and changes nothing.
@@ -66,8 +74,16 @@ func Check(home string) (Plan, error) {
 	if err != nil {
 		return plan, err
 	}
+	dataDir := filepath.Join(home, config.DataDirName)
 	if ok && marker.Layout >= CurrentLayout {
 		plan.UpToDate, plan.marker = true, marker
+		return plan, nil
+	}
+	if ok {
+		plan.FromLayout, plan.marker = marker.Layout, marker
+		if plan.ProjectEntries, err = findLegacyEntries(home, dataDir); err != nil {
+			plan.MemoryProblem = err.Error()
+		}
 		return plan, nil
 	}
 	if plan.Moves, err = planLayout(home); err != nil {
@@ -80,7 +96,9 @@ func Check(home string) (Plan, error) {
 	// Opening a database of an older layout would add -wal and -shm files
 	// beside it; its MEMORY.md files are listed once it has moved.
 	if len(plan.Moves) == 0 {
-		if plan.MemoryFiles, err = findLegacyMemory(home, filepath.Join(home, config.DataDirName)); err != nil {
+		if plan.MemoryFiles, err = findLegacyMemory(home, dataDir); err != nil {
+			plan.MemoryProblem = err.Error()
+		} else if plan.ProjectEntries, err = findLegacyEntries(home, dataDir); err != nil {
 			plan.MemoryProblem = err.Error()
 		}
 	}
@@ -119,6 +137,8 @@ func Run(ctx context.Context, home string, opts Options) (Report, error) {
 		return retry(ctx, home, plan.marker, now())
 	case plan.UpToDate:
 		return Report{Home: home, Status: StatusUpToDate, Failed: plan.marker.Problems}, nil
+	case plan.FromLayout > 0:
+		return upgradeLayout1(ctx, plan, now())
 	case plan.Fresh():
 		marker := Marker{Layout: CurrentLayout, UpgradedAt: now().UTC()}
 		return Report{Home: home, Status: StatusFresh}, writeMarker(home, marker)
@@ -144,6 +164,7 @@ func upgrade(ctx context.Context, plan Plan, now time.Time) (Report, error) {
 		// Not converted memory files do not stop the upgrade; the marker
 		// lists them for a retry.
 		convertMemory(ctx, plan.Home, b, report)
+		moveProjectEntries(ctx, plan.Home, b, report)
 		err = writeMarker(plan.Home, Marker{
 			Layout: CurrentLayout, UpgradedFrom: legacyBackupPrefix, UpgradedAt: now.UTC(), Backup: b.relDir(),
 			Problems: report.Failed,
@@ -157,8 +178,8 @@ func upgrade(ctx context.Context, plan Plan, now time.Time) (Report, error) {
 	return *report, nil
 }
 
-// retry converts the memory files an upgrade could not convert, with a
-// backup of its own, and records what is still not converted.
+// retry converts the memory files and moves the project entries an upgrade
+// could not, with a backup of its own, and records what is still not done.
 func retry(ctx context.Context, home string, marker Marker, now time.Time) (Report, error) {
 	report := &Report{Home: home, Status: StatusRetried}
 	lock, err := takeHome(home)
@@ -171,9 +192,12 @@ func retry(ctx context.Context, home string, marker Marker, now time.Time) (Repo
 		return *report, err
 	}
 	report.Backup = b.dir
-	convertMemory(ctx, home, b, report)
-	marker.Problems = report.Failed
-	report.Err = writeMarker(home, marker)
+	if report.Err = b.save(markerPath(home)); report.Err == nil {
+		convertMemory(ctx, home, b, report)
+		moveProjectEntries(ctx, home, b, report)
+		marker.Problems = report.Failed
+		report.Err = writeMarker(home, marker)
+	}
 	writeReport(b, report)
 	return *report, report.Err
 }

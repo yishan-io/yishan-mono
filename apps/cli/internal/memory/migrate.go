@@ -47,11 +47,18 @@ func MigratedFile(path string) string {
 // file becomes one batch of entries and is then renamed with
 // legacy.MigratedSuffix. A file that fails is rolled back and left in place.
 
-// MigrateLegacyProject turns the MEMORY.md of a context root into project
-// entries and returns how many it made. A missing file is not an error.
+// MigrateLegacyProject turns the MEMORY.md of a context root into entries of
+// the project and returns how many it made. A missing file is not an error.
 func (s *Service) MigrateLegacyProject(ctx context.Context, contextRoot, projectID string) (int, error) {
-	dir := index.ProjectEntryDir(contextRoot, projectID)
-	return s.migrateLegacyFile(ctx, LegacyProjectFile(contextRoot), dir, legacy.ParseProject)
+	path := LegacyProjectFile(contextRoot)
+	if !fileExists(path) {
+		return 0, nil
+	}
+	dir, err := s.projectEntryDir(ctx, projectID)
+	if err != nil {
+		return 0, err
+	}
+	return s.migrateLegacyFile(ctx, path, dir, legacy.ParseProject)
 }
 
 // MigrateLegacyPersona turns the 0.27 PERSONA.md in legacyDir into user

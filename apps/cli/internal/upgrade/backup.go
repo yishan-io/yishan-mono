@@ -95,14 +95,15 @@ func (b *backup) relDir() string {
 }
 
 // save copies paths, files or whole directories, into the backup. Missing
-// paths are skipped; a path saved before is not copied again.
+// paths are skipped; a path saved before is not copied again, and neither is
+// one inside a path recorded as created: what is there now the upgrade wrote.
 func (b *backup) save(paths ...string) error {
 	for _, path := range paths {
 		err := filepath.WalkDir(path, func(walked string, entry fs.DirEntry, err error) error {
 			if errors.Is(err, fs.ErrNotExist) && walked == path {
 				return nil
 			}
-			if err != nil || entry.IsDir() || b.saved[walked] {
+			if err != nil || entry.IsDir() || b.saved[walked] || insideAny(walked, b.manifest.Created) {
 				return err
 			}
 			return b.saveEntry(walked, entry)

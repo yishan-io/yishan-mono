@@ -15,7 +15,6 @@
       "type": "string",
       "enum": [
         "project",
-        "org",
         "user"
       ],
       "description": "The entry's scope; project by default."

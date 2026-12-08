@@ -14,27 +14,26 @@ A session in a Yishan terminal starts with a `<memory>` block: user preferences 
 | Scope | What goes there |
 |---|---|
 | `project` (default) | Decisions and discoveries about this repository |
-| `org` | Conventions and decisions of the organization, shared by its projects |
 | `user` | The user's own preferences and habits: language, tone, workflow |
 
-Company or project facts never go in `user`: user entries reach every org's sessions. When unsure, use `project`.
+Company or project facts never go in `user`: user entries reach every project's sessions. When unsure, use `project`.
 
-The project comes from `--project-id` or `YISHAN_PROJECT_ID`, which is already set in a Yishan terminal. The org scope uses the project's org unless you pass `--org-id`. Never invent or guess an ID.
+The project comes from `--project-id` or `YISHAN_PROJECT_ID`, which is already set in a Yishan terminal. Never invent or guess an ID. Project memory does not need a checkout or a `.my-context` directory: the daemon keeps every entry in its own data directory.
 
 ## Commands
 
 - `yishan memory search "<1-3 keywords>"`: search entries, `.my-context/` documents and task documents. Add `--include-superseded` to see replaced entries.
-- `yishan memory list [--scope user|org|project]`: list the entries of one scope.
+- `yishan memory list [--scope user|project]`: list the entries of one scope.
 - `yishan memory get <slug> [--scope ...]`: show one entry in full.
 - `yishan memory save --type decision|discovery|convention|preference --title "<one line>" (--body "<text>" | --file <path> | --file -) [--scope ...] [--slug <slug>]`: save one fact. Without `--slug` it creates a new entry named after the title. With `--slug` it updates that entry.
 - `yishan memory supersede <slug> --by <slug> [--scope ...]`: mark an entry as replaced by a newer one in the same scope.
 - `yishan memory delete <slug> [--scope ...]`: delete an entry that was wrong.
-- `yishan memory read <path>`: read one file under `.my-context/`, relative to it.
+- `yishan memory read <path>`: read one document under `.my-context/`, relative to it. Entries are not documents: read them with `get`.
 - `yishan memory history [--scope ...]` and `yishan memory undo <batch-id>`: list recorded changes and revert one batch.
 
 ## When to search
 
-Search before you change structure, reopen a past decision, or ask the user to repeat history. Use few, specific keywords. Read the entry or file a result points to before you rely on its snippet.
+Search before you change structure, reopen a past decision, or ask the user to repeat history. Use few, specific keywords. Before you rely on a snippet, read the result in full: an entry result (`source` is `entry`) with `yishan memory get <slug> --scope <scope>`, a document result with `yishan memory read`.
 
 ## When to save
 

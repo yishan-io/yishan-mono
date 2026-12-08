@@ -42,24 +42,17 @@ type Origin struct {
 	BatchID string
 }
 
-// ProjectInfo is what memory needs to know about a project. ContextRoot is
-// empty when the project has no local context directory.
-type ProjectInfo struct {
-	ContextRoot string
-}
-
-// ProjectResolver finds a project's context directory.
-type ProjectResolver interface {
-	ResolveProject(ctx context.Context, projectID string) (ProjectInfo, error)
+// ProjectLookup tells whether a project exists, so memory is not written for
+// an unknown project id.
+type ProjectLookup interface {
+	HasProject(ctx context.Context, projectID string) (bool, error)
 }
 
 var (
 	// ErrInvalidTarget marks a target with an unknown scope or a missing id.
 	ErrInvalidTarget = apperror.NewSentinel(apperror.InvalidParams, "invalid memory target")
-	// ErrNoContextRoot marks a project without a local context directory.
-	ErrNoContextRoot = apperror.NewSentinel(apperror.NotFound, "project has no context directory")
-	// ErrScopeUnavailable marks the user scope of a service built
-	// without a Yishan home.
+	// ErrScopeUnavailable marks a scope whose directory the service was
+	// built without.
 	ErrScopeUnavailable = apperror.NewSentinel(apperror.ToolUnavailable, "memory scope unavailable")
 	// ErrNothingToUndo marks a batch that is unknown or already undone.
 	ErrNothingToUndo = apperror.NewSentinel(apperror.NotFound, "no memory change to undo")
@@ -67,8 +60,4 @@ var (
 	ErrUndoConflict = apperror.NewSentinel(apperror.InvalidParams, "memory changed since; cannot undo")
 	// ErrSupersede marks a supersede whose replacement cannot take over.
 	ErrSupersede = apperror.NewSentinel(apperror.InvalidParams, "cannot supersede memory entry")
-	// ErrForeignContext rejects a background write into a context directory
-	// another Yishan home owns.
-	ErrForeignContext = apperror.NewSentinel(apperror.ToolUnavailable,
-		"the context directory belongs to another Yishan home")
 )
