@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"strconv"
 	"syscall"
 	"time"
@@ -35,7 +34,6 @@ type StartConfig struct {
 const (
 	daemonStartProbeTimeout = 250 * time.Millisecond
 	daemonStartStopTimeout  = 10 * time.Second
-	daemonStartReadyTimeout = 5 * time.Second
 	daemonStartMaxAttempts  = 3
 )
 
@@ -135,36 +133,63 @@ func resolveStartAction(
 // daemon lock, never the state file: a healthy lock holder is adopted, an
 // unhealthy or unverifiable one is stopped and replaced, and a new daemon is
 // never spawned while a live holder exists — even when daemon.state.json is
-// missing or stale.
+// missing or stale. The daemon Start spawns itself is never stopped: a slow
+// first boot is waited for up to DefaultReadyTimeout.
 func Start(cfg StartConfig, statePath string) (daemonruntime.State, error) {
 	lockPath := daemonruntime.LockFilePathForState(statePath)
 
 	decision, pid, existing := resolveStartAction(lockPath, statePath, daemonStartProbeTimeout)
-	switch decision {
-	case startAdopt:
+	adopt, err := settleExisting(decision, pid, lockPath)
+	if err != nil {
+		return daemonruntime.State{}, err
+	}
+	if adopt {
 		log.Info().
 			Int("pid", existing.PID).
 			Str("address", net.JoinHostPort(existing.Host, strconv.Itoa(existing.Port))).
 			Msg("daemon already running")
 		return existing, nil
+	}
+
+	spawn := func() (daemonruntime.State, error) {
+		return spawnAndWait(cfg, statePath, DefaultReadyTimeout)
+	}
+	return spawnUntilReady(spawn, lockPath, statePath)
+}
+
+// settleExisting acts on a start decision about a daemon this call did not
+// spawn. It reports true when the healthy holder is to be adopted, stops an
+// unhealthy holder, and refuses when the holder cannot be identified.
+func settleExisting(decision startDecision, pid int, lockPath string) (bool, error) {
+	switch decision {
+	case startAdopt:
+		return true, nil
 	case startReplace:
 		log.Warn().Int("pid", pid).Msg("stopping existing daemon before start")
 		if err := stopPID(pid, daemonStartStopTimeout); err != nil && !errors.Is(err, ErrNotRunning) {
-			return daemonruntime.State{}, err
+			return false, err
 		}
 	case startRefuse:
-		return daemonruntime.State{}, fmt.Errorf(
+		return false, fmt.Errorf(
 			"start daemon: another daemon holds the daemon lock %q; run 'yishan daemon status' to inspect",
 			lockPath,
 		)
+	case startFresh:
 	}
+	return false, nil
+}
 
+// spawnUntilReady spawns a daemon and returns its state once it is ready. A
+// spawned daemon that is still starting at the deadline is left running and
+// reported as an error. When it exits early, usually because another daemon
+// won the lock, the holder is re-resolved: adopted, replaced, or refused —
+// never spawned alongside.
+func spawnUntilReady(
+	spawn func() (daemonruntime.State, error),
+	lockPath, statePath string,
+) (daemonruntime.State, error) {
 	for attempt := 0; attempt < daemonStartMaxAttempts; attempt++ {
-		if _, err := StartDetached(cfg); err != nil {
-			return daemonruntime.State{}, err
-		}
-
-		state, err := waitForReady(statePath, daemonStartReadyTimeout)
+		state, err := spawn()
 		if err == nil {
 			log.Info().
 				Int("pid", state.PID).
@@ -172,28 +197,22 @@ func Start(cfg StartConfig, statePath string) (daemonruntime.State, error) {
 				Msg("daemon started")
 			return state, nil
 		}
+		if !errors.Is(err, errChildExited) {
+			return daemonruntime.State{}, fmt.Errorf("start daemon: %w", err)
+		}
 
-		// Our child did not become ready, likely because another daemon won
-		// the daemon lock. Re-resolve the holder: adopt it, replace it, or
-		// refuse — never spawn alongside a live holder.
 		decision, pid, existing := resolveStartAction(lockPath, statePath, daemonStartProbeTimeout)
-		switch decision {
-		case startAdopt:
+		if decision == startFresh {
+			// Nothing else owns the home: the child failed on its own.
+			return daemonruntime.State{}, fmt.Errorf("start daemon: %w; see the daemon log", err)
+		}
+		adopt, settleErr := settleExisting(decision, pid, lockPath)
+		if settleErr != nil {
+			return daemonruntime.State{}, fmt.Errorf("%w (after %w)", settleErr, err)
+		}
+		if adopt {
 			log.Info().Int("pid", existing.PID).Msg("daemon already running")
 			return existing, nil
-		case startReplace:
-			if stopErr := stopPID(pid, daemonStartStopTimeout); stopErr != nil && !errors.Is(stopErr, ErrNotRunning) {
-				return daemonruntime.State{}, stopErr
-			}
-			continue
-		case startRefuse:
-			return daemonruntime.State{}, fmt.Errorf(
-				"start daemon: %w (another daemon holds the daemon lock %q; run 'yishan daemon status' to inspect)",
-				err,
-				lockPath,
-			)
-		default:
-			return daemonruntime.State{}, err
 		}
 	}
 
@@ -257,81 +276,6 @@ func stopPID(pid int, timeout time.Duration) error {
 	return stopProcess(pid, timeout)
 }
 
-func StartDetached(cfg StartConfig) (int, error) {
-	executable, err := os.Executable()
-	if err != nil {
-		return 0, fmt.Errorf("resolve current executable: %w", err)
-	}
-
-	args := []string{"daemon", "run"}
-	args = append(args, "--host", cfg.Host)
-	args = append(args, "--port", strconv.Itoa(cfg.Port))
-	args = append(args, "--relay-enabled="+strconv.FormatBool(cfg.RelayEnabled))
-	if cfg.RelayURL != "" {
-		args = append(args, "--relay-url", cfg.RelayURL)
-	}
-	if cfg.ConfigPath != "" {
-		args = append(args, "--config", cfg.ConfigPath)
-	}
-	if cfg.LogLevel != "" {
-		args = append(args, "--log-level", cfg.LogLevel)
-	}
-	// Pass --log-file only when the caller explicitly configured it. The
-	// detached process still receives LogFile as its initial stderr destination,
-	// but resolving the default itself lets it switch structured logs to the
-	// active account after bootstrap.
-	if cfg.HasCustomLogFile && cfg.LogFile != "" {
-		args = append(args, "--log-file", cfg.LogFile)
-	}
-
-	command := exec.Command(executable, args...)
-	command.Env = append(os.Environ(), daemonruntime.DetachedEnvKey+"=1")
-	devNull, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
-	if err != nil {
-		return 0, fmt.Errorf("open %s for daemon stdio: %w", os.DevNull, err)
-	}
-	defer func() {
-		if closeErr := devNull.Close(); closeErr != nil {
-			log.Warn().Err(closeErr).Msg("failed to close /dev/null handle")
-		}
-	}()
-	if cfg.Stdout != nil {
-		command.Stdout = cfg.Stdout
-	} else {
-		command.Stdout = devNull
-	}
-	if cfg.Stderr != nil {
-		command.Stderr = cfg.Stderr
-	} else if cfg.LogFile != "" {
-		// Redirect stderr to the log file so that Go runtime panics and other
-		// unrecoverable crashes are captured rather than silently dropped into
-		// /dev/null. The daemon writes structured JSON to the log file via
-		// zerolog, but the Go runtime writes plain text panic stacks directly
-		// to os.Stderr — without this redirect those are invisible.
-		stderrFile, openErr := os.OpenFile(cfg.LogFile, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
-		if openErr == nil {
-			command.Stderr = stderrFile
-			defer stderrFile.Close()
-		} else {
-			command.Stderr = devNull
-		}
-	} else {
-		command.Stderr = devNull
-	}
-	command.SysProcAttr = sysProcAttr()
-
-	if err := command.Start(); err != nil {
-		return 0, fmt.Errorf("start daemon process: %w", err)
-	}
-
-	pid := command.Process.Pid
-	if err := command.Process.Release(); err != nil {
-		log.Warn().Err(err).Msg("failed to release daemon process handle")
-	}
-
-	return pid, nil
-}
-
 // Locate returns the RPC address recorded for a running daemon process.
 // It does not probe health, so a busy daemon still answers one-shot calls.
 // A missing or unreadable state file, or a dead process, matches ErrNotRunning.
@@ -393,19 +337,6 @@ func ProbeHealth(state daemonruntime.State, timeout time.Duration) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-func waitForReady(statePath string, timeout time.Duration) (daemonruntime.State, error) {
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		state, err := daemonruntime.LoadState(statePath)
-		if err == nil && daemonruntime.IsProcessRunning(state.PID) && ProbeHealth(state, 250*time.Millisecond) {
-			return state, nil
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-
-	return daemonruntime.State{}, fmt.Errorf("timed out waiting for daemon to become ready")
-}
-
 // resolveStopPID returns the pid of the daemon that currently owns the
 // Yishan home and must be stopped before a restart: the live lock holder when it
 // can be identified from the lock file, otherwise the state-recorded daemon.
@@ -441,9 +372,5 @@ func Restart(
 		}
 	}
 
-	if _, err := StartDetached(cfg); err != nil {
-		return daemonruntime.State{}, err
-	}
-
-	return waitForReady(statePath, readyTimeout)
+	return spawnAndWait(cfg, statePath, readyTimeout)
 }
