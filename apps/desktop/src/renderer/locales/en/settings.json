@@ -539,6 +539,62 @@
           "failed": "Sign-in failed.",
           "start": "Could not start sign-in."
         }
+      },
+      "endpoints": {
+        "title": "Custom Endpoints",
+        "description": "Your own model service, such as LiteLLM or a company gateway. Any OpenAI- or Anthropic-compatible endpoint works; its models appear in the model picker.",
+        "empty": "No custom endpoints yet.",
+        "noKey": "No API key",
+        "modelCount_one": "{{count}} model: {{models}}",
+        "modelCount_other": "{{count}} models: {{models}}",
+        "columns": {
+          "name": "Endpoint"
+        },
+        "actions": {
+          "add": "Add Endpoint",
+          "edit": "Edit",
+          "remove": "Remove"
+        },
+        "api": {
+          "openai-completions": "OpenAI-compatible (Chat Completions)",
+          "openai-responses": "OpenAI Responses",
+          "anthropic-messages": "Anthropic Messages"
+        },
+        "dialog": {
+          "addTitle": "Add Custom Endpoint",
+          "editTitle": "Edit Custom Endpoint",
+          "nameLabel": "Name",
+          "nameHelp": "Shown in settings; its ID in the model picker is derived from it.",
+          "apiLabel": "API",
+          "baseUrlLabel": "Base URL",
+          "baseUrlHelp": "Usually ends in /v1, e.g. http://localhost:4000/v1 for LiteLLM.",
+          "baseUrlHelpAnthropic": "The address without /v1, e.g. https://llm.example.com.",
+          "keyLabel": "API Key",
+          "keyHelp": "Stored encrypted on this device. Leave empty if the endpoint needs no key.",
+          "keyKeepHelp": "A key is stored. Leave empty to keep it, or enter a new key to replace it.",
+          "headersLabel": "Extra Headers",
+          "headersHelp": "Optional. One \"Name: value\" per line, sent with every request.",
+          "modelsLabel": "Models",
+          "modelsHelp": "Model IDs as the endpoint names them. Context window is in tokens; empty uses 128000.",
+          "modelId": "Model ID",
+          "contextWindow": "Context window",
+          "reasoning": "Reasoning",
+          "images": "Images",
+          "removeModel": "Remove model",
+          "addModel": "Add model",
+          "fetchModels": "Fetch models"
+        },
+        "errors": {
+          "nameRequired": "Name is required.",
+          "baseUrlInvalid": "Enter an http(s) URL, such as https://llm.example.com/v1.",
+          "headerInvalid": "Write each header as \"Name: value\".",
+          "modelsRequired": "Add at least one model.",
+          "contextInvalid": "Context window must be a whole number of tokens."
+        },
+        "removeDialog": {
+          "title": "Remove Custom Endpoint",
+          "description": "Remove {{name}} and its stored API key? Its models will no longer be available to the agent."
+        }
       }
     },
     "customize": {

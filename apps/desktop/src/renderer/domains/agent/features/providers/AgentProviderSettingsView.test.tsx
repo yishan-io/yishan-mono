@@ -20,6 +20,7 @@ vi.mock("@renderer/transport/daemon", () =>
     "agentSession.listProviders": async () => ({ providers: await mocked.listProviders() }),
     "agentSession.saveApiKey": (params) => mocked.saveApiKey(params),
     "agentSession.removeProvider": (params) => mocked.removeProvider(params),
+    "agentSession.listEndpoints": async () => ({ endpoints: [] }),
   })),
 );
 
@@ -64,6 +65,15 @@ describe("AgentProviderSettingsView", () => {
     expect(screen.getByText("OpenAI Codex")).toBeTruthy();
     expect(screen.getByText("settings.providers.credentialType.apiKey")).toBeTruthy();
     expect(screen.getByText("settings.providers.credentialType.oauth")).toBeTruthy();
+  });
+
+  it("leaves custom endpoints to their own section", async () => {
+    mockListOnce([apiKeyProvider, { provider: "acme-gw", configured: true, type: "api_key", custom: true }]);
+
+    renderWithQueryClient(<AgentProviderSettingsView />, rendererQueryClient);
+
+    expect(await screen.findByText("DeepSeek")).toBeTruthy();
+    expect(screen.queryByText("acme-gw")).toBeNull();
   });
 
   it("renders environment providers with an Environment chip and no edit or remove", async () => {
