@@ -90,6 +90,9 @@ vi.mock("./DaemonVersionWarning", () => ({
   DaemonVersionWarning: () => null,
 }));
 
+vi.mock("../../../../domains/subscription-usage/features/usage-monitor/UsageMonitor", () => ({
+  UsageMonitor: () => null,
+}));
 vi.mock("../../../../domains/terminal/features/ports/PortsControl", () => ({
   PortsControl: () => null,
 }));

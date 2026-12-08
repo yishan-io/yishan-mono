@@ -1,0 +1,91 @@
+import type { SubscriptionUsageSnapshot, SubscriptionUsageWindow } from "@shared/contracts/generated/daemon";
+import type { AgentKind } from "@yishan-io/core";
+import type { TFunction } from "i18next";
+
+/** The families the monitor shows, in its order, with the agent whose icon stands for each. */
+const FAMILY_AGENTS: ReadonlyArray<readonly [family: string, agent: AgentKind]> = [
+  ["anthropic", "claude"],
+  ["openai", "codex"],
+];
+
+export type UsageLevel = "normal" | "warning" | "error";
+
+const WARNING_PERCENT = 80;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
+
+/** The agent whose icon stands for a family. */
+export function familyAgent(family: string): AgentKind | undefined {
+  return FAMILY_AGENTS.find(([known]) => known === family)?.[1];
+}
+
+/** The snapshots worth showing: known families that have read windows, in a fixed order. */
+export function visibleSnapshots(snapshots: SubscriptionUsageSnapshot[] | undefined): SubscriptionUsageSnapshot[] {
+  if (!snapshots) return [];
+  return FAMILY_AGENTS.flatMap(([family]) =>
+    snapshots.filter((snapshot) => snapshot.family === family && snapshot.windows.length > 0),
+  );
+}
+
+/** Whether a window has started over since it was read, so its percentage no longer holds. */
+export function isWindowReset(window: SubscriptionUsageWindow, now: number): boolean {
+  if (!window.resetsAt) return false;
+  const resetsAt = Date.parse(window.resetsAt);
+  return !Number.isNaN(resetsAt) && resetsAt <= now;
+}
+
+/** The share of the window used now: none once it has started over. */
+export function currentPercent(window: SubscriptionUsageWindow, now: number): number {
+  return isWindowReset(window, now) ? 0 : window.usedPercent;
+}
+
+/** The fullest window of a snapshot, which decides when the subscription runs out. */
+export function headlinePercent(snapshot: SubscriptionUsageSnapshot, now: number): number {
+  return Math.max(0, ...snapshot.windows.map((window) => currentPercent(window, now)));
+}
+
+export function usageLevel(percent: number): UsageLevel {
+  if (percent >= 100) return "error";
+  if (percent >= WARNING_PERCENT) return "warning";
+  return "normal";
+}
+
+/** The palette color for a level, for `sx`. */
+export function usageLevelColor(level: UsageLevel): string {
+  if (level === "error") return "error.main";
+  if (level === "warning") return "warning.main";
+  return "inherit";
+}
+
+export function formatPercent(percent: number): string {
+  return `${Math.round(percent)}%`;
+}
+
+export function windowLabel(window: SubscriptionUsageWindow, t: TFunction): string {
+  if (window.kind === "session") return t("subscriptionUsage.windows.session");
+  if (window.model) return t("subscriptionUsage.windows.weeklyModel", { model: window.model });
+  return t("subscriptionUsage.windows.weekly");
+}
+
+/** When a window starts over: a countdown within a day, the weekday and time within a week, else the date. */
+export function formatReset(window: SubscriptionUsageWindow, now: number, t: TFunction, language: string): string {
+  if (!window.resetsAt) return "";
+  const resetsAt = Date.parse(window.resetsAt);
+  if (Number.isNaN(resetsAt)) return "";
+  const remaining = resetsAt - now;
+  if (remaining <= 0) return t("subscriptionUsage.reset.done");
+  if (remaining < DAY_MS) {
+    const minutes = Math.max(1, Math.ceil(remaining / 60_000));
+    const hours = Math.floor(minutes / 60);
+    const duration =
+      hours > 0
+        ? t("subscriptionUsage.duration.hoursMinutes", { hours, minutes: minutes % 60 })
+        : t("subscriptionUsage.duration.minutes", { minutes });
+    return t("subscriptionUsage.reset.in", { duration });
+  }
+  // Within a week the weekday is enough ("Mon 3:00 PM"); weekly windows never reach further.
+  const options: Intl.DateTimeFormatOptions =
+    remaining < WEEK_MS ? { weekday: "short", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" };
+  const date = new Intl.DateTimeFormat(language, options).format(resetsAt);
+  return t("subscriptionUsage.reset.at", { date });
+}

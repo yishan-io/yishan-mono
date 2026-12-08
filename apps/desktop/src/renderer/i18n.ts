@@ -19,6 +19,7 @@ import enRepo from "./locales/en/repo.json";
 import enRouting from "./locales/en/routing.json";
 import enScheduledJob from "./locales/en/scheduledJob.json";
 import enSettings from "./locales/en/settings.json";
+import enSubscriptionUsage from "./locales/en/subscriptionUsage.json";
 import enTabs from "./locales/en/tabs.json";
 import enTerminal from "./locales/en/terminal.json";
 import enWorkspace from "./locales/en/workspace.json";
@@ -41,6 +42,7 @@ import zhRepo from "./locales/zh/repo.json";
 import zhRouting from "./locales/zh/routing.json";
 import zhScheduledJob from "./locales/zh/scheduledJob.json";
 import zhSettings from "./locales/zh/settings.json";
+import zhSubscriptionUsage from "./locales/zh/subscriptionUsage.json";
 import zhTabs from "./locales/zh/tabs.json";
 import zhTerminal from "./locales/zh/terminal.json";
 import zhWorkspace from "./locales/zh/workspace.json";
@@ -74,6 +76,7 @@ const I18N_NAMESPACES = [
   "routing",
   "scheduledJob",
   "settings",
+  "subscriptionUsage",
   "tabs",
   "terminal",
   "workspace",
@@ -102,6 +105,7 @@ export const resources = {
     routing: enRouting,
     scheduledJob: enScheduledJob,
     settings: enSettings,
+    subscriptionUsage: enSubscriptionUsage,
     tabs: enTabs,
     terminal: enTerminal,
     workspace: enWorkspace,
@@ -126,6 +130,7 @@ export const resources = {
     routing: zhRouting,
     scheduledJob: zhScheduledJob,
     settings: zhSettings,
+    subscriptionUsage: zhSubscriptionUsage,
     tabs: zhTabs,
     terminal: zhTerminal,
     workspace: zhWorkspace,

@@ -18,6 +18,7 @@ import { startLocalTaskEventHandlers, startProgressingCountSync } from "@rendere
 import { startNotificationEventHandlers } from "@renderer/domains/notification";
 import { startScheduledJobEventHandlers } from "@renderer/domains/scheduled-job";
 import { startAuthExpiredSync } from "@renderer/domains/session";
+import { startSubscriptionUsageSync } from "@renderer/domains/subscription-usage";
 import { startTerminalSessionSync } from "@renderer/domains/terminal";
 import {
   startClearSelectedUnread,
@@ -52,6 +53,7 @@ export function startEvents() {
 
   const stopLocalTaskEventHandlers = startLocalTaskEventHandlers();
   const stopScheduledJobEventHandlers = startScheduledJobEventHandlers();
+  const stopSubscriptionUsageSync = startSubscriptionUsageSync();
   const stopWorkspaceListSync = startWorkspaceListSync();
   const stopWorkspaceTabSync = startWorkspaceTabSync();
   const stopFileTreeRevealSync = startFileTreeRevealSync();
@@ -67,6 +69,7 @@ export function startEvents() {
     stopBrowserAgentHost();
     stopLocalTaskEventHandlers();
     stopScheduledJobEventHandlers();
+    stopSubscriptionUsageSync();
     stopWorkspaceListSync();
     stopWorkspaceTabSync();
     stopFileTreeRevealSync();

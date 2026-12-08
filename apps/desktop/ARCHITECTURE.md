@@ -34,7 +34,7 @@ Do not create root `helpers/`, `utils/`, `common/`, `services/`, `stores/`,
 
 The Renderer has 15 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
 `model`, `notification`, `overview`, `preferences`, `scheduled-job`,
-`session`, `settings`, `terminal`, `workspace`. The tab system is not a Domain: it
+`session`, `settings`, `subscription-usage`, `terminal`, `workspace`. The tab system is not a Domain: it
 is part of `app/` (see [Tabs](#tabs)).
 
 ## Root ui

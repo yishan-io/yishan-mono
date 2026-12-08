@@ -2,7 +2,7 @@ import type { NotificationEventType } from "../notifications/notificationTypes";
 import type { AgentLoginEvent } from "./agentLogin";
 import type { AgentSessionEventEnvelope } from "./agentSession";
 import type { BrowserAgentRequest } from "./browserAgent";
-import type { GitHubStatus, WorkspacePullRequest } from "./generated/daemon";
+import type { GitHubStatus, SubscriptionUsageSnapshot, WorkspacePullRequest } from "./generated/daemon";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -175,6 +175,9 @@ export type DaemonEvents = {
   "terminal.detectedPorts.changed": {
     ports: TerminalDetectedPort[];
   };
+
+  /** A subscription's usage snapshot changed: new windows, or the outcome of a check. */
+  "subscriptionUsage.snapshot.changed": SubscriptionUsageSnapshot;
 
   /** One pi session event, sent only to the connection that owns the session. */
   "agent.pi.event": {
