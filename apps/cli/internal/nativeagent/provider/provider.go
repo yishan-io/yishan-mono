@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"sync"
 
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding"
@@ -32,6 +33,10 @@ type Service struct {
 	credentials  ai.CredentialStore
 	allowNetwork bool
 	deviceID     string
+	// modelsPath is models.json, where custom endpoints are defined.
+	modelsPath string
+	// endpointMu serialises custom endpoint edits of models.json.
+	endpointMu sync.Mutex
 }
 
 // New creates the shared model runtime from the cached catalogs.
@@ -48,6 +53,7 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 		credentials:  opts.Credentials,
 		allowNetwork: opts.AllowNetwork,
 		deviceID:     opts.DeviceID,
+		modelsPath:   modelsPath(opts.AgentDir),
 	}, nil
 }
 
@@ -62,10 +68,10 @@ func (s *Service) Close() { s.models.Close() }
 // fresh catalogs later when the host allows network access.
 func createModelRuntime(ctx context.Context, opts Options) (*coding.ModelRuntime, error) {
 	restoreCache := true
-	modelsPath := new(filepath.Join(opts.AgentDir, "models.json"))
+	path := new(modelsPath(opts.AgentDir))
 	models, err := coding.CreateModelRuntime(ctx, coding.CreateModelRuntimeOptions{
 		Credentials:     opts.Credentials,
-		ModelsPath:      &modelsPath,
+		ModelsPath:      &path,
 		ModelsStorePath: filepath.Join(opts.AgentDir, "models-store.json"),
 		RefreshOnCreate: &restoreCache,
 	})
@@ -97,3 +103,5 @@ func InfoOf(model *ai.Model) *ModelInfo {
 		Reasoning: model.ProviderMeta.Reasoning, SupportsImages: model.Capabilities.SupportsImages,
 	}
 }
+
+func modelsPath(agentDir string) string { return filepath.Join(agentDir, "models.json") }
