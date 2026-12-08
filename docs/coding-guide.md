@@ -14,7 +14,7 @@ change — new features, refactors, and bug fixes.
 4. [React and Component Design (desktop)](#4-react-and-component-design)
 5. [State Management (desktop)](#5-state-management)
 6. [API Design (api-service)](#6-api-design)
-7. [Go (cli, relay)](#7-go)
+7. [Go (cli)](#7-go)
 8. [Naming Conventions](#8-naming-conventions)
 9. [Error Handling](#9-error-handling)
 10. [Testing](#10-testing)
@@ -32,7 +32,7 @@ apps/
   cli/            Go CLI daemon — Cobra + internal packages
   desktop/        Electron app — React + MUI + Zustand
   landing/        Next.js marketing page
-  relay/          Go WebSocket relay server
+  relay-worker/   WebSocket relay — Cloudflare Workers + Durable Objects
 packages/
   core/           Shared cross-app types (bootstrap in progress)
   design-tokens/  MUI + React Native token layer
@@ -63,7 +63,6 @@ Each app has a defined layering contract. Do not skip layers.
 | `desktop` | views → actions → store actions → domain helpers |
 | `api-service` | routes → handlers → services → db (Drizzle) |
 | `cli` | cmd → daemon (transport) → `workspace/application.Service` (create/close) → workspace interfaces → adapters (`instance`, `worktree`, `apiclient`, `dbconv`, `relay`) |
-| `relay` | cmd → internal/relay → internal/jobqueue, internal/auth |
 
 **A handler must not query the database.** A view must not call a store action's domain
 helper directly. An action must not instantiate a service it does not own.
@@ -816,7 +815,7 @@ bun run typecheck        # tsc --noEmit
 bun run lint             # biome check
 bun run test             # vitest run (api-service) or vitest run (desktop)
 
-# Go — from apps/cli or apps/relay
+# Go — from apps/cli or packages/relay-protocol-go
 go build ./...
 go test ./...
 go vet ./...

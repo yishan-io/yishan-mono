@@ -7,7 +7,7 @@ A cross-platform desktop workspace tool for engineers. The monorepo contains:
 - `apps/desktop` — Electron app (TypeScript, React, MUI, Zustand)
 - `apps/api-service` — REST API (TypeScript, Hono, Drizzle, Cloudflare Workers)
 - `apps/cli` — Daemon CLI (Go, Cobra)
-- `apps/relay` — WebSocket relay server (Go)
+- `apps/relay-worker` — WebSocket relay (TypeScript, Cloudflare Workers + Durable Objects)
 - `apps/landing` — Marketing page (Next.js)
 - `packages/design-tokens` — Shared MUI + React Native theme tokens
 - `packages/core` — Shared cross-app types (in progress)
@@ -41,7 +41,7 @@ bun run typecheck     # tsc --noEmit
 bun run lint          # biome check
 bun run test          # vitest run
 
-# Go (run from apps/cli or apps/relay)
+# Go (run from apps/cli or packages/relay-protocol-go)
 go build ./...
 go test ./...
 go vet ./...

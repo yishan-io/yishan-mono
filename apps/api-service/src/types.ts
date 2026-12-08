@@ -12,8 +12,6 @@ export type OAuthProfile = {
 export type ServiceConfig = {
   appBaseUrl: string;
   landingBaseUrl: string;
-  relayUrl?: string;
-  relayApiToken?: string;
   sessionSecret: string;
   sessionTtlDays: number;
   jwtAccessSecret: string;
