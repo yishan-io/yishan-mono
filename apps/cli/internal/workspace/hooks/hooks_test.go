@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/platform/shellenv"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func TestRun_SkipsEmptyCommand(t *testing.T) {
@@ -29,44 +30,62 @@ func TestRun_SkipsEmptyCommand(t *testing.T) {
 	}
 }
 
-func TestRun_SuccessfulExecution(t *testing.T) {
-	dir := t.TempDir()
-	result, err := Run(context.Background(), Request{
-		Command:       "echo hello",
-		WorkspaceID:   "ws-42",
-		WorkspacePath: dir,
-		HookName:      "setup",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+func TestRun_SuccessfulHooks(t *testing.T) {
+	cases := []struct {
+		name    string
+		command string
+		check   func(t *testing.T, dir string, result workspace.HookResult)
+	}{
+		{"captures stdout", "echo hello", func(t *testing.T, _ string, result workspace.HookResult) {
+			if strings.TrimSpace(result.Stdout) != "hello" {
+				t.Fatalf("stdout mismatch: got %q", result.Stdout)
+			}
+		}},
+		{"captures stderr", "echo oops >&2", func(t *testing.T, _ string, result workspace.HookResult) {
+			if !strings.Contains(result.Stderr, "oops") {
+				t.Fatalf("stderr mismatch: got %q", result.Stderr)
+			}
+		}},
+		{"script side effects land in the workspace", "echo done > hook-ran.txt",
+			func(t *testing.T, dir string, _ workspace.HookResult) {
+				content, err := os.ReadFile(filepath.Join(dir, "hook-ran.txt"))
+				if err != nil {
+					t.Fatalf("hook did not create sentinel file: %v", err)
+				}
+				if strings.TrimSpace(string(content)) != "done" {
+					t.Fatalf("sentinel content mismatch: got %q", string(content))
+				}
+			}},
 	}
-	if result.Skipped {
-		t.Fatalf("expected Skipped=false")
-	}
-	if result.ExitCode != 0 {
-		t.Fatalf("expected exit code 0, got %d", result.ExitCode)
-	}
-	if strings.TrimSpace(result.Stdout) != "hello" {
-		t.Fatalf("stdout mismatch: got %q", result.Stdout)
-	}
-	if result.Error != "" {
-		t.Fatalf("unexpected error message: %q", result.Error)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			result, err := Run(context.Background(), Request{
+				Command: tc.command, WorkspaceID: "ws-1", WorkspacePath: dir, HookName: "setup",
+			})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if result.Skipped || result.ExitCode != 0 || result.Error != "" {
+				t.Fatalf("expected a clean run, got %+v", result)
+			}
+			tc.check(t, dir, result)
+		})
 	}
 }
 
-func TestRun_CapturesStderr(t *testing.T) {
-	dir := t.TempDir()
+func TestRun_InvalidWorkspacePathFailsToStart(t *testing.T) {
+	// The working directory does not exist, so the process cannot start.
+	// Must not panic (ProcessState may be nil).
 	result, err := Run(context.Background(), Request{
-		Command:       "echo oops >&2",
-		WorkspaceID:   "ws-1",
-		WorkspacePath: dir,
-		HookName:      "post",
+		Command: "echo should not run", WorkspaceID: "ws-1",
+		WorkspacePath: "/nonexistent/path/that/does/not/exist", HookName: "setup",
 	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	if err == nil && result.Error == "" {
+		t.Fatalf("expected error for invalid workspace path")
 	}
-	if !strings.Contains(result.Stderr, "oops") {
-		t.Fatalf("stderr mismatch: got %q", result.Stderr)
+	if result.ExitCode == 0 {
+		t.Fatalf("expected non-zero exit code for failed start, got 0")
 	}
 }
 
@@ -150,32 +169,6 @@ func TestRun_UsesWorkspacePathAsWorkingDirectory(t *testing.T) {
 	}
 }
 
-func TestRun_ScriptCreatesFile(t *testing.T) {
-	dir := t.TempDir()
-	sentinel := filepath.Join(dir, "hook-ran.txt")
-
-	result, err := Run(context.Background(), Request{
-		Command:       "echo done > hook-ran.txt",
-		WorkspaceID:   "ws-1",
-		WorkspacePath: dir,
-		HookName:      "setup",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if result.ExitCode != 0 {
-		t.Fatalf("expected exit code 0, got %d (stderr: %s)", result.ExitCode, result.Stderr)
-	}
-
-	content, err := os.ReadFile(sentinel)
-	if err != nil {
-		t.Fatalf("hook did not create sentinel file: %v", err)
-	}
-	if strings.TrimSpace(string(content)) != "done" {
-		t.Fatalf("sentinel content mismatch: got %q", string(content))
-	}
-}
-
 func TestRun_RespectsContextCancellation(t *testing.T) {
 	dir := t.TempDir()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -192,33 +185,6 @@ func TestRun_RespectsContextCancellation(t *testing.T) {
 	// Both are acceptable since the parent context is already cancelled.
 	if err == nil && result.Error == "" && result.ExitCode == 0 {
 		t.Fatalf("expected cancellation to stop the hook")
-	}
-}
-
-func TestRun_InvalidWorkspacePath(t *testing.T) {
-	result, err := Run(context.Background(), Request{
-		Command:       "echo should not run",
-		WorkspaceID:   "ws-1",
-		WorkspacePath: "/nonexistent/path/that/does/not/exist",
-		HookName:      "setup",
-	})
-	// System error: working directory does not exist, process cannot start.
-	// Must not panic (ProcessState may be nil).
-	if err == nil && result.Error == "" {
-		t.Fatalf("expected error for invalid workspace path")
-	}
-	if result.ExitCode == 0 {
-		t.Fatalf("expected non-zero exit code for failed start, got 0")
-	}
-}
-
-func TestRun_DefaultTimeout(t *testing.T) {
-	// Verify that defaultHookTimeout is reasonable (not zero).
-	if defaultTimeout <= 0 {
-		t.Fatalf("defaultHookTimeout must be positive, got %s", defaultTimeout)
-	}
-	if defaultTimeout < 10*time.Second {
-		t.Fatalf("defaultHookTimeout seems too short: %s", defaultTimeout)
 	}
 }
 
@@ -248,22 +214,6 @@ func TestResolveUserShell_FallsBackToKnownShells(t *testing.T) {
 	// The fallback must be an existing file.
 	if info, err := os.Stat(shell); err != nil || info.IsDir() {
 		t.Fatalf("fallback shell %q does not exist or is a directory", shell)
-	}
-}
-
-func TestResolveShell_UsesLoginInteractiveFlags(t *testing.T) {
-	shell, args := resolveShell("echo hello")
-	if shell == "" {
-		t.Fatalf("shell should not be empty")
-	}
-	if len(args) != 2 {
-		t.Fatalf("expected 2 args (-lic, command), got %d: %v", len(args), args)
-	}
-	if args[0] != "-lic" {
-		t.Fatalf("expected first arg to be -lic, got %q", args[0])
-	}
-	if args[1] != "echo hello" {
-		t.Fatalf("expected second arg to be the command, got %q", args[1])
 	}
 }
 

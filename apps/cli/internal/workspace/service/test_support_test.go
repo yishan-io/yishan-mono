@@ -1,27 +1,7 @@
 package service
 
-// Phase 0 of the CLI/daemon refactor plan (architecture/refactor/cli.md):
-// record current workspace lifecycle behavior as tests. These tests are the
-// regression baseline for Phases 1-6 — they describe today's create/close
-// event order, cloud + local record changes, per-step rollback, startup
-// hydration, and health transitions. Zero production code is touched.
-//
-// Reference event sequence for a LOCAL create (current behavior):
-//
-//	handleWorkspaceCreate (sync):
-//	  1. workspaceSnapshotChanged {change:"created"}
-//	  2. workspaceCreateStarted   {workspaceId, nodeId}
-//	async executeWorkspaceCreate:
-//	  3. workspaceCreateProgress  {stepId:"worktree", running}  → completed
-//	  4. workspaceCreateProgress  {stepId:"context",  running}  → skipped (ContextEnabled=false)
-//	  5. workspaceCreateProgress  {stepId:"setup",    running}  → skipped (no hook)
-//	  6. workspaceSnapshotChanged {change:"updated"}            ← finalize (before "complete")
-//	  7. workspaceCreateProgress  {stepId:"complete", completed}
-//	  8. workspaceCreateCompleted {workspaceId, worktreePath}
-//
-// A failed create replaces 6-8 with:
-//	  workspaceCreateProgress {stepId:"complete", failed}
-//	  workspaceCreateFailed   {workspaceId, message}
+// Shared fixtures for the workspace service behaviour tests: a handler
+// wired to a migrated SQLite database, a stub api-service and event helpers.
 
 import (
 	"context"

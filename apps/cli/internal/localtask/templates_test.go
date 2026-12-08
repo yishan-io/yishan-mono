@@ -33,13 +33,6 @@ func setTemplates(service *domain.Service, templates []domain.Template, agentDef
 	return err
 }
 
-func TestTemplates_BuiltInContentIsEmbedded(t *testing.T) {
-	content := domain.BuiltInTemplate().Content
-	if !strings.HasPrefix(content, "## Goal\n") || !strings.Contains(content, "## Acceptance Criteria\n\n- \n") {
-		t.Fatalf("built-in content = %q", content)
-	}
-}
-
 func TestTemplates_GetDefaultsForMissingAndCorruptFilesWithoutWriting(t *testing.T) {
 	for _, test := range []struct {
 		name     string

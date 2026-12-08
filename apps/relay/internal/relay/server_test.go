@@ -149,26 +149,24 @@ func TestHandleMetrics_CachedResponse(t *testing.T) {
 // handleMessage tests
 // ---------------------------------------------------------------------------
 
-func TestHandleMessage_Pong_ReturnsTrue(t *testing.T) {
-	srv := newTestServer(t)
-	payload, _ := json.Marshal(relayprotocol.Request{JSONRPC: "2.0", Method: relayprotocol.MethodPong})
-	if !srv.handleMessage("node-1", payload) {
-		t.Error("handleMessage should return true for relayprotocol.MethodPong")
+func TestHandleMessage_ReportsWhetherTheMessageWasHandled(t *testing.T) {
+	pong, _ := json.Marshal(relayprotocol.Request{JSONRPC: "2.0", Method: relayprotocol.MethodPong})
+	unknown, _ := json.Marshal(relayprotocol.Request{JSONRPC: "2.0", Method: "unknown.method"})
+	cases := []struct {
+		name    string
+		payload []byte
+		want    bool
+	}{
+		{"pong", pong, true},
+		{"unknown method", unknown, false},
+		{"invalid JSON", []byte("not json at all"), false},
 	}
-}
-
-func TestHandleMessage_UnknownMethod_ReturnsFalse(t *testing.T) {
-	srv := newTestServer(t)
-	payload, _ := json.Marshal(relayprotocol.Request{JSONRPC: "2.0", Method: "unknown.method"})
-	if srv.handleMessage("node-1", payload) {
-		t.Error("handleMessage should return false for unknown methods")
-	}
-}
-
-func TestHandleMessage_InvalidJSON_ReturnsFalse(t *testing.T) {
-	srv := newTestServer(t)
-	if srv.handleMessage("node-1", []byte("not json at all")) {
-		t.Error("handleMessage should return false for invalid JSON")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := newTestServer(t).handleMessage("node-1", tc.payload); got != tc.want {
+				t.Errorf("handleMessage = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -233,45 +231,29 @@ func TestInvalidateMetricsCache(t *testing.T) {
 // extractBearerToken tests (via auth package)
 // ---------------------------------------------------------------------------
 
-func TestExtractBearerToken_Header(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	req.Header.Set("Authorization", "Bearer my-token")
-	token := auth.ExtractBearerToken(req)
-	if token != "my-token" {
-		t.Errorf("expected 'my-token', got %q", token)
+func TestExtractBearerToken(t *testing.T) {
+	cases := []struct {
+		name   string
+		target string
+		header string
+		want   string
+	}{
+		{"header", "/", "Bearer my-token", "my-token"},
+		{"token query param", "/?token=query-token", "", "query-token"},
+		{"access_token query param", "/?access_token=at-token", "", "at-token"},
+		{"missing", "/", "", ""},
+		{"header preferred over query", "/?token=query-token", "Bearer header-token", "header-token"},
 	}
-}
-
-func TestExtractBearerToken_QueryParam(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/?token=query-token", nil)
-	token := auth.ExtractBearerToken(req)
-	if token != "query-token" {
-		t.Errorf("expected 'query-token', got %q", token)
-	}
-}
-
-func TestExtractBearerToken_AccessTokenParam(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/?access_token=at-token", nil)
-	token := auth.ExtractBearerToken(req)
-	if token != "at-token" {
-		t.Errorf("expected 'at-token', got %q", token)
-	}
-}
-
-func TestExtractBearerToken_Missing_ReturnsEmpty(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	token := auth.ExtractBearerToken(req)
-	if token != "" {
-		t.Errorf("expected empty token, got %q", token)
-	}
-}
-
-func TestExtractBearerToken_HeaderPreferredOverQuery(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/?token=query-token", nil)
-	req.Header.Set("Authorization", "Bearer header-token")
-	token := auth.ExtractBearerToken(req)
-	if token != "header-token" {
-		t.Errorf("header should take precedence, got %q", token)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.target, nil)
+			if tc.header != "" {
+				req.Header.Set("Authorization", tc.header)
+			}
+			if got := auth.ExtractBearerToken(req); got != tc.want {
+				t.Errorf("ExtractBearerToken = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 

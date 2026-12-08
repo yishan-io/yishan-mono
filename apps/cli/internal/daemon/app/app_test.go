@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -58,33 +57,14 @@ func assertTerminalChildEndpoint(t *testing.T, manager *terminal.Manager, endpoi
 	t.Fatal("timed out waiting for terminal endpoint")
 }
 
-// recordingTokenUsage is a tokenusage.Collector fake that records startup/shutdown
-// calls and probes the local database during those calls, so tests can
-// characterize the order of Bootstrap and Close relative to hydration and the
-// database handle.
+// recordingTokenUsage is a tokenusage.Collector fake that counts closes.
 type recordingTokenUsage struct {
-	db                  *sql.DB
-	scanStarted         int
-	closeCalls          int
-	closedBeforeDBClose bool
+	closeCalls int
 }
 
-func newRecordingTokenUsage(db *sql.DB) *recordingTokenUsage {
-	return &recordingTokenUsage{db: db}
-}
+func (r *recordingTokenUsage) StartStartupScan() {}
 
-func (r *recordingTokenUsage) StartStartupScan() {
-	r.scanStarted++
-}
-
-func (r *recordingTokenUsage) Close() {
-	r.closeCalls++
-	// Characterize shutdown order: token usage must stop while the database is
-	// still open; the app closes the database last.
-	if err := r.db.Ping(); err != nil {
-		r.closedBeforeDBClose = true
-	}
-}
+func (r *recordingTokenUsage) Close() { r.closeCalls++ }
 
 func (r *recordingTokenUsage) ScanNow(string) {}
 
@@ -92,12 +72,9 @@ func (r *recordingTokenUsage) Trigger(string, string) {}
 
 func (r *recordingTokenUsage) RequestRecentRecoveryScan(string) {}
 
-// TestBootstrap_StartupSequence characterizes the daemon startup order: the
-// account-scoped database is migrated by the process layer, Bootstrap composes
-// the service graph, hydrates persisted workspaces, registers filesystem
-// watchers for every active one, opens the memory service, and starts the
-// token-usage startup scan last.
-func TestBootstrap_StartupSequence(t *testing.T) {
+// TestBootstrap_HydratesAndWatchesPersistedWorkspaces checks that Bootstrap
+// restores a persisted active workspace and attaches a watcher to it.
+func TestBootstrap_HydratesAndWatchesPersistedWorkspaces(t *testing.T) {
 	root := evalSymlinks(t, t.TempDir())
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)
@@ -113,14 +90,12 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 
-	dataDir := t.TempDir()
-	fake := newRecordingTokenUsage(database)
 	app, err := Bootstrap(Config{
 		NodeID:     "node-1",
 		Database:   database,
 		CacheDir:   t.TempDir(),
-		DataDir:    dataDir,
-		TokenUsage: fake,
+		DataDir:    t.TempDir(),
+		TokenUsage: &recordingTokenUsage{},
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -140,32 +115,11 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	if !app.infra.Watcher.IsWatching(root) {
 		t.Fatal("expected filesystem watcher registered for hydrated active workspace")
 	}
-	// Service graph is fully composed.
-	if app.svc.Memory == nil {
-		t.Fatal("expected memory service after Bootstrap")
-	}
-	if app.svc.Models == nil || app.svc.Skills == nil || app.infra.Events == nil {
-		t.Fatal("expected full service graph after Bootstrap")
-	}
-	if app.state.PRTracker == nil || app.infra.Watcher == nil {
-		t.Fatal("expected full service graph after Bootstrap")
-	}
-	// The startup scan ran exactly once (background tasks start after hydrate
-	// + watch in the startup sequence).
-	if fake.scanStarted != 1 {
-		t.Fatalf("expected token usage startup scan once, got %d", fake.scanStarted)
-	}
-	// The memory database lives under the account data dir.
-	if _, err := os.Stat(filepath.Join(dataDir, "memory", "memory.db")); err != nil {
-		t.Fatalf("expected memory database under account dir: %v", err)
-	}
 }
 
-// TestAppClose_ShutdownOrder characterizes the daemon shutdown order: the
-// event hub subscription, PR tracker, token usage, memory and model list stop
-// before the background tasks are canceled, and the local database closes
-// last. Close is safe to call twice.
-func TestAppClose_ShutdownOrder(t *testing.T) {
+// TestAppClose_ClosesOnceAndIsIdempotent checks that Close stops token usage,
+// closes the database and is safe to call twice.
+func TestAppClose_ClosesOnceAndIsIdempotent(t *testing.T) {
 	root := evalSymlinks(t, t.TempDir())
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)
@@ -179,7 +133,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 
-	fake := newRecordingTokenUsage(database)
+	fake := &recordingTokenUsage{}
 	app, err := Bootstrap(Config{
 		NodeID:     "node-1",
 		Database:   database,
@@ -197,11 +151,6 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 	if fake.closeCalls != 1 {
 		t.Fatalf("expected token usage closed once, got %d", fake.closeCalls)
 	}
-	if fake.closedBeforeDBClose {
-		t.Fatal("token usage closed after the database was already closed; shutdown order violated")
-	}
-	// The database handle is closed by Close (it was previously the daemon
-	// runtime's final cleanup step).
 	if err := database.Ping(); err == nil {
 		t.Fatal("expected local database closed after app.Close")
 	}

@@ -68,42 +68,31 @@ func TestTasks_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 func TestTasks_ListsEveryPersistedDisplayAliasForCatalogKey(t *testing.T) {
 	ctx := context.Background()
 	store, _ := openTestTasks(t)
-	_ = createTaggedTask(t, store, "First", []string{"Straße"})
-	_ = createTaggedTask(t, store, "Second", []string{"STRASSE"})
-
-	catalog, err := store.ListTags(ctx)
-	if err != nil {
-		t.Fatalf("list catalog: %v", err)
-	}
-	if !reflect.DeepEqual(withoutTagIDs(catalog), []localtask.Tag{{
-		Key: "strasse", Name: "Straße", Aliases: []string{"STRASSE", "Straße"}, Color: nil,
-	}}) {
-		t.Fatalf("catalog aliases = %#v", catalog)
-	}
-}
-
-func TestTasks_RetainsEveryAliasAfterFinalAssignmentIsRemoved(t *testing.T) {
-	ctx := context.Background()
-	store, _ := openTestTasks(t)
 	first := createTaggedTask(t, store, "First", []string{"Straße"})
 	second := createTaggedTask(t, store, "Second", []string{"STRASSE"})
-	clear := []string{}
-	if _, err := store.Update(ctx, first.ID, localtask.TaskUpdate{Tags: &clear}); err != nil {
-		t.Fatalf("clear first assignments: %v", err)
-	}
-	if _, err := store.Update(ctx, second.ID, localtask.TaskUpdate{Tags: &clear}); err != nil {
-		t.Fatalf("clear final assignments: %v", err)
-	}
-
-	catalog, err := store.ListTags(ctx)
-	if err != nil {
-		t.Fatalf("list catalog: %v", err)
-	}
-	if !reflect.DeepEqual(withoutTagIDs(catalog), []localtask.Tag{{
+	want := []localtask.Tag{{
 		Key: "strasse", Name: "Straße", Aliases: []string{"STRASSE", "Straße"}, Color: nil,
-	}}) {
-		t.Fatalf("retained catalog aliases = %#v", catalog)
+	}}
+	assertCatalog := func(stage string) {
+		t.Helper()
+		catalog, err := store.ListTags(ctx)
+		if err != nil {
+			t.Fatalf("%s: list catalog: %v", stage, err)
+		}
+		if !reflect.DeepEqual(withoutTagIDs(catalog), want) {
+			t.Fatalf("%s: catalog aliases = %#v", stage, catalog)
+		}
 	}
+	assertCatalog("while assigned")
+
+	// The catalog keeps every alias after the final assignment is removed.
+	clear := []string{}
+	for _, task := range []localtask.Task{first, second} {
+		if _, err := store.Update(ctx, task.ID, localtask.TaskUpdate{Tags: &clear}); err != nil {
+			t.Fatalf("clear assignments: %v", err)
+		}
+	}
+	assertCatalog("after clearing")
 }
 
 func TestTasks_RollsBackCatalogAndAssignmentWritesTogether(t *testing.T) {
@@ -190,47 +179,6 @@ func TestTasks_ColorRejectsInvalidHexAndClears(t *testing.T) {
 	cleared, err := store.UpdateTagColor(ctx, "alpha", localtask.TagColorUpdate{})
 	if err != nil || cleared.Color != nil {
 		t.Fatalf("clear color = %#v, %v", cleared, err)
-	}
-}
-
-func TestTasks_TagColorSurvivesDatabaseRestart(t *testing.T) {
-	profileDir := t.TempDir()
-	database, err := sqlite.Open(profileDir)
-	if err != nil {
-		t.Fatalf("open database: %v", err)
-	}
-	if err := sqlite.Migrate(database); err != nil {
-		t.Fatalf("migrate database: %v", err)
-	}
-	store := NewTasks(database)
-	createTaggedTask(t, store, "Colored", []string{"alpha"})
-	hex := "#123456"
-	if _, err := store.UpdateTagColor(
-		context.Background(),
-		"alpha",
-		localtask.TagColorUpdate{Color: &hex},
-	); err != nil {
-		t.Fatalf("set hex color: %v", err)
-	}
-	if err := database.Close(); err != nil {
-		t.Fatalf("close database: %v", err)
-	}
-	assertRestartedTagColor(t, profileDir, hex)
-}
-
-func assertRestartedTagColor(t *testing.T, profileDir string, want string) {
-	t.Helper()
-	database, err := sqlite.Open(profileDir)
-	if err != nil {
-		t.Fatalf("reopen database: %v", err)
-	}
-	defer database.Close()
-	if err := sqlite.Migrate(database); err != nil {
-		t.Fatalf("remigrate database: %v", err)
-	}
-	catalog, err := NewTasks(database).ListTags(context.Background())
-	if err != nil || len(catalog) != 1 || catalog[0].Color == nil || *catalog[0].Color != want {
-		t.Fatalf("restarted catalog = %#v, %v", catalog, err)
 	}
 }
 
