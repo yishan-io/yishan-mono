@@ -1,9 +1,11 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Tooltip, Typography } from "@mui/material";
+import { keyframes } from "@mui/material/styles";
 import { openLink } from "@renderer/domains/browser";
 import type { GitPullRequestCheck, GitPullRequestDeployment } from "@shared/contracts/generated/daemon";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { LuCheck, LuCircleDashed, LuX } from "react-icons/lu";
+import { LuCheck, LuCircleDashed, LuCircleSlash, LuLoaderCircle, LuX } from "react-icons/lu";
+import { type CheckStateKind, checkStateKind } from "../../queries/pullRequestCheckState";
 import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
 
 interface Props {
@@ -15,37 +17,61 @@ interface Props {
 const checkStateIcons = {
   success: LuCheck,
   failure: LuX,
-  pending: LuCircleDashed,
+  skipped: LuCircleSlash,
+  running: LuLoaderCircle,
+  waiting: LuCircleDashed,
 };
 
 type CheckStatePresentation = {
-  icon: keyof typeof checkStateIcons;
-  color: "success.main" | "error.main" | "text.secondary";
+  icon: CheckStateKind;
+  color: "success.main" | "error.main" | "text.disabled" | "warning.main" | "text.secondary";
 };
+
+const checkStateColors: Record<CheckStateKind, CheckStatePresentation["color"]> = {
+  success: "success.main",
+  failure: "error.main",
+  skipped: "text.disabled",
+  running: "warning.main",
+  waiting: "text.secondary",
+};
+
+const spin = keyframes({ to: { transform: "rotate(360deg)" } });
 
 /** Maps a pull-request check state to its icon and semantic color token. */
 export function getCheckStatePresentation(state: string): CheckStatePresentation {
-  const normalizedState = state.toUpperCase();
+  const kind = checkStateKind(state);
+  return { icon: kind, color: checkStateColors[kind] };
+}
 
-  if (normalizedState === "SUCCESS") {
-    return { icon: "success", color: "success.main" };
-  }
-
-  if (["FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED"].includes(normalizedState)) {
-    return { icon: "failure", color: "error.main" };
-  }
-
-  return { icon: "pending", color: "text.secondary" };
+/** A state in words for a state without a translation: "TIMED_OUT" → "Timed out". */
+function humanizeState(state: string): string {
+  const words = state.toLowerCase().replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function CheckStateIcon({ state }: { state: string }) {
+  const { t } = useTranslation();
   const presentation = getCheckStatePresentation(state);
   const Icon = checkStateIcons[presentation.icon];
+  const label = state
+    ? t(`workspace.pr.checkState.${state.toLowerCase()}`, { defaultValue: humanizeState(state) })
+    : t("workspace.pr.checkState.unknown");
 
   return (
-    <Box sx={{ color: presentation.color, display: "inline-flex" }}>
-      <Icon size={14} />
-    </Box>
+    <Tooltip title={label} placement="top" disableInteractive>
+      <Box
+        component="span"
+        role="img"
+        aria-label={label}
+        sx={{
+          color: presentation.color,
+          display: "inline-flex",
+          ...(presentation.icon === "running" && { "& svg": { animation: `${spin} 1s linear infinite` } }),
+        }}
+      >
+        <Icon size={14} />
+      </Box>
+    </Tooltip>
   );
 }
 

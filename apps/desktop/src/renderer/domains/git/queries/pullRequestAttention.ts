@@ -1,4 +1,5 @@
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import { isFailingCheckState, isSettledCheckState } from "./pullRequestCheckState";
 import { type PullRequestRecord, livePrStatus } from "./pullRequestQueries";
 
 /** What a pull request waits for, most urgent first; the first three need the author. */
@@ -14,19 +15,16 @@ export type PullRequestAttention =
   | "merged"
   | "closed";
 
-const failingCheckStates = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "ERROR"]);
-const settledCheckStates = new Set([...failingCheckStates, "SUCCESS", "NEUTRAL", "SKIPPED", "STALE"]);
-
 /** What a pull request waits for. */
 export function pullRequestAttention(pr: WorkspacePullRequest): PullRequestAttention {
   const status = livePrStatus(pr);
   if (status === "merged" || status === "closed") return status;
   const checks = pr.checks ?? [];
-  if (checks.some((check) => failingCheckStates.has(check.state.toUpperCase()))) return "checks-failed";
+  if (checks.some((check) => isFailingCheckState(check.state))) return "checks-failed";
   if ((pr.reviewDecision ?? "").toUpperCase() === "CHANGES_REQUESTED") return "changes-requested";
   if ((pr.mergeable ?? "").toUpperCase() === "CONFLICTING") return "conflict";
   if ((pr.unresolvedReviewThreads ?? 0) > 0) return "unresolved-threads";
-  if (checks.some((check) => !settledCheckStates.has(check.state.toUpperCase()))) return "checks-running";
+  if (checks.some((check) => !isSettledCheckState(check.state))) return "checks-running";
   if (status === "draft") return "draft";
   return status === "approved" ? "ready" : "in-review";
 }

@@ -16,6 +16,7 @@ describe("pullRequestAttention", () => {
     expect(pullRequestAttention(open({ reviewDecision: "CHANGES_REQUESTED" }))).toBe("changes-requested");
     expect(pullRequestAttention(open({ mergeable: "CONFLICTING" }))).toBe("conflict");
     expect(needsAction(open({ mergeable: "CONFLICTING" }))).toBe(true);
+    expect(pullRequestAttention(open({ checks: [{ name: "ci/status", state: "ERROR" }] }))).toBe("checks-failed");
   });
 
   it("reports waiting states that need no action", () => {
@@ -26,6 +27,7 @@ describe("pullRequestAttention", () => {
     );
     expect(pullRequestAttention(open({ isDraft: true }))).toBe("draft");
     expect(pullRequestAttention(open())).toBe("in-review");
+    expect(pullRequestAttention(open({ checks: [{ name: "test", state: "SKIPPED" }] }))).toBe("in-review");
     expect(needsAction(open({ checks: [{ name: "test", state: "PENDING" }] }))).toBe(false);
   });
 
