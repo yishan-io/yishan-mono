@@ -43,4 +43,6 @@ client, that clients see `offline` when the daemon stops, and that `/api/v1/me/n
 
 `.github/workflows/deploy-relay-worker.yml` deploys on pushes to `main` that touch this app or the shared
 fixtures. The Worker runs on its `workers.dev` address until `relay.yishan.io` moves here.
-Secret: `wrangler secret put JWT_ACCESS_SECRET` (same value as api-service).
+Secret: `wrangler secret put JWT_ACCESS_SECRET` (same value as api-service). Without it the Worker logs
+`relay misconfigured: JWT_ACCESS_SECRET not set`, the authenticated routes answer 503 `relay misconfigured`,
+and `/healthz` answers 503 `{ "ok": false, "error": "JWT_ACCESS_SECRET not set" }`, so `curl -f /healthz` fails.
