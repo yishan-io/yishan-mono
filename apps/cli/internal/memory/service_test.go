@@ -188,3 +188,41 @@ func assertIndexed(t *testing.T, db *index.DB, path string, want bool) {
 		t.Fatalf("index contains %s = %t, error = %v; want %t", path, found, err, want)
 	}
 }
+
+func TestService_ReconcileAndIncrementalIndexAgreeOnSymlinkedTaskContextPath(t *testing.T) {
+	db := openTestDB(t)
+	realData := t.TempDir()
+	linkedData := filepath.Join(t.TempDir(), "data")
+	if err := os.Symlink(realData, linkedData); err != nil {
+		t.Fatal(err)
+	}
+	taskRoot := filepath.Join(linkedData, "tasks", "2026-12", "task-1")
+	if err := os.MkdirAll(taskRoot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	linkedPlan := filepath.Join(taskRoot, "plan.md")
+	if err := os.WriteFile(linkedPlan, []byte("symlinked plan phrase"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	refs := []index.TaskContextRef{{Directory: taskRoot, TaskID: "task-1", ProjectID: "project-1"}}
+
+	if _, err := service.Reconcile(nil, refs); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.OnFileChanged(linkedPlan, "", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	paths, err := db.AllPaths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	canonicalPlan, err := filepath.EvalSymlinks(linkedPlan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) != 1 || paths[0] != canonicalPlan {
+		t.Fatalf("indexed paths = %v, want only %s", paths, canonicalPlan)
+	}
+}

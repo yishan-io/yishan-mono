@@ -51,6 +51,9 @@ func CanonicalTaskContextRoot(root string) string {
 func scanTaskContexts(refs []TaskContextRef) ([]diskFile, error) {
 	files := make([]diskFile, 0, len(refs)*len(taskContextDocuments))
 	for _, ref := range refs {
+		// Resolve symlinks the way the incremental index does, so both write
+		// one path spelling for the same file.
+		ref.Directory = CanonicalTaskContextRoot(ref.Directory)
 		for fileName, documentType := range taskContextDocuments {
 			taskFile, err := readTaskContextFile(ref, fileName, documentType)
 			if err != nil {
@@ -118,14 +121,15 @@ func (db *DB) PurgeUnregisteredTaskContexts(refs []TaskContextRef) error {
 	return nil
 }
 
-// IndexTaskContextFileOnDisk refreshes one supported registered Task Context document.
+// IndexTaskContextFileOnDisk refreshes one supported registered Task Context
+// document. ref.Directory is the canonical root the document is indexed under.
 func (db *DB) IndexTaskContextFileOnDisk(path string, ref TaskContextRef, documentType string) error {
 	taskFile, err := readTaskContextFile(ref, filepath.Base(path), documentType)
 	if err != nil {
 		return err
 	}
 	if taskFile.Path == "" {
-		return db.DeleteByPath(path)
+		return db.DeleteByPath(filepath.Join(ref.Directory, filepath.Base(path)))
 	}
 	return db.UpsertFile(taskFile.row(time.Now().Unix()))
 }
