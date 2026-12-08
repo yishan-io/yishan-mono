@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -87,7 +88,9 @@ func TestCreateRunsATaskAndReportsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if backend.created != (CreateRequest{
+	created := backend.created
+	created.Progress = nil
+	if !reflect.DeepEqual(created, CreateRequest{
 		ProjectID: "p1", Branch: "fix", SourceBranch: "main", TaskRunPrompt: "Execute Task T-1",
 	}) {
 		t.Fatalf("created = %+v", backend.created)

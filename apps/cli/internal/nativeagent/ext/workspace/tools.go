@@ -58,7 +58,9 @@ func (t tools) list(ctx context.Context, in refInput) ([]workspace.Record, error
 	return listed, nil
 }
 
-func (t tools) runList(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
+func (t tools) runList(
+	ctx context.Context, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
+) (extension.AgentToolResult, error) {
 	in, err := decode[refInput](raw)
 	if err != nil {
 		return extension.AgentToolResult{}, err
@@ -70,7 +72,9 @@ func (t tools) runList(ctx context.Context, raw json.RawMessage) (extension.Agen
 	return jsonResult(map[string]any{"workspaces": listed}, map[string]any{"count": len(listed)})
 }
 
-func (t tools) runFind(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
+func (t tools) runFind(
+	ctx context.Context, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
+) (extension.AgentToolResult, error) {
 	in, err := decode[refInput](raw)
 	if err != nil {
 		return extension.AgentToolResult{}, err
@@ -93,7 +97,9 @@ func (t tools) runFind(ctx context.Context, raw json.RawMessage) (extension.Agen
 		"use workspace_list to find a valid id", in.WorkspaceID, in.ProjectID)
 }
 
-func (t tools) runClose(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
+func (t tools) runClose(
+	ctx context.Context, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
+) (extension.AgentToolResult, error) {
 	in, err := decode[refInput](raw)
 	if err != nil {
 		return extension.AgentToolResult{}, err

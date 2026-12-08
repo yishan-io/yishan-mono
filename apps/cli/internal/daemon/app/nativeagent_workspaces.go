@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	eventbus "yishan/apps/cli/internal/events"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
@@ -12,10 +11,6 @@ import (
 	"yishan/apps/cli/internal/workspace"
 	workspacesvc "yishan/apps/cli/internal/workspace/service"
 )
-
-// workspaceCreateTimeout bounds how long workspace_create waits for a
-// workspace, whose setup script may run long.
-const workspaceCreateTimeout = 10 * time.Minute
 
 // agentWorkspaces is what the Yishan agent's workspace tools do: the same
 // services the workspace RPC methods use.
@@ -55,7 +50,7 @@ func (a agentWorkspaces) Create(ctx context.Context, req workspacetool.CreateReq
 	if err != nil {
 		return workspacetool.Created{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, workspaceCreateTimeout)
+	ctx, cancel := context.WithTimeout(ctx, workspacetool.CreateTimeout)
 	defer cancel()
 	return waitForCreated(ctx, events, accepted.ID)
 }

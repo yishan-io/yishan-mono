@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"strings"
 
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
@@ -43,7 +44,9 @@ var createGuidelines = []string{
 		"automatically or treat workspace creation as proof that chat started.",
 }
 
-type runner func(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error)
+type runner func(
+	ctx context.Context, raw json.RawMessage, update extension.AgentToolUpdateCallback,
+) (extension.AgentToolResult, error)
 
 func (t tools) definitions() []extension.ToolDefinition {
 	return []extension.ToolDefinition{
@@ -70,9 +73,9 @@ func define(
 		Name: name, Label: label, Description: description, PromptSnippet: snippet,
 		PromptGuidelines: guidelines, Parameters: toolschema.Load(schemas, name),
 		Execute: func(
-			ctx context.Context, _ string, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
+			ctx context.Context, _ string, raw json.RawMessage, update extension.AgentToolUpdateCallback,
 		) (extension.AgentToolResult, error) {
-			return run(ctx, raw)
+			return run(ctx, raw, update)
 		},
 	}
 }
@@ -80,3 +83,14 @@ func define(
 // Definitions lists the tools the extension registers, as a settings page
 // shows them; they are not for running.
 func Definitions() []extension.ToolDefinition { return tools{}.definitions() }
+
+// Guide is the tools' prompt snippets and guidelines, for a client that gets
+// them as instructions instead of in its system prompt.
+func Guide() string {
+	var lines []string
+	for _, definition := range Definitions() {
+		lines = append(lines, definition.PromptSnippet)
+		lines = append(lines, definition.PromptGuidelines...)
+	}
+	return "Workspaces:\n- " + strings.Join(lines, "\n- ")
+}

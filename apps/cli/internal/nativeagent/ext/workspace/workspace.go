@@ -23,6 +23,8 @@ type CreateRequest struct {
 	TaskRunModel  string
 	// TaskRunAgent is the agent kind of the task run; empty is the Yishan agent.
 	TaskRunAgent string
+	// Progress, when set, receives the steps of the creation as they run.
+	Progress func(workspace.CreateProgressEvent)
 }
 
 // Created is a workspace whose creation completed, and its task run if any.
@@ -52,15 +54,21 @@ type Backend interface {
 
 // Extension registers the workspace tools for a session working in sc.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
-	tools := tools{backend: backend, scope: sc}
+	definitions := Tools(backend, sc)
 	return extension.NamedInlineExtension{
 		Name:   "workspace",
 		Hidden: true,
 		Factory: func(api extension.API) error {
-			for _, definition := range tools.definitions() {
+			for _, definition := range definitions {
 				api.RegisterTool(definition)
 			}
 			return nil
 		},
 	}
+}
+
+// Tools are the workspace tools for a session working in sc, whose project and
+// workspace ids are the tools' defaults.
+func Tools(backend Backend, sc scope.Scope) []extension.ToolDefinition {
+	return tools{backend: backend, scope: sc}.definitions()
 }

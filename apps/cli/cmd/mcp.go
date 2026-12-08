@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"yishan/apps/cli/internal/daemonclient"
-	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent/mcptools"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -40,39 +39,6 @@ All logs and diagnostics go to stderr.`,
 	RunE:    runMCPServer,
 }
 
-// daemonWorkspace matches the daemon's workspace.Workspace JSON shape.
-type daemonWorkspace struct {
-	ID              string          `json:"id"`
-	Path            string          `json:"path"`
-	ProjectID       string          `json:"projectId,omitempty"`
-	SetupHookResult json.RawMessage `json:"setupHookResult,omitempty"`
-	PullRequest     json.RawMessage `json:"pullRequest,omitempty"`
-}
-
-type workspaceCreateArgs struct {
-	TargetBranch  string `json:"targetBranch"            jsonschema:"Branch name for the new workspace"`
-	SourceBranch  string `json:"sourceBranch"            jsonschema:"Base branch to create the new branch from"`
-	ProjectID     string `json:"projectId"               jsonschema:"Project ID to create the workspace in"`
-	WorkspaceName string `json:"workspaceName,omitempty" jsonschema:"Name for the workspace directory (defaults to branch name)"`
-	TaskRunPrompt string `json:"taskRunPrompt,omitempty" jsonschema:"Initial prompt for the task run agent"`
-	TaskRunModel  string `json:"taskRunModel,omitempty"  jsonschema:"Model override for the task run agent"`
-	TaskRunAgent  string `json:"taskRunAgent,omitempty"  jsonschema:"Agent for the task run: yishan (default) or claude"`
-}
-
-type workspaceCloseArgs struct {
-	WorkspaceID  string `json:"workspaceId"            jsonschema:"The workspace ID to close"`
-	RemoveBranch bool   `json:"removeBranch,omitempty" jsonschema:"Delete the git branch after closing"`
-}
-
-type daemonProgressEvent struct {
-	WorkspaceID string `json:"workspaceId"`
-	StepID      string `json:"stepId"`
-	Label       string `json:"label"`
-	Status      string `json:"status"`
-	Message     string `json:"message,omitempty"`
-	CreatedAt   string `json:"createdAt"`
-}
-
 func runMCPServer(_ *cobra.Command, _ []string) error {
 	log.Logger = zerolog.Nop()
 
@@ -98,6 +64,7 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 	mcptools.RegisterBrowser(server, daemonClient, workspaceID)
 	mcptools.RegisterPullRequests(server, daemonClient, workspaceID)
 	registerScheduledJobs(server, daemonClient, projectID, workspaceID)
+	mcptools.RegisterWorkspaces(server, daemonClient, wsURL, projectID, workspaceID)
 
 	mcp.AddTool(
 		server,
@@ -124,197 +91,7 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		},
 	)
 
-	mcp.AddTool(
-		server,
-		&mcp.Tool{
-			Name: "workspace_list",
-			Description: "List all workspaces currently open in yishan. " +
-				"Returns workspace id, path, org, project, and pull request info for each workspace.",
-		},
-		func(_ context.Context, _ *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, any, error) {
-			var workspaces []daemonWorkspace
-			if err := daemonClient.Call("list", nil, &workspaces); err != nil {
-				return textErrorResult(fmt.Sprintf("failed to list workspaces: %v", err)), nil, nil
-			}
-
-			if len(workspaces) == 0 {
-				return textResult("No workspaces are currently open."), nil, nil
-			}
-
-			pretty := make([]map[string]any, 0, len(workspaces))
-			for _, ws := range workspaces {
-				entry := map[string]any{
-					"id":   ws.ID,
-					"path": ws.Path,
-				}
-				if ws.ProjectID != "" {
-					entry["projectId"] = ws.ProjectID
-				}
-				if ws.PullRequest != nil {
-					var pr map[string]any
-					if json.Unmarshal(ws.PullRequest, &pr) == nil && len(pr) > 0 {
-						entry["pullRequest"] = pr
-					}
-				}
-				pretty = append(pretty, entry)
-			}
-
-			encoded, err := json.MarshalIndent(pretty, "", "  ")
-			if err != nil {
-				return textErrorResult(fmt.Sprintf("failed to encode workspace list: %v", err)), nil, nil
-			}
-			return textResult(string(encoded)), nil, nil
-		},
-	)
-
-	mcp.AddTool(
-		server,
-		&mcp.Tool{
-			Name: "workspace_get",
-			Description: "Get details of a specific workspace by its ID. Use this to find a workspace's path and PR " +
-				"status.",
-		},
-		func(_ context.Context, _ *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, any, error) {
-			workspaceID, _ := args["workspaceId"].(string)
-			if workspaceID == "" {
-				return textErrorResult("workspaceId is required"), nil, nil
-			}
-
-			var workspaces []daemonWorkspace
-			if err := daemonClient.Call("list", nil, &workspaces); err != nil {
-				return textErrorResult(fmt.Sprintf("failed to list workspaces: %v", err)), nil, nil
-			}
-
-			for _, ws := range workspaces {
-				if ws.ID == workspaceID {
-					encoded, err := json.MarshalIndent(ws, "", "  ")
-					if err != nil {
-						return textErrorResult(fmt.Sprintf("failed to encode workspace: %v", err)), nil, nil
-					}
-					return textResult(string(encoded)), nil, nil
-				}
-			}
-
-			return textErrorResult(fmt.Sprintf("workspace %s not found", workspaceID)), nil, nil
-		},
-	)
-
-	mcp.AddTool(
-		server,
-		&mcp.Tool{
-			Name: "workspace_create",
-			Description: "Create a new yishan workspace (git worktree) on a branch. Use this when an agent needs to " +
-				"start work on a feature or fix. Requires projectId, targetBranch, and sourceBranch. The project's " +
-				"setup script runs after the worktree is created. Supports progress notifications during creation.",
-		},
-		func(_ context.Context, req *mcp.CallToolRequest, args workspaceCreateArgs) (*mcp.CallToolResult, any, error) {
-			if args.ProjectID == "" || args.TargetBranch == "" || args.SourceBranch == "" {
-				return textErrorResult("projectId, targetBranch, and sourceBranch are required"), nil, nil
-			}
-
-			progressToken := req.Params.GetProgressToken()
-			if progressToken != nil {
-				_ = daemonClient.Call("events.frontendStream", nil, nil)
-				session := req.Session
-				stepIndex := 0
-				daemonClient.SetNotificationHandler(func(method string, params json.RawMessage) {
-					if method != "events.frontendStream" {
-						return
-					}
-					var event struct {
-						Topic   string          `json:"topic"`
-						Payload json.RawMessage `json:"payload"`
-					}
-					if err := json.Unmarshal(params, &event); err != nil {
-						return
-					}
-					if event.Topic != eventbus.TopicWorkspaceCreateProgress {
-						return
-					}
-					var progress daemonProgressEvent
-					if err := json.Unmarshal(event.Payload, &progress); err != nil {
-						return
-					}
-					stepIndex++
-					_ = session.NotifyProgress(context.Background(), &mcp.ProgressNotificationParams{
-						ProgressToken: progressToken,
-						Progress:      float64(stepIndex),
-						Message:       progress.StepID + ": " + progress.Status,
-					})
-				})
-				defer daemonClient.SetNotificationHandler(nil)
-			}
-
-			var result map[string]any
-			taskRunArgs := buildMCPWorkspaceTaskRunArgs(args)
-			callArgs := map[string]any{
-				"branch":        args.TargetBranch,
-				"sourceBranch":  args.SourceBranch,
-				"projectId":     args.ProjectID,
-				"workspaceName": args.WorkspaceName,
-			}
-			if len(taskRunArgs) > 0 {
-				callArgs["taskRun"] = taskRunArgs
-			}
-			if err := daemonClient.Call("workspace.create", callArgs, &result); err != nil {
-				return textErrorResult(fmt.Sprintf("failed to create workspace: %v", err)), nil, nil
-			}
-
-			encoded, err := json.MarshalIndent(result, "", "  ")
-			if err != nil {
-				return textErrorResult(fmt.Sprintf("failed to encode workspace: %v", err)), nil, nil
-			}
-			return textResult(string(encoded)), nil, nil
-		},
-	)
-
-	mcp.AddTool(
-		server,
-		&mcp.Tool{
-			Name: "workspace_close",
-			Description: "Close a yishan workspace and optionally remove its git branch. Returns at once; the " +
-				"project's post script runs and the worktree is removed in the background. " +
-				"Use when an agent is done with a feature or fix.",
-		},
-		func(_ context.Context, _ *mcp.CallToolRequest, args workspaceCloseArgs) (*mcp.CallToolResult, any, error) {
-			if args.WorkspaceID == "" {
-				return textErrorResult("workspaceId is required"), nil, nil
-			}
-
-			var result map[string]any
-			if err := daemonClient.Call("workspace.close", map[string]any{
-				"workspaceId":   args.WorkspaceID,
-				"removeBranch":  args.RemoveBranch,
-				"forceWorktree": true,
-				"forceBranch":   true,
-			}, &result); err != nil {
-				return textErrorResult(fmt.Sprintf("failed to close workspace: %v", err)), nil, nil
-			}
-
-			encoded, err := json.MarshalIndent(result, "", "  ")
-			if err != nil {
-				return textErrorResult(fmt.Sprintf("failed to encode response: %v", err)), nil, nil
-			}
-			return textResult(string(encoded)), nil, nil
-		},
-	)
-
 	return server.Run(context.Background(), &mcp.StdioTransport{})
-}
-
-func buildMCPWorkspaceTaskRunArgs(args workspaceCreateArgs) map[string]any {
-	if args.TaskRunPrompt == "" {
-		return nil
-	}
-
-	taskRun := map[string]any{"prompt": args.TaskRunPrompt}
-	if args.TaskRunAgent != "" {
-		taskRun["agentKind"] = args.TaskRunAgent
-	}
-	if args.TaskRunModel != "" {
-		taskRun["model"] = args.TaskRunModel
-	}
-	return taskRun
 }
 
 func textResult(text string) *mcp.CallToolResult {
