@@ -275,6 +275,9 @@ type AgentProviderInfo struct {
 	// says that sign-in is a paid subscription.
 	OAuth        bool `json:"oauth,omitempty"`
 	Subscription bool `json:"subscription,omitempty"`
+	// Custom says the provider is a custom endpoint, whose key is managed
+	// with agentSession.saveEndpoint.
+	Custom bool `json:"custom,omitempty"`
 }
 
 type AgentSessionListProvidersResult struct {

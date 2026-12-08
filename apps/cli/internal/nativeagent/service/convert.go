@@ -59,7 +59,7 @@ func toSummary(summary history.SessionSummary) AgentSessionSummary {
 
 func toProvider(provider provider.Provider) AgentProviderInfo {
 	return AgentProviderInfo{Provider: provider.ID, Configured: provider.Configured, Type: provider.Type,
-		OAuth: provider.OAuth, Subscription: provider.Subscription}
+		OAuth: provider.OAuth, Subscription: provider.Subscription, Custom: provider.Custom}
 }
 
 // toDelivery maps the wire delivery; empty and "auto" are the default.

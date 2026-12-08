@@ -33,6 +33,7 @@ func toRPCError(err error) error {
 	var invalid *session.InvalidOptionsError
 	var modelNotFound *session.ModelNotFoundError
 	var panicErr *session.PanicError
+	var invalidEndpoint *provider.InvalidEndpointError
 	switch {
 	case errors.Is(err, nativeagent.ErrSessionExists):
 		return NewAgentSessionError(rpc.CodeSessionExists, ReasonSessionExists, err.Error())
@@ -41,8 +42,11 @@ func toRPCError(err error) error {
 	case errors.As(err, &invalid),
 		errors.Is(err, session.ErrEmptyName),
 		errors.Is(err, provider.ErrInvalidAPIKey),
+		errors.As(err, &invalidEndpoint),
 		errors.Is(err, session.ErrEntryNotFound):
 		return invalidParams(err.Error())
+	case errors.Is(err, provider.ErrEndpointNotFound):
+		return NewAgentSessionError(rpc.CodeNotFound, ReasonProviderNotConfigured, err.Error())
 	case errors.As(err, &modelNotFound):
 		return NewAgentSessionError(rpc.CodeNotFound, ReasonModelNotFound, err.Error())
 	case errors.Is(err, session.ErrNothingToCompact):
