@@ -19,43 +19,53 @@ func okReading(at time.Time, used float64) Reading {
 }
 
 func TestApply_NewerReadingWins(t *testing.T) {
-	first, changed := apply(Snapshot{}, okReading(mergeT0, 10))
-	if !changed || first.ObservedAt != FormatTime(mergeT0) || first.Windows[0].UsedPercent != 10 {
-		t.Fatalf("first = %+v, changed=%v", first, changed)
+	first, what := apply(Snapshot{}, okReading(mergeT0, 10))
+	if what != changeContent || first.ObservedAt != FormatTime(mergeT0) || first.Windows[0].UsedPercent != 10 {
+		t.Fatalf("first = %+v, change=%v", first, what)
 	}
-	second, changed := apply(first, okReading(mergeT0.Add(time.Minute), 20))
-	if !changed || second.Windows[0].UsedPercent != 20 {
-		t.Errorf("second = %+v, changed=%v", second, changed)
+	second, what := apply(first, okReading(mergeT0.Add(time.Minute), 20))
+	if what != changeContent || second.Windows[0].UsedPercent != 20 {
+		t.Errorf("second = %+v, change=%v", second, what)
 	}
 }
 
 func TestApply_DropsOlderReading(t *testing.T) {
 	current, _ := apply(Snapshot{}, okReading(mergeT0, 10))
-	next, changed := apply(current, okReading(mergeT0.Add(-time.Second), 99))
-	if changed || next.Windows[0].UsedPercent != 10 {
+	next, what := apply(current, okReading(mergeT0.Add(-time.Second), 99))
+	if what != changeNone || next.Windows[0].UsedPercent != 10 {
 		t.Errorf("older reading applied: %+v", next)
 	}
 }
 
-func TestApply_SameContentOnlyMovesTimes(t *testing.T) {
+func TestApply_SameContentMovesReadTime(t *testing.T) {
 	current, _ := apply(Snapshot{}, okReading(mergeT0, 10))
-	next, changed := apply(current, okReading(mergeT0.Add(time.Minute), 10))
-	if changed {
-		t.Error("a reading that changes only the times was reported as a change")
+	next, what := apply(current, okReading(mergeT0.Add(time.Minute), 10))
+	if what != changeReadTime {
+		t.Errorf("change = %v, want changeReadTime", what)
 	}
 	if next.ObservedAt != FormatTime(mergeT0.Add(time.Minute)) || next.CheckedAt != next.ObservedAt {
 		t.Errorf("times not moved: %+v", next)
 	}
 }
 
+func TestApply_RepeatedFailureMovesOnlyCheckTime(t *testing.T) {
+	failed := Reading{Family: FamilyAnthropic, Status: StatusFailed, Message: "boom", At: mergeT0}
+	current, _ := apply(Snapshot{}, failed)
+	failed.At = mergeT0.Add(time.Minute)
+	next, what := apply(current, failed)
+	if what != changeNone || next.CheckedAt != FormatTime(failed.At) {
+		t.Errorf("next = %+v, change=%v", next, what)
+	}
+}
+
 func TestApply_FailureKeepsWindows(t *testing.T) {
 	current, _ := apply(Snapshot{}, okReading(mergeT0, 10))
 	failedAt := mergeT0.Add(time.Minute)
-	next, changed := apply(current, Reading{
+	next, what := apply(current, Reading{
 		Family: FamilyAnthropic, Source: SourceClaudeUsageCommand, Status: StatusFailed, Message: "boom", At: failedAt,
 	})
-	if !changed || next.Status != StatusFailed || next.Message != "boom" {
-		t.Fatalf("next = %+v, changed=%v", next, changed)
+	if what != changeContent || next.Status != StatusFailed || next.Message != "boom" {
+		t.Fatalf("next = %+v, change=%v", next, what)
 	}
 	if next.Windows[0].UsedPercent != 10 || next.ObservedAt != FormatTime(mergeT0) {
 		t.Errorf("failure lost the windows: %+v", next)
@@ -107,21 +117,22 @@ func TestApply_BalanceReading(t *testing.T) {
 		Family: FamilyDeepSeek, Source: SourceDeepSeekBalanceAPI, Status: StatusOK, At: mergeT0,
 		Balance: &Balance{Available: true, Currencies: []CurrencyBalance{{Currency: "USD", Total: "3.10"}}},
 	}
-	first, changed := apply(Snapshot{}, reading)
-	if !changed || first.Balance == nil || first.ObservedAt != FormatTime(mergeT0) || first.Windows == nil {
-		t.Fatalf("first = %+v, changed=%v", first, changed)
+	first, what := apply(Snapshot{}, reading)
+	if what != changeContent || first.Balance == nil || first.ObservedAt != FormatTime(mergeT0) ||
+		first.Windows == nil {
+		t.Fatalf("first = %+v, change=%v", first, what)
 	}
 
-	failed, changed := apply(first, Reading{Family: FamilyDeepSeek, Status: StatusFailed, At: mergeT0.Add(time.Minute)})
-	if !changed || failed.Balance == nil || failed.Balance.Currencies[0].Total != "3.10" {
+	failed, what := apply(first, Reading{Family: FamilyDeepSeek, Status: StatusFailed, At: mergeT0.Add(time.Minute)})
+	if what != changeContent || failed.Balance == nil || failed.Balance.Currencies[0].Total != "3.10" {
 		t.Errorf("failed check dropped the balance: %+v", failed)
 	}
 
 	spent := reading
 	spent.At = mergeT0.Add(2 * time.Minute)
 	spent.Balance = &Balance{Available: false, Currencies: []CurrencyBalance{{Currency: "USD", Total: "0.00"}}}
-	next, changed := apply(failed, spent)
-	if !changed || next.Balance.Available || next.Status != StatusOK {
-		t.Errorf("next = %+v, changed=%v", next, changed)
+	next, what := apply(failed, spent)
+	if what != changeContent || next.Balance.Available || next.Status != StatusOK {
+		t.Errorf("next = %+v, change=%v", next, what)
 	}
 }

@@ -2,17 +2,30 @@ package subscriptionusage
 
 import "slices"
 
+// change says what a reading changed in its family's snapshot.
+type change int
+
+const (
+	// changeNone: the reading was dropped, or only the check time moved,
+	// which the frontend does not show.
+	changeNone change = iota
+	// changeReadTime: the usage was read again with the same content, so
+	// only ObservedAt moved.
+	changeReadTime
+	// changeContent: anything the frontend shows besides the read time.
+	changeContent
+)
+
 // apply folds a reading into its family's snapshot. Every source reads the
 // same account, so the newest reading wins whatever its source: a reading
 // older than the snapshot's usage is dropped. A reading without windows or a
 // balance records the check's outcome and keeps the usage read before.
-// changed is false when only the times moved, so an unchanged reading is not
-// announced.
-func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
+// The returned change says how much of that the frontend needs to hear.
+func apply(current Snapshot, reading Reading) (Snapshot, change) {
 	if reading.At.Before(ParseTime(current.ObservedAt)) {
-		return current, false
+		return current, changeNone
 	}
-	next = current
+	next := current
 	next.Family = reading.Family
 	next.Status = reading.Status
 	next.Message = reading.Message
@@ -35,7 +48,18 @@ func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
 	if next.Windows == nil { // the wire's windows is a list, never null
 		next.Windows = []Window{}
 	}
-	return next, !sameContent(current, next)
+	return next, compare(current, next)
+}
+
+func compare(current, next Snapshot) change {
+	switch {
+	case !sameContent(current, next):
+		return changeContent
+	case next.ObservedAt != current.ObservedAt:
+		return changeReadTime
+	default:
+		return changeNone
+	}
 }
 
 // mergeWindows updates the windows a partial reading reports, matched by
