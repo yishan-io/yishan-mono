@@ -16,6 +16,17 @@ const editorRootSx = {
   minHeight: 280,
 };
 
+// Vditor's stylesheet clears the editor root's border, so the frame, drawn like a text field's outline, sits on a
+// wrapper. No overflow clipping: the toolbar's dropdowns extend past it.
+const editorFrameSx = {
+  border: 1,
+  borderColor: "divider",
+  borderRadius: 1,
+  px: 0.5,
+  pb: 0.5,
+  "&:focus-within": { borderColor: "primary.main" },
+};
+
 function setEditorAccessibility(root: HTMLElement, ariaLabel: string, disabled: boolean): void {
   const editingSurface = root.querySelector<HTMLElement>(".vditor-ir [contenteditable]");
   if (!editingSurface) return;
@@ -143,5 +154,9 @@ export function DescriptionEditor({ value, onChange, disabled, ariaLabel, placeh
     };
   }, [placeholder, vditorLang]);
 
-  return <Box ref={rootRef} className="vditor-app-editor" data-theme={isDark ? "dark" : "light"} sx={editorRootSx} />;
+  return (
+    <Box sx={editorFrameSx}>
+      <Box ref={rootRef} className="vditor-app-editor" data-theme={isDark ? "dark" : "light"} sx={editorRootSx} />
+    </Box>
+  );
 }
