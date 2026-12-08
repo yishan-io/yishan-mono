@@ -15,6 +15,8 @@ import (
 	"yishan/apps/cli/internal/upgrade/layouts/layouttest"
 )
 
+// The tests of a home of layout 1 (0.28).
+
 // writeLayout1Home writes a home with the 0.28 layout under userHome, with
 // its marker; see layouttest.WriteLayout1Home.
 func writeLayout1Home(t *testing.T, userHome string) string {

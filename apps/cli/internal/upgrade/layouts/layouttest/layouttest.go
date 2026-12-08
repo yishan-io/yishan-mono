@@ -1,9 +1,17 @@
-// Package layouttest holds the fixtures the tests of the layout steps share:
-// files of sample homes, a database of an older home and a report that
-// records what a step did. It is imported by tests only.
+// Package layouttest holds what the tests of the home upgrade share: sample
+// homes of each layout, file helpers, and a Backup and Report that record
+// what a step does. Only tests import it.
+//
+// The sample homes are frozen like the steps: they write the files an older
+// release left, as literal text, not through the code that writes them today.
+// layoutN.go holds the home of layout N; it goes once no step starts from it.
+//
+// It must not import package upgrade: the tests of a step import it, and
+// upgrade imports the steps. A sample home therefore has no marker.
 package layouttest
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"os"
@@ -11,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 // Time dates the upgrades of the tests.
@@ -36,6 +44,17 @@ func ReadFile(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(raw)
+}
+
+// Symlink makes link point at target, creating the link's directory.
+func Symlink(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // AssertMissing fails when path exists.
@@ -86,51 +105,6 @@ func Snapshot(t *testing.T, root string) map[string]string {
 	return files
 }
 
-// WriteDatabase writes the database of a home in dir: project p1, three
-// tasks, and one workspace of p1 per path.
-func WriteDatabase(t *testing.T, dir string, workspaces ...string) {
-	t.Helper()
-	database, err := sqlite.Open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = database.Close() }()
-	if err := sqlite.Migrate(database); err != nil {
-		t.Fatal(err)
-	}
-	project := `INSERT INTO projects (id, organization_id, name) VALUES ('p1', 'o1', 'app')`
-	if _, err := database.Exec(project); err != nil {
-		t.Fatal(err)
-	}
-	tasks := `INSERT INTO local_tasks (id, project_id, title, status, priority, created_at) VALUES
-		('t1', 'p1', 'Project task', 'new', 'medium', '2026-06-16'),
-		('t2', NULL, 'Own task', 'new', 'medium', '2026-11-02 10:00:00'),
-		('t3', 'p1', 'Older project task', 'new', 'medium', '2026-12-01T08:00:00Z')`
-	if _, err := database.Exec(tasks); err != nil {
-		t.Fatal(err)
-	}
-	for i, path := range workspaces {
-		if _, err := database.Exec(`INSERT INTO workspaces (id, project_id, node_id, branch, local_path)
-			VALUES (?, 'p1', 'n1', ?, ?)`, fmt.Sprintf("w%d", i), fmt.Sprintf("b%d", i), path); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
-// AddProject adds a project to the database in dataDir.
-func AddProject(t *testing.T, dataDir, projectID string) {
-	t.Helper()
-	database, err := sqlite.Open(dataDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = database.Close() }()
-	if _, err := database.Exec(`INSERT INTO projects (id, organization_id, name) VALUES (?, 'o1', ?)`,
-		projectID, projectID); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // Report records what a step reports.
 type Report struct {
 	DoneLines []string
@@ -148,4 +122,34 @@ func (r *Report) Warn(format string, args ...any) {
 
 func (r *Report) Fail(format string, args ...any) {
 	r.FailLines = append(r.FailLines, fmt.Sprintf(format, args...))
+}
+
+// Backup records what a step backs up, without copying anything.
+type Backup struct {
+	Saved  []string
+	Marked []string
+}
+
+func (b *Backup) Save(paths ...string) error {
+	b.Saved = append(b.Saved, paths...)
+	return nil
+}
+
+func (b *Backup) Created(paths ...string) error {
+	b.Marked = append(b.Marked, paths...)
+	return nil
+}
+
+// Apply plans step on home and applies it, and returns what it reported.
+func Apply(t *testing.T, step layouts.Step, home string) *Report {
+	t.Helper()
+	plan, err := step.Plan(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := &Report{}
+	if err := plan.Apply(context.Background(), &Backup{}, report); err != nil {
+		t.Fatal(err)
+	}
+	return report
 }

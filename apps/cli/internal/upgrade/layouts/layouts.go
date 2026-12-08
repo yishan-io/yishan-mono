@@ -52,7 +52,10 @@ type Step struct {
 	To int
 	// Release is the Yishan version that introduced layout To.
 	Release string
-	Plan    func(home string) (StepPlan, error)
+	// FromRelease is the Yishan version that wrote layout To-1, for the name
+	// of the backup and the marker's upgraded_from.
+	FromRelease string
+	Plan        func(home string) (StepPlan, error)
 	// Retry does again what an earlier run left as problems; nil when the
 	// step leaves none.
 	Retry func(ctx context.Context, home string, b Backup, report Report)

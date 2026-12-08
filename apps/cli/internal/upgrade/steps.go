@@ -10,9 +10,6 @@ import (
 	"yishan/apps/cli/internal/upgrade/layouts/layout2"
 )
 
-// legacyRelease names the Yishan versions before the marker, layout 0.
-const legacyRelease = "0.27"
-
 // MinSupportedLayout is the oldest layout this build upgrades: the layout
 // the earliest step it still has starts from. A step is removed once the
 // release after its own has shipped; MinSupportedLayout then rises.
@@ -39,14 +36,15 @@ func daemonRunDirs(home string) []string {
 	return dirs
 }
 
-// releaseOf names the Yishan version that wrote a home of layout.
+// releaseOf names the Yishan version that wrote a home of layout, which the
+// step from it records.
 func releaseOf(layout int) string {
 	for _, step := range steps {
-		if step.To == layout {
-			return step.Release
+		if step.To == layout+1 {
+			return step.FromRelease
 		}
 	}
-	return legacyRelease
+	return fmt.Sprintf("layout%d", layout)
 }
 
 // UnsupportedLayoutError refuses a home older than MinSupportedLayout. The

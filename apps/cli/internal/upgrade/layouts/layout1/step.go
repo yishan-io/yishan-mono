@@ -17,7 +17,9 @@ import (
 )
 
 // Step turns a 0.27 home (layout 0) into the 0.28 layout.
-var Step = layouts.Step{To: 1, Release: "0.28", Plan: plan, Retry: convertMemory, RunDirs: legacySourceDirs}
+var Step = layouts.Step{
+	To: 1, Release: "0.28", FromRelease: "0.27", Plan: plan, Retry: convertMemory, RunDirs: legacySourceDirs,
+}
 
 // Plan turns a 0.27 home (layout 0) into the 0.28 layout: data/,
 // cloud/, run/, logs/ and cache/, task contexts in data/tasks/, and the 0.27

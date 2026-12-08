@@ -26,7 +26,9 @@ const (
 )
 
 // Step moves the project memory entries out of the context roots (0.30).
-var Step = layouts.Step{To: 2, Release: "0.30", Plan: plan, Retry: retry}
+var Step = layouts.Step{
+	To: 2, Release: "0.30", FromRelease: "0.28", Plan: plan, Retry: retry,
+}
 
 // Plan moves the project memory entries out of the context roots into
 // data/memory/projects/<projectId>/ (0.30).

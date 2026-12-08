@@ -13,22 +13,8 @@ import (
 	"yishan/apps/cli/internal/upgrade/layouts/layouttest"
 )
 
-var upgradeTime = layouttest.Time
-
-func runUpgrade(t *testing.T, home string) Report {
-	t.Helper()
-	report, err := Run(t.Context(), home, Options{Now: func() time.Time { return upgradeTime }})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return report
-}
-
-// snapshot reads every file of home outside backups/.
-func snapshot(t *testing.T, home string) map[string]string {
-	t.Helper()
-	return layouttest.Snapshot(t, home)
-}
+// The tests of a home without a marker (layout 0, 0.27 and before). They go
+// with the layout 1 step.
 
 func TestRunMarksAFreshHome(t *testing.T) {
 	home := t.TempDir()
@@ -138,42 +124,39 @@ func TestRunLeavesNoMarkerWhenAStepFails(t *testing.T) {
 	}
 }
 
-func TestRestoreRefusesAChangedBackup(t *testing.T) {
-	home := t.TempDir()
-	layouttest.WriteLegacyHome(t, home)
-	runUpgrade(t, home)
-	backupDir := filepath.Join(home, BackupsDirName, "0.27-20261205-153000")
-	if err := os.WriteFile(filepath.Join(backupDir, "memory", "PERSONA.md"), []byte("edited"), 0o600); err != nil {
+func TestAMemoryFileThatFailsDoesNotStopTheUpgradeAndRetryConvertsIt(t *testing.T) {
+	userHome := layouttest.UserHome(t)
+	home := filepath.Join(userHome, ".yishan")
+	clone := layouttest.WriteClone(t, filepath.Join(userHome, "code", "app"))
+	// A file where the entry directory belongs makes every write fail.
+	blocker := filepath.Join(home, "data", "memory", "projects", "p1")
+	layouttest.WriteFile(t, blocker, "not a directory")
+	layouttest.WriteLegacyHome(t, home, clone)
+
+	report := runUpgrade(t, home)
+
+	if report.Status != StatusUpgraded || len(report.Failed) != 1 ||
+		!strings.Contains(report.Failed[0], "MEMORY.md") {
+		t.Fatalf("report = %+v, want one MEMORY.md not converted", report)
+	}
+	marker, _, _ := ReadMarker(home)
+	if len(marker.Problems) != 1 || !layouts.Exists(filepath.Join(clone, ".my-context", "MEMORY.md")) {
+		t.Fatalf("marker = %+v, or the MEMORY.md moved", marker)
+	}
+	if up := runUpgrade(t, home); up.Status != StatusUpToDate || len(up.Failed) != 1 {
+		t.Fatalf("a run without retry = %+v, want up to date with the problem listed", up)
+	}
+
+	if err := os.Remove(blocker); err != nil {
 		t.Fatal(err)
 	}
-
-	if _, err := Restore(home, filepath.Base(backupDir), upgradeTime); err == nil {
-		t.Fatal("Restore accepted a changed backup")
+	later := func() time.Time { return upgradeTime.Add(time.Hour) }
+	retried, err := Run(t.Context(), home, Options{Retry: true, Now: later})
+	if err != nil || retried.Status != StatusRetried || len(retried.Failed) != 0 {
+		t.Fatalf("retry = %+v, %v", retried, err)
 	}
-	if !layouts.Exists(filepath.Join(home, "data", "yishan.db")) {
-		t.Fatal("a refused restore changed the home")
-	}
-}
-
-func TestBackupKeepsFilesOutsideTheHomeUnderExternal(t *testing.T) {
-	home := t.TempDir()
-	outside := filepath.Join(t.TempDir(), "clone", ".my-context", "MEMORY.md")
-	layouttest.WriteFile(t, outside, "memory")
-	b, err := newBackup(home, "test", 0, upgradeTime)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := b.Save(outside); err != nil {
-		t.Fatal(err)
-	}
-
-	m, err := readManifest(b.dir)
-	external := externalDirName + string(filepath.Separator)
-	if err != nil || len(m.Files) != 1 || !strings.HasPrefix(m.Files[0].Backup, external) {
-		t.Fatalf("manifest = %+v, %v", m, err)
-	}
-	if got := layouttest.ReadFile(t, filepath.Join(b.dir, m.Files[0].Backup)); got != "memory" {
-		t.Fatalf("backed-up copy = %q", got)
+	marker, _, _ = ReadMarker(home)
+	if len(marker.Problems) != 0 || !layouts.Exists(filepath.Join(clone, ".my-context", "MEMORY.md.migrated")) {
+		t.Fatalf("after the retry: marker = %+v", marker)
 	}
 }

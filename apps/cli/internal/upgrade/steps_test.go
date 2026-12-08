@@ -17,8 +17,11 @@ func TestStepsRunFromMinSupportedLayoutToCurrentLayout(t *testing.T) {
 			MinSupportedLayout, CurrentLayout)
 	}
 	for i, step := range steps {
-		if step.Release == "" || i > 0 && step.To != steps[i-1].To+1 {
-			t.Fatalf("step %d = %+v: every step names its release and raises the layout by one", i, step)
+		if step.Release == "" || step.FromRelease == "" {
+			t.Fatalf("step %d = %+v: every step names its release and the one it upgrades from", i, step)
+		}
+		if i > 0 && (step.To != steps[i-1].To+1 || step.FromRelease != steps[i-1].Release) {
+			t.Fatalf("step %d = %+v follows %+v: a step starts where the one before ends", i, step, steps[i-1])
 		}
 	}
 	if MinSupportedLayout > 0 && lastReleaseForOlderHomes == "" {
