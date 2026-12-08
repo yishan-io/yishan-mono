@@ -28,6 +28,7 @@
       "agentCli": "智能体 CLI",
       "workspace": "工作区",
       "localTags": "任务标签",
+      "taskTemplates": "任务模板",
       "daemon": "守护进程",
       "cli": "命令行工具",
       "terminal": "终端会话",
@@ -798,7 +799,13 @@
       "keywords": {
         "tags": "标签",
         "colors": "颜色",
-        "aliases": "别名"
+        "aliases": "别名",
+        "templates": "模板",
+        "agentDefault": "智能体默认"
+      },
+      "templates": {
+        "title": "任务模板",
+        "description": "创建和编辑新建本地任务时使用的 Markdown 模板，并选择智能体使用的模板。"
       }
     },
     "renderError": "渲染 {{section}} 时出错。"

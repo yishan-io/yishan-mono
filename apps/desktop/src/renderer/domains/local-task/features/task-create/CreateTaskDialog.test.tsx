@@ -6,7 +6,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   resetMockLocalTaskCatalogs,
-  saveTemplatesMock,
   setMockTagCatalog,
   setMockTemplates,
 } from "../../hooks/localTaskCatalogHooks.testUtils";
@@ -318,26 +317,44 @@ describe("CreateTaskDialog", () => {
     );
   });
 
-  it("confirms deletion of a selected template before saving or submitting the new task form", async () => {
-    localTaskTemplateStore.getState().setSelectedTemplateId("bug");
+  it("offers only a template picker, which replaces the description", async () => {
     renderDialog();
-    fireEvent.change(getTitleInput(), { target: { value: "Do not create" } });
+    await waitFor(() =>
+      expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toContain("## Goal"),
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: "localTask.templates.delete" }));
+    expect(screen.queryByRole("textbox", { name: "localTask.templates.name" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "localTask.templates.save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "localTask.templates.delete" })).toBeNull();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "localTask.templates.select" }));
+    fireEvent.click(screen.getByRole("option", { name: "Bug" }));
 
-    expect(screen.getByRole("heading", { name: "localTask.templates.deleteTitle" })).toBeTruthy();
-    expect(saveTemplatesMock).not.toHaveBeenCalled();
-    expect(commands.createLocalTask).not.toHaveBeenCalled();
+    expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toBe(
+      "## Reproduction\n\nSteps",
+    );
+    expect(localTaskTemplateStore.getState().selectedTemplateId).toBe("bug");
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "localTask.templates.confirmDelete" }));
+  it("falls back to the agent-default template when the selected one was deleted", async () => {
+    localTaskTemplateStore.getState().setSelectedTemplateId("deleted");
+    renderDialog();
 
     await waitFor(() =>
-      expect(saveTemplatesMock).toHaveBeenCalledWith({
-        templates: [DEFAULT_LOCAL_TASK_TEMPLATE],
-        agentDefaultId: "default",
-      }),
+      expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toContain("## Goal"),
     );
-    expect(commands.createLocalTask).not.toHaveBeenCalled();
+  });
+
+  it("manages templates in a dialog over the form without losing the draft", async () => {
+    const onClose = vi.fn();
+    render(<CreateTaskDialog open onClose={onClose} />);
+    fireEvent.change(getTitleInput(), { target: { value: "Keep me" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "localTask.templates.manage" }));
+
+    expect(screen.getByRole("list", { name: "localTask.templates.settings.list" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.close" }));
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect((getTitleInput() as HTMLInputElement).value).toBe("Keep me"));
   });
 
   it("disables every mutable control while a mutation is loading", () => {

@@ -8,6 +8,15 @@
     "templates": {
       "select": "Task template",
       "name": "Template name",
+      "content": "Template content",
+      "add": "New template",
+      "edit": "Edit",
+      "view": "View",
+      "manage": "Manage",
+      "createTitle": "New template",
+      "editTitle": "Edit template",
+      "viewTitle": "Built-in template",
+      "builtIn": "Built-in",
       "save": "Save template",
       "delete": "Delete template",
       "deleteTitle": "Delete template?",
@@ -15,7 +24,20 @@
       "confirmDelete": "Delete template",
       "agentDefault": "Agent default",
       "setAgentDefault": "Set as agent default",
-      "loading": "Loading templates…"
+      "optionAgentDefault": "{{name}} (agent default)",
+      "loading": "Loading templates…",
+      "settings": {
+        "title": "Task Templates",
+        "description": "New Local Tasks start from one of these Markdown templates. Agents use the agent default. Up to {{max}} custom templates.",
+        "list": "Task templates"
+      },
+      "errors": {
+        "nameRequired": "Enter a template name.",
+        "contentRequired": "Enter the template content.",
+        "nameTooLong": "Template names can be at most {{maxName}} characters.",
+        "contentTooLong": "Template content can be at most {{maxContent}} characters.",
+        "tooMany": "You can keep at most {{max}} custom templates. Delete one to add another."
+      }
     },
     "fields": {
       "title": "Title",

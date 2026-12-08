@@ -18,7 +18,7 @@ import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { TagsEditor } from "../tags/TagsEditor";
 import { DescriptionEditor } from "./DescriptionEditor";
-import { TemplateControls } from "./TemplateControls";
+import { TemplatePicker } from "./TemplatePicker";
 
 type Props = {
   open: boolean;
@@ -58,8 +58,11 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
           return { agentDefaultId: "", templates: [] };
         });
       if (isCancelled) return;
-      const templateId = localTaskTemplateStore.getState().selectedTemplateId || agentDefaultId;
-      const template = templates?.find((candidate) => candidate.id === templateId);
+      const { selectedTemplateId } = localTaskTemplateStore.getState();
+      // A template picked earlier may have been deleted in settings since.
+      const template =
+        templates?.find((candidate) => candidate.id === selectedTemplateId) ??
+        templates?.find((candidate) => candidate.id === agentDefaultId);
       setDescription(template?.content ?? "");
     };
     void loadTemplateDescription();
@@ -163,18 +166,29 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
           })}
         </Alert>
       ) : null}
-      <FormField label={t("localTask.fields.project")}>
-        {({ id }) => (
-          <ProjectField
-            id={id}
-            clearable
-            options={projectOptions}
-            value={projectId}
-            onChange={setProjectId}
+      <Stack direction="row" spacing={2}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <FormField label={t("localTask.fields.project")}>
+            {({ id }) => (
+              <ProjectField
+                id={id}
+                clearable
+                options={projectOptions}
+                value={projectId}
+                onChange={setProjectId}
+                disabled={isMutationLoading || Boolean(createdTask)}
+              />
+            )}
+          </FormField>
+        </Box>
+        <FormField label={t("localTask.fields.priority")}>
+          <TaskPrioritySelect
+            value={priority}
+            onChange={setPriority}
             disabled={isMutationLoading || Boolean(createdTask)}
           />
-        )}
-      </FormField>
+        </FormField>
+      </Stack>
       <FormField label={t("localTask.fields.title")}>
         {({ id }) => (
           <TextField
@@ -189,11 +203,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
         )}
       </FormField>
       <FormField label={t("localTask.fields.description")}>
-        <TemplateControls
-          description={description}
-          onDescriptionChange={setDescription}
-          disabled={isMutationLoading || Boolean(createdTask)}
-        />
+        <TemplatePicker onDescriptionChange={setDescription} disabled={isMutationLoading || Boolean(createdTask)} />
         <DescriptionEditor
           value={description}
           onChange={setDescription}
@@ -201,25 +211,14 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
           ariaLabel={t("localTask.fields.description")}
         />
       </FormField>
-      <Stack direction="row" spacing={2}>
-        <FormField label={t("localTask.fields.priority")}>
-          <TaskPrioritySelect
-            value={priority}
-            onChange={setPriority}
-            disabled={isMutationLoading || Boolean(createdTask)}
-          />
-        </FormField>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <FormField label={t("localTask.fields.tags")}>
-            <TagsEditor
-              tagRefs={tagRefs}
-              onTagIdsChange={handleTagIdsChange}
-              onError={setSubmitError}
-              disabled={Boolean(createdTask)}
-            />
-          </FormField>
-        </Box>
-      </Stack>
+      <FormField label={t("localTask.fields.tags")}>
+        <TagsEditor
+          tagRefs={tagRefs}
+          onTagIdsChange={handleTagIdsChange}
+          onError={setSubmitError}
+          disabled={Boolean(createdTask)}
+        />
+      </FormField>
     </FormDialog>
   );
 }

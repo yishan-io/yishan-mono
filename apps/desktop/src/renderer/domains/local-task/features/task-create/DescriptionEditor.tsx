@@ -14,6 +14,10 @@ import { useTranslation } from "react-i18next";
 const editorRootSx = {
   height: { xs: 280, sm: 360 },
   minHeight: 280,
+  // Framed like a text field. Vditor's stylesheet clears the border of `.vditor-app-editor.vditor`, so the doubled
+  // class outranks it. No overflow clipping: the toolbar's dropdowns extend past the frame.
+  "&&.vditor": { border: 1, borderColor: "divider", borderRadius: 1 },
+  "&&.vditor:focus-within": { borderColor: "primary.main" },
 };
 
 function setEditorAccessibility(root: HTMLElement, ariaLabel: string, disabled: boolean): void {

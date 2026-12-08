@@ -28,6 +28,7 @@
       "agentCli": "Agent CLIs",
       "workspace": "Workspace",
       "localTags": "Task Tags",
+      "taskTemplates": "Task Templates",
       "daemon": "Daemon",
       "cli": "Command Line Tools",
       "terminal": "Terminal Sessions",
@@ -798,7 +799,13 @@
       "keywords": {
         "tags": "tags",
         "colors": "colors",
-        "aliases": "aliases"
+        "aliases": "aliases",
+        "templates": "templates",
+        "agentDefault": "agent default"
+      },
+      "templates": {
+        "title": "Task Templates",
+        "description": "Create and edit the Markdown templates new Local Tasks start from, and pick the one agents use."
       }
     },
     "renderError": "Something went wrong while rendering {{section}}."
