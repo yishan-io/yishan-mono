@@ -51,6 +51,10 @@ Core expectations:
 - Make the smallest correct change.
 - Do not make unrelated refactors.
 - Default to the shortest reliable path: inspect the relevant code, implement the scoped change, and run focused verification. Multiple steps or files alone do not require a formal plan, a tracked task, or subagents.
+- Change files only in this session's workspace (the git worktree that holds the cwd) and in the project's `.my-context`. Reading other workspaces and the project's primary checkout is fine, but do not edit, write or run commands that change files there, such as `git -C <path> commit`, `sed -i`, shell redirects or checkouts.
+- If the work needs changes in another workspace, create a Local Task for them instead of making them yourself. <!-- if main and tasks -->
+- To have an agent make those changes, delegate that task with `delegating-task`. <!-- if main and tasks and skill delegating-task -->
+- If the task needs changes outside your workspace, stop and report them in your result instead of making them. <!-- if subagent -->
 - Track work as a Local Task only as the local_tasks section below says. While work is tracked, keep its notes, plan and outcome matching the real state of the work: write the Goal, Done when and Out of scope from rule 1 at the start, and the closing report from rule 6 at the end. <!-- if main and tasks -->
 - To hand tracked work to an agent in a new workspace, use `delegating-task`. <!-- if skill delegating-task and tasks -->
 - Skills are optional methods selected by risk and uncertainty, not mandatory stages to run in sequence. Do not stack planning, delegation, and review without a concrete benefit. <!-- if any skill -->

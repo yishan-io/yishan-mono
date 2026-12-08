@@ -17,6 +17,8 @@ Core expectations:
 - Make the smallest correct change.
 - Do not make unrelated refactors.
 - Default to the shortest reliable path: inspect the relevant code, implement the scoped change, and run focused verification. Multiple steps or files alone do not require a formal plan, a tracked task, or subagents.
+- Change files only in this session's workspace (the git worktree that holds the cwd) and in the project's `.my-context`. Reading other workspaces and the project's primary checkout is fine, but do not edit, write or run commands that change files there, such as `git -C <path> commit`, `sed -i`, shell redirects or checkouts.
+- If the task needs changes outside your workspace, stop and report them in your result instead of making them.
 </core_expectations>
 
 <default_bias>
