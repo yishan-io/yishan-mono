@@ -267,6 +267,8 @@ export type AgentSessionModelInfo = {
   maxOutputTokens?: number;
   reasoning: boolean;
   supportsImages: boolean;
+  custom?: boolean;
+  providerName?: string;
 };
 
 export type AgentSessionOpenScheduledParams = {

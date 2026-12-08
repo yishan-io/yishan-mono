@@ -3,11 +3,14 @@ export type ModelPickerOption = {
   name: string;
   providerId: string;
   providerName: string;
+  /** The provider is a custom endpoint the user set up (LiteLLM, a company gateway). */
+  isCustomProvider?: boolean;
 };
 
 export type ModelPickerProviderGroup = {
   providerId: string;
   providerName: string;
+  isCustomProvider?: boolean;
   models: ModelPickerOption[];
 };
 
@@ -28,6 +31,7 @@ export function groupModelPickerOptionsByProvider(options: ModelPickerOption[]):
     providerGroups.set(option.providerId, {
       providerId: option.providerId,
       providerName: option.providerName,
+      ...(option.isCustomProvider ? { isCustomProvider: true } : {}),
       models: [option],
     });
   }

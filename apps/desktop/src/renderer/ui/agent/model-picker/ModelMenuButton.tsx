@@ -97,7 +97,7 @@ export function ModelMenuButton({
           >
             {selected ? (
               <>
-                <ProviderMark providerId={selected.providerId} size={14} />
+                <ProviderMark providerId={selected.providerId} isCustom={selected.isCustomProvider} size={14} />
                 <Box component="span" sx={{ ml: 0.5 }}>
                   {selected.providerName}
                 </Box>

@@ -29,7 +29,13 @@ export const modelQueries = {
 
 async function listModels(): Promise<ModelChoice[]> {
   const { models } = await daemonClient.call("agentSession.listModels");
-  return models.map(({ provider, id, name, reasoning }) => ({ id: `${provider}/${id}`, name, reasoning, provider }));
+  return models.map(({ provider, id, name, reasoning, providerName, custom }) => ({
+    id: `${provider}/${id}`,
+    name,
+    reasoning,
+    provider,
+    ...(custom ? { custom, providerName } : {}),
+  }));
 }
 
 async function listClaudeModels(): Promise<ModelChoice[]> {

@@ -52,20 +52,20 @@ func (s *Service) Endpoints(ctx context.Context) ([]Endpoint, error) {
 	return endpoints, nil
 }
 
-// customEndpointIDs is the set of provider ids models.json defines as custom
-// endpoints. A models.json that does not parse defines none: the providers
-// stay listable while the file is being fixed.
-func (s *Service) customEndpointIDs() map[string]bool {
-	ids := map[string]bool{}
+// customEndpointNames maps the provider ids models.json defines as custom
+// endpoints to their names. A models.json that does not parse defines none:
+// the providers stay listable while the file is being fixed.
+func (s *Service) customEndpointNames() map[string]string {
+	names := map[string]string{}
 	doc, err := loadModelsDocument(s.modelsPath)
 	if err != nil {
 		log.Warn().Err(err).Msg("ys endpoints: models.json does not parse")
-		return ids
+		return names
 	}
 	for _, endpoint := range doc.endpoints(isBuiltinProvider) {
-		ids[endpoint.ID] = true
+		names[endpoint.ID] = endpoint.Name
 	}
-	return ids
+	return names
 }
 
 // SaveEndpoint adds endpoint (empty ID) or replaces the one with its ID, and

@@ -90,6 +90,10 @@ type ModelInfo struct {
 	MaxOutputTokens int
 	Reasoning       bool
 	SupportsImages  bool
+	// Custom says the model is served by a custom endpoint; ProviderName is
+	// then the endpoint's name.
+	Custom       bool
+	ProviderName string
 }
 
 // InfoOf describes model; nil for no model.

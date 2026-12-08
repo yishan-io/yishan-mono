@@ -11,6 +11,7 @@ func toModelInfo(model provider.ModelInfo) ModelInfo {
 		Provider: model.Provider, ID: model.ID, Name: model.Name,
 		ContextWindow: model.ContextWindow, MaxOutputTokens: model.MaxOutputTokens,
 		Reasoning: model.Reasoning, SupportsImages: model.SupportsImages,
+		Custom: model.Custom, ProviderName: model.ProviderName,
 	}
 }
 

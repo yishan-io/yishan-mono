@@ -23,9 +23,12 @@ func (s *Service) Models(ctx context.Context) ([]ModelInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list available models: %w", err)
 	}
+	endpoints := s.customEndpointNames()
 	out := make([]ModelInfo, 0, len(available))
 	for _, model := range available {
-		out = append(out, *InfoOf(model))
+		info := *InfoOf(model)
+		info.ProviderName, info.Custom = endpoints[info.Provider]
+		out = append(out, info)
 	}
 	slices.SortFunc(
 		out,
@@ -75,7 +78,7 @@ func (s *Service) List(ctx context.Context) ([]Provider, error) {
 	for _, info := range stored {
 		types[info.ProviderID] = string(info.Type)
 	}
-	custom := s.customEndpointIDs()
+	custom := s.customEndpointNames()
 	byID := map[string]Provider{}
 	for _, provider := range s.models.GetProviders() {
 		byID[provider.ID] = withSignIn(
@@ -84,13 +87,13 @@ func (s *Service) List(ctx context.Context) ([]Provider, error) {
 				Name:       provider.Name,
 				Configured: s.models.GetProviderAuthStatus(provider.ID).Configured,
 				Type:       types[provider.ID],
-				Custom:     custom[provider.ID],
+				Custom:     custom[provider.ID] != "",
 			},
 		)
 	}
 	for id, kind := range types { // a credential for a provider the catalog does not know
 		if _, known := byID[id]; !known {
-			byID[id] = withSignIn(Provider{ID: id, Name: id, Configured: true, Type: kind, Custom: custom[id]})
+			byID[id] = withSignIn(Provider{ID: id, Name: id, Configured: true, Type: kind, Custom: custom[id] != ""})
 		}
 	}
 	out := slices.Collect(maps.Values(byID))

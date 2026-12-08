@@ -23,10 +23,25 @@ function stripProviderPrefix(modelName: string, providerId: string, providerName
   return (prefix && name.slice(prefix.length + 1).trim()) || name;
 }
 
-/** Presents a model in a picker. Without a provider of its own, the model id names it. */
-export function toModelOption(model: { id: string; name: string; provider?: string }): ModelPickerOption {
+/**
+ * Presents a model in a picker. Without a provider of its own, the model id names it. A custom endpoint's model
+ * carries the endpoint's name.
+ */
+export function toModelOption(model: {
+  id: string;
+  name: string;
+  provider?: string;
+  providerName?: string;
+  custom?: boolean;
+}): ModelPickerOption {
   const provider = model.provider?.trim().toLowerCase() || splitModelId(model.id).provider;
   const providerId = provider || "other";
-  const providerName = provider ? getProviderName(provider) : "Other";
-  return { id: model.id, name: stripProviderPrefix(model.name, providerId, providerName), providerId, providerName };
+  const providerName = model.providerName || (provider ? getProviderName(provider) : "Other");
+  return {
+    id: model.id,
+    name: stripProviderPrefix(model.name, providerId, providerName),
+    providerId,
+    providerName,
+    ...(model.custom ? { isCustomProvider: true } : {}),
+  };
 }

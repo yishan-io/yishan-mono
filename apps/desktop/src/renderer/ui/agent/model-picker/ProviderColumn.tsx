@@ -62,7 +62,11 @@ export function ProviderColumn({
               }}
             >
               <Box sx={{ mr: 1, flexShrink: 0, display: "inline-flex" }}>
-                <ProviderMark providerId={providerGroup.providerId} size={18} />
+                <ProviderMark
+                  providerId={providerGroup.providerId}
+                  isCustom={providerGroup.isCustomProvider}
+                  size={18}
+                />
               </Box>
               <ListItemText
                 primary={providerGroup.providerName}
