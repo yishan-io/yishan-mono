@@ -150,6 +150,30 @@ export class DaemonClient {
     return this.everConnected;
   }
 
+  /**
+   * Registers the daemon subscriptions again on the open socket. A relay keeps
+   * the client's socket open while the daemon behind it restarts, so the new
+   * daemon process has none of the old registrations: call this when the relay
+   * reports the daemon back online.
+   */
+  restoreSubscriptions(): void {
+    if (this.disposed || this.connectionStatus !== "connected") {
+      return;
+    }
+    this.restoreDaemonSubscriptions();
+  }
+
+  /**
+   * Drops the open socket at once and opens a new one, without waiting for a
+   * close event that a dead network may never deliver (a missed heartbeat).
+   */
+  reconnect(): void {
+    const socket = this.socketSession.getSocket();
+    if (socket) {
+      this.socketSession.invalidateSocket(socket);
+    }
+  }
+
   /** Stops all resources: pending requests, subscriptions, binary listeners, and the socket. */
   dispose(): void {
     this.disposed = true;

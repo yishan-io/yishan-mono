@@ -1,20 +1,31 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { AppState } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { restoreSession } from "@/auth/authActions";
+import { probeConnection } from "@/connection/connectionActions";
+import { queryClient } from "@/queryClient";
 
 const SCREEN_OPTIONS = { headerShown: false } as const;
 
-/** Root layout: query client, safe area, and restoring the stored sign-in on start. */
+/** Root layout: query client, safe area, restoring the stored sign-in, and checking the connection on resume. */
 export default function RootLayout() {
-  const [queryClient] = useState(() => new QueryClient());
-
   useEffect(() => {
     // fire-and-forget: restoreSession reports its outcome through the auth store.
     void restoreSession();
+  }, []);
+
+  useEffect(() => {
+    // A suspended app's socket may have died without a close event; check it at once on resume.
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        probeConnection();
+      }
+    });
+    return () => subscription.remove();
   }, []);
 
   return (

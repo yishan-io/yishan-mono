@@ -172,6 +172,44 @@ describe("DaemonClient (desktop8 Phase 31 transport)", () => {
     expect(listener).toHaveBeenCalledWith({ method: "events.frontendStream", payload: { x: 2 } });
   });
 
+  it("registers subscriptions again on the open socket when asked, and not before connecting", async () => {
+    const { socket } = createFakeSocket();
+    const { client } = createClient(async () => socket);
+
+    client.restoreSubscriptions();
+    client.subscribe("events.frontendStream", undefined, vi.fn());
+    client.subscribe("relay.nodeStatus", undefined, vi.fn(), { registerWithDaemon: false });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(socket.send).toHaveBeenCalledTimes(1);
+
+    client.restoreSubscriptions();
+    await vi.advanceTimersByTimeAsync(0);
+    const methods = socket.send.mock.calls.map((call) => JSON.parse(call[0] as string).method);
+    expect(methods).toEqual(["events.frontendStream", "events.frontendStream"]);
+  });
+
+  it("drops the open socket on reconnect and rejects its calls without a close event", async () => {
+    const first = createFakeSocket();
+    const second = createFakeSocket();
+    let opened = 0;
+    const { client } = createClient(async () => {
+      opened += 1;
+      return opened === 1 ? first.socket : second.socket;
+    });
+    const statuses: string[] = [];
+    client.subscribeConnectionStatus((status) => statuses.push(status));
+
+    const pending = client.call("daemon.ping");
+    await vi.advanceTimersByTimeAsync(0);
+    client.reconnect();
+
+    await expect(pending).rejects.toThrow('daemon websocket closed while calling method "daemon.ping"');
+    expect(first.socket.close).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(opened).toBe(2);
+    expect(statuses.slice(-3)).toEqual(["disconnected", "connecting", "connected"]);
+  });
+
   it("replaces an unresponsive OPEN socket after timeout, rejects its other calls, and restores subscriptions", async () => {
     const first = createFakeSocket();
     const second = createFakeSocket();
