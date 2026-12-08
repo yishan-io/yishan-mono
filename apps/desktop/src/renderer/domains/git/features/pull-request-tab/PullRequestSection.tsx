@@ -57,6 +57,8 @@ type RowProps = {
   onOpen: (url: string) => void;
   /** A button at the end of the row, shown while the row is hovered or focused. */
   action?: ReactNode;
+  /** A smaller, tighter row (caption-sized title) for long lists such as checks and deployments. */
+  dense?: boolean;
 };
 
 /** One row of a PR pane section: icon, a one-line title, an optional detail line; clicking opens its page. */
@@ -84,7 +86,7 @@ export function PullRequestRow({ action, ...row }: RowProps) {
   );
 }
 
-function RowButton({ icon, title, detail, url, onOpen }: Omit<RowProps, "action">) {
+function RowButton({ icon, title, detail, url, onOpen, dense = false }: Omit<RowProps, "action">) {
   return (
     <ButtonBase
       disabled={!url}
@@ -97,7 +99,7 @@ function RowButton({ icon, title, detail, url, onOpen }: Omit<RowProps, "action"
         alignItems: "flex-start",
         gap: 1,
         px: 1,
-        py: 0.75,
+        py: dense ? 0.5 : 0.75,
         borderRadius: 1,
         textAlign: "left",
         "&:hover": { bgcolor: "action.hover" },
@@ -106,7 +108,7 @@ function RowButton({ icon, title, detail, url, onOpen }: Omit<RowProps, "action"
     >
       <Box sx={{ display: "inline-flex", pt: 0.25, flexShrink: 0 }}>{icon}</Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="body2" noWrap>
+        <Typography variant={dense ? "caption" : "body2"} component="div" noWrap>
           {title}
         </Typography>
         {detail}

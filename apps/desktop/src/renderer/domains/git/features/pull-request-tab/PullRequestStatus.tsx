@@ -92,6 +92,7 @@ export function PullRequestChecks({ checks, failedAction }: Props) {
           title={check.workflow ? `${check.workflow} / ${check.name}` : check.name}
           detail={check.description ? <Detail>{check.description}</Detail> : undefined}
           url={check.url}
+          dense
           onOpen={(url) => void openLink({ url })}
           action={getCheckStatePresentation(check.state).icon === "failure" ? failedAction : undefined}
         />
@@ -117,6 +118,7 @@ export function PullRequestDeployments({ deployments }: { deployments: GitPullRe
           title={deployment.environment || t("workspace.info.unavailable")}
           detail={<Detail>{[deployment.state, deployment.description].filter(Boolean).join(" · ")}</Detail>}
           url={deployment.environmentUrl}
+          dense
           onOpen={(url) => void openLink({ url })}
         />
       ))}
