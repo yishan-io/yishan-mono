@@ -1,5 +1,6 @@
-import { Button, IconButton, Menu, MenuItem, Typography } from "@mui/material";
+import { IconButton, Menu, MenuItem, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { HoverOutlineButton } from "@renderer/ui/common/HoverOutlineButton";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,18 +39,16 @@ export function PortsMenu({ ports, closingPids, onSelect, onClosePort }: Props) 
   return (
     <>
       {isInRouterContext ? <CloseOnNavigate onClose={close} /> : null}
-      <Button
-        size="small"
-        variant="outlined"
+      <HoverOutlineButton
         aria-label={t("terminal.ports.toggleLabel", { count: ports.length })}
         onClick={(event) => setAnchorEl(event.currentTarget)}
         endIcon={<LuChevronDown size={14} />}
-        sx={{ color: "text.secondary", borderColor: "divider", minWidth: 0, px: 1, minHeight: 28 }}
+        sx={{ minWidth: 0, px: 1, minHeight: 28 }}
       >
         <Typography variant="caption" noWrap sx={{ fontSize: 12, lineHeight: 1.2 }}>
           {summary}
         </Typography>
-      </Button>
+      </HoverOutlineButton>
       <Menu
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
