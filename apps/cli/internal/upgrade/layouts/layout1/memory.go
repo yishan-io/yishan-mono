@@ -1,12 +1,12 @@
-package upgrade
+package layout1
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 // LegacyMemory is the 0.27 MEMORY.md of one project's context root.
@@ -20,46 +20,28 @@ type LegacyMemory struct {
 // the projects in the database of dataDir, once per root. It skips the roots
 // another Yishan home owns.
 func findLegacyMemory(home, dataDir string) ([]LegacyMemory, error) {
-	roots, err := projectContextRoots(home, dataDir)
+	roots, err := layouts.ProjectContextRoots(home, dataDir)
 	if err != nil {
 		return nil, err
 	}
 	var found []LegacyMemory
 	for _, root := range roots {
-		if path := memory.LegacyProjectFile(root.ContextRoot); exists(path) {
+		if path := memory.LegacyProjectFile(root.ContextRoot); layouts.Exists(path) {
 			found = append(found, LegacyMemory{Path: path, ContextRoot: root.ContextRoot, ProjectID: root.ProjectID})
 		}
 	}
 	return found, nil
 }
 
-// ownsContextRoot reports whether the upgrade of home may convert the memory
-// in contextRoot. The default home owns every root, since it writes the
-// context links in the user's own clones. Another home, such as a
-// development home, owns only the roots inside it: its workspaces can be the
-// user's clones, whose .my-context links into the default home.
-func ownsContextRoot(home, contextRoot string) bool {
-	if userHome, err := os.UserHomeDir(); err == nil &&
-		filepath.Clean(home) == filepath.Join(userHome, config.DirName) {
-		return true
-	}
-	resolvedHome, err := filepath.EvalSymlinks(home) // context roots are resolved paths
-	if err != nil {
-		resolvedHome = home
-	}
-	_, inside := relInside(resolvedHome, contextRoot)
-	return inside
-}
-
 // convertMemory turns the 0.27 memory files into entries: PERSONA.md into
 // user entries, each MEMORY.md into project entries. It backs up each file
 // and the entry directories it writes first. A failure does not stop the
 // upgrade: the report and the marker list it, and a retry converts it.
-func convertMemory(ctx context.Context, home string, b *backup, report *Report) {
+func convertMemory(ctx context.Context, home string, b layouts.Backup, report layouts.Report) {
 	dataDir := filepath.Join(home, config.DataDirName)
 	files, err := findLegacyMemory(home, dataDir)
 	if err != nil {
-		report.fail("find the 0.27 MEMORY.md files: %v", err)
+		report.Fail("find the 0.27 MEMORY.md files: %v", err)
 	}
 	legacyDir := legacyMemoryDir(home)
 	if len(files) == 0 && legacyDir == "" {
@@ -72,19 +54,19 @@ func convertMemory(ctx context.Context, home string, b *backup, report *Report) 
 	for _, file := range files {
 		written = append(written, dirs.project(file.ProjectID))
 	}
-	if err := saveAndMark(b, written...); err != nil {
-		report.fail("back up the memory: %v", err)
+	if err := layouts.SaveAndMark(b, written...); err != nil {
+		report.Fail("back up the memory: %v", err)
 		return
 	}
 	svc, err := dirs.open()
 	if err != nil {
-		report.fail("open the memory: %v", err)
+		report.Fail("open the memory: %v", err)
 		return
 	}
 	defer func() { _ = svc.Close() }() // every entry is committed as it is written
 	if legacyDir != "" {
-		if err := b.save(legacyDir); err != nil {
-			report.fail("back up %s: %v", legacyDir, err)
+		if err := b.Save(legacyDir); err != nil {
+			report.Fail("back up %s: %v", legacyDir, err)
 		} else {
 			reportConversion(report, memory.LegacyPersonaFile(legacyDir))(svc.MigrateLegacyPersona(ctx, legacyDir))
 		}
@@ -94,34 +76,27 @@ func convertMemory(ctx context.Context, home string, b *backup, report *Report) 
 	}
 }
 
-func convertProjectMemory(ctx context.Context, svc *memory.Service, b *backup, file LegacyMemory, report *Report) {
-	if err := b.save(file.Path, memory.LegacyLockFile(file.Path)); err != nil {
-		report.fail("back up %s: %v", file.Path, err)
+func convertProjectMemory(
+	ctx context.Context, svc *memory.Service, b layouts.Backup, file LegacyMemory, report layouts.Report,
+) {
+	if err := b.Save(file.Path, memory.LegacyLockFile(file.Path)); err != nil {
+		report.Fail("back up %s: %v", file.Path, err)
 		return
 	}
-	if err := saveAndMark(b, memory.MigratedFile(file.Path)); err != nil {
-		report.fail("back up %s: %v", memory.MigratedFile(file.Path), err)
+	if err := layouts.SaveAndMark(b, memory.MigratedFile(file.Path)); err != nil {
+		report.Fail("back up %s: %v", memory.MigratedFile(file.Path), err)
 		return
 	}
 	reportConversion(report, file.Path)(svc.MigrateLegacyProject(ctx, file.ContextRoot, file.ProjectID))
 }
 
-// saveAndMark backs up paths and records them as created, so a restore sets
-// aside what the upgrade wrote there and puts back what was there before.
-func saveAndMark(b *backup, paths ...string) error {
-	if err := b.save(paths...); err != nil {
-		return err
-	}
-	return b.created(paths...)
-}
-
-func reportConversion(report *Report, path string) func(int, error) {
+func reportConversion(report layouts.Report, path string) func(int, error) {
 	return func(count int, err error) {
 		if err != nil {
-			report.fail("%v", err)
+			report.Fail("%v", err)
 			return
 		}
-		report.done("converted %s into %d memory entries", path, count)
+		report.Done("converted %s into %d memory entries", path, count)
 	}
 }
 

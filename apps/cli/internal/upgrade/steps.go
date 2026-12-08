@@ -1,8 +1,13 @@
 package upgrade
 
 import (
-	"context"
 	"fmt"
+	"path/filepath"
+
+	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/upgrade/layouts"
+	"yishan/apps/cli/internal/upgrade/layouts/layout1"
+	"yishan/apps/cli/internal/upgrade/layouts/layout2"
 )
 
 // legacyRelease names the Yishan versions before the marker, layout 0.
@@ -18,35 +23,20 @@ const MinSupportedLayout = 0
 // empty while no step was removed.
 const lastReleaseForOlderHomes = ""
 
-// StepPlan is what one layout step would do to a home. Planning only reads.
-type StepPlan interface {
-	// Empty reports whether the home holds nothing this step changes: the
-	// step only raises the layout in the marker.
-	Empty() bool
-	// Describe lists what the step does, one line each, for a dry run.
-	Describe() []string
-	// apply runs the step. It backs up what it changes first. An error
-	// stops the upgrade before the marker reaches the step's layout;
-	// problems that do not stop it go into the report.
-	apply(ctx context.Context, b *backup, report *Report) error
-}
+// steps are the layout steps of this build, by To; each lives in its own
+// package under layouts/. CurrentLayout is the To of the last one.
+var steps = []layouts.Step{layout1.Step, layout2.Step}
 
-// layoutStep turns a home of layout To-1 into layout To.
-type layoutStep struct {
-	To int
-	// Release is the Yishan version that introduced layout To.
-	Release string
-	Plan    func(home string) (StepPlan, error)
-	// Retry does again what an earlier run of the step left in the
-	// marker's problems; nil when the step leaves none.
-	Retry func(ctx context.Context, home string, b *backup, report *Report)
-}
-
-// steps are the layout steps of this build, by To. CurrentLayout is the To
-// of the last one.
-var steps = []layoutStep{
-	{To: 1, Release: "0.28", Plan: planLayout1, Retry: convertMemory},
-	{To: 2, Release: "0.30", Plan: planLayout2, Retry: retryLayout2},
+// daemonRunDirs are the directories where a daemon of any layout this build
+// upgrades keeps its run state.
+func daemonRunDirs(home string) []string {
+	dirs := []string{filepath.Join(home, config.RunDirName)}
+	for _, step := range steps {
+		if step.RunDirs != nil {
+			dirs = append(dirs, step.RunDirs(home)...)
+		}
+	}
+	return dirs
 }
 
 // releaseOf names the Yishan version that wrote a home of layout.

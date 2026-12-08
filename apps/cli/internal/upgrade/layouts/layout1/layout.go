@@ -1,4 +1,4 @@
-package upgrade
+package layout1
 
 import (
 	"errors"
@@ -9,6 +9,7 @@ import (
 
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 // legacyAccountsDirName is the per-account layer of older layouts:
@@ -67,7 +68,7 @@ func planLayout(home string) ([]Move, error) {
 }
 
 func sourceLayoutMoves(source, home string) ([]Move, error) {
-	if !exists(source) {
+	if !layouts.Exists(source) {
 		return nil, nil
 	}
 	moves := []Move{
@@ -145,10 +146,10 @@ func existingMoves(moves []Move) []Move {
 	var kept []Move
 	for _, move := range moves {
 		first := move.From[0]
-		if !exists(first) {
+		if !layouts.Exists(first) {
 			continue
 		}
-		if filepath.Base(first) == legacyMemoryDirName && !exists(filepath.Join(first, "memory.db")) {
+		if filepath.Base(first) == legacyMemoryDirName && !layouts.Exists(filepath.Join(first, "memory.db")) {
 			continue
 		}
 		kept = append(kept, move)
@@ -159,7 +160,7 @@ func existingMoves(moves []Move) []Move {
 // legacyMemoryDir returns the 0.27 user memory directory of home, or "".
 func legacyMemoryDir(home string) string {
 	dir := filepath.Join(home, legacyMemoryDirName)
-	if !exists(dir) || exists(filepath.Join(dir, "memory.db")) {
+	if !layouts.Exists(dir) || layouts.Exists(filepath.Join(dir, "memory.db")) {
 		return ""
 	}
 	return dir
@@ -168,10 +169,10 @@ func legacyMemoryDir(home string) string {
 // applyLayout moves the planned groups. A group whose first target exists
 // stays where it is, and the report says so: a database never moves apart
 // from its -wal and -shm files.
-func applyLayout(home string, moves []Move, report *Report) error {
+func applyLayout(home string, moves []Move, report layouts.Report) error {
 	for _, move := range moves {
-		if exists(move.To[0]) {
-			report.warn("not moved, the target exists: %s -> %s", move.From[0], move.To[0])
+		if layouts.Exists(move.To[0]) {
+			report.Warn("not moved, the target exists: %s -> %s", move.From[0], move.To[0])
 			continue
 		}
 		for i := range move.From {
@@ -191,9 +192,9 @@ func applyLayout(home string, moves []Move, report *Report) error {
 	return nil
 }
 
-func moveEntry(from, to string, report *Report) error {
-	if exists(to) {
-		report.warn("not moved, the target exists: %s -> %s", from, to)
+func moveEntry(from, to string, report layouts.Report) error {
+	if layouts.Exists(to) {
+		report.Warn("not moved, the target exists: %s -> %s", from, to)
 		return nil
 	}
 	if err := os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
@@ -205,7 +206,7 @@ func moveEntry(from, to string, report *Report) error {
 		}
 		return fmt.Errorf("move %s to %s: %w", from, to, err)
 	}
-	report.done("moved %s -> %s", from, to)
+	report.Done("moved %s -> %s", from, to)
 	return nil
 }
 
@@ -236,9 +237,4 @@ func removeEmptyAccountDirs(source string) {
 // a directory that still has entries.
 func removeIfEmpty(dir string) {
 	_ = os.Remove(dir) // a non-empty or missing dir stays as it is
-}
-
-func exists(path string) bool {
-	_, err := os.Lstat(path)
-	return err == nil
 }

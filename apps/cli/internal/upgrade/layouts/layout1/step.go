@@ -1,4 +1,9 @@
-package upgrade
+// Package layout1 is the layout step of Yishan 0.28: it turns a 0.27 home
+// (layout 0) into layout 1. It moves the profile and account files into
+// data/, cloud/, cache/ and logs/, migrates the database, moves the task
+// contexts into data/tasks/ and converts the 0.27 memory files into entries.
+// It is removed in 0.31.
+package layout1
 
 import (
 	"context"
@@ -8,12 +13,16 @@ import (
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
-// Layout1Plan turns a 0.27 home (layout 0) into the 0.28 layout: data/,
+// Step turns a 0.27 home (layout 0) into the 0.28 layout.
+var Step = layouts.Step{To: 1, Release: "0.28", Plan: plan, Retry: convertMemory, RunDirs: legacySourceDirs}
+
+// Plan turns a 0.27 home (layout 0) into the 0.28 layout: data/,
 // cloud/, run/, logs/ and cache/, task contexts in data/tasks/, and the 0.27
 // memory files converted into entries.
-type Layout1Plan struct {
+type Plan struct {
 	home string
 	// Moves are the entries of the 0.27 layout that move.
 	Moves []Move
@@ -31,8 +40,8 @@ type Layout1Plan struct {
 	absentDirs []string
 }
 
-func planLayout1(home string) (StepPlan, error) {
-	plan := &Layout1Plan{home: home}
+func plan(home string) (layouts.StepPlan, error) {
+	plan := &Plan{home: home}
 	var err error
 	if plan.Moves, err = planLayout(home); err != nil {
 		return plan, err
@@ -49,19 +58,19 @@ func planLayout1(home string) (StepPlan, error) {
 		}
 	}
 	for _, name := range newLayoutDirs {
-		if dir := filepath.Join(home, name); !exists(dir) {
+		if dir := filepath.Join(home, name); !layouts.Exists(dir) {
 			plan.absentDirs = append(plan.absentDirs, dir)
 		}
 	}
 	return plan, nil
 }
 
-func (p *Layout1Plan) Empty() bool {
+func (p *Plan) Empty() bool {
 	return len(p.Moves) == 0 && p.LegacyMemoryDir == "" && len(p.MemoryFiles) == 0 && p.MemoryProblem == "" &&
 		len(p.TaskContexts) == 0
 }
 
-func (p *Layout1Plan) Describe() []string {
+func (p *Plan) Describe() []string {
 	var lines []string
 	for _, move := range p.Moves {
 		lines = append(lines, fmt.Sprintf("move %s -> %s", move.From[0], move.To[0]))
@@ -87,7 +96,7 @@ func (p *Layout1Plan) Describe() []string {
 // apply runs the layout 1 changes in order and stops at the first that
 // fails. Memory files that cannot be converted do not stop it; the marker
 // lists them for a retry.
-func (p *Layout1Plan) apply(ctx context.Context, b *backup, report *Report) error {
+func (p *Plan) Apply(ctx context.Context, b layouts.Backup, report layouts.Report) error {
 	changes := []struct {
 		name string
 		run  func() error
@@ -111,40 +120,40 @@ func (p *Layout1Plan) apply(ctx context.Context, b *backup, report *Report) erro
 
 // backUp copies everything the later changes touch, and records what they
 // create, before any of them runs.
-func (p *Layout1Plan) backUp(b *backup) error {
+func (p *Plan) backUp(b layouts.Backup) error {
 	created := append([]string(nil), p.absentDirs...)
 	for _, move := range p.Moves {
-		if err := b.save(move.From...); err != nil {
+		if err := b.Save(move.From...); err != nil {
 			return err
 		}
 		for _, to := range move.To {
-			if !exists(to) && !insideAny(to, p.absentDirs) {
+			if !layouts.Exists(to) && !layouts.InsideAny(to, p.absentDirs) {
 				created = append(created, to)
 			}
 		}
 	}
 	if p.LegacyMemoryDir != "" {
-		if err := b.save(p.LegacyMemoryDir); err != nil {
+		if err := b.Save(p.LegacyMemoryDir); err != nil {
 			return err
 		}
 	}
 	if len(p.TaskContexts) > 0 {
-		if err := b.save(p.TaskContexts...); err != nil {
+		if err := b.Save(p.TaskContexts...); err != nil {
 			return err
 		}
 		tasks := filepath.Join(p.home, config.DataDirName, localtask.TasksDirName)
-		if !exists(tasks) && !insideAny(tasks, p.absentDirs) {
+		if !layouts.Exists(tasks) && !layouts.InsideAny(tasks, p.absentDirs) {
 			created = append(created, tasks)
 		}
 	}
-	return b.created(created...)
+	return b.Created(created...)
 }
 
 // migrateDatabase applies the database migrations of this build, when the
 // home has a database.
-func migrateDatabase(home string, report *Report) error {
+func migrateDatabase(home string, report layouts.Report) error {
 	dataDir := filepath.Join(home, config.DataDirName)
-	if !exists(filepath.Join(dataDir, "yishan.db")) {
+	if !layouts.Exists(filepath.Join(dataDir, "yishan.db")) {
 		return nil
 	}
 	database, err := sqlite.Open(dataDir)
@@ -155,6 +164,6 @@ func migrateDatabase(home string, report *Report) error {
 	if err := sqlite.Migrate(database); err != nil {
 		return err
 	}
-	report.done("migrated the database")
+	report.Done("migrated the database")
 	return nil
 }

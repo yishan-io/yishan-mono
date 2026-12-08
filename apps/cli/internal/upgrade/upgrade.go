@@ -5,10 +5,12 @@
 // needs in order, backs up what they change, writes the marker after each
 // one and leaves a report. Restore puts a backed-up home back.
 //
-// It is a long-lived mechanism: a later release that moves files of the home
-// adds a step. A step is removed once the release after its own has shipped,
-// and MinSupportedLayout rises with it. Schema changes belong in sqlite
-// migrations, not here.
+// This package is the framework: marker, plan, backup, report, restore and
+// the daemon lock. The steps live in layouts/layoutN, one package each, and
+// steps.go lists them. It is a long-lived mechanism: a later release that
+// moves files of the home adds a step. A step is removed once the release
+// after its own has shipped, and MinSupportedLayout rises with it. Schema
+// changes belong in sqlite migrations, not here.
 package upgrade
 
 import (
@@ -21,8 +23,8 @@ import (
 	"github.com/rs/zerolog/log"
 
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 // stopTimeout bounds the wait for a running daemon to exit.
@@ -47,8 +49,8 @@ type Plan struct {
 type PlannedStep struct {
 	To      int
 	Release string
-	Plan    StepPlan
-	step    layoutStep
+	Plan    layouts.StepPlan
+	step    layouts.Step
 }
 
 // Fresh reports whether the home holds nothing a step changes: the upgrade
@@ -176,7 +178,7 @@ func runPlannedSteps(ctx context.Context, plan Plan, b *backup, report *Report, 
 				return fmt.Errorf("plan layout %d: %w", planned.To, err)
 			}
 		}
-		if err := stepPlan.apply(ctx, b, report); err != nil {
+		if err := stepPlan.Apply(ctx, b, stepReport{report}); err != nil {
 			return fmt.Errorf("layout %d: %w", planned.To, err)
 		}
 		marker.Layout = planned.To
@@ -193,9 +195,9 @@ func runPlannedSteps(ctx context.Context, plan Plan, b *backup, report *Report, 
 // created.
 func backUpMarker(b *backup, home string, hasMarker bool) error {
 	if hasMarker {
-		return b.save(markerPath(home))
+		return b.Save(markerPath(home))
 	}
-	return b.created(markerPath(home))
+	return b.Created(markerPath(home))
 }
 
 // retry does again what the steps listed as problems, with a backup of its
@@ -215,7 +217,7 @@ func retry(ctx context.Context, home string, marker Marker, now time.Time) (Repo
 	if report.Err = backUpMarker(b, home, true); report.Err == nil {
 		for _, step := range steps {
 			if step.Retry != nil {
-				step.Retry(ctx, home, b, report)
+				step.Retry(ctx, home, b, stepReport{report})
 			}
 		}
 		marker.Problems = report.Failed
@@ -238,28 +240,14 @@ type releaser interface{ Release() }
 // takeHome stops every daemon of the home, of any layout, and takes the
 // daemon lock so none starts while the upgrade runs.
 func takeHome(home string) (releaser, error) {
-	runDir := filepath.Join(home, config.RunDirName)
-	for _, dir := range append([]string{runDir}, legacySourceDirs(home)...) {
-		if !exists(dir) {
-			continue
-		}
-		if err := daemonctl.StopIn(dir, stopTimeout); err != nil {
-			return nil, err
-		}
+	if err := stopDaemons(home); err != nil {
+		return nil, err
 	}
+	runDir := filepath.Join(home, config.RunDirName)
 	lock, err := daemonruntime.AcquireLock(daemonruntime.LockFilePathForState(
 		filepath.Join(runDir, daemonruntime.StateFileName)))
 	if err != nil {
 		return nil, fmt.Errorf("lock the Yishan home: %w", err)
 	}
 	return lock, nil
-}
-
-func insideAny(path string, dirs []string) bool {
-	for _, dir := range dirs {
-		if _, ok := relInside(dir, path); ok {
-			return true
-		}
-	}
-	return false
 }

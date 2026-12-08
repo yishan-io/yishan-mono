@@ -13,7 +13,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/daemonctl"
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
 // setAsidePrefix names the directory a restore moves the upgraded entries to.
@@ -85,8 +85,8 @@ func verifyBackup(dir string, m manifest) error {
 
 // stopDaemons stops the daemon of every layout of home.
 func stopDaemons(home string) error {
-	for _, dir := range append([]string{filepath.Join(home, config.RunDirName)}, legacySourceDirs(home)...) {
-		if !exists(dir) {
+	for _, dir := range daemonRunDirs(home) {
+		if !layouts.Exists(dir) {
 			continue
 		}
 		if err := daemonctl.StopIn(dir, stopTimeout); err != nil {
@@ -99,7 +99,7 @@ func stopDaemons(home string) error {
 // moveAside moves path, when it is there, into the set-aside directory at
 // its home-relative path.
 func moveAside(home, setAside, path string) error {
-	if !exists(path) {
+	if !layouts.Exists(path) {
 		return nil
 	}
 	target := filepath.Join(setAside, homeOrExternalPath(home, path))
@@ -154,7 +154,7 @@ func ListBackups(home string) ([]string, error) {
 	}
 	var names []string
 	for _, entry := range entries {
-		if entry.IsDir() && exists(filepath.Join(home, BackupsDirName, entry.Name(), manifestFileName)) {
+		if entry.IsDir() && layouts.Exists(filepath.Join(home, BackupsDirName, entry.Name(), manifestFileName)) {
 			names = append(names, entry.Name())
 		}
 	}

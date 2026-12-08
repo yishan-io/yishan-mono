@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"yishan/apps/cli/internal/upgrade/layouts/layouttest"
 )
 
 func TestStepsRunFromMinSupportedLayoutToCurrentLayout(t *testing.T) {
@@ -40,14 +42,14 @@ func TestDryRunChangesNothing(t *testing.T) {
 	cases := map[string]func(t *testing.T, userHome string) string{
 		"0.27 home": func(t *testing.T, userHome string) string {
 			home := filepath.Join(userHome, ".yishan")
-			writeLegacyHome(t, home, writeClone(t, filepath.Join(userHome, "code", "app")))
+			layouttest.WriteLegacyHome(t, home, layouttest.WriteClone(t, filepath.Join(userHome, "code", "app")))
 			return home
 		},
 		"layout 1 home": writeLayout1Home,
 	}
 	for name, write := range cases {
 		t.Run(name, func(t *testing.T) {
-			userHome := userHomeFor(t)
+			userHome := layouttest.UserHome(t)
 			home := write(t, userHome)
 			before := snapshot(t, userHome)
 

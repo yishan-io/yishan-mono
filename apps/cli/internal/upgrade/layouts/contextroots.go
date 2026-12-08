@@ -1,4 +1,4 @@
-package upgrade
+package layouts
 
 import (
 	"database/sql"
@@ -6,22 +6,22 @@ import (
 	"os"
 	"path/filepath"
 
-	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 )
 
-// contextRoot is the context root of one project.
-type contextRoot struct {
+// ContextRoot is the context root of one project.
+type ContextRoot struct {
 	ContextRoot string
 	ProjectID   string
 }
 
-// projectContextRoots lists the context roots of the projects in the
+// ProjectContextRoots lists the context roots of the projects in the
 // database of dataDir, once per root: those the workspaces' .my-context
 // links point to, then contexts/<projectId> in the home. It skips the roots
 // another Yishan home owns.
-func projectContextRoots(home, dataDir string) ([]contextRoot, error) {
-	if !exists(filepath.Join(dataDir, "yishan.db")) {
+func ProjectContextRoots(home, dataDir string) ([]ContextRoot, error) {
+	if !Exists(filepath.Join(dataDir, "yishan.db")) {
 		return nil, nil
 	}
 	database, err := openForPlan(dataDir)
@@ -40,16 +40,49 @@ func projectContextRoots(home, dataDir string) ([]contextRoot, error) {
 	}
 	pairs = append(pairs, projects...)
 	seen := map[string]bool{}
-	var roots []contextRoot
+	var roots []ContextRoot
 	for _, pair := range pairs {
 		root := projectRoot(home, pair[0], pair[1])
-		if root == "" || seen[root] || !ownsContextRoot(home, root) {
+		if root == "" || seen[root] || !OwnsContextRoot(home, root) {
 			continue
 		}
 		seen[root] = true
-		roots = append(roots, contextRoot{ContextRoot: root, ProjectID: pair[1]})
+		roots = append(roots, ContextRoot{ContextRoot: root, ProjectID: pair[1]})
 	}
 	return roots, nil
+}
+
+// OwnsContextRoot reports whether the upgrade of home may change the files
+// of contextRoot. The default home owns every root, since it writes the
+// context links in the user's own clones. Another home, such as a
+// development home, owns only the roots inside it: its workspaces can be the
+// user's clones, whose .my-context links into the default home.
+func OwnsContextRoot(home, contextRoot string) bool {
+	if userHome, err := os.UserHomeDir(); err == nil &&
+		filepath.Clean(home) == filepath.Join(userHome, config.DirName) {
+		return true
+	}
+	resolvedHome, err := filepath.EvalSymlinks(home) // context roots are resolved paths
+	if err != nil {
+		resolvedHome = home
+	}
+	_, inside := RelInside(resolvedHome, contextRoot)
+	return inside
+}
+
+// resolveContextLink resolves the .my-context of worktree to the context
+// root it links, or returns it when it is a directory of its own; "" when
+// there is none. It is the layout 1 rule, kept here so the daemon's code can
+// change.
+func resolveContextLink(worktree string) string {
+	link := filepath.Join(worktree, config.ContextDirName())
+	if resolved, err := filepath.EvalSymlinks(link); err == nil {
+		return resolved
+	}
+	if info, err := os.Stat(link); err == nil && info.IsDir() {
+		return link
+	}
+	return ""
 }
 
 // openForPlan opens the database of dataDir to read it without adding a
@@ -58,7 +91,7 @@ func projectContextRoots(home, dataDir string) ([]contextRoot, error) {
 // creates neither; one with them opens read-only, which uses them.
 func openForPlan(dataDir string) (*sql.DB, error) {
 	path := filepath.Join(dataDir, "yishan.db")
-	if exists(path+"-wal") && exists(path+"-shm") {
+	if Exists(path+"-wal") && Exists(path+"-shm") {
 		return sqlite.OpenReadOnly(dataDir)
 	}
 	database, err := sql.Open("sqlite", "file:"+path+"?mode=ro&immutable=1")
@@ -72,9 +105,9 @@ func openForPlan(dataDir string) (*sql.DB, error) {
 // worktree, the project's directory under contexts/; "" when there is none.
 func projectRoot(home, worktree, projectID string) string {
 	if worktree != "" {
-		return index.ResolveContextRoot(worktree)
+		return resolveContextLink(worktree)
 	}
-	if !isPathSegment(projectID) {
+	if !IsPathSegment(projectID) {
 		return ""
 	}
 	root, err := filepath.EvalSymlinks(filepath.Join(home, "contexts", projectID)) // as the links resolve
@@ -87,8 +120,8 @@ func projectRoot(home, worktree, projectID string) string {
 	return root
 }
 
-// isPathSegment reports whether name is one path segment, not "." or "..".
-func isPathSegment(name string) bool {
+// IsPathSegment reports whether name is one path segment, not "." or "..".
+func IsPathSegment(name string) bool {
 	return name != "" && name != "." && name != ".." && filepath.Base(name) == name
 }
 
