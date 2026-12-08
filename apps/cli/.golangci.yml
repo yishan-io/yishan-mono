@@ -90,7 +90,6 @@ linters:
           files:
             - '**/internal/upgrade/layouts/*.go'
             - '**/internal/upgrade/layouts/**/*.go'
-            - '!**/internal/upgrade/layouts/layout1/*.go'
             - '!**/internal/upgrade/layouts/layouttest/*.go'
             - '!$test'
           allow:
@@ -100,21 +99,6 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: A layout step must not depend on business code; read and write the old files directly.
-        # Layout 1 (0.28) predates the rule above and converts memory through
-        # the memory service. It is removed in 0.31.
-        home-upgrade-layout1:
-          list-mode: lax
-          files: ['**/internal/upgrade/layouts/layout1/*.go', '!$test']
-          allow:
-            - yishan/apps/cli/internal/daemon/runtime$
-            - yishan/apps/cli/internal/localtask$
-            - yishan/apps/cli/internal/memory$
-            - yishan/apps/cli/internal/platform/config$
-            - yishan/apps/cli/internal/platform/sqlite$
-            - yishan/apps/cli/internal/upgrade/layouts$
-          deny:
-            - pkg: yishan/apps/cli/internal/
-              desc: Do not add dependencies to the layout 1 step.
         daemon-control:
           list-mode: lax
           files: ['**/internal/daemonctl/*.go', '!$test']

@@ -5,8 +5,9 @@
 //
 // A step describes what layout N-1 looks like and how it becomes N. It must
 // not lean on business code that keeps changing, such as the memory
-// service, or a later change would silently change an old step; depguard
-// keeps every step but layout1 off internal/memory.
+// service, or a later change would silently change an old step. depguard
+// keeps every step off the business packages: a step may read and write
+// files, and the database with sqlite.
 package layouts
 
 import (

@@ -30,7 +30,7 @@ const (
 	ActorAgent      = "agent"
 	ActorExtraction = "extraction"
 	ActorCuration   = "curation"
-	ActorMigration  = "migration"
+	ActorMigration  = "migration" // the 0.27 conversion of 0.28; older history keeps it
 	ActorUndo       = "undo"
 )
 

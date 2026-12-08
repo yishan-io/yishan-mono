@@ -1,10 +1,6 @@
-package legacy
+package layout1
 
-import (
-	"testing"
-
-	"yishan/apps/cli/internal/memory/entry"
-)
+import "testing"
 
 const projectSample = `# Project Memory
 
@@ -31,23 +27,23 @@ _Last updated: 2026-12-02_
 -
 `
 
-func TestParseProject_ReadsEveryBullet(t *testing.T) {
-	facts := ParseProject([]byte(projectSample))
-	want := []Fact{
-		{Type: entry.TypeDecision, Section: "Decisions", Date: "2026-12-01",
+func TestParseProjectReadsEveryBullet(t *testing.T) {
+	facts := parseProject([]byte(projectSample))
+	want := []fact{
+		{Type: typeDecision, Section: "Decisions", Date: "2026-12-01",
 			Title: "Move persistence into workspace/store.",
 			Body:  "Move persistence into workspace/store. Why: keep it with the domain."},
-		{Type: entry.TypeDecision, Section: "Decisions", Date: "2026-12-02",
+		{Type: typeDecision, Section: "Decisions", Date: "2026-12-02",
 			Title: "Daemon composition is layered.", Body: "Daemon composition is layered."},
-		{Type: entry.TypeDecision, Section: "Locked Decisions",
+		{Type: typeDecision, Section: "Locked Decisions",
 			Title: "Keep one daemon per profile.", Body: "Keep one daemon per profile."},
-		{Type: entry.TypeDiscovery, Section: "Durable Discoveries", Date: "2026-12-01",
+		{Type: typeDiscovery, Section: "Durable Discoveries", Date: "2026-12-01",
 			Title: "Invariant: PiG imports stay in internal/nativeagent.",
 			Body:  "PiG imports stay in internal/nativeagent."},
-		{Type: entry.TypeDiscovery, Section: "Durable Discoveries",
+		{Type: typeDiscovery, Section: "Durable Discoveries",
 			Title: "Known Gap: Bootstrap cleanup is incomplete.",
 			Body:  "Bootstrap cleanup is incomplete.\n  It was left unchanged on purpose."},
-		{Type: entry.TypeDiscovery, Section: "Open Questions", Date: "2026-11-30",
+		{Type: typeDiscovery, Section: "Open Questions", Date: "2026-11-30",
 			Title: "Open question: Should org memory be shared?", Body: "Should org memory be shared?"},
 	}
 	if len(facts) != len(want) {
@@ -60,10 +56,10 @@ func TestParseProject_ReadsEveryBullet(t *testing.T) {
 	}
 }
 
-func TestParsePersona_MakesPreferences(t *testing.T) {
-	facts := ParsePersona([]byte("# Developer Persona\r\n\r\n## Code Style\r\n\r\n- Prefers minimal SQL\r\n" +
+func TestParsePersonaMakesPreferences(t *testing.T) {
+	facts := parsePersona([]byte("# Developer Persona\r\n\r\n## Code Style\r\n\r\n- Prefers minimal SQL\r\n" +
 		"\r\n## Communication Style\r\n\r\n- Replies in Chinese\r\n"))
-	if len(facts) != 2 || facts[0].Type != entry.TypePreference || facts[0].Section != "Code Style" ||
+	if len(facts) != 2 || facts[0].Type != typePreference || facts[0].Section != "Code Style" ||
 		facts[1].Title != "Replies in Chinese" || facts[1].Date != "" {
 		t.Fatalf("facts = %+v", facts)
 	}

@@ -12,7 +12,6 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/memory/index"
-	"yishan/apps/cli/internal/memory/legacy"
 )
 
 // CurationScope is one memory directory the curation tidies. ContextRoot is
@@ -75,7 +74,7 @@ func (s *Service) PruneHistory(ctx context.Context, before time.Time) (int64, er
 }
 
 // PendingArchives lists the archive/*.md files of a context root that are
-// not distilled yet (distilled ones carry legacy.MigratedSuffix), by name.
+// not distilled yet (distilled ones carry distilledSuffix), by name.
 func (s *Service) PendingArchives(contextRoot string) []string {
 	matches, err := filepath.Glob(filepath.Join(contextRoot, "archive", "*.md"))
 	if err != nil {
@@ -85,10 +84,13 @@ func (s *Service) PendingArchives(contextRoot string) []string {
 	return matches
 }
 
-// MarkArchiveDistilled renames an archive file with legacy.MigratedSuffix, so
-// it is not distilled again.
+// distilledSuffix marks an archive file whose facts curation took in.
+const distilledSuffix = ".migrated"
+
+// MarkArchiveDistilled renames an archive file with distilledSuffix, so it is
+// not distilled again.
 func (s *Service) MarkArchiveDistilled(path string) error {
-	if err := os.Rename(path, path+legacy.MigratedSuffix); err != nil {
+	if err := os.Rename(path, path+distilledSuffix); err != nil {
 		return fmt.Errorf("mark archive %s distilled: %w", path, err)
 	}
 	return nil

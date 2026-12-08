@@ -1,8 +1,9 @@
 // Package layout1 is the layout step of Yishan 0.28: it turns a 0.27 home
 // (layout 0) into layout 1. It moves the profile and account files into
-// data/, cloud/, cache/ and logs/, migrates the database, moves the task
-// contexts into data/tasks/ and converts the 0.27 memory files into entries.
-// It is removed in 0.31.
+// data/, cloud/, cache/ and logs/, moves the task
+// contexts into data/tasks/ and converts the 0.27 memory files into entries
+// where 0.28 kept them; layout 2 moves the project entries on. The database
+// keeps the 0.27 schema: the daemon migrates it when it starts.
 package layout1
 
 import (
@@ -10,9 +11,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/upgrade/layouts"
 )
 
@@ -105,7 +104,6 @@ func (p *Plan) Apply(ctx context.Context, b layouts.Backup, report layouts.Repor
 	}{
 		{"back up", func() error { return p.backUp(b) }},
 		{"move to the current layout", func() error { return applyLayout(p.home, p.Moves, report) }},
-		{"migrate the database", func() error { return migrateDatabase(p.home, report) }},
 		{"move the task contexts", func() error { return moveTaskContexts(p.home, p.TaskContexts, report) }},
 	}
 	for _, change := range changes {
@@ -143,29 +141,10 @@ func (p *Plan) backUp(b layouts.Backup) error {
 		if err := b.Save(p.TaskContexts...); err != nil {
 			return err
 		}
-		tasks := filepath.Join(p.home, config.DataDirName, localtask.TasksDirName)
+		tasks := filepath.Join(p.home, config.DataDirName, tasksDirName)
 		if !layouts.Exists(tasks) && !layouts.InsideAny(tasks, p.absentDirs) {
 			created = append(created, tasks)
 		}
 	}
 	return b.Created(created...)
-}
-
-// migrateDatabase applies the database migrations of this build, when the
-// home has a database.
-func migrateDatabase(home string, report layouts.Report) error {
-	dataDir := filepath.Join(home, config.DataDirName)
-	if !layouts.Exists(filepath.Join(dataDir, "yishan.db")) {
-		return nil
-	}
-	database, err := sqlite.Open(dataDir)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = database.Close() }() // migrations are committed one by one
-	if err := sqlite.Migrate(database); err != nil {
-		return err
-	}
-	report.Done("migrated the database")
-	return nil
 }

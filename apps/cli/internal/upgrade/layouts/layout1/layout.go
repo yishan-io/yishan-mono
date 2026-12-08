@@ -7,9 +7,14 @@ import (
 	"os"
 	"path/filepath"
 
-	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/upgrade/layouts"
+)
+
+// The state and lock files a daemon of an older layout kept in its profile.
+const (
+	legacyDaemonStateName = "daemon.state.json"
+	legacyDaemonLockName  = "daemon.lock"
 )
 
 // legacyAccountsDirName is the per-account layer of older layouts:
@@ -213,8 +218,8 @@ func moveEntry(from, to string, report layouts.Report) error {
 // removeLegacyRuntimeFiles removes the state and lock files of a stopped
 // daemon of an older layout; layout 1 keeps them in the run directory.
 func removeLegacyRuntimeFiles(source string) error {
-	statePath := filepath.Join(source, daemonruntime.StateFileName)
-	for _, path := range []string{statePath, daemonruntime.LockFilePathForState(statePath)} {
+	for _, name := range []string{legacyDaemonStateName, legacyDaemonLockName} {
+		path := filepath.Join(source, name)
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("remove %s: %w", path, err)
 		}

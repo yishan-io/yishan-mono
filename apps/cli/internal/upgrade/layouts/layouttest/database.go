@@ -7,9 +7,17 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 )
 
+// legacySchema holds the tables and columns the layout steps read, as 0.27
+// and 0.28 had them. The steps must not need more of the database.
+const legacySchema = `
+CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT, name TEXT NOT NULL);
+CREATE TABLE workspaces (id TEXT PRIMARY KEY, project_id TEXT, node_id TEXT, branch TEXT, local_path TEXT,
+	created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE local_tasks (id TEXT PRIMARY KEY, project_id TEXT, title TEXT NOT NULL, status TEXT NOT NULL,
+	priority TEXT NOT NULL, created_at TEXT NOT NULL);`
+
 // WriteDatabase writes the Yishan database of a home in dir: project p1,
-// three tasks, and one workspace of p1 per path. Its schema is the one this
-// build migrates to, which every layout's database reaches on start.
+// three tasks, and one workspace of p1 per path.
 func WriteDatabase(t *testing.T, dir string, workspaces ...string) {
 	t.Helper()
 	database, err := sqlite.Open(dir)
@@ -17,7 +25,7 @@ func WriteDatabase(t *testing.T, dir string, workspaces ...string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = database.Close() }()
-	if err := sqlite.Migrate(database); err != nil {
+	if _, err := database.Exec(legacySchema); err != nil {
 		t.Fatal(err)
 	}
 	project := `INSERT INTO projects (id, organization_id, name) VALUES ('p1', 'o1', 'app')`

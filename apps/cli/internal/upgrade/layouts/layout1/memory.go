@@ -2,12 +2,17 @@ package layout1
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"time"
 
-	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/upgrade/layouts"
 )
+
+// projectEntryDirName is where 0.28 kept a project's entries: memory/ in the
+// project's context root. Layout 2 moves them into the data directory.
+const projectEntryDirName = "memory"
 
 // LegacyMemory is the 0.27 MEMORY.md of one project's context root.
 type LegacyMemory struct {
@@ -26,20 +31,20 @@ func findLegacyMemory(home, dataDir string) ([]LegacyMemory, error) {
 	}
 	var found []LegacyMemory
 	for _, root := range roots {
-		if path := memory.LegacyProjectFile(root.ContextRoot); layouts.Exists(path) {
+		if path := filepath.Join(root.ContextRoot, legacyProjectFileName); layouts.Exists(path) {
 			found = append(found, LegacyMemory{Path: path, ContextRoot: root.ContextRoot, ProjectID: root.ProjectID})
 		}
 	}
 	return found, nil
 }
 
-// convertMemory turns the 0.27 memory files into entries: PERSONA.md into
-// user entries, each MEMORY.md into project entries. It backs up each file
-// and the entry directories it writes first. A failure does not stop the
-// upgrade: the report and the marker list it, and a retry converts it.
-func convertMemory(ctx context.Context, home string, b layouts.Backup, report layouts.Report) {
-	dataDir := filepath.Join(home, config.DataDirName)
-	files, err := findLegacyMemory(home, dataDir)
+// convertMemory turns the 0.27 memory files into 0.28 entries: PERSONA.md
+// into user entries in data/memory/user/, each MEMORY.md into project
+// entries in memory/ of its context root. It backs up each file and the
+// entry directories first. A file that fails is left in place, with none of
+// its entries; the report and the marker list it, and a retry converts it.
+func convertMemory(_ context.Context, home string, b layouts.Backup, report layouts.Report) {
+	files, err := findLegacyMemory(home, filepath.Join(home, config.DataDirName))
 	if err != nil {
 		report.Fail("find the 0.27 MEMORY.md files: %v", err)
 	}
@@ -47,85 +52,83 @@ func convertMemory(ctx context.Context, home string, b layouts.Backup, report la
 	if len(files) == 0 && legacyDir == "" {
 		return
 	}
-	dirs := memoryDirsOf(dataDir)
-	// Every entry directory is backed up before any conversion writes to
-	// it: several MEMORY.md files can belong to one project.
-	written := append(dirs.indexFiles(), dirs.user)
+	userDir := filepath.Join(home, config.DataDirName, "memory", "user")
+	// Every entry directory is backed up before any conversion writes to it:
+	// several context roots can share one.
+	written := []string{userDir}
 	for _, file := range files {
-		written = append(written, dirs.project(file.ProjectID))
+		written = append(written, filepath.Join(file.ContextRoot, projectEntryDirName))
 	}
 	if err := layouts.SaveAndMark(b, written...); err != nil {
 		report.Fail("back up the memory: %v", err)
 		return
 	}
-	svc, err := dirs.open()
-	if err != nil {
-		report.Fail("open the memory: %v", err)
-		return
-	}
-	defer func() { _ = svc.Close() }() // every entry is committed as it is written
+	today := time.Now()
 	if legacyDir != "" {
-		if err := b.Save(legacyDir); err != nil {
-			report.Fail("back up %s: %v", legacyDir, err)
-		} else {
-			reportConversion(report, memory.LegacyPersonaFile(legacyDir))(svc.MigrateLegacyPersona(ctx, legacyDir))
-		}
+		convertPersona(legacyDir, userDir, b, report, today)
 	}
 	for _, file := range files {
-		convertProjectMemory(ctx, svc, b, file, report)
+		entryDir := filepath.Join(file.ContextRoot, projectEntryDirName)
+		convertFile(file.Path, entryDir, parseProject, b, report, today)
 	}
 }
 
-func convertProjectMemory(
-	ctx context.Context, svc *memory.Service, b layouts.Backup, file LegacyMemory, report layouts.Report,
-) {
-	if err := b.Save(file.Path, memory.LegacyLockFile(file.Path)); err != nil {
-		report.Fail("back up %s: %v", file.Path, err)
+// convertPersona converts PERSONA.md of the 0.27 user memory directory,
+// keeps the converted file in the user directory and removes the 0.27
+// directory, with its empty global/, once nothing else is in it.
+func convertPersona(legacyDir, userDir string, b layouts.Backup, report layouts.Report, today time.Time) {
+	if err := b.Save(legacyDir); err != nil {
+		report.Fail("back up %s: %v", legacyDir, err)
 		return
 	}
-	if err := layouts.SaveAndMark(b, memory.MigratedFile(file.Path)); err != nil {
-		report.Fail("back up %s: %v", memory.MigratedFile(file.Path), err)
+	persona := filepath.Join(legacyDir, legacyPersonaFileName)
+	if !convertFile(persona, userDir, parsePersona, b, report, today) {
 		return
 	}
-	reportConversion(report, file.Path)(svc.MigrateLegacyProject(ctx, file.ContextRoot, file.ProjectID))
-}
-
-func reportConversion(report layouts.Report, path string) func(int, error) {
-	return func(count int, err error) {
-		if err != nil {
-			report.Fail("%v", err)
-			return
+	if migrated := persona + migratedSuffix; layouts.Exists(migrated) {
+		err := os.MkdirAll(userDir, 0o755)
+		if err == nil {
+			err = os.Rename(migrated, filepath.Join(userDir, filepath.Base(migrated)))
 		}
-		report.Done("converted %s into %d memory entries", path, count)
+		if err != nil {
+			report.Warn("keep %s: %v", migrated, err)
+		}
 	}
+	removeIfEmpty(filepath.Join(legacyDir, legacyGlobalDirName))
+	removeIfEmpty(legacyDir)
 }
 
-func databaseFiles(path string) []string {
-	return []string{path, path + "-wal", path + "-shm"}
-}
-
-// memoryDirs are the places of the memory in a data directory, as the daemon
-// sets them.
-type memoryDirs struct {
-	index    string
-	user     string
-	projects string
-}
-
-func memoryDirsOf(dataDir string) memoryDirs {
-	memoryDir := filepath.Join(dataDir, "memory")
-	return memoryDirs{
-		index: filepath.Join(memoryDir, "memory.db"), user: filepath.Join(memoryDir, "user"),
-		projects: filepath.Join(memoryDir, "projects"),
+// convertFile writes the entries of one 0.27 file into dir, then renames the
+// file with migratedSuffix and removes its lock. It reports whether the file
+// was converted; a missing file counts as converted.
+func convertFile(path, dir string, parse func([]byte) []fact, b layouts.Backup, report layouts.Report,
+	today time.Time,
+) bool {
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return true
 	}
-}
-
-func (d memoryDirs) indexFiles() []string { return databaseFiles(d.index) }
-
-func (d memoryDirs) project(projectID string) string { return filepath.Join(d.projects, projectID) }
-
-// open opens the memory service on the dirs, without a project check: the
-// project ids come from the database.
-func (d memoryDirs) open() (*memory.Service, error) {
-	return memory.NewService(memory.Deps{DBPath: d.index, UserDir: d.user, ProjectsDir: d.projects})
+	if err == nil {
+		err = b.Save(path, path+legacyLockSuffix)
+	}
+	if err == nil {
+		err = layouts.SaveAndMark(b, path+migratedSuffix)
+	}
+	if err != nil {
+		report.Fail("convert %s: %v", path, err)
+		return false
+	}
+	written, err := writeEntries(dir, parse(data), filepath.Base(path), today)
+	if err == nil {
+		if err = os.Rename(path, path+migratedSuffix); err != nil {
+			removeFiles(written)
+		}
+	}
+	if err != nil {
+		report.Fail("convert %s, its entries removed again: %v", path, err)
+		return false
+	}
+	_ = os.Remove(path + legacyLockSuffix) // the 0.27 writer's lock; the backup keeps it
+	report.Done("converted %s into %d memory entries", path, len(written))
+	return true
 }

@@ -105,33 +105,14 @@ func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
 	}
 }
 
-func TestRunLeavesNoMarkerWhenAStepFails(t *testing.T) {
-	home := t.TempDir()
-	layouttest.WriteFile(t, filepath.Join(home, "accounts", "u1", "yishan.db"), "not a database")
-
-	_, err := Run(t.Context(), home, Options{Now: func() time.Time { return upgradeTime }})
-
-	if err == nil || !strings.Contains(err.Error(), "migrate the database") ||
-		!strings.Contains(err.Error(), "0.27-20261205-153000") {
-		t.Fatalf("Run error = %v, want the failed step and the backup named", err)
-	}
-	if _, ok, _ := ReadMarker(home); ok {
-		t.Fatal("a failed upgrade wrote the marker")
-	}
-	report := layouttest.ReadFile(t, filepath.Join(home, BackupsDirName, "0.27-20261205-153000", "report.md"))
-	if !strings.Contains(report, "**Failed:**") {
-		t.Fatalf("report = %q", report)
-	}
-}
-
 func TestAMemoryFileThatFailsDoesNotStopTheUpgradeAndRetryConvertsIt(t *testing.T) {
 	userHome := layouttest.UserHome(t)
 	home := filepath.Join(userHome, ".yishan")
 	clone := layouttest.WriteClone(t, filepath.Join(userHome, "code", "app"))
-	// A file where the entry directory belongs makes every write fail.
-	blocker := filepath.Join(home, "data", "memory", "projects", "p1")
-	layouttest.WriteFile(t, blocker, "not a directory")
+	// A file where the 0.28 entry directory belongs makes every write fail.
+	blocker := filepath.Join(clone, ".my-context", "memory")
 	layouttest.WriteLegacyHome(t, home, clone)
+	layouttest.WriteFile(t, blocker, "not a directory")
 
 	report := runUpgrade(t, home)
 
