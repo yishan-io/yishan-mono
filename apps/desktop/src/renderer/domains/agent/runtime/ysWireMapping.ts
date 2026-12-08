@@ -148,6 +148,7 @@ export function toAgentModel(model: AgentSessionModelInfo): AgentModel {
     name: model.name || model.id,
     provider: model.provider,
     ...(model.contextWindow ? { contextWindow: model.contextWindow } : {}),
+    ...(model.custom ? { custom: true, providerName: model.providerName } : {}),
     reasoning: model.reasoning,
   };
 }

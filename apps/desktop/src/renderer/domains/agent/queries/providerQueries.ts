@@ -24,7 +24,8 @@ export const providerQueries = {
 
 async function listProviderCredentials(): Promise<ProviderCredential[]> {
   const { providers } = await daemonClient.call("agentSession.listProviders", undefined, PROVIDER_LIST_TIMEOUT_MS);
+  // A custom endpoint's key is managed with the endpoint (endpointQueries), not as a provider credential.
   return providers
-    .filter(({ configured }) => configured)
+    .filter(({ configured, custom }) => configured && !custom)
     .map(({ provider, type }) => ({ provider, type: type === "api_key" || type === "oauth" ? type : "ambient" }));
 }

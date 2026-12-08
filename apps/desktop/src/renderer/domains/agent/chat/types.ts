@@ -115,6 +115,10 @@ export type AgentModel = {
   id: string;
   name: string;
   provider?: string;
+  /** The custom endpoint's name when `custom`; otherwise the provider catalog names the provider. */
+  providerName?: string;
+  /** Served by a custom endpoint the user set up (LiteLLM, a company gateway). */
+  custom?: boolean;
   contextWindow?: number;
   reasoning?: boolean;
   /** Per-level provider mapping; a null value marks the level as unsupported. */

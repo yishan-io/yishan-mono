@@ -63,6 +63,7 @@ export function ModelThinkingSelector({
         id: entry.id,
         name: toModelOption(entry).name,
         provider: splitModelId(entry.id).provider || undefined,
+        ...(entry.custom ? { custom: true, providerName: entry.providerName } : {}),
         reasoning: entry.reasoning,
         thinkingLevelMap: entry.thinkingLevelMap,
       })),

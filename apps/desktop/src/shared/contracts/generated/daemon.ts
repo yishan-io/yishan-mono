@@ -14,6 +14,34 @@ export type AddedResult = {
   added: boolean;
 };
 
+export type AgentEndpoint = {
+  id: string;
+  name: string;
+  baseUrl: string;
+  api: string;
+  headers: Record<string, string>;
+  models: AgentEndpointModel[];
+  hasKey: boolean;
+};
+
+export type AgentEndpointInput = {
+  id?: string;
+  name: string;
+  baseUrl: string;
+  api: string;
+  headers?: Record<string, string>;
+  models: AgentEndpointModel[];
+};
+
+export type AgentEndpointModel = {
+  id: string;
+  name?: string;
+  contextWindow?: number;
+  maxTokens?: number;
+  reasoning?: boolean;
+  images?: boolean;
+};
+
 export type AgentModelList = {
   agentKind: string;
   models: ModelInfo[];
@@ -28,6 +56,7 @@ export type AgentProviderInfo = {
   type?: string;
   oauth?: boolean;
   subscription?: boolean;
+  custom?: boolean;
 };
 
 export type AgentRoleDefinition = {
@@ -116,6 +145,18 @@ export type AgentSessionContinueSubagentParams = {
   prompt: string;
 };
 
+export type AgentSessionDiscoverEndpointModelsParams = {
+  id?: string;
+  baseUrl: string;
+  api: string;
+  apiKey?: string;
+  headers?: Record<string, string>;
+};
+
+export type AgentSessionDiscoverEndpointModelsResult = {
+  models: AgentEndpointModel[];
+};
+
 export type AgentSessionEmptyResult = Record<string, never>;
 
 export type AgentSessionGetMessagesParams = {
@@ -132,6 +173,10 @@ export type AgentSessionGetMessagesResult = {
 
 export type AgentSessionListActiveResult = {
   sessions: AgentSessionActive[];
+};
+
+export type AgentSessionListEndpointsResult = {
+  endpoints: AgentEndpoint[];
 };
 
 export type AgentSessionListModelsResult = {
@@ -222,6 +267,8 @@ export type AgentSessionModelInfo = {
   maxOutputTokens?: number;
   reasoning: boolean;
   supportsImages: boolean;
+  custom?: boolean;
+  providerName?: string;
 };
 
 export type AgentSessionOpenScheduledParams = {
@@ -254,6 +301,10 @@ export type AgentSessionRef = {
   sessionId: string;
 };
 
+export type AgentSessionRemoveEndpointParams = {
+  id: string;
+};
+
 export type AgentSessionRemoveProviderParams = {
   provider: string;
 };
@@ -284,6 +335,11 @@ export type AgentSessionSaveAPIKeyParams = {
   provider: string;
   key: string;
   env?: Record<string, string>;
+};
+
+export type AgentSessionSaveEndpointParams = {
+  endpoint: AgentEndpointInput;
+  apiKey?: string;
 };
 
 export type AgentSessionSaveRoleParams = {
@@ -1962,11 +2018,13 @@ export type DaemonMethods = {
   "agentSession.capabilities": { params: undefined; result: AgentSessionCapabilities };
   "agentSession.compact": { params: AgentSessionCompactParams; result: CompactionResult };
   "agentSession.continueSubagent": { params: AgentSessionContinueSubagentParams; result: AgentSessionStartSubagentResult };
+  "agentSession.discoverEndpointModels": { params: AgentSessionDiscoverEndpointModelsParams; result: AgentSessionDiscoverEndpointModelsResult };
   "agentSession.getDefaultModel": { params: undefined; result: DefaultModel };
   "agentSession.getMessages": { params: AgentSessionGetMessagesParams; result: AgentSessionGetMessagesResult };
   "agentSession.getState": { params: AgentSessionRef; result: SessionSnapshot };
   "agentSession.getStats": { params: AgentSessionRef; result: SessionStats };
   "agentSession.listActive": { params: undefined; result: AgentSessionListActiveResult };
+  "agentSession.listEndpoints": { params: undefined; result: AgentSessionListEndpointsResult };
   "agentSession.listModels": { params: undefined; result: AgentSessionListModelsResult };
   "agentSession.listProviders": { params: undefined; result: AgentSessionListProvidersResult };
   "agentSession.listRoles": { params: undefined; result: AgentSessionListRolesResult };
@@ -1986,6 +2044,7 @@ export type DaemonMethods = {
   "agentSession.openScheduled": { params: AgentSessionOpenScheduledParams; result: AgentSessionAttachResult };
   "agentSession.openSubagent": { params: AgentSessionOpenSubagentParams; result: AgentSessionAttachResult };
   "agentSession.prompt": { params: AgentSessionPromptParams; result: AgentSessionPromptResult };
+  "agentSession.removeEndpoint": { params: AgentSessionRemoveEndpointParams; result: AgentSessionEmptyResult };
   "agentSession.removeProvider": { params: AgentSessionRemoveProviderParams; result: AgentSessionEmptyResult };
   "agentSession.removeRole": { params: AgentRoleNameParams; result: AgentSessionRemoveRoleResult };
   "agentSession.rename": { params: AgentSessionRenameParams; result: AgentSessionEmptyResult };
@@ -1993,6 +2052,7 @@ export type DaemonMethods = {
   "agentSession.respondUi": { params: AgentSessionRespondUIParams; result: AgentSessionEmptyResult };
   "agentSession.roleDetail": { params: AgentRoleNameParams; result: AgentRoleDefinition };
   "agentSession.saveApiKey": { params: AgentSessionSaveAPIKeyParams; result: AgentSessionEmptyResult };
+  "agentSession.saveEndpoint": { params: AgentSessionSaveEndpointParams; result: AgentEndpoint };
   "agentSession.saveRole": { params: AgentSessionSaveRoleParams; result: AgentSessionSaveRoleResult };
   "agentSession.setDefaultModel": { params: DefaultModel; result: DefaultModel };
   "agentSession.setModel": { params: AgentSessionSetModelParams; result: AgentSessionSetModelResult };

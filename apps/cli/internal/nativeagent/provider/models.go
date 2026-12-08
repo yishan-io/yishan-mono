@@ -23,9 +23,12 @@ func (s *Service) Models(ctx context.Context) ([]ModelInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list available models: %w", err)
 	}
+	endpoints := s.customEndpointNames()
 	out := make([]ModelInfo, 0, len(available))
 	for _, model := range available {
-		out = append(out, *InfoOf(model))
+		info := *InfoOf(model)
+		info.ProviderName, info.Custom = endpoints[info.Provider]
+		out = append(out, info)
 	}
 	slices.SortFunc(
 		out,
@@ -60,6 +63,9 @@ type Provider struct {
 	// OAuth says the provider has a sign-in (Login); Subscription says that
 	// sign-in is a paid subscription such as ChatGPT Plus/Pro.
 	OAuth, Subscription bool
+	// Custom says the provider is a custom endpoint (see Endpoints), whose
+	// key is managed with the endpoint.
+	Custom bool
 }
 
 // List lists every known provider, configured ones first.
@@ -72,6 +78,7 @@ func (s *Service) List(ctx context.Context) ([]Provider, error) {
 	for _, info := range stored {
 		types[info.ProviderID] = string(info.Type)
 	}
+	custom := s.customEndpointNames()
 	byID := map[string]Provider{}
 	for _, provider := range s.models.GetProviders() {
 		byID[provider.ID] = withSignIn(
@@ -80,12 +87,13 @@ func (s *Service) List(ctx context.Context) ([]Provider, error) {
 				Name:       provider.Name,
 				Configured: s.models.GetProviderAuthStatus(provider.ID).Configured,
 				Type:       types[provider.ID],
+				Custom:     custom[provider.ID] != "",
 			},
 		)
 	}
 	for id, kind := range types { // a credential for a provider the catalog does not know
 		if _, known := byID[id]; !known {
-			byID[id] = withSignIn(Provider{ID: id, Name: id, Configured: true, Type: kind})
+			byID[id] = withSignIn(Provider{ID: id, Name: id, Configured: true, Type: kind, Custom: custom[id] != ""})
 		}
 	}
 	out := slices.Collect(maps.Values(byID))

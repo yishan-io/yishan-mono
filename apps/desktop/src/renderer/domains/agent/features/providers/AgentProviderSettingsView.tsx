@@ -14,6 +14,7 @@ import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 import { type ProviderCredential, providerQueries } from "../../queries/providerQueries";
+import { CustomEndpointsSection } from "./CustomEndpointsSection";
 import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
 
@@ -126,6 +127,7 @@ export function AgentProviderSettingsView() {
           {t("settings.providers.appliesToNewSessions")}
         </Typography>
       </SettingsCard>
+      <CustomEndpointsSection />
       {credentialTarget ? (
         <ProviderCredentialDialog
           {...credentialTarget}

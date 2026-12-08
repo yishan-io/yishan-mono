@@ -55,6 +55,10 @@ type ModelInfo struct {
 	MaxOutputTokens int    `json:"maxOutputTokens,omitempty"`
 	Reasoning       bool   `json:"reasoning"`
 	SupportsImages  bool   `json:"supportsImages"`
+	// Custom says a custom endpoint serves the model; ProviderName is then
+	// the endpoint's name.
+	Custom       bool   `json:"custom,omitempty"`
+	ProviderName string `json:"providerName,omitempty"`
 }
 
 type PromptImage struct {
@@ -275,6 +279,9 @@ type AgentProviderInfo struct {
 	// says that sign-in is a paid subscription.
 	OAuth        bool `json:"oauth,omitempty"`
 	Subscription bool `json:"subscription,omitempty"`
+	// Custom says the provider is a custom endpoint, whose key is managed
+	// with agentSession.saveEndpoint.
+	Custom bool `json:"custom,omitempty"`
 }
 
 type AgentSessionListProvidersResult struct {

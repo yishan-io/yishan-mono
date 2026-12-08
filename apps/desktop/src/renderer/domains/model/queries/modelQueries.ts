@@ -3,8 +3,8 @@ import { daemonClient } from "@renderer/transport/daemon";
 import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 
-/** A model to choose, under its full "provider/model" id. */
-export type ModelChoice = ModelInfo & { provider?: string };
+/** A model to choose, under its full "provider/model" id. A custom endpoint's model carries the endpoint's name. */
+export type ModelChoice = ModelInfo & { provider?: string; providerName?: string; custom?: boolean };
 
 /** Whose models: the Yishan agent's, or Claude Code's. */
 export type ModelAgent = "ys" | "claude";
@@ -29,7 +29,13 @@ export const modelQueries = {
 
 async function listModels(): Promise<ModelChoice[]> {
   const { models } = await daemonClient.call("agentSession.listModels");
-  return models.map(({ provider, id, name, reasoning }) => ({ id: `${provider}/${id}`, name, reasoning, provider }));
+  return models.map(({ provider, id, name, reasoning, providerName, custom }) => ({
+    id: `${provider}/${id}`,
+    name,
+    reasoning,
+    provider,
+    ...(custom ? { custom, providerName } : {}),
+  }));
 }
 
 async function listClaudeModels(): Promise<ModelChoice[]> {

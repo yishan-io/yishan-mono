@@ -28,6 +28,10 @@ const (
 	MethodAgentSessionListProviders    = "agentSession.listProviders"
 	MethodAgentSessionSaveAPIKey       = "agentSession.saveApiKey"
 	MethodAgentSessionRemoveProvider   = "agentSession.removeProvider"
+	MethodAgentSessionListEndpoints    = "agentSession.listEndpoints"
+	MethodAgentSessionSaveEndpoint     = "agentSession.saveEndpoint"
+	MethodAgentSessionRemoveEndpoint   = "agentSession.removeEndpoint"
+	MethodAgentSessionDiscoverModels   = "agentSession.discoverEndpointModels"
 	MethodAgentSessionStartSubagent    = "agentSession.startSubagent"
 	MethodAgentSessionStopSubagent     = "agentSession.stopSubagent"
 	MethodAgentSessionListRoles        = "agentSession.listRoles"
@@ -98,6 +102,10 @@ func (s *Service) registerDaemon(router *rpc.Router) {
 	rpc.RegisterNoParams(router, MethodAgentSessionListProviders, withoutParams(s, (*Service).ListProviders))
 	rpc.Register(router, MethodAgentSessionSaveAPIKey, with(s, (*Service).SaveAPIKey))
 	rpc.Register(router, MethodAgentSessionRemoveProvider, with(s, (*Service).RemoveProvider))
+	rpc.RegisterNoParams(router, MethodAgentSessionListEndpoints, withoutParams(s, (*Service).ListEndpoints))
+	rpc.Register(router, MethodAgentSessionSaveEndpoint, with(s, (*Service).SaveEndpoint))
+	rpc.Register(router, MethodAgentSessionRemoveEndpoint, with(s, (*Service).RemoveEndpoint))
+	rpc.Register(router, MethodAgentSessionDiscoverModels, with(s, (*Service).DiscoverEndpointModels))
 	rpc.RegisterNoParams(router, MethodAgentSessionListRoles, withoutParams(s, (*Service).ListRoles))
 }
 

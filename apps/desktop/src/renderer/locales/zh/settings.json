@@ -539,6 +539,62 @@
           "failed": "登录失败。",
           "start": "无法开始登录。"
         }
+      },
+      "endpoints": {
+        "title": "自定义端点",
+        "description": "你自己的模型服务，例如 LiteLLM 或公司网关。任何兼容 OpenAI 或 Anthropic 的端点都可以，其模型会出现在模型选择器中。",
+        "empty": "还没有自定义端点。",
+        "noKey": "无 API 密钥",
+        "modelCount_one": "{{count}} 个模型：{{models}}",
+        "modelCount_other": "{{count}} 个模型：{{models}}",
+        "columns": {
+          "name": "端点"
+        },
+        "actions": {
+          "add": "添加端点",
+          "edit": "编辑",
+          "remove": "移除"
+        },
+        "api": {
+          "openai-completions": "OpenAI 兼容（Chat Completions）",
+          "openai-responses": "OpenAI Responses",
+          "anthropic-messages": "Anthropic Messages"
+        },
+        "dialog": {
+          "addTitle": "添加自定义端点",
+          "editTitle": "编辑自定义端点",
+          "nameLabel": "名称",
+          "nameHelp": "显示在设置中；模型选择器中的 ID 由它生成。",
+          "apiLabel": "API",
+          "baseUrlLabel": "Base URL",
+          "baseUrlHelp": "通常以 /v1 结尾，例如 LiteLLM 的 http://localhost:4000/v1。",
+          "baseUrlHelpAnthropic": "不带 /v1 的地址，例如 https://llm.example.com。",
+          "keyLabel": "API 密钥",
+          "keyHelp": "加密保存在本机。端点不需要密钥时留空。",
+          "keyKeepHelp": "已保存密钥。留空则保留，输入新密钥则替换。",
+          "headersLabel": "额外请求头",
+          "headersHelp": "可选。每行一个 \"Name: value\"，随每个请求发送。",
+          "modelsLabel": "模型",
+          "modelsHelp": "端点使用的模型 ID。上下文窗口单位为 token，留空为 128000。",
+          "modelId": "模型 ID",
+          "contextWindow": "上下文窗口",
+          "reasoning": "推理",
+          "images": "图片",
+          "removeModel": "移除模型",
+          "addModel": "添加模型",
+          "fetchModels": "获取模型"
+        },
+        "errors": {
+          "nameRequired": "名称不能为空。",
+          "baseUrlInvalid": "请输入 http(s) 地址，例如 https://llm.example.com/v1。",
+          "headerInvalid": "每个请求头写成 \"Name: value\"。",
+          "modelsRequired": "至少添加一个模型。",
+          "contextInvalid": "上下文窗口必须是 token 数的整数。"
+        },
+        "removeDialog": {
+          "title": "移除自定义端点",
+          "description": "移除 {{name}} 及其保存的 API 密钥？其模型将不再可供 Agent 使用。"
+        }
       }
     },
     "customize": {

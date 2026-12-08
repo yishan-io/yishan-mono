@@ -49,7 +49,7 @@ export function ModelFieldTrigger({ selected, label, ariaLabel, isOpen, disabled
         input: {
           startAdornment: selected ? (
             <InputAdornment position="start">
-              <ProviderMark providerId={selected.providerId} size={16} />
+              <ProviderMark providerId={selected.providerId} isCustom={selected.isCustomProvider} size={16} />
             </InputAdornment>
           ) : undefined,
           endAdornment: (

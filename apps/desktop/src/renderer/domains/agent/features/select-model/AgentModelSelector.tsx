@@ -36,10 +36,6 @@ export function AgentModelSelector({
   onSetDefaultModel,
 }: AgentModelSelectorProps) {
   const { t } = useTranslation();
-  const currentOption = currentModel && toModelOption(currentModel);
-  const modelLabel = currentOption
-    ? `${currentOption.providerName}/${currentOption.name}`
-    : t("agentChat.composer.selectModel");
   const supportedLevels = useMemo(() => getSupportedThinkingLevels(currentModel), [currentModel]);
   const modelOptions = useMemo(() => models.map(toModelOption), [models]);
   const selectedOption =
@@ -48,6 +44,11 @@ export function AgentModelSelector({
         option.id === currentModel?.id &&
         (!currentModel.provider || option.providerId === currentModel.provider.trim().toLowerCase()),
     ) ?? null;
+  // The listed option knows a custom endpoint's name; the session's model alone does not.
+  const currentOption = selectedOption ?? (currentModel && toModelOption(currentModel));
+  const modelLabel = currentOption
+    ? `${currentOption.providerName}/${currentOption.name}`
+    : t("agentChat.composer.selectModel");
 
   const selectModel = (option: ModelPickerOption) => {
     const model = models.find(

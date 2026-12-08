@@ -2,7 +2,14 @@ import type { AgentSessionMessage } from "@shared/contracts/agentSession";
 import type { UIRequest } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
 import type { AgentPendingUiRequest } from "../chat/types";
-import { toAgentMessage, toAgentStreamEvent, toPendingUiRequest, toSessionStats, toUiAnswer } from "./ysWireMapping";
+import {
+  toAgentMessage,
+  toAgentModel,
+  toAgentStreamEvent,
+  toPendingUiRequest,
+  toSessionStats,
+  toUiAnswer,
+} from "./ysWireMapping";
 
 const assistant: AgentSessionMessage = {
   role: "assistant",
@@ -177,5 +184,20 @@ describe("toSessionStats", () => {
       contextUsage: { tokens: 32000, contextWindow: 128000, percent: 25 },
     });
     expect(toSessionStats(wire, undefined).contextUsage).toBeUndefined();
+  });
+});
+
+describe("toAgentModel", () => {
+  it("keeps a custom endpoint's mark and name for the model picker", () => {
+    const base = { provider: "test", id: "m", name: "M", reasoning: false, supportsImages: false };
+    expect(toAgentModel({ ...base, custom: true, providerName: "Test GW" })).toEqual({
+      id: "m",
+      name: "M",
+      provider: "test",
+      custom: true,
+      providerName: "Test GW",
+      reasoning: false,
+    });
+    expect(toAgentModel(base)).toEqual({ id: "m", name: "M", provider: "test", reasoning: false });
   });
 });

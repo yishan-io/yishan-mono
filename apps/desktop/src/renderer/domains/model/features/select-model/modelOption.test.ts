@@ -61,4 +61,22 @@ describe("toModelOption", () => {
   it("groups a model without any provider under Other", () => {
     expect(toModelOption({ id: "gpt", name: "GPT" })).toMatchObject({ providerId: "other", providerName: "Other" });
   });
+
+  it("names a custom endpoint's model after the endpoint and marks it custom", () => {
+    expect(
+      toModelOption({
+        id: "acme-gw/team/gpt-x",
+        name: "GPT X",
+        provider: "acme-gw",
+        providerName: "Acme GW",
+        custom: true,
+      }),
+    ).toEqual({
+      id: "acme-gw/team/gpt-x",
+      name: "GPT X",
+      providerId: "acme-gw",
+      providerName: "Acme GW",
+      isCustomProvider: true,
+    });
+  });
 });
