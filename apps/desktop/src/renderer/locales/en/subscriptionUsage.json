@@ -5,7 +5,8 @@
     "refreshFailed": "Could not check subscription usage",
     "families": {
       "anthropic": "Claude",
-      "openai": "Codex"
+      "openai": "Codex",
+      "deepseek": "DeepSeek"
     },
     "windows": {
       "session": "5-hour",
@@ -23,6 +24,12 @@
     },
     "credits": "Credits",
     "unlimited": "Unlimited",
+    "balance": {
+      "total": "Balance",
+      "detail": "Granted {{granted}} · Topped up {{toppedUp}}",
+      "none": "No balance",
+      "unavailable": "Balance used up: DeepSeek requests will fail until you top up"
+    },
     "status": {
       "notSignedIn": {
         "anthropic": "Sign in to Claude Code to keep this up to date",

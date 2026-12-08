@@ -1,12 +1,13 @@
 // Package subscriptionusage keeps how much of each subscription's rate-limit
 // windows is used: Claude (through Claude Code only) and Codex (through the
-// Yishan agent's ChatGPT sign-in). Readings arrive passively, from Claude
+// Yishan agent's ChatGPT sign-in), and the balance of a pay-as-you-go account
+// the Yishan agent holds a key for (DeepSeek). Readings arrive passively, from Claude
 // Code's status line and the Yishan agent's response headers, and actively,
 // from a poll when the newest reading is stale. Usage is per account, so a
 // reading also covers what the user did outside Yishan.
 //
 // This package keeps the snapshots and decides when to poll; each provider's
-// sources live in a subpackage (claude, codex) and reach it as a Poller or a
+// sources live in a subpackage (claude, codex, deepseek) and reach it as a Poller or a
 // Feed, or as readings passed to Service.Record.
 package subscriptionusage
 
@@ -26,10 +27,12 @@ type Family string
 const (
 	FamilyAnthropic Family = "anthropic"
 	FamilyOpenAI    Family = "openai"
+	// FamilyDeepSeek is a pay-as-you-go account: a balance, no windows.
+	FamilyDeepSeek Family = "deepseek"
 )
 
 // families lists every family in the order List returns them.
-var families = []Family{FamilyAnthropic, FamilyOpenAI}
+var families = []Family{FamilyAnthropic, FamilyOpenAI, FamilyDeepSeek}
 
 // Source is where a reading came from.
 type Source string
@@ -45,6 +48,9 @@ const (
 	// SourceCodexUsageAPI is ChatGPT's usage endpoint, read with the Yishan
 	// agent's sign-in.
 	SourceCodexUsageAPI Source = "codex-usage-api"
+	// SourceDeepSeekBalanceAPI is DeepSeek's balance endpoint, read with the
+	// Yishan agent's DeepSeek API key.
+	SourceDeepSeekBalanceAPI Source = "deepseek-balance-api"
 )
 
 // Status is whether the last check of a family succeeded.
@@ -59,6 +65,9 @@ const (
 	StatusUnavailable Status = "unavailable"
 	// StatusFailed: the check ran and failed; the windows read before stay.
 	StatusFailed Status = "failed"
+	// StatusNotConfigured: the Yishan agent holds no key for the family. A
+	// reading with it removes the family's snapshot, so the family is hidden.
+	StatusNotConfigured Status = "not-configured"
 )
 
 // WindowKind is the length class of a rate-limit window.
@@ -98,20 +107,41 @@ type Credits struct {
 	Balance    string `json:"balance,omitempty"`
 }
 
+// Balance is a pay-as-you-go account's balance.
+type Balance struct {
+	// Available says the account has enough balance to make requests.
+	Available  bool              `json:"available"`
+	Currencies []CurrencyBalance `json:"currencies"`
+}
+
+// CurrencyBalance is the balance in one currency, as decimal strings the
+// way the provider reports them.
+type CurrencyBalance struct {
+	Currency string `json:"currency"`
+	Total    string `json:"total"`
+	// Granted is the part given free; ToppedUp is the part paid for.
+	Granted  string `json:"granted"`
+	ToppedUp string `json:"toppedUp"`
+}
+
 // Snapshot is the newest reading of one family.
 type Snapshot struct {
 	Family Family `json:"family"`
-	// Source is where Windows came from.
+	// Source is where Windows or Balance came from.
 	Source Source `json:"source,omitempty"`
 	// Plan is the subscription plan, such as "pro", when the source names it.
 	Plan    string   `json:"plan,omitempty"`
 	Windows []Window `json:"windows"`
 	Credits *Credits `json:"credits,omitempty"`
+	// Balance is a pay-as-you-go account's balance; such a family has no
+	// windows.
+	Balance *Balance `json:"balance,omitempty"`
 	// Status and Message are the outcome of the last check. A failed check
-	// keeps the windows read before.
+	// keeps the windows and balance read before.
 	Status  Status `json:"status"`
 	Message string `json:"message,omitempty"`
-	// ObservedAt is when Windows were read (RFC 3339); empty before any.
+	// ObservedAt is when Windows or Balance were read (RFC 3339); empty
+	// before any.
 	ObservedAt string `json:"observedAt,omitempty"`
 	// CheckedAt is when the last check ended (RFC 3339), whatever its outcome.
 	CheckedAt string `json:"checkedAt,omitempty"`
@@ -122,14 +152,15 @@ type ListResult struct {
 	Snapshots []Snapshot `json:"snapshots"`
 }
 
-// Reading is one source's report. A reading without windows is a failed or
-// impossible check: Status and Message say why.
+// Reading is one source's report. A reading without windows or a balance is
+// a failed or impossible check: Status and Message say why.
 type Reading struct {
 	Family  Family
 	Source  Source
 	Plan    string
 	Windows []Window
 	Credits *Credits
+	Balance *Balance
 	Status  Status
 	Message string
 	At      time.Time
@@ -137,6 +168,11 @@ type Reading struct {
 	// the status line without the per-model ones: the windows it leaves out
 	// keep their last reading.
 	Partial bool
+}
+
+// hasUsage reports whether the reading carries usage, not only an outcome.
+func (r Reading) hasUsage() bool {
+	return len(r.Windows) > 0 || r.Balance != nil
 }
 
 // FormatTime renders t for the wire; the zero time is empty.

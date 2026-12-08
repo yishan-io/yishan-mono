@@ -1,11 +1,12 @@
 import { Box, Typography } from "@mui/material";
-import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { formatTimeAgo } from "@renderer/ui/common/formatTimeAgo";
 import type { SubscriptionUsageSnapshot } from "@shared/contracts/generated/daemon";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { BalanceRows } from "./BalanceRows";
+import { FamilyIcon } from "./FamilyIcon";
 import { UsageWindowRow } from "./UsageWindowRow";
-import { familyAgent, formatPlan } from "./usagePresentation";
+import { formatPlan } from "./usagePresentation";
 
 /** The logo hangs left of the text: its 16px plus the 8px gap. */
 const ICON_HANG = 3;
@@ -18,19 +19,16 @@ type Props = {
   now: number;
 };
 
-/** One subscription: its name and plan, when it was read, its windows, credits and check problem. */
+/** One subscription: its name and plan, when it was read, its windows or balance, credits and check problem. */
 export function FamilyUsage({ snapshot, now }: Props) {
   const { t } = useTranslation();
-  const agent = familyAgent(snapshot.family);
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, pl: USAGE_CONTENT_INSET, pr: 2, py: 1.5 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        {agent ? (
-          <Box sx={{ display: "inline-flex", ml: -ICON_HANG }}>
-            <AgentIcon agentKind={agent} context="tabMenu" decorative />
-          </Box>
-        ) : null}
+        <Box sx={{ display: "inline-flex", ml: -ICON_HANG }}>
+          <FamilyIcon family={snapshot.family} />
+        </Box>
         <Typography variant="subtitle2" noWrap>
           {t(`subscriptionUsage.families.${snapshot.family}`, { defaultValue: snapshot.family })}
         </Typography>
@@ -46,6 +44,7 @@ export function FamilyUsage({ snapshot, now }: Props) {
       {snapshot.windows.map((window) => (
         <UsageWindowRow key={`${window.kind}:${window.model ?? ""}`} window={window} now={now} />
       ))}
+      {snapshot.balance ? <BalanceRows balance={snapshot.balance} /> : null}
       {snapshot.credits?.hasCredits ? (
         <Box sx={{ display: "flex", justifyContent: "space-between" }}>
           <Typography variant="body2">{t("subscriptionUsage.credits")}</Typography>

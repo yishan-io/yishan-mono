@@ -4,9 +4,10 @@ import "slices"
 
 // apply folds a reading into its family's snapshot. Every source reads the
 // same account, so the newest reading wins whatever its source: a reading
-// older than the snapshot's windows is dropped. A reading without windows
-// records the check's outcome and keeps the windows read before. changed is
-// false when only the times moved, so an unchanged reading is not announced.
+// older than the snapshot's usage is dropped. A reading without windows or a
+// balance records the check's outcome and keeps the usage read before.
+// changed is false when only the times moved, so an unchanged reading is not
+// announced.
 func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
 	if reading.At.Before(ParseTime(current.ObservedAt)) {
 		return current, false
@@ -16,9 +17,10 @@ func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
 	next.Status = reading.Status
 	next.Message = reading.Message
 	next.CheckedAt = FormatTime(reading.At)
-	if len(reading.Windows) > 0 {
+	if reading.hasUsage() {
 		next.Source = reading.Source
 		next.Windows = reading.Windows
+		next.Balance = reading.Balance
 		if reading.Partial {
 			next.Windows = mergeWindows(current.Windows, reading.Windows)
 		}
@@ -29,6 +31,9 @@ func apply(current Snapshot, reading Reading) (next Snapshot, changed bool) {
 		if reading.Credits != nil { // the status line reports none; keep what the poll read
 			next.Credits = reading.Credits
 		}
+	}
+	if next.Windows == nil { // the wire's windows is a list, never null
+		next.Windows = []Window{}
 	}
 	return next, !sameContent(current, next)
 }
@@ -54,7 +59,15 @@ func mergeWindows(current, reported []Window) []Window {
 func sameContent(a, b Snapshot) bool {
 	return a.Family == b.Family && a.Source == b.Source && a.Plan == b.Plan &&
 		a.Status == b.Status && a.Message == b.Message &&
-		slices.Equal(a.Windows, b.Windows) && sameCredits(a.Credits, b.Credits)
+		slices.Equal(a.Windows, b.Windows) && sameCredits(a.Credits, b.Credits) &&
+		sameBalance(a.Balance, b.Balance)
+}
+
+func sameBalance(a, b *Balance) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Available == b.Available && slices.Equal(a.Currencies, b.Currencies)
 }
 
 func sameCredits(a, b *Credits) bool {

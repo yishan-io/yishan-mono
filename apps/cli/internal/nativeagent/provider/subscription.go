@@ -35,3 +35,31 @@ func (s *Service) CodexSignIn(ctx context.Context) (accessToken, accountID strin
 	}
 	return auth.Auth.APIKey, ai.CodexAccountID(auth.Auth.APIKey), nil
 }
+
+// DeepSeekProviderID is the builtin DeepSeek provider.
+const DeepSeekProviderID = "deepseek"
+
+// ErrNoAPIKey is returned when the agent holds no API key for a provider.
+var ErrNoAPIKey = errors.New("ys providers: no api key")
+
+// DeepSeekKey returns the DeepSeek API key stored for the agent, resolving a
+// reference such as $DEEPSEEK_API_KEY, so the account's balance can be read
+// with the agent's own key. A key only in the environment, never saved in
+// Yishan, does not count.
+func (s *Service) DeepSeekKey(ctx context.Context) (string, error) {
+	credential, err := s.credentials.Read(ctx, DeepSeekProviderID)
+	if err != nil {
+		return "", fmt.Errorf("read %s credential: %w", DeepSeekProviderID, err)
+	}
+	if credential == nil || credential.Type != ai.CredentialAPIKey {
+		return "", ErrNoAPIKey
+	}
+	auth, err := s.models.GetAuth(ctx, DeepSeekProviderID)
+	if err != nil {
+		return "", fmt.Errorf("resolve %s api key: %w", DeepSeekProviderID, err)
+	}
+	if auth == nil || auth.Auth.APIKey == "" {
+		return "", ErrNoAPIKey
+	}
+	return auth.Auth.APIKey, nil
+}

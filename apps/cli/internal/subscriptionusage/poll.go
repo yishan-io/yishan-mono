@@ -12,15 +12,25 @@ const (
 	// polled. A passive reading counts as a check, so a family that Claude
 	// Code's status line or the Yishan agent keeps fresh is never polled.
 	staleAfter = 15 * time.Minute
+	// balanceStaleAfter is staleAfter for a pay-as-you-go balance: reading it
+	// costs no tokens, its API limits only concurrent model requests, and no
+	// passive reading keeps it fresh, so it is read at every poll check. It
+	// is just under pollCheckInterval, so a tick that comes a moment early
+	// still polls it.
+	balanceStaleAfter = pollCheckInterval - 5*time.Second
 	// pollCheckInterval is how often the families' ages are checked.
 	pollCheckInterval = time.Minute
 	// feedCheckInterval is how often the feeds are read; it also coalesces
 	// bursts, such as the writes of several busy Claude Code sessions.
 	feedCheckInterval = 5 * time.Second
+	// firstPollDelay is when a family without a snapshot, such as one whose
+	// key was just added, is first polled: soon, not a poll check later.
+	firstPollDelay = 5 * time.Second
 )
 
-// Start runs the background checks until Close. The first poll waits a check
-// interval, so it does not compete with the daemon's start.
+// Start runs the background checks until Close. Families without a snapshot
+// are polled shortly after the start; the others wait a check interval, so
+// their polls do not compete with the daemon's start.
 func (s *Service) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel, s.done = cancel, make(chan struct{})
@@ -42,6 +52,8 @@ func (s *Service) run(ctx context.Context) {
 	defer pollTicker.Stop()
 	feedTicker := time.NewTicker(feedCheckInterval)
 	defer feedTicker.Stop()
+	firstPoll := time.NewTimer(firstPollDelay)
+	defer firstPoll.Stop()
 	s.readFeeds()
 	for {
 		select {
@@ -49,6 +61,8 @@ func (s *Service) run(ctx context.Context) {
 			return
 		case <-feedTicker.C:
 			s.readFeeds()
+		case <-firstPoll.C:
+			s.pollFamilies(ctx, s.missing)
 		case <-pollTicker.C:
 			s.pollFamilies(ctx, s.stale)
 		}
@@ -69,12 +83,28 @@ func (s *Service) readFeeds() {
 	}
 }
 
+// missing reports whether family has no snapshot yet.
+func (s *Service) missing(family Family) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.snapshots[family]
+	return !ok
+}
+
 // stale reports whether family's last check is older than staleAfter.
 func (s *Service) stale(family Family) bool {
 	s.mu.Lock()
 	checked := ParseTime(s.snapshots[family].CheckedAt)
 	s.mu.Unlock()
-	return s.deps.Now().Sub(checked) >= staleAfter
+	return s.deps.Now().Sub(checked) >= staleAfterOf(family)
+}
+
+// staleAfterOf is how old family's last check may get before it is polled.
+func staleAfterOf(family Family) time.Duration {
+	if family == FamilyDeepSeek {
+		return balanceStaleAfter
+	}
+	return staleAfter
 }
 
 // pollFamilies polls each family due says needs it, one at a time.

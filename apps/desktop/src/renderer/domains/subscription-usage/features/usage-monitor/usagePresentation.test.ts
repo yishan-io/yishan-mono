@@ -1,7 +1,15 @@
 import type { SubscriptionUsageSnapshot, SubscriptionUsageWindow } from "@shared/contracts/generated/daemon";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import { formatPlan, formatReset, headlinePercent, usageLevel, visibleSnapshots } from "./usagePresentation";
+import {
+  formatAmount,
+  formatPlan,
+  formatReset,
+  headlinePercent,
+  showsOnButton,
+  usageLevel,
+  visibleSnapshots,
+} from "./usagePresentation";
 
 const NOW = Date.parse("2026-12-08T10:00:00Z");
 const t = ((key: string, values?: Record<string, unknown>) =>
@@ -28,6 +36,39 @@ describe("visibleSnapshots", () => {
 
   it("drops a family that never had windows", () => {
     expect(visibleSnapshots([{ ...snapshot("openai", []), status: "not-signed-in" }])).toEqual([]);
+  });
+
+  it("keeps a balance without windows, after the subscriptions", () => {
+    const visible = visibleSnapshots([balance(true), snapshot("anthropic", [window(10)])]);
+    expect(visible.map((item) => item.family)).toEqual(["anthropic", "deepseek"]);
+  });
+});
+
+function balance(available: boolean): SubscriptionUsageSnapshot {
+  return {
+    family: "deepseek",
+    windows: [],
+    status: "ok",
+    balance: { available, currencies: [{ currency: "CNY", total: "110", granted: "10", toppedUp: "100" }] },
+  };
+}
+
+describe("showsOnButton", () => {
+  it("shows a balance only once it is used up, unless it is all there is", () => {
+    const claude = snapshot("anthropic", [window(10)]);
+    expect(showsOnButton(claude, [claude, balance(true)])).toBe(true);
+    expect(showsOnButton(balance(true), [claude, balance(true)])).toBe(false);
+    expect(showsOnButton(balance(false), [claude, balance(false)])).toBe(true);
+    expect(showsOnButton(balance(true), [balance(true)])).toBe(true);
+  });
+});
+
+describe("formatAmount", () => {
+  it("formats in the currency, falling back to the daemon's text", () => {
+    expect(formatAmount("110", "CNY", "en")).toBe("CN¥110.00");
+    expect(formatAmount("3.1", "USD", "en")).toBe("$3.10");
+    expect(formatAmount("n/a", "USD", "en")).toBe("n/a USD");
+    expect(formatAmount("2", "XX1", "en")).toBe("2.00 XX1");
   });
 });
 

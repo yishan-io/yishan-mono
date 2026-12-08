@@ -151,3 +151,53 @@ func TestService_StartReadsFeeds(t *testing.T) {
 		t.Errorf("snapshots = %+v", result.Snapshots)
 	}
 }
+
+func TestService_NotConfiguredRemovesSnapshot(t *testing.T) {
+	events := &recordedEvents{}
+	service, clock, _ := newTestService(t, events)
+	balance := Reading{
+		Family: FamilyDeepSeek, Source: SourceDeepSeekBalanceAPI, Status: StatusOK, At: clock.now,
+		Balance: &Balance{Available: true, Currencies: []CurrencyBalance{{Currency: "CNY", Total: "5.00"}}},
+	}
+	service.Record(balance)
+	service.Record(Reading{Family: FamilyDeepSeek, Status: StatusNotConfigured, At: clock.now})
+	service.Record(Reading{Family: FamilyDeepSeek, Status: StatusNotConfigured, At: clock.now}) // already gone
+
+	if events.count() != 2 {
+		t.Fatalf("events = %d, want the balance and its removal", events.count())
+	}
+	removed, _ := events.events[1].Payload.(Snapshot)
+	if removed.Family != FamilyDeepSeek || removed.Status != StatusNotConfigured || removed.Windows == nil {
+		t.Errorf("removal = %+v", removed)
+	}
+	reloaded := NewService(Deps{StatePath: service.deps.StatePath})
+	if result, _ := reloaded.List(context.Background()); len(result.Snapshots) != 0 {
+		t.Errorf("saved snapshots = %+v, want none", result.Snapshots)
+	}
+}
+
+func TestService_FirstPollCoversOnlyMissingFamilies(t *testing.T) {
+	service, clock, claude := newTestService(t, nil)
+	deepseek := &fakePoller{family: FamilyDeepSeek}
+	service.deps.Pollers[FamilyDeepSeek] = deepseek
+	service.Record(okReading(clock.now.Add(-time.Hour), 10)) // saved, but stale
+
+	service.pollFamilies(context.Background(), service.missing)
+	if claude.polls != 0 || deepseek.polls != 1 {
+		t.Errorf("polls claude=%d deepseek=%d, want only the family without a snapshot", claude.polls, deepseek.polls)
+	}
+}
+
+func TestService_PollsBalanceEveryCheck(t *testing.T) {
+	service, clock, claude := newTestService(t, nil)
+	deepseek := &fakePoller{family: FamilyDeepSeek}
+	service.deps.Pollers[FamilyDeepSeek] = deepseek
+	ctx := context.Background()
+
+	service.pollFamilies(ctx, service.stale)
+	clock.now = clock.now.Add(pollCheckInterval - 100*time.Millisecond) // a tick that comes a moment early
+	service.pollFamilies(ctx, service.stale)
+	if deepseek.polls != 2 || claude.polls != 1 {
+		t.Errorf("polls deepseek=%d claude=%d, want deepseek at every check", deepseek.polls, claude.polls)
+	}
+}

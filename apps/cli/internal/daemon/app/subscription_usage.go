@@ -20,14 +20,16 @@ import (
 	"yishan/apps/cli/internal/subscriptionusage"
 	"yishan/apps/cli/internal/subscriptionusage/claude"
 	"yishan/apps/cli/internal/subscriptionusage/codex"
+	"yishan/apps/cli/internal/subscriptionusage/deepseek"
 )
 
 // claudeBinary is Claude Code's command name.
 const claudeBinary = "claude"
 
 // subscriptionAgent is the Yishan agent whose ChatGPT sign-in reads Codex
-// usage. Subscription usage is built before the agent, whose responses it
-// observes, so the agent is set once it exists; nil while it is off.
+// usage and whose DeepSeek key reads the DeepSeek balance. Subscription usage
+// is built before the agent, whose responses it observes, so the agent is set
+// once it exists; nil while it is off.
 type subscriptionAgent struct {
 	agent atomic.Pointer[nativeagent.Agent]
 }
@@ -45,6 +47,19 @@ func (a *subscriptionAgent) codexSignIn(ctx context.Context) (string, string, er
 	return token, accountID, err
 }
 
+// deepSeekKey is deepseek.Key over the agent's stored DeepSeek key.
+func (a *subscriptionAgent) deepSeekKey(ctx context.Context) (string, error) {
+	agent := a.agent.Load()
+	if agent == nil {
+		return "", deepseek.ErrNoKey
+	}
+	key, err := agent.Providers().DeepSeekKey(ctx)
+	if errors.Is(err, provider.ErrNoAPIKey) {
+		return "", deepseek.ErrNoKey
+	}
+	return key, err
+}
+
 // newSubscriptionUsage builds subscription usage and runs its background
 // checks with the daemon. Polls run only when cfg allows them.
 func newSubscriptionUsage(cfg Config, in infra, lc *lifecycle) (*subscriptionusage.Service, *subscriptionAgent) {
@@ -60,6 +75,7 @@ func newSubscriptionUsage(cfg Config, in infra, lc *lifecycle) (*subscriptionusa
 		deps.Pollers = map[subscriptionusage.Family]subscriptionusage.Poller{
 			subscriptionusage.FamilyAnthropic: claude.NewUsagePoller(realClaude),
 			subscriptionusage.FamilyOpenAI:    codex.NewUsagePoller(agent.codexSignIn),
+			subscriptionusage.FamilyDeepSeek:  deepseek.NewBalancePoller(agent.deepSeekKey),
 		}
 	}
 	usage := subscriptionusage.NewService(deps)
