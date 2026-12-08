@@ -185,7 +185,7 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 		},
 		statePath,
 		10*time.Second,
-		5*time.Second,
+		daemonctl.DefaultReadyTimeout,
 	)
 	if err != nil {
 		return err
