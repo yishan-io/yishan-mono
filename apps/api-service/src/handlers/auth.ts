@@ -8,42 +8,44 @@ import {
   cookieOptions,
   oauthCookiePayloadSchema,
 } from "@/auth/http";
-import { InvalidOAuthCallbackError, OAuthStateMismatchError, ProviderEmailNotVerifiedError } from "@/errors";
+import {
+  PKCE_CHALLENGE_METHOD_S256,
+  isS256CodeChallenge,
+  parseCliRedirectUri,
+  parseMobileRedirectUri,
+} from "@/auth/redirects";
+import {
+  InvalidMobileAuthRequestError,
+  InvalidOAuthCallbackError,
+  OAuthStateMismatchError,
+  ProviderEmailNotVerifiedError,
+} from "@/errors";
 import type { AppContext } from "@/hono";
-import type { OAuthStartQueryInput, RefreshTokenBodyInput, RevokeTokenBodyInput } from "@/validation/auth";
+import type {
+  MobileTokenBodyInput,
+  OAuthStartQueryInput,
+  RefreshTokenBodyInput,
+  RevokeTokenBodyInput,
+} from "@/validation/auth";
 
 /** Cookie max-age for the OAuth state cookie, in seconds (10 minutes). */
 const OAUTH_STATE_COOKIE_MAX_AGE_SECONDS = 10 * 60;
 
-function isLoopbackHost(hostname: string): boolean {
-  return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1";
-}
+type MobileAuthRequest = { redirectUri: string; state: string; codeChallenge: string };
 
-function parseCliRedirectUri(value: string | undefined): string | null {
-  if (!value) {
-    return null;
+/** Checks the mobile start parameters: an allowed deep link, a state and an S256 PKCE challenge. */
+function parseMobileAuthRequest(query: OAuthStartQueryInput): MobileAuthRequest {
+  const redirectUri = parseMobileRedirectUri(query.redirect_uri);
+  if (!redirectUri) {
+    throw new InvalidMobileAuthRequestError("redirect_uri is not an allowed app link");
   }
-
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    return null;
+  if (!query.state) {
+    throw new InvalidMobileAuthRequestError("state is required");
   }
-
-  if (parsed.protocol !== "http:") {
-    return null;
+  if (query.code_challenge_method !== PKCE_CHALLENGE_METHOD_S256 || !isS256CodeChallenge(query.code_challenge)) {
+    throw new InvalidMobileAuthRequestError("an S256 code_challenge is required");
   }
-
-  if (!isLoopbackHost(parsed.hostname)) {
-    return null;
-  }
-
-  if (!parsed.port) {
-    return null;
-  }
-
-  return parsed.toString();
+  return { redirectUri, state: query.state, codeChallenge: query.code_challenge };
 }
 
 export async function startOAuthHandler(c: AppContext, query: OAuthStartQueryInput) {
@@ -67,6 +69,8 @@ export async function startOAuthHandler(c: AppContext, query: OAuthStartQueryInp
     );
   }
 
+  const mobileRequest = responseMode === "mobile" ? parseMobileAuthRequest(query) : null;
+
   const payload: OAuthCookiePayload = {
     provider: providerParam,
     state,
@@ -76,6 +80,9 @@ export async function startOAuthHandler(c: AppContext, query: OAuthStartQueryInp
     responseMode,
     cliRedirectUri: responseMode === "cli" ? (cliRedirectUri ?? undefined) : undefined,
     cliState: responseMode === "cli" ? (cliState ?? undefined) : undefined,
+    mobileRedirectUri: mobileRequest?.redirectUri,
+    mobileState: mobileRequest?.state,
+    mobileCodeChallenge: mobileRequest?.codeChallenge,
   };
 
   await setSignedCookie(c, OAUTH_COOKIE_NAME, JSON.stringify(payload), config.sessionSecret, {
@@ -154,6 +161,23 @@ export async function callbackOAuthHandler(c: AppContext) {
     return c.redirect(redirectUrl.toString(), StatusCodes.MOVED_TEMPORARILY);
   }
 
+  if (responseMode === "mobile") {
+    if (!oauthContext.mobileRedirectUri || !oauthContext.mobileState || !oauthContext.mobileCodeChallenge) {
+      throw new InvalidOAuthCallbackError("missing mobile redirect_uri, state or code_challenge");
+    }
+
+    // Tokens never travel in the deep link: the app trades this code plus its PKCE verifier for them.
+    const code = await authService.issueMobileAuthCode(userId, {
+      codeChallenge: oauthContext.mobileCodeChallenge,
+      redirectUri: oauthContext.mobileRedirectUri,
+    });
+    const redirectUrl = new URL(oauthContext.mobileRedirectUri);
+    redirectUrl.searchParams.set("code", code);
+    redirectUrl.searchParams.set("state", oauthContext.mobileState);
+
+    return c.redirect(redirectUrl.toString(), StatusCodes.MOVED_TEMPORARILY);
+  }
+
   // Default (web) mode: create a session cookie.
   const session = await authService.createWebSession(userId, config.sessionTtlDays);
   setCookie(c, SESSION_COOKIE_NAME, session.token, {
@@ -207,4 +231,12 @@ export async function revokeTokenHandler(c: AppContext, body: RevokeTokenBodyInp
   await authService.revokeApiRefreshToken(body.refreshToken);
 
   return c.json({ ok: true });
+}
+
+export async function mobileTokenHandler(c: AppContext, body: MobileTokenBodyInput) {
+  const tokens = await c.get("services").auth.exchangeMobileAuthCode(body);
+  return c.json({
+    tokenType: "Bearer",
+    ...tokens,
+  });
 }

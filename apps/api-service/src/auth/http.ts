@@ -14,9 +14,12 @@ export const oauthCookiePayloadSchema = z.object({
   codeVerifier: z.string().min(1),
   createdAt: z.number().int(),
   callbackBaseUrl: z.string().optional(),
-  responseMode: z.enum(["token", "cli"]).optional(),
+  responseMode: z.enum(["token", "cli", "mobile"]).optional(),
   cliRedirectUri: z.string().optional(),
   cliState: z.string().optional(),
+  mobileRedirectUri: z.string().optional(),
+  mobileState: z.string().optional(),
+  mobileCodeChallenge: z.string().optional(),
 });
 
 export type OAuthCookiePayload = z.infer<typeof oauthCookiePayloadSchema>;
