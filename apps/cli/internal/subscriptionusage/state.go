@@ -32,6 +32,9 @@ func loadState(path string) (map[Family]Snapshot, error) {
 		return snapshots, fmt.Errorf("decode %s: %w", path, err)
 	}
 	for _, snapshot := range state.Snapshots {
+		if snapshot.Windows == nil { // the wire's windows is a list, never null
+			snapshot.Windows = []Window{}
+		}
 		snapshots[snapshot.Family] = snapshot
 	}
 	return snapshots, nil

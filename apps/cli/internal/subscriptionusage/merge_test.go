@@ -101,3 +101,27 @@ func TestApply_KeepsCreditsAndPlanAReadingLacks(t *testing.T) {
 		t.Errorf("plan or credits lost: %+v", next)
 	}
 }
+
+func TestApply_BalanceReading(t *testing.T) {
+	reading := Reading{
+		Family: FamilyDeepSeek, Source: SourceDeepSeekBalanceAPI, Status: StatusOK, At: mergeT0,
+		Balance: &Balance{Available: true, Currencies: []CurrencyBalance{{Currency: "USD", Total: "3.10"}}},
+	}
+	first, changed := apply(Snapshot{}, reading)
+	if !changed || first.Balance == nil || first.ObservedAt != FormatTime(mergeT0) || first.Windows == nil {
+		t.Fatalf("first = %+v, changed=%v", first, changed)
+	}
+
+	failed, changed := apply(first, Reading{Family: FamilyDeepSeek, Status: StatusFailed, At: mergeT0.Add(time.Minute)})
+	if !changed || failed.Balance == nil || failed.Balance.Currencies[0].Total != "3.10" {
+		t.Errorf("failed check dropped the balance: %+v", failed)
+	}
+
+	spent := reading
+	spent.At = mergeT0.Add(2 * time.Minute)
+	spent.Balance = &Balance{Available: false, Currencies: []CurrencyBalance{{Currency: "USD", Total: "0.00"}}}
+	next, changed := apply(failed, spent)
+	if !changed || next.Balance.Available || next.Status != StatusOK {
+		t.Errorf("next = %+v, changed=%v", next, changed)
+	}
+}

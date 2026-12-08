@@ -58,4 +58,38 @@ describe("UsageMonitor", () => {
     await waitFor(() => expect(mocked.call).toHaveBeenCalled());
     expect(container.textContent).toBe("");
   });
+
+  it("marks a used-up DeepSeek balance and shows the balance in the details", async () => {
+    const deepseek: SubscriptionUsageSnapshot = {
+      family: "deepseek",
+      status: "ok",
+      windows: [],
+      observedAt: new Date().toISOString(),
+      balance: { available: false, currencies: [{ currency: "USD", total: "0", granted: "0", toppedUp: "0" }] },
+    };
+    answer([snapshot("anthropic", 42), deepseek]);
+    renderWithQueryClient(<UsageMonitor />);
+
+    const button = await screen.findByRole("button", { name: "subscriptionUsage.toggleLabel" });
+    expect(button.querySelectorAll("svg")).toHaveLength(2); // Claude and the DeepSeek mark
+
+    fireEvent.click(button);
+    expect(await screen.findByText("subscriptionUsage.families.deepseek")).toBeTruthy();
+    expect(screen.getByText("$0.00")).toBeTruthy();
+    expect(screen.getByText("subscriptionUsage.balance.unavailable")).toBeTruthy();
+  });
+
+  it("leaves an available DeepSeek balance off the button", async () => {
+    const deepseek: SubscriptionUsageSnapshot = {
+      family: "deepseek",
+      status: "ok",
+      windows: [],
+      balance: { available: true, currencies: [] },
+    };
+    answer([snapshot("anthropic", 42), deepseek]);
+    renderWithQueryClient(<UsageMonitor />);
+
+    const button = await screen.findByRole("button", { name: "subscriptionUsage.toggleLabel" });
+    expect(button.querySelectorAll("svg")).toHaveLength(1);
+  });
 });

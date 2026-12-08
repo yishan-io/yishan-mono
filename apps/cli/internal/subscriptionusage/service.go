@@ -95,15 +95,35 @@ func (s *Service) Refresh(ctx context.Context) (ListResult, error) {
 }
 
 // Record folds a reading into its family's snapshot, then saves and
-// announces the snapshot when its content changed.
+// announces the snapshot when its content changed. A not-configured reading
+// removes the snapshot; the removal is announced as an empty snapshot.
 func (s *Service) Record(reading Reading) {
+	if reading.Status == StatusNotConfigured {
+		s.remove(reading.Family)
+		return
+	}
 	s.mu.Lock()
 	next, changed := apply(s.snapshots[reading.Family], reading)
 	s.snapshots[reading.Family] = next
 	s.mu.Unlock()
-	if !changed {
-		return
+	if changed {
+		s.announce(next)
 	}
+}
+
+// remove drops family's snapshot, so the family is hidden, and announces it.
+func (s *Service) remove(family Family) {
+	s.mu.Lock()
+	_, ok := s.snapshots[family]
+	delete(s.snapshots, family)
+	s.mu.Unlock()
+	if ok {
+		s.announce(Snapshot{Family: family, Windows: []Window{}, Status: StatusNotConfigured})
+	}
+}
+
+// announce saves the snapshots and sends the changed one.
+func (s *Service) announce(next Snapshot) {
 	s.save()
 	if s.deps.Events != nil {
 		s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicSubscriptionUsageChanged, Payload: next})

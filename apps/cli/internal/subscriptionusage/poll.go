@@ -17,10 +17,14 @@ const (
 	// feedCheckInterval is how often the feeds are read; it also coalesces
 	// bursts, such as the writes of several busy Claude Code sessions.
 	feedCheckInterval = 5 * time.Second
+	// firstPollDelay is when a family without a snapshot, such as one whose
+	// key was just added, is first polled: soon, not a poll check later.
+	firstPollDelay = 5 * time.Second
 )
 
-// Start runs the background checks until Close. The first poll waits a check
-// interval, so it does not compete with the daemon's start.
+// Start runs the background checks until Close. Families without a snapshot
+// are polled shortly after the start; the others wait a check interval, so
+// their polls do not compete with the daemon's start.
 func (s *Service) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel, s.done = cancel, make(chan struct{})
@@ -42,6 +46,8 @@ func (s *Service) run(ctx context.Context) {
 	defer pollTicker.Stop()
 	feedTicker := time.NewTicker(feedCheckInterval)
 	defer feedTicker.Stop()
+	firstPoll := time.NewTimer(firstPollDelay)
+	defer firstPoll.Stop()
 	s.readFeeds()
 	for {
 		select {
@@ -49,6 +55,8 @@ func (s *Service) run(ctx context.Context) {
 			return
 		case <-feedTicker.C:
 			s.readFeeds()
+		case <-firstPoll.C:
+			s.pollFamilies(ctx, s.missing)
 		case <-pollTicker.C:
 			s.pollFamilies(ctx, s.stale)
 		}
@@ -67,6 +75,14 @@ func (s *Service) readFeeds() {
 			s.Record(reading)
 		}
 	}
+}
+
+// missing reports whether family has no snapshot yet.
+func (s *Service) missing(family Family) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.snapshots[family]
+	return !ok
 }
 
 // stale reports whether family's last check is older than staleAfter.

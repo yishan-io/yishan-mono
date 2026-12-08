@@ -1,11 +1,17 @@
-import type { SubscriptionUsageSnapshot, SubscriptionUsageWindow } from "@shared/contracts/generated/daemon";
+import type {
+  SubscriptionUsageCurrencyBalance,
+  SubscriptionUsageSnapshot,
+  SubscriptionUsageWindow,
+} from "@shared/contracts/generated/daemon";
 import type { AgentKind } from "@yishan-io/core";
 import type { TFunction } from "i18next";
 
 /** The families the monitor shows, in its order, with the agent whose icon stands for each. */
-const FAMILY_AGENTS: ReadonlyArray<readonly [family: string, agent: AgentKind]> = [
+const FAMILY_AGENTS: ReadonlyArray<readonly [family: string, agent: AgentKind | undefined]> = [
   ["anthropic", "claude"],
   ["openai", "codex"],
+  // A pay-as-you-go account: a balance, no windows; its icon is the provider's mark.
+  ["deepseek", undefined],
 ];
 
 export type UsageLevel = "normal" | "warning" | "error";
@@ -19,12 +25,44 @@ export function familyAgent(family: string): AgentKind | undefined {
   return FAMILY_AGENTS.find(([known]) => known === family)?.[1];
 }
 
-/** The snapshots worth showing: known families that have read windows, in a fixed order. */
+/** The snapshots worth showing: known families that have read windows or a balance, in a fixed order. */
 export function visibleSnapshots(snapshots: SubscriptionUsageSnapshot[] | undefined): SubscriptionUsageSnapshot[] {
   if (!snapshots) return [];
   return FAMILY_AGENTS.flatMap(([family]) =>
-    snapshots.filter((snapshot) => snapshot.family === family && snapshot.windows.length > 0),
+    snapshots.filter(
+      (snapshot) => snapshot.family === family && ((snapshot.windows?.length ?? 0) > 0 || snapshot.balance != null),
+    ),
   );
+}
+
+/**
+ * Whether a snapshot gets a place on the title bar button: a subscription always; a balance only once it is used
+ * up, or when nothing else would open the details.
+ */
+export function showsOnButton(snapshot: SubscriptionUsageSnapshot, visible: SubscriptionUsageSnapshot[]): boolean {
+  if (!snapshot.balance) return true;
+  return !snapshot.balance.available || visible.every((other) => other.balance);
+}
+
+/** A balance amount in its currency ("¥110.00", "$3.10"); the daemon's text when it is not a number. */
+export function formatAmount(amount: string, currency: string, language: string): string {
+  const value = Number(amount);
+  if (amount.trim() === "" || !Number.isFinite(value)) return `${amount} ${currency}`.trim();
+  try {
+    return new Intl.NumberFormat(language, { style: "currency", currency }).format(value);
+  } catch {
+    // Not an ISO 4217 code.
+    return `${value.toFixed(2)} ${currency}`;
+  }
+}
+
+/** One currency's balance for reading: its total and how much of it was granted or topped up. */
+export function formatCurrencyBalance(balance: SubscriptionUsageCurrencyBalance, language: string) {
+  return {
+    total: formatAmount(balance.total, balance.currency, language),
+    granted: formatAmount(balance.granted, balance.currency, language),
+    toppedUp: formatAmount(balance.toppedUp, balance.currency, language),
+  };
 }
 
 /** Whether a window has started over since it was read, so its percentage no longer holds. */
@@ -41,7 +79,7 @@ export function currentPercent(window: SubscriptionUsageWindow, now: number): nu
 
 /** The fullest window of a snapshot, which decides when the subscription runs out. */
 export function headlinePercent(snapshot: SubscriptionUsageSnapshot, now: number): number {
-  return Math.max(0, ...snapshot.windows.map((window) => currentPercent(window, now)));
+  return Math.max(0, ...(snapshot.windows ?? []).map((window) => currentPercent(window, now)));
 }
 
 export function usageLevel(percent: number): UsageLevel {

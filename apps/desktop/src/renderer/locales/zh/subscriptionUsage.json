@@ -5,7 +5,8 @@
     "refreshFailed": "无法检查订阅用量",
     "families": {
       "anthropic": "Claude",
-      "openai": "Codex"
+      "openai": "Codex",
+      "deepseek": "DeepSeek"
     },
     "windows": {
       "session": "5 小时",
@@ -23,6 +24,12 @@
     },
     "credits": "Credits",
     "unlimited": "不限",
+    "balance": {
+      "total": "余额",
+      "detail": "赠送 {{granted}} · 充值 {{toppedUp}}",
+      "none": "无余额",
+      "unavailable": "余额已用完：充值前 DeepSeek 请求会失败"
+    },
     "status": {
       "notSignedIn": {
         "anthropic": "登录 Claude Code 后才能继续更新",

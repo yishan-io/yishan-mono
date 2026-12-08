@@ -1743,10 +1743,22 @@ export type SubscribeResponse = {
   running: boolean;
 };
 
+export type SubscriptionUsageBalance = {
+  available: boolean;
+  currencies: SubscriptionUsageCurrencyBalance[];
+};
+
 export type SubscriptionUsageCredits = {
   hasCredits: boolean;
   unlimited: boolean;
   balance?: string;
+};
+
+export type SubscriptionUsageCurrencyBalance = {
+  currency: string;
+  total: string;
+  granted: string;
+  toppedUp: string;
 };
 
 export type SubscriptionUsageListResult = {
@@ -1759,6 +1771,7 @@ export type SubscriptionUsageSnapshot = {
   plan?: string;
   windows: SubscriptionUsageWindow[];
   credits?: SubscriptionUsageCredits;
+  balance?: SubscriptionUsageBalance;
   status: string;
   message?: string;
   observedAt?: string;
