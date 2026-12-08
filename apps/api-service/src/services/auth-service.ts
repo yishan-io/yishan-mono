@@ -1,5 +1,14 @@
 import { type OAuthStart, buildAuthorizationUrl, exchangeCodeForProfile } from "@/auth/oauth";
-import { randomToken, sha256Hex, signAccessToken, verifyAccessToken } from "@/auth/security";
+import {
+  randomToken,
+  sha256Base64Url,
+  sha256Hex,
+  signAccessToken,
+  signMobileAuthCode,
+  verifyAccessToken,
+  verifyMobileAuthCode,
+} from "@/auth/security";
+import { InvalidMobileAuthCodeError } from "@/errors";
 import { newId } from "@/lib/id";
 import type { UserService } from "@/services/user-service";
 import type { Stores } from "@/store";
@@ -102,6 +111,40 @@ export class AuthService {
 
   async revokeApiRefreshToken(refreshToken: string): Promise<void> {
     await this.stores.authTokens.revokeRefresh(await sha256Hex(refreshToken));
+  }
+
+  // ── Mobile sign-in ────────────────────────────────────────────────────────
+
+  /** Signs the one-time code the mobile app receives on its deep link after OAuth. */
+  async issueMobileAuthCode(userId: string, request: { codeChallenge: string; redirectUri: string }): Promise<string> {
+    return signMobileAuthCode(
+      {
+        sub: userId,
+        codeChallenge: request.codeChallenge,
+        redirectUri: request.redirectUri,
+        iss: this.config.jwtIssuer,
+      },
+      this.config.jwtAccessSecret,
+    );
+  }
+
+  /**
+   * Exchanges a mobile sign-in code for API tokens. The verifier must hash to the
+   * challenge the app sent at the start, and the redirect URI must match.
+   */
+  async exchangeMobileAuthCode(exchange: {
+    code: string;
+    codeVerifier: string;
+    redirectUri: string;
+  }): Promise<ApiTokens> {
+    const claims = await verifyMobileAuthCode(exchange.code, this.config.jwtAccessSecret, this.config.jwtIssuer);
+    if (!claims || claims.redirectUri !== exchange.redirectUri) {
+      throw new InvalidMobileAuthCodeError();
+    }
+    if ((await sha256Base64Url(exchange.codeVerifier)) !== claims.codeChallenge) {
+      throw new InvalidMobileAuthCodeError();
+    }
+    return this.issueApiTokens(claims.sub);
   }
 
   // ── Access token verification ─────────────────────────────────────────────

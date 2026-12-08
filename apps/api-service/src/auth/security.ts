@@ -94,3 +94,71 @@ export async function verifyAccessToken(
 
   return claims as AccessTokenClaims;
 }
+
+// ---------------------------------------------------------------------------
+// Mobile sign-in code (one exchange, bound to a PKCE challenge)
+// ---------------------------------------------------------------------------
+
+/** Audience of mobile sign-in codes, so no access-token check accepts one. */
+export const MOBILE_AUTH_CODE_AUDIENCE = "mobile-auth-code";
+
+/** How long the app has to exchange a mobile sign-in code, in seconds. */
+export const MOBILE_AUTH_CODE_TTL_SECONDS = 120;
+
+export type MobileAuthCodeClaims = {
+  type: "mobile_auth_code";
+  sub: string;
+  /** The S256 PKCE challenge the app sent when it started sign-in. */
+  codeChallenge: string;
+  redirectUri: string;
+  iss: string;
+  aud: typeof MOBILE_AUTH_CODE_AUDIENCE;
+  iat: number;
+  exp: number;
+};
+
+/** Signs a short-lived code that the mobile app exchanges for API tokens with its PKCE verifier. */
+export async function signMobileAuthCode(
+  payload: { sub: string; codeChallenge: string; redirectUri: string; iss: string },
+  secret: string,
+): Promise<string> {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const claims: MobileAuthCodeClaims = {
+    type: "mobile_auth_code",
+    ...payload,
+    aud: MOBILE_AUTH_CODE_AUDIENCE,
+    iat: nowSeconds,
+    exp: nowSeconds + MOBILE_AUTH_CODE_TTL_SECONDS,
+  };
+  return sign(claims, secret, "HS256");
+}
+
+/** Returns the code's claims when its signature, type, issuer, audience and expiry are valid; otherwise null. */
+export async function verifyMobileAuthCode(
+  code: string,
+  secret: string,
+  expectedIssuer: string,
+): Promise<MobileAuthCodeClaims | null> {
+  let payload: Record<string, unknown>;
+  try {
+    payload = (await verify(code, secret, {
+      alg: "HS256",
+      iss: expectedIssuer,
+      aud: MOBILE_AUTH_CODE_AUDIENCE,
+    })) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+
+  if (
+    payload.type !== "mobile_auth_code" ||
+    typeof payload.sub !== "string" ||
+    typeof payload.codeChallenge !== "string" ||
+    typeof payload.redirectUri !== "string" ||
+    typeof payload.exp !== "number"
+  ) {
+    return null;
+  }
+
+  return payload as MobileAuthCodeClaims;
+}

@@ -466,6 +466,20 @@ export class ProviderEmailNotVerifiedError extends AppError {
   }
 }
 
+export class InvalidMobileAuthRequestError extends AppError {
+  constructor(reason: string) {
+    super("Invalid mobile sign-in request", StatusCodes.BAD_REQUEST, "INVALID_MOBILE_AUTH_REQUEST", { reason });
+    this.name = "InvalidMobileAuthRequestError";
+  }
+}
+
+export class InvalidMobileAuthCodeError extends AppError {
+  constructor() {
+    super("Invalid or expired mobile sign-in code", StatusCodes.BAD_REQUEST, "INVALID_MOBILE_AUTH_CODE");
+    this.name = "InvalidMobileAuthCodeError";
+  }
+}
+
 export class UnsupportedOAuthProviderError extends AppError {
   constructor(provider: string) {
     super("Unsupported OAuth provider", StatusCodes.BAD_REQUEST, "UNSUPPORTED_OAUTH_PROVIDER", { provider });

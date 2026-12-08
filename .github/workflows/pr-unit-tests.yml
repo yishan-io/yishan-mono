@@ -61,6 +61,8 @@ jobs:
               # The drift test in apps/cli/tools/tsgen compares this generated file.
               - 'apps/desktop/src/shared/contracts/generated/**'
               - 'packages/relay-protocol-go/**'
+            mobile:
+              - 'apps/mobile/**'
             relay_worker:
               - 'apps/relay-worker/**'
               # Shared protocol v2 fixtures (testdata/v2-fixtures.json).
@@ -82,6 +84,7 @@ jobs:
           PI_LSP_CHANGED: ${{ steps.changes.outputs.pi_lsp }}
           PI_CODEGRAPH_CHANGED: ${{ steps.changes.outputs.pi_codegraph }}
           CORE_CHANGED: ${{ steps.changes.outputs.core }}
+          MOBILE_CHANGED: ${{ steps.changes.outputs.mobile }}
           CLI_CHANGED: ${{ steps.changes.outputs.cli }}
           RELAY_WORKER_CHANGED: ${{ steps.changes.outputs.relay_worker }}
         run: |
@@ -109,6 +112,10 @@ jobs:
 
           if (has('RELAY_WORKER_CHANGED')) {
             addTarget('relay-worker', 'apps/relay-worker', 'bun run typecheck && bun run test');
+          }
+
+          if (has('MOBILE_CHANGED') || has('CORE_CHANGED') || has('DESIGN_TOKENS_CHANGED')) {
+            addTarget('mobile', 'apps/mobile', 'bun run typecheck && bun run test');
           }
 
           if (

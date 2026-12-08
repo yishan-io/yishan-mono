@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MOBILE_AUTH_CODE_TTL_SECONDS, sha256Base64Url } from "@/auth/security";
+import { InvalidMobileAuthCodeError } from "@/errors";
 import { AuthService } from "@/services/auth-service";
 import { UserService } from "@/services/user-service";
 import { createSqlStores } from "@/store";
@@ -67,5 +69,63 @@ describe("AuthService", () => {
     );
     await service.invalidateWebSession(session.token);
     expect(await service.getSessionUserByToken(session.token)).toBeNull();
+  });
+});
+
+describe("AuthService mobile sign-in code", () => {
+  const redirectUri = "yishan://auth/callback";
+  const codeVerifier = "v".repeat(43);
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function issueCode(service: AuthService) {
+    const codeChallenge = await sha256Base64Url(codeVerifier);
+    return service.issueMobileAuthCode("user-1", { codeChallenge, redirectUri });
+  }
+
+  it("exchanges a code with the matching verifier for tokens of the signed-in user", async () => {
+    const { service } = setup();
+    const code = await issueCode(service);
+
+    const tokens = await service.exchangeMobileAuthCode({ code, codeVerifier, redirectUri });
+
+    expect(await service.getUserFromAccessToken(tokens.accessToken)).toEqual({ id: "user-1" });
+    expect(await service.refreshApiTokens(tokens.refreshToken)).not.toBeNull();
+  });
+
+  it("rejects a wrong verifier, a different redirect URI and an access token used as a code", async () => {
+    const { service } = setup();
+    const code = await issueCode(service);
+    const { accessToken } = await service.issueApiTokens("user-1");
+
+    await expect(
+      service.exchangeMobileAuthCode({ code, codeVerifier: "w".repeat(43), redirectUri }),
+    ).rejects.toBeInstanceOf(InvalidMobileAuthCodeError);
+    await expect(
+      service.exchangeMobileAuthCode({ code, codeVerifier, redirectUri: "evil://auth/callback" }),
+    ).rejects.toBeInstanceOf(InvalidMobileAuthCodeError);
+    await expect(
+      service.exchangeMobileAuthCode({ code: accessToken, codeVerifier, redirectUri }),
+    ).rejects.toBeInstanceOf(InvalidMobileAuthCodeError);
+  });
+
+  it("does not accept a code as an access token", async () => {
+    const { service } = setup();
+    const code = await issueCode(service);
+
+    expect(await service.getUserFromAccessToken(code)).toBeNull();
+  });
+
+  it("rejects an expired code", async () => {
+    vi.useFakeTimers();
+    const { service } = setup();
+    const code = await issueCode(service);
+    vi.setSystemTime(Date.now() + (MOBILE_AUTH_CODE_TTL_SECONDS + 1) * 1000);
+
+    await expect(service.exchangeMobileAuthCode({ code, codeVerifier, redirectUri })).rejects.toBeInstanceOf(
+      InvalidMobileAuthCodeError,
+    );
   });
 });

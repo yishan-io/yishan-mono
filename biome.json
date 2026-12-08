@@ -2,7 +2,7 @@
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "files": {
     "ignoreUnknown": true,
-    "ignore": ["**/generated/**", "**/src/daemon/generated.ts", "**/.wrangler/**"],
+    "ignore": ["**/generated/**", "**/src/daemon/generated.ts", "**/.wrangler/**", "**/.expo/**"],
     "include": ["**/*.ts", "**/*.tsx"]
   },
   "formatter": {
