@@ -11,6 +11,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
 	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
@@ -18,11 +19,11 @@ import (
 )
 
 // Instructions tell the client how to use the task tools, how to hand a task
-// to a new workspace, and when to track a pull request, as the Yishan agent's
-// prompt and skill do; with scheduledJobs, also how to use the scheduled job
-// tools.
+// to a new workspace, when to track a pull request and how to use the memory
+// tools, as the Yishan agent's prompt and skill do; with scheduledJobs, also
+// how to use the scheduled job tools.
 func Instructions(scheduledJobs bool) string {
-	parts := []string{task.Guide(), "Pull requests:\n- " + pullrequest.Guide}
+	parts := []string{task.Guide(), "Pull requests:\n- " + pullrequest.Guide, memorytool.Guide()}
 	if scheduledJobs {
 		parts = append(parts, schedulejob.Guide())
 	}

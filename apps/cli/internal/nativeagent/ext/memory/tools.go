@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/entry"
+	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
@@ -192,3 +194,21 @@ func decode[T any](raw json.RawMessage) (T, error) {
 // Definitions lists the tools the extension registers, as a settings page
 // shows them; they are not for running.
 func Definitions() []extension.ToolDefinition { return (&operations{}).tools() }
+
+// Tools are the memory tools over backend for a session working in sc: its
+// project and, unless it runs on a remote host, the user's own scope.
+func Tools(backend Backend, sc scope.Scope) []extension.ToolDefinition {
+	return (&operations{backend: backend, scope: sc}).tools()
+}
+
+// Guide is the tools' prompt snippets and guidelines, for a client that gets
+// them as instructions instead of in its system prompt. It leaves out the
+// memory itself, which such a client gets by other means.
+func Guide() string {
+	var lines []string
+	for _, definition := range Definitions() {
+		lines = append(lines, definition.PromptSnippet)
+		lines = append(lines, definition.PromptGuidelines...)
+	}
+	return "Memory:\n- " + strings.Join(lines, "\n- ")
+}
