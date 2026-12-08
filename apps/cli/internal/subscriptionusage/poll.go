@@ -12,6 +12,12 @@ const (
 	// polled. A passive reading counts as a check, so a family that Claude
 	// Code's status line or the Yishan agent keeps fresh is never polled.
 	staleAfter = 15 * time.Minute
+	// balanceStaleAfter is staleAfter for a pay-as-you-go balance: reading it
+	// costs no tokens, its API limits only concurrent model requests, and no
+	// passive reading keeps it fresh, so it is read at every poll check. It
+	// is just under pollCheckInterval, so a tick that comes a moment early
+	// still polls it.
+	balanceStaleAfter = pollCheckInterval - 5*time.Second
 	// pollCheckInterval is how often the families' ages are checked.
 	pollCheckInterval = time.Minute
 	// feedCheckInterval is how often the feeds are read; it also coalesces
@@ -90,7 +96,15 @@ func (s *Service) stale(family Family) bool {
 	s.mu.Lock()
 	checked := ParseTime(s.snapshots[family].CheckedAt)
 	s.mu.Unlock()
-	return s.deps.Now().Sub(checked) >= staleAfter
+	return s.deps.Now().Sub(checked) >= staleAfterOf(family)
+}
+
+// staleAfterOf is how old family's last check may get before it is polled.
+func staleAfterOf(family Family) time.Duration {
+	if family == FamilyDeepSeek {
+		return balanceStaleAfter
+	}
+	return staleAfter
 }
 
 // pollFamilies polls each family due says needs it, one at a time.

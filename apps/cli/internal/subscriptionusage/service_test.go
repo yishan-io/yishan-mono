@@ -187,3 +187,17 @@ func TestService_FirstPollCoversOnlyMissingFamilies(t *testing.T) {
 		t.Errorf("polls claude=%d deepseek=%d, want only the family without a snapshot", claude.polls, deepseek.polls)
 	}
 }
+
+func TestService_PollsBalanceEveryCheck(t *testing.T) {
+	service, clock, claude := newTestService(t, nil)
+	deepseek := &fakePoller{family: FamilyDeepSeek}
+	service.deps.Pollers[FamilyDeepSeek] = deepseek
+	ctx := context.Background()
+
+	service.pollFamilies(ctx, service.stale)
+	clock.now = clock.now.Add(pollCheckInterval - 100*time.Millisecond) // a tick that comes a moment early
+	service.pollFamilies(ctx, service.stale)
+	if deepseek.polls != 2 || claude.polls != 1 {
+		t.Errorf("polls deepseek=%d claude=%d, want deepseek at every check", deepseek.polls, claude.polls)
+	}
+}
