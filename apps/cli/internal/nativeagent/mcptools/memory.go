@@ -18,6 +18,6 @@ func RegisterMemory(server *mcp.Server, caller memorytool.Caller, projectID stri
 			Title:       definition.Label,
 			Description: definition.Description,
 			InputSchema: definition.Parameters,
-		}, taskToolHandler(definition))
+		}, toolHandler(definition))
 	}
 }

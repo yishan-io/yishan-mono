@@ -9,6 +9,14 @@ import (
 	"yishan/apps/cli/internal/daemonclient"
 )
 
+// daemonWorkspace is the part of a workspace in the daemon's "list" result
+// that places the session.
+type daemonWorkspace struct {
+	ID        string `json:"id"`
+	Path      string `json:"path"`
+	ProjectID string `json:"projectId,omitempty"`
+}
+
 // taskProjectID is the project whose tasks the session works on: the
 // YISHAN_PROJECT_ID of a Yishan terminal, otherwise the project of the
 // workspace that holds the working directory, otherwise none (global tasks).

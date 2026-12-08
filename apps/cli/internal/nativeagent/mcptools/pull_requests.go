@@ -19,6 +19,6 @@ func RegisterPullRequests(server *mcp.Server, caller pullrequest.Caller, workspa
 			Title:       definition.Label,
 			Description: definition.Description,
 			InputSchema: definition.Parameters,
-		}, taskToolHandler(definition))
+		}, toolHandler(definition))
 	}
 }

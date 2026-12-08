@@ -19,7 +19,7 @@ func RegisterScheduledJobs(server *mcp.Server, caller schedulejob.Caller, projec
 			Title:       definition.Label,
 			Description: definition.Description,
 			InputSchema: definition.Parameters,
-		}, taskToolHandler(definition))
+		}, toolHandler(definition))
 	}
 }
 
