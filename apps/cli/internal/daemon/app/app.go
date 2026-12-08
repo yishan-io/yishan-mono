@@ -34,6 +34,13 @@ type Config struct {
 	// DataDir is the local data dir: memory, task templates and the local
 	// database live here.
 	DataDir string
+	// RunDir is the run directory, where the claude wrapper's status line
+	// command leaves Claude Code's rate limits. Empty leaves that feed off.
+	RunDir string
+	// SubscriptionUsagePolling lets the daemon poll Claude Code and ChatGPT
+	// for subscription usage. Off keeps only the passive readings, so tests
+	// never run claude or reach ChatGPT.
+	SubscriptionUsagePolling bool
 
 	// Memory places the memory entry directories. Empty directories leave
 	// their scopes off, so compositions that do not set them touch no memory

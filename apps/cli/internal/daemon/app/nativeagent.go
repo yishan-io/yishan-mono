@@ -60,9 +60,11 @@ func newNativeAgent(
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
 		tools.PullRequests = agentPullRequests{workspaces: svc.Workspaces}
 	}
-	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, agentHooks{
-		tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse),
-	})
+	hooks := agentHooks{tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse)}
+	if svc.SubscriptionUsage != nil {
+		hooks.responseHeaders = recordResponseHeaders(svc.SubscriptionUsage)
+	}
+	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, hooks)
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil, nil, err
@@ -202,6 +204,7 @@ func composeNativeAgent(
 		DefaultModel:      hooks.defaultModel,
 		SecretSealer:      cipher,
 		BuiltinMCP:        hooks.builtinMCP,
+		ResponseHeaders:   hooks.responseHeaders,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)
@@ -295,6 +298,8 @@ type agentHooks struct {
 	tools        nativeagent.Tools
 	defaultModel func() session.ModelRef
 	builtinMCP   mcpservers.Builtins
+	// responseHeaders observes every model response's headers; nil observes none.
+	responseHeaders func(headers map[string]string)
 }
 
 // builtinMCP is Yishan's own MCP servers for the agent: computer use while it

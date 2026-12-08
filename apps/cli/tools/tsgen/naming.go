@@ -41,6 +41,11 @@ var tsNames = map[string]string{
 	// computeruse: computer use status.
 	"yishan/apps/cli/internal/computeruse.Status":      "ComputerUseStatus",
 	"yishan/apps/cli/internal/computeruse.Permissions": "ComputerUsePermissions",
+	// subscriptionusage: Claude and Codex subscription limits.
+	"yishan/apps/cli/internal/subscriptionusage.Snapshot":   "SubscriptionUsageSnapshot",
+	"yishan/apps/cli/internal/subscriptionusage.Window":     "SubscriptionUsageWindow",
+	"yishan/apps/cli/internal/subscriptionusage.Credits":    "SubscriptionUsageCredits",
+	"yishan/apps/cli/internal/subscriptionusage.ListResult": "SubscriptionUsageListResult",
 	// localtask: params and results renamed to drop the LocalTask prefix.
 	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
 	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",

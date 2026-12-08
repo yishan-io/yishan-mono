@@ -18,6 +18,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
+	"yishan/apps/cli/internal/nativeagent/ext/responseheaders"
 	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
@@ -76,6 +77,9 @@ type Options struct {
 	// BuiltinMCP are the MCP servers Yishan provides itself, such as
 	// computer use, and the hooks that follow their use.
 	BuiltinMCP mcpservers.Builtins
+	// ResponseHeaders observes the headers of every model response; nil
+	// observes none.
+	ResponseHeaders responseheaders.Observer
 }
 
 // Agent is the Yishan agent in this process: the providers and model runtime
@@ -286,6 +290,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	}
 	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD), webfetch.Extension(),
 		mcpservers.Extension(a.mcp, sc))
+	if a.opts.ResponseHeaders != nil {
+		extensions = append(extensions, responseheaders.Extension(a.opts.ResponseHeaders))
+	}
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
 	}

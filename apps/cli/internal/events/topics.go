@@ -36,4 +36,8 @@ const (
 	// TopicAgentPiEvent is sent only to the connection that owns the pi
 	// session, not through the hub.
 	TopicAgentPiEvent = "agent.pi.event"
+
+	// TopicSubscriptionUsageChanged carries a subscription's new usage
+	// snapshot; a reading that changes only its times is not sent.
+	TopicSubscriptionUsageChanged = "subscriptionUsage.snapshot.changed"
 )

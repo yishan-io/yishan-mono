@@ -144,6 +144,9 @@ linters:
             - yishan/apps/cli/internal/platform/version$
             - yishan/apps/cli/internal/rpc$
             - yishan/apps/cli/internal/selfupdate$
+            # `yishan claude-statusline` runs on every Claude Code status line
+            # update and only writes a file the daemon reads.
+            - yishan/apps/cli/internal/subscriptionusage/claude$
             - yishan/apps/cli/internal/terminal$
             - yishan/apps/cli/internal/upgrade$ # runs before the daemon starts
             - yishan/apps/cli/internal/workspace$
