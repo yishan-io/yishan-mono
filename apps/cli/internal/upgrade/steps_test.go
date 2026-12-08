@@ -97,6 +97,7 @@ func TestRunStopsAtTheLastStepThatFinished(t *testing.T) {
 	t.Cleanup(func() { steps = saved })
 	steps = []layouts.Step{fakeStep(1, "r0", nil), fakeStep(2, "r1", errors.New("the disk is full"))}
 	home := t.TempDir()
+	layouttest.WriteFile(t, filepath.Join(home, "profiles", "default", "daemon.id"), "node-1") // older data
 
 	_, err := Run(t.Context(), home, Options{Now: func() time.Time { return upgradeTime }})
 

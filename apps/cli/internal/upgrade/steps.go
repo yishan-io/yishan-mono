@@ -11,14 +11,24 @@ import (
 )
 
 // MinSupportedLayout is the oldest layout this build upgrades: the layout
-// the earliest step it still has starts from. A step is removed once the
-// release after its own has shipped; MinSupportedLayout then rises.
+// the earliest step it still has starts from. Steps are kept by default; one
+// is removed only when keeping it costs something, and MinSupportedLayout
+// then rises. A brand-new home is marked whatever its value (fresh.go).
 const MinSupportedLayout = 0
 
 // lastReleaseForOlderHomes is the last release that still upgrades a home
 // older than MinSupportedLayout, which such a home must install first. It is
 // empty while no step was removed.
 const lastReleaseForOlderHomes = ""
+
+// support is the range of layouts Check upgrades: MinSupportedLayout and the
+// release an older home installs first. Tests swap it together with steps.
+var support = supportRange{minLayout: MinSupportedLayout, install: lastReleaseForOlderHomes}
+
+type supportRange struct {
+	minLayout int
+	install   string
+}
 
 // steps are the layout steps of this build, by To; each lives in its own
 // package under layouts/. CurrentLayout is the To of the last one.

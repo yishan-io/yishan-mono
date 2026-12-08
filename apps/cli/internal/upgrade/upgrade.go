@@ -8,9 +8,9 @@
 // This package is the framework: marker, plan, backup, report, restore and
 // the daemon lock. The steps live in layouts/layoutN, one package each, and
 // steps.go lists them. It is a long-lived mechanism: a later release that
-// moves files of the home adds a step. A step is removed once the release
-// after its own has shipped, and MinSupportedLayout rises with it. Schema
-// changes belong in sqlite migrations, not here.
+// moves files of the home adds a step. Steps are kept by default; when one
+// is removed, MinSupportedLayout rises with it. Schema changes belong in
+// sqlite migrations, not here.
 package upgrade
 
 import (
@@ -67,7 +67,8 @@ func (p Plan) Fresh() bool {
 	return true
 }
 
-// Check plans the upgrade of home and changes nothing. A home older than
+// Check plans the upgrade of home and changes nothing. A home without a
+// marker and without data of an older release is fresh. A home older than
 // MinSupportedLayout gets an *UnsupportedLayoutError.
 func Check(home string) (Plan, error) {
 	plan := Plan{Home: home}
@@ -80,7 +81,10 @@ func Check(home string) (Plan, error) {
 		plan.UpToDate = true
 		return plan, nil
 	}
-	if err := checkSupported(plan.Layout, MinSupportedLayout, lastReleaseForOlderHomes); err != nil {
+	if !ok && !holdsOlderData(home) {
+		return plan, nil // brand new: no step to plan, whichever steps this build has
+	}
+	if err := checkSupported(plan.Layout, support.minLayout, support.install); err != nil {
 		return plan, err
 	}
 	for _, step := range steps {
