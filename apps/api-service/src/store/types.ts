@@ -92,3 +92,16 @@ export type TokenUsageHourlyRow = {
 };
 
 export type TokenUsageDayRecord = { rows: TokenUsageHourlyRow[] };
+
+export type PushPlatform = "ios" | "android";
+export type PushLanguage = "en" | "zh";
+
+/** A phone that gets push notifications, by its Expo push token. */
+export type PushDeviceRecord = {
+  token: string;
+  userId: string;
+  platform: PushPlatform;
+  language: PushLanguage;
+  createdAt: string;
+  updatedAt: string;
+};

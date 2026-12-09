@@ -8,6 +8,7 @@ import { corsMiddleware } from "@/middlewares/cors";
 import { handleAppError } from "@/middlewares/error";
 import { authRouter } from "@/routes/auth";
 import { organizationRouter } from "@/routes/organization";
+import { pushRouter } from "@/routes/push";
 import { systemRouter } from "@/routes/system";
 import { userRouter } from "@/routes/user";
 import { voiceTranscriptionRouter } from "@/routes/voice-transcription";
@@ -27,5 +28,6 @@ protectedRouter.use("/*", requireAuthUser);
 protectedRouter.route("/", userRouter);
 protectedRouter.route("/", organizationRouter);
 protectedRouter.route("/", voiceTranscriptionRouter);
+protectedRouter.route("/", pushRouter);
 
 app.route("/", protectedRouter);

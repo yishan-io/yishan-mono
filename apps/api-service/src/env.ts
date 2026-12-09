@@ -88,6 +88,7 @@ function buildServiceConfig(c: Context): ServiceConfig {
     resendApiKey: requireEnv(c, "RESEND_API_KEY"),
     resendFromEmail: requireEnv(c, "RESEND_FROM_EMAIL"),
     openrouterApiKey: requireEnv(c, "OPENROUTER_API_KEY"),
+    expoAccessToken: readEnv(c, "EXPO_ACCESS_TOKEN"),
   };
 }
 
