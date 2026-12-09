@@ -67,6 +67,19 @@ func TestCreate_PathWithoutGitMakesAFolderProject(t *testing.T) {
 	}
 }
 
+func TestCreate_FolderProjectStartsWithoutContextLink(t *testing.T) {
+	checkouts := &fakeCheckouts{isFolder: true}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
+	isEnabled := true
+	created := createProject(t, svc, rpc.ProjectCreateParams{
+		Name: "Notes", TaskPrefix: "NOTE", LocalPath: "/notes", ContextEnabled: &isEnabled,
+	})
+	if created.ContextEnabled || len(checkouts.synced) != 0 {
+		t.Fatalf("expected no context for a folder project, got enabled=%v synced=%v",
+			created.ContextEnabled, checkouts.synced)
+	}
+}
+
 func TestUpdate_MovesAFolderProjectToAnyDirectory(t *testing.T) {
 	checkouts := &fakeCheckouts{isFolder: true}
 	svc, _ := newTestServiceWithCheckouts(t, checkouts)

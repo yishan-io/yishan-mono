@@ -83,6 +83,12 @@ func buildNewProject(req rpc.ProjectCreateParams, isGit bool) (Project, error) {
 	if err := applySource(&project, req, isGit); err != nil {
 		return Project{}, err
 	}
+	// A folder has no repository to keep notes out of and no worktrees to
+	// share them with, so it starts without a .my-context link; the user can
+	// still turn it on in the project's settings.
+	if project.SourceType == SourceFolder {
+		project.ContextEnabled = false
+	}
 	return project, nil
 }
 
