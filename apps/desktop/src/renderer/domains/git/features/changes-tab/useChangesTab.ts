@@ -64,7 +64,7 @@ export function useChangesTab() {
     targetBranch,
     /** Reading for the first time; a try after a failure shows an empty list meanwhile. */
     isLoading: list.isLoading && list.failureCount === 0,
-    error: list.error && !isWorkspaceNotFoundError(list.error) ? list.error : null,
+    error: enabled && list.error && !isWorkspaceNotFoundError(list.error) ? list.error : null,
     comparison,
     commits: mergedCommits,
     sections: shownSections,

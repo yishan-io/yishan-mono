@@ -87,6 +87,11 @@ func (s *Service) withWorkspaces(ctx context.Context, project Project) (WithWork
 	if err != nil {
 		return WithWorkspaces{}, fmt.Errorf("list workspaces for project %q: %w", project.ID, err)
 	}
+	// A folder project's workspaces are plain directories whether or not
+	// they are open yet, so clients never run git there.
+	for i := range workspaces {
+		workspaces[i].NonGit = !project.IsGit()
+	}
 	return WithWorkspaces{Project: project, Workspaces: workspaces}, nil
 }
 

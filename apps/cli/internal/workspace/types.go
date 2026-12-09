@@ -41,8 +41,9 @@ type Record struct {
 	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
 	State  State   `json:"state"`
 	Health *string `json:"health,omitempty"`
-	// NonGit is not persisted either: it marks the workspace of a folder
-	// project, which has no branches, changes or pull requests.
+	// NonGit is not persisted either: the project list sets it from the
+	// project's source type. It marks the workspace of a folder project,
+	// which has no branches, changes or pull requests.
 	NonGit    bool   `json:"nonGit,omitempty"`
 	Name      string `json:"name"`
 	CreatedAt string `json:"createdAt"`
