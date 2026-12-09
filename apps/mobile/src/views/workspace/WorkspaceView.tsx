@@ -3,9 +3,11 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { leaveNode } from "@/connection/connectionActions";
+import { showNewWorkspace } from "@/newWorkspace/newWorkspaceActions";
 import { useWorkspaceStore } from "@/state/workspaceStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ConversationView from "@/views/chat/ConversationView";
+import NewWorkspaceView from "@/views/newWorkspace/NewWorkspaceView";
 import WorkspaceSheetView from "@/views/sheets/WorkspaceSheetView";
 import TerminalTabView from "@/views/terminal/TerminalTabView";
 import TabSwitcher from "@/views/workspace/TabSwitcher";
@@ -35,7 +37,7 @@ type Props = {
 /** The phone's main screen: one workspace, its session tabs, and the drawer of all workspaces. */
 export default function WorkspaceView({ nodeId, projects, sessions, banner }: Props) {
   const tokens = useThemeTokens();
-  const { workspaceId, hasStarted, isDrawerOpen, sheet, tabsByWorkspace } = useWorkspaceStore();
+  const { workspaceId, hasStarted, isDrawerOpen, sheet, isNewWorkspaceOpen, tabsByWorkspace } = useWorkspaceStore();
   const entry = workspaceId ? indexWorkspaces(projects).get(workspaceId) : undefined;
   const tabs = workspaceId ? tabsByWorkspace[workspaceId] : undefined;
 
@@ -115,7 +117,9 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
         onOpenWorkspace={(id) => void openWorkspace(nodeId, id)}
         onOpenSession={handleOpenSession}
         onChangeComputer={leaveNode}
+        onNewWorkspace={() => showNewWorkspace(true)}
       />
+      <NewWorkspaceView nodeId={nodeId} isOpen={isNewWorkspaceOpen} onClose={() => showNewWorkspace(false)} />
     </SafeAreaView>
   );
 }

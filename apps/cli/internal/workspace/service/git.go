@@ -69,7 +69,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 		s, func(ctx context.Context, root string, _ rpc.GitStatusParams) (git.BranchList, error) {
 			return s.ListBranches(ctx, root)
 		},
-	))
+	), rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodGitAuthorName, onWorkspace[rpc.GitStatusParams](s, (*git.Client).AuthorName))
 	rpc.Register(
 		router,

@@ -19,6 +19,7 @@ type Props = {
   onOpenWorkspace: (workspaceId: string) => void;
   onOpenSession: (session: WorkspaceSession) => void;
   onChangeComputer: () => void;
+  onNewWorkspace: () => void;
 };
 
 /** The desktop's left pane on the phone: sessions waiting for the user, then workspaces by project. */
@@ -103,6 +104,13 @@ export default function WorkspaceDrawer(props: Props) {
               </Text>
             ) : null}
           </ScrollView>
+          <Pressable
+            style={[styles.newWorkspace, { borderColor: tokens.colors.borderDefault }]}
+            onPress={props.onNewWorkspace}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.newWorkspaceText, { color: tokens.colors.textPrimary }]}>+ New workspace</Text>
+          </Pressable>
         </View>
         <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
       </View>
@@ -111,6 +119,15 @@ export default function WorkspaceDrawer(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  newWorkspace: {
+    marginHorizontal: 12,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  newWorkspaceText: { fontSize: 15, fontWeight: "600" },
   overlay: { flex: 1, flexDirection: "row", backgroundColor: "rgba(19, 35, 34, 0.35)" },
   panel: { width: "86%", maxWidth: 360 },
   scrim: { flex: 1 },

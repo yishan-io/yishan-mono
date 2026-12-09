@@ -7,3 +7,4 @@ export * from "./diffSources";
 export * from "./workspaceChanges";
 export * from "./pullRequestCheckState";
 export * from "./pullRequestStatus";
+export * from "./branchNames";
