@@ -17,6 +17,7 @@ import { type TerminalWriteQueue, createTerminalWriteQueue } from "./writeQueue"
 
 const RESET = "\u001bc";
 const HISTORY_WRITE_CHUNK_BYTES = 64 * 1024;
+
 /** Typing resends the size at most this often, so a size another client set (the phone) comes back. */
 const SIZE_RECLAIM_INTERVAL_MS = 1000;
 
