@@ -155,3 +155,34 @@ func TestEventLogCloseDrainsAndStopsAccepting(t *testing.T) {
 		t.Fatal("a closed log accepted an event")
 	}
 }
+
+// The desktop and a phone watch one session: each receives every later
+// event, and a connection that goes away leaves the other one served.
+func TestEventLogDeliversToEveryBoundConnection(t *testing.T) {
+	desktop := &recordingSink{}
+	events := newEventLog("s", "t", "w", desktop)
+	defer events.close()
+	events.append(TurnStartEvent{TurnIndex: 0})
+	desktop.waitFor(t, 1)
+
+	phone := &recordingSink{}
+	if replay, complete, _ := events.bind(phone, 0); !complete || len(replay) != 1 {
+		t.Fatalf("phone replay = %v, complete %v", replay, complete)
+	}
+	events.append(TurnStartEvent{TurnIndex: 1})
+	if got := desktop.waitFor(t, 2); !slices.Equal(got, seqRange(1, 2)) {
+		t.Fatalf("desktop got %v", got)
+	}
+	if got := phone.waitFor(t, 1); !slices.Equal(got, []uint64{2}) {
+		t.Fatalf("phone got %v", got)
+	}
+
+	phone.mu.Lock()
+	phone.failing = true
+	phone.mu.Unlock()
+	events.append(TurnStartEvent{TurnIndex: 2})
+	events.append(TurnStartEvent{TurnIndex: 3})
+	if got := desktop.waitFor(t, 4); !slices.Equal(got, seqRange(1, 4)) {
+		t.Fatalf("desktop after the phone left got %v", got)
+	}
+}

@@ -40,8 +40,9 @@ type loggedEvent struct {
 }
 
 // eventLog numbers one session's events, keeps the recent ones for attach to
-// replay, and delivers them in order to the bound connection from a goroutine
-// of its own, so the agent never waits on the network.
+// replay, and delivers them in order to every bound connection (the desktop
+// and phones can watch one session) from a goroutine of its own, so the agent
+// never waits on the network.
 type eventLog struct {
 	mu          sync.Mutex
 	sessionID   string
@@ -50,13 +51,13 @@ type eventLog struct {
 	lastSeq     uint64
 	events      []loggedEvent // oldest first
 	bytes       int
-	sink        eventSink
+	// sinks are the bound connections, each with the next seq it should receive.
+	sinks map[eventSink]uint64
 	// observers see every event after it is stored; they are set before the
 	// session starts and run on the appending goroutine.
 	observers []func(SessionEventEnvelope)
 	// observing keeps the observers in seq order when two goroutines append.
 	observing sync.Mutex
-	nextSeq   uint64 // the next seq the sink should receive
 	closed    bool
 
 	wake chan struct{}
@@ -64,8 +65,11 @@ type eventLog struct {
 }
 
 func newEventLog(sessionID, tabID, workspaceID string, sink eventSink) *eventLog {
-	l := &eventLog{sessionID: sessionID, tabID: tabID, workspaceID: workspaceID, sink: sink, nextSeq: 1,
+	l := &eventLog{sessionID: sessionID, tabID: tabID, workspaceID: workspaceID, sinks: map[eventSink]uint64{},
 		wake: make(chan struct{}, 1), done: make(chan struct{})}
+	if sink != nil {
+		l.sinks[sink] = 1
+	}
 	go l.dispatch()
 	return l
 }
@@ -126,8 +130,9 @@ func (l *eventLog) signal() {
 	}
 }
 
-// bind makes sink the receiver of every event after the current last one and
-// returns the buffered events after afterSeq. complete is false when some of
+// bind adds sink to the receivers of every event after the current last one
+// (a sink already bound starts over from there) and returns the buffered
+// events after afterSeq. A nil sink releases every receiver. complete is false when some of
 // them were already dropped; the client then resyncs from the transcript.
 func (l *eventLog) bind(sink eventSink, afterSeq uint64) (replay []SessionEventEnvelope, complete bool, last uint64) {
 	l.mu.Lock()
@@ -146,7 +151,11 @@ func (l *eventLog) bind(sink eventSink, afterSeq uint64) (replay []SessionEventE
 			}
 		}
 	}
-	l.sink, l.nextSeq = sink, last+1
+	if sink == nil {
+		clear(l.sinks)
+	} else {
+		l.sinks[sink] = last + 1
+	}
 	return replay, complete, last
 }
 
@@ -172,15 +181,11 @@ func (l *eventLog) last() uint64 {
 func (l *eventLog) dispatch() {
 	defer close(l.done)
 	for {
-		batch, sink, closed := l.takeBatch()
-		for _, event := range batch {
-			params := map[string]any{"topic": AgentSessionEventTopic, "payload": event.raw}
-			if err := sink.Notify(rpc.MethodFrontendEventsStream, params); err != nil {
-				l.dropSink(sink) // the connection is gone; events wait for the next attach
-				break
-			}
+		deliveries, closed := l.takeBatches()
+		for _, delivery := range deliveries {
+			l.deliver(delivery)
 		}
-		if len(batch) > 0 {
+		if len(deliveries) > 0 {
 			continue
 		}
 		if closed {
@@ -190,28 +195,47 @@ func (l *eventLog) dispatch() {
 	}
 }
 
-func (l *eventLog) takeBatch() ([]loggedEvent, eventSink, bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.sink == nil {
-		return nil, nil, l.closed
-	}
-	var batch []loggedEvent
-	for _, event := range l.events {
-		if event.envelope.Seq >= l.nextSeq {
-			batch = append(batch, event)
+// delivery is the events one sink has not received yet.
+type delivery struct {
+	sink   eventSink
+	events []loggedEvent
+}
+
+func (l *eventLog) deliver(delivery delivery) {
+	for _, event := range delivery.events {
+		params := map[string]any{"topic": AgentSessionEventTopic, "payload": event.raw}
+		if err := delivery.sink.Notify(rpc.MethodFrontendEventsStream, params); err != nil {
+			l.dropSink(delivery.sink) // the connection is gone; events wait for its next attach
+			return
 		}
 	}
-	l.nextSeq = l.lastSeq + 1
-	return batch, l.sink, l.closed
+}
+
+// takeBatches returns, for each sink with events it has not received, those
+// events, and marks them as sent.
+func (l *eventLog) takeBatches() ([]delivery, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var deliveries []delivery
+	for sink, nextSeq := range l.sinks {
+		var batch []loggedEvent
+		for _, event := range l.events {
+			if event.envelope.Seq >= nextSeq {
+				batch = append(batch, event)
+			}
+		}
+		if len(batch) > 0 {
+			deliveries = append(deliveries, delivery{sink: sink, events: batch})
+		}
+		l.sinks[sink] = l.lastSeq + 1
+	}
+	return deliveries, l.closed
 }
 
 func (l *eventLog) dropSink(sink eventSink) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.sink == sink {
-		l.sink = nil
-	}
+	delete(l.sinks, sink)
 }
 
 // close stops accepting events and waits, bounded, for the queued ones to be
