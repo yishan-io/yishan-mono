@@ -4,12 +4,8 @@ import { i18n } from "@renderer/i18n";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
-import {
-  type PullRequestAttention,
-  isSamePullRequest,
-  pullRequestAttention,
-  pullRequestNews,
-} from "../queries/pullRequestAttention";
+import { type PullRequestAttention, pullRequestAttention } from "@yishan-io/core/git";
+import { isSamePullRequest, pullRequestNews } from "../queries/pullRequestAttention";
 import { pullRequestQueries } from "../queries/pullRequestQueries";
 
 const keyOf = (workspaceId: string, pr: WorkspacePullRequest) =>

@@ -3,4 +3,7 @@
  * sections deduped and rename-reconciled, and a workspace's change totals.
  */
 export * from "./changeSections";
+export * from "./diffSources";
 export * from "./workspaceChanges";
+export * from "./pullRequestCheckState";
+export * from "./pullRequestStatus";

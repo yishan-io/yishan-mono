@@ -82,6 +82,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 				return s.deps.Git.ListCommitsToTarget(ctx, root, req.TargetBranch)
 			},
 		),
+		rpc.AllowRemote,
 	)
 	rpc.Register(
 		router,

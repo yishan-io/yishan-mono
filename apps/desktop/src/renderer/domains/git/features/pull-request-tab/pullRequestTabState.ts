@@ -1,6 +1,5 @@
 import type { GitPullRequestCheck, WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
-import { isFailingCheckState } from "../../queries/pullRequestCheckState";
-import { livePrStatus } from "../../queries/pullRequestQueries";
+import { isFailingCheckState, livePrStatus } from "@yishan-io/core/git";
 
 /** What the pane shows of the branch's pull request. */
 export type PullRequestTabDerivedState = {

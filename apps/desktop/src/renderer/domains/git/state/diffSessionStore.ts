@@ -4,6 +4,7 @@ import {
   pathSessionActions,
   takePreviewSlot,
 } from "@renderer/domains/files";
+import type { DiffSource } from "@yishan-io/core/git";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -16,10 +17,7 @@ import { immer } from "zustand/middleware/immer";
  * live here; the git subscription keeps them in step with the repository.
  * Nothing is persisted.
  */
-export type DiffSource =
-  | { kind: "workspace" }
-  | { kind: "commit"; commitHash: string }
-  | { kind: "branch"; targetBranch: string };
+export type { DiffSource } from "@yishan-io/core/git";
 
 /** One file of a multi-file diff. */
 export type FileDiffEntry = {

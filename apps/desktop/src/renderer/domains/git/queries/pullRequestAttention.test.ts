@@ -1,6 +1,7 @@
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
+import { needsAction, pullRequestAttention } from "@yishan-io/core/git";
 import { describe, expect, it } from "vitest";
-import { needsAction, pastPullRequests, pullRequestAttention, pullRequestNews } from "./pullRequestAttention";
+import { pastPullRequests, pullRequestNews } from "./pullRequestAttention";
 
 const open = (fields: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest => ({
   number: 1,
