@@ -53,7 +53,9 @@ func (s *Service) gitSourceUpdate(ctx context.Context, project Project) (Update,
 		return Update{}, err
 	}
 	if !checkout.IsGitRepository {
-		return Update{}, invalidParams(fmt.Sprintf("%s is not a Git repository; run git init there first", checkout.Path))
+		return Update{}, invalidParams(fmt.Sprintf(
+			"%s is not a Git repository; run git init there first", checkout.Path,
+		))
 	}
 	if checkout.RepositoryRoot != checkout.Path {
 		return Update{}, invalidParams(fmt.Sprintf(

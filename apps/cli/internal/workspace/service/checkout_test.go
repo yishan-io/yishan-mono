@@ -103,6 +103,7 @@ func TestOpenPrimary_OpensMovesAndReleases(t *testing.T) {
 
 func TestOpenPrimary_ReopensAFolderUpgradedToGit(t *testing.T) {
 	s, _ := newCheckoutHandler(t)
+	agentKind, collector := installTokenUsageRecoveryProbe(t, s)
 	sourceType := project.SourceFolder
 	s.deps.Project = func(_ context.Context, projectID string) (project.Project, bool, error) {
 		return project.Project{ID: projectID, SourceType: sourceType}, true, nil
@@ -110,8 +111,11 @@ func TestOpenPrimary_ReopensAFolderUpgradedToGit(t *testing.T) {
 	path := evalSymlinks(t, t.TempDir())
 	record := workspace.Record{ID: "notes", ProjectID: "notes", Kind: workspace.KindPrimary, LocalPath: path}
 	s.OpenPrimary(record)
-	if opened, _ := s.deps.Registry.Get("notes"); !opened.NonGit {
-		t.Fatalf("expected the folder project's workspace to be non-git, got %#v", opened)
+	if opened, _ := s.deps.Registry.Get("notes"); !opened.NonGit || !s.deps.Watchers.IsWatching(path) {
+		t.Fatalf("expected the folder project's workspace to be watched as non-git, got %#v", opened)
+	}
+	if collector.recoverySinceByAgent[agentKind] == 0 {
+		t.Fatal("expected opening the workspace to ask for a token usage recovery scan")
 	}
 
 	runGitCmd(t, path, "init")
