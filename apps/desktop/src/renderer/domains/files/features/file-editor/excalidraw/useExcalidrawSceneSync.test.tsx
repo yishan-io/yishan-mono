@@ -107,10 +107,12 @@ function sceneJson(elements: unknown[], appState?: Record<string, unknown>) {
   });
 }
 
-function makeApi() {
+function makeApi({ isLoading = false } = {}) {
+  const state = { isLoading };
   const updateScene = vi.fn();
   const addFiles = vi.fn();
-  return { updateScene, addFiles };
+  const getAppState = vi.fn(() => ({ isLoading: state.isLoading }));
+  return { updateScene, addFiles, getAppState, state };
 }
 
 function actAdvance(ms: number) {
@@ -336,5 +338,40 @@ describe("useExcalidrawSceneSync", () => {
 
     unmount();
     expect(onContentChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a disk change that arrives while the canvas is loading, without publishing the stale scene", () => {
+    vi.useFakeTimers();
+    const onContentChange = vi.fn();
+    const { result, unmount, rerender } = renderHook(
+      ({ content }) => useExcalidrawSceneSync({ content, onContentChange }),
+      { initialProps: { content: sceneJson([element("e1", "old")], CANVAS_DEFAULT_APP_STATE) } },
+    );
+
+    // The canvas exists but is still loading its initialData (the old scene).
+    const api = makeApi({ isLoading: true });
+    act(() => result.current.onCanvasReady(api as unknown as ExcalidrawImperativeAPI));
+
+    // An agent rewrites the file now: an updateScene would be overwritten.
+    rerender({ content: sceneJson([element("e1", "new")], CANVAS_DEFAULT_APP_STATE) });
+    expect(api.updateScene).not.toHaveBeenCalled();
+
+    // Loading ends; the canvas reports the old scene it loaded.
+    api.state.isLoading = false;
+    act(() => result.current.handleChange([element("e1", "old")], CANVAS_DEFAULT_APP_STATE, {}));
+    expect(api.updateScene).toHaveBeenCalledTimes(1);
+    expect(api.updateScene.mock.calls[0]?.[0]?.elements).toEqual([element("e1", "new")]);
+
+    // The canvas then reports the new scene: nothing to publish, the tab stays clean.
+    act(() => result.current.handleChange([element("e1", "new")], CANVAS_DEFAULT_APP_STATE, {}));
+    actAdvance(500);
+    expect(onContentChange).not.toHaveBeenCalled();
+
+    // A real edit afterwards still publishes.
+    act(() => result.current.handleChange([element("e1", "edited")], CANVAS_DEFAULT_APP_STATE, {}));
+    actAdvance(500);
+    expect(onContentChange).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(onContentChange.mock.calls[0]?.[0] as string).elements).toEqual([element("e1", "edited")]);
+    unmount();
   });
 });

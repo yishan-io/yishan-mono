@@ -65,7 +65,9 @@ export function parseExcalidrawScene(json: string): ParsedExcalidrawScene {
     throw new Error("Invalid Excalidraw JSON: missing elements array");
   }
 
-  // restore() expects Pick<ImportedDataState, "appState"|"elements"|"files">
+  // restore() expects Pick<ImportedDataState, "appState"|"elements"|"files">.
+  // repairBindings matches how the canvas restores its initialData, so a file
+  // with inconsistent bindings serializes the same before and after mount.
   return restore(
     {
       appState: (data.appState as Record<string, unknown> | undefined) ?? undefined,
@@ -74,6 +76,7 @@ export function parseExcalidrawScene(json: string): ParsedExcalidrawScene {
     },
     null,
     null,
+    { repairBindings: true },
   );
 }
 
