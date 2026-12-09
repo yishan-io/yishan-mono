@@ -11,10 +11,10 @@ type Props = {
   onRun: (workspaceId: string, command: string) => void;
 };
 
-/** Button and menu that run or add the active project's commands; a local folder has none, so it shows nothing. */
+/** Button and menu that run or add the active project's commands; a folder project has none, so it shows nothing. */
 export function CommandsMenu({ onRun }: Props) {
   const { t } = useTranslation();
-  const { project, workspaceId } = useSelectedWorkspace();
+  const { project, workspaceId, isGit } = useSelectedWorkspace();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const commands = (project?.commands ?? []).filter((item) => item.name.trim() && item.command.trim());
@@ -23,7 +23,7 @@ export function CommandsMenu({ onRun }: Props) {
     close();
     if (workspaceId) onRun(workspaceId, command);
   };
-  if (!project) return null;
+  if (!project || !isGit) return null;
 
   return (
     <>

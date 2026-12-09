@@ -3,8 +3,9 @@ import { FormField } from "@renderer/ui/common/FormField";
 import { ProjectField } from "@renderer/ui/project/ProjectField";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useVisibleProjects } from "../../queries/projectLookups";
+import { isGitProject, useVisibleProjects } from "../../queries/projectLookups";
 import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
 import { SourceBranchSelect } from "./SourceBranchSelect";
 import { TaskRunFields } from "./TaskRunFields";
@@ -18,7 +19,9 @@ type Props = {
 /** The create-workspace dialog. */
 export function CreateWorkspaceDialog({ projectId, onClose }: Props) {
   const { t } = useTranslation();
-  const projects = useVisibleProjects();
+  // A folder project has its one workspace and cannot have more.
+  const visibleProjects = useVisibleProjects();
+  const projects = useMemo(() => visibleProjects.filter(isGitProject), [visibleProjects]);
   const form = useCreateWorkspaceForm(projects, projectId, onClose);
 
   return (

@@ -27,3 +27,15 @@ func TestApplyRuntime_ReportsErrorInstancesOnly(t *testing.T) {
 		t.Fatalf("broken = %q/%v, want error/path-missing", broken.State, broken.Health)
 	}
 }
+
+func TestApplyRuntime_MarksFolderProjectWorkspacesNonGit(t *testing.T) {
+	registry := NewRegistry()
+	registry.Open(workspace.Workspace{ID: "folder", Path: "/tmp/folder", State: workspace.StateActive, NonGit: true})
+	registry.Open(workspace.Workspace{ID: "repo", Path: "/tmp/repo", State: workspace.StateActive})
+
+	records := registry.ApplyRuntime([]workspace.Record{{ID: "folder"}, {ID: "repo"}, {ID: "closed"}})
+
+	if !records[0].NonGit || records[1].NonGit || records[2].NonGit {
+		t.Fatalf("nonGit = %v/%v/%v, want true/false/false", records[0].NonGit, records[1].NonGit, records[2].NonGit)
+	}
+}

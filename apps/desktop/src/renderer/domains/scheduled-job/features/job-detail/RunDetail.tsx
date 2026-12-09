@@ -1,6 +1,6 @@
 import { Alert, Box, Typography } from "@mui/material";
 import { ScheduledRunChat } from "@renderer/domains/agent";
-import { useProjectOrFolder } from "@renderer/domains/workspace";
+import { projectPrimaryWorkspace, useProject } from "@renderer/domains/workspace";
 import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
 import type { Job, Run } from "@yishan-io/core/daemon/generated";
@@ -19,8 +19,9 @@ type Props = {
  */
 export function RunDetail({ job, run, onClose }: Props) {
   const { t } = useTranslation();
-  // Where the run ran: the project's primary checkout, or the local folder.
-  const primary = useProjectOrFolder(job.projectId)?.workspace;
+  // Where the run ran: the project's primary workspace.
+  const project = useProject(job.projectId);
+  const primary = project ? projectPrimaryWorkspace(project) : undefined;
   const scheduledFor = new Date(run.scheduledFor).toLocaleString();
   // The agent the run ran: the job may have changed agent since. Runs from before runs kept it use the job's.
   const agentKind = run.agentKind ?? job.agentKind;

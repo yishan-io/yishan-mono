@@ -1,15 +1,7 @@
-import { getQueryScope, useQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/query/queryClient";
-import { useQueryCacheData } from "@renderer/query/useQueryCacheData";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { getProjects, isProjectsLoaded, useProjects } from "./projectLookups";
-import { workspaceKeys } from "./workspaceQueries";
 
-/**
- * Reads of workspace data for other Domains and App: the workspaces of the
- * cached projects followed by the cached local folders, for the current
- * session scope.
- */
+/** Reads of workspace data for other Domains and App: the workspaces of the cached projects, for the current session scope. */
 
 /** A closed workspace only reaches the list as the daemon's overlay of one just closed on this host. */
 function isOpen(workspace: WorkspaceRecord): boolean {
@@ -28,44 +20,19 @@ function projectWorkspacesOf(projects: ProjectWithWorkspaces[]): WorkspaceRecord
   return workspaces;
 }
 
-const NO_WORKSPACES: WorkspaceRecord[] = [];
-const combined = new WeakMap<WorkspaceRecord[], WeakMap<WorkspaceRecord[], WorkspaceRecord[]>>();
-
-/** One stable list per pair of sources, so subscribers re-render only when either changes. */
-function combine(projectWorkspaces: WorkspaceRecord[], folders: WorkspaceRecord[]): WorkspaceRecord[] {
-  if (folders.length === 0) return projectWorkspaces;
-  let byFolders = combined.get(projectWorkspaces);
-  if (!byFolders) {
-    byFolders = new WeakMap();
-    combined.set(projectWorkspaces, byFolders);
-  }
-  let list = byFolders.get(folders);
-  if (!list) {
-    list = [...projectWorkspaces, ...folders];
-    byFolders.set(folders, list);
-  }
-  return list;
-}
-
-/** All loaded workspaces: each project's in stored order, then the local folders. */
+/** All loaded workspaces: each project's in stored order. */
 export function getWorkspaces(): WorkspaceRecord[] {
-  const folders =
-    rendererQueryClient.getQueryData<WorkspaceRecord[]>(workspaceKeys.localFolders(getQueryScope())) ?? NO_WORKSPACES;
-  return combine(projectWorkspacesOf(getProjects()), folders);
+  return projectWorkspacesOf(getProjects());
 }
 
-/** True once both workspace sources of the current scope have loaded. */
+/** True once the workspace list of the current scope has loaded. */
 export function isWorkspaceListLoaded(): boolean {
-  return (
-    isProjectsLoaded() && rendererQueryClient.getQueryData(workspaceKeys.localFolders(getQueryScope())) !== undefined
-  );
+  return isProjectsLoaded();
 }
 
 /** Subscribes to all loaded workspaces. */
 export function useWorkspaces(): WorkspaceRecord[] {
-  const projectWorkspaces = projectWorkspacesOf(useProjects());
-  const folders = useQueryCacheData<WorkspaceRecord[]>(workspaceKeys.localFolders(useQueryScope())) ?? NO_WORKSPACES;
-  return combine(projectWorkspaces, folders);
+  return projectWorkspacesOf(useProjects());
 }
 
 /** The workspace with this id, if it is loaded. */

@@ -22,9 +22,7 @@
       "openInExternalAppQuick": "Open Workspace in {{app}}",
       "openInExternalApp": "Open Workspace in...",
       "delete": "Close workspace",
-      "close": "Close",
-      "editFolder": "Edit folder…",
-      "deleteFolder": "Delete folder"
+      "close": "Close"
     },
     "title": "Workspace title",
     "column": "Workspace",
@@ -184,13 +182,6 @@
       "processesLeft": "Some processes did not shut down cleanly",
       "processesLeftDetail": "Workspace \"{{name}}\" closed, but {{total}} process(es) could not be terminated. Ports or resources may still be in use. Details: {{details}}",
       "createFailed": "Failed to create workspace"
-    },
-    "folder": {
-      "title": "Edit folder",
-      "name": "Name",
-      "icon": "Icon",
-      "color": "Icon color",
-      "deleteConfirm": "Remove \"{{name}}\" from Yishan? The files in the folder stay on disk."
     }
   }
 }

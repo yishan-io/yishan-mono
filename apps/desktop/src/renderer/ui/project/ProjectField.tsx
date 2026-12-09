@@ -5,7 +5,7 @@ import { VirtualizedListbox } from "../common/VirtualizedListbox";
 import { ProjectIcon } from "./ProjectIcon";
 import { ProjectLabel } from "./ProjectLabel";
 
-/** A project the field offers: a real project, or anything drawn like one (a local folder). */
+/** A project the field offers. */
 export type ProjectFieldOption = {
   id: string;
   name: string;

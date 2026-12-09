@@ -27,6 +27,7 @@ function loadProjects() {
   seedProjects([
     { id: "project-b", name: "B" },
     { id: "project-a", name: "A" },
+    { id: "notes", name: "Notes", sourceType: "folder" },
   ]);
 }
 
@@ -39,8 +40,7 @@ describe("navigator order", () => {
       workspace("a2"),
       workspace("a1"),
       workspace("b1", undefined, "project-b"),
-      { id: "z", kind: "folder", localPath: "/z" },
-      { id: "a", kind: "folder", localPath: "/a" },
+      { id: "notes-primary", projectId: "notes", kind: "primary", localPath: "/notes" },
     ]);
 
     const { result } = renderHook(() => useTreeRows([]));
@@ -54,9 +54,11 @@ describe("navigator order", () => {
       "workspace:a2",
       "workspace:a1",
       "workspace:a-node-b",
-      "project:local-folder",
-      "workspace:z",
-      "workspace:a",
+      "project:notes",
     ]);
+    expect(result.current.at(-1)).toMatchObject({
+      kind: "project",
+      project: { folderWorkspace: { id: "notes-primary", kind: "local" } },
+    });
   });
 });

@@ -39,11 +39,14 @@ type Record struct {
 	LocalPath    string  `json:"localPath"`
 	// State and Health are not persisted: list endpoints fill them from the
 	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
-	State     State   `json:"state"`
-	Health    *string `json:"health,omitempty"`
-	Name      string  `json:"name"`
-	CreatedAt string  `json:"createdAt"`
-	UpdatedAt string  `json:"updatedAt"`
+	State  State   `json:"state"`
+	Health *string `json:"health,omitempty"`
+	// NonGit is not persisted either: it marks the workspace of a folder
+	// project, which has no branches, changes or pull requests.
+	NonGit    bool   `json:"nonGit,omitempty"`
+	Name      string `json:"name"`
+	CreatedAt string `json:"createdAt"`
+	UpdatedAt string `json:"updatedAt"`
 }
 
 type Workspace struct {

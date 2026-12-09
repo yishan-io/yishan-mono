@@ -4,33 +4,50 @@ import { SIDEBAR_ICON_SIZE, sidebarIconSlotSx } from "@renderer/ui/common/sideba
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
-import { LuFolders } from "react-icons/lu";
+import type { ReactNode } from "react";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 const BADGE_SIZE = 6;
 
-/** A project row's icon in its color; the Local Folders group shows gray stacked folders. */
+/** A project row's icon in its color; a folder project's row also shows its workspace's agent state. */
 export function ProjectRowIcon({ project }: { project: TreeProject }) {
+  const icon = (
+    <ProjectIcon
+      icon={project.icon}
+      color={project.color}
+      size={SIDEBAR_ICON_SIZE}
+      testId={`project-row-icon-${project.id}`}
+    />
+  );
+  if (project.folderWorkspace)
+    return <WorkspaceStateIcon workspace={project.folderWorkspace}>{icon}</WorkspaceStateIcon>;
   return (
     <Box component="span" sx={sidebarIconSlotSx}>
-      {project.isLocalFolderGroup ? (
-        <ProjectIcon color="text.secondary" testId="local-folders-group-icon">
-          <LuFolders size={SIDEBAR_ICON_SIZE} />
-        </ProjectIcon>
-      ) : (
-        <ProjectIcon icon={project.icon} color={project.color} size={SIDEBAR_ICON_SIZE} />
-      )}
+      {icon}
     </Box>
   );
 }
 
-/**
- * A workspace row's icon: a local folder's chosen icon drawn in its color;
- * a tinted cube for the primary workspace; an outlined cube otherwise. While
- * the workspace is being created or its agent runs, a spinner takes the
- * icon's place, where the eye finds it first.
- */
+/** A workspace row's icon: a tinted cube for the primary workspace; an outlined cube otherwise. */
 export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
+  const id = workspace.id;
+  return (
+    <WorkspaceStateIcon workspace={workspace}>
+      {workspace.kind === "local" ? (
+        <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${id}`} />
+      ) : (
+        <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${id}`} />
+      )}
+    </WorkspaceStateIcon>
+  );
+}
+
+/**
+ * The icon of a row that stands for a workspace, with its state: while the
+ * workspace is being created or its agent runs, a spinner takes the icon's
+ * place, where the eye finds it first; an unread notification is a badge.
+ */
+function WorkspaceStateIcon({ workspace, children }: { workspace: TreeWorkspace; children: ReactNode }) {
   const id = workspace.id;
   if (workspace.isCreating) {
     return (
@@ -48,18 +65,7 @@ export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
   }
   return (
     <Box component="span" sx={{ ...sidebarIconSlotSx, position: "relative" }}>
-      {workspace.isLocalFolder ? (
-        <ProjectIcon
-          icon={workspace.icon}
-          color={workspace.color}
-          size={SIDEBAR_ICON_SIZE}
-          testId={`workspace-folder-icon-${id}`}
-        />
-      ) : workspace.kind === "local" ? (
-        <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${id}`} />
-      ) : (
-        <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${id}`} />
-      )}
+      {children}
       <NotificationBadge workspace={workspace} />
     </Box>
   );

@@ -50,16 +50,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 const workspaceMocks = vi.hoisted(() => ({
-  workspaces: [
-    {
-      id: "folder-workspace-1",
-      projectId: "",
-      name: "Local Folder",
-      sourceBranch: "",
-      branch: "",
-      kind: "folder",
-    },
-  ],
+  workspaces: [{ id: "workspace-1", projectId: "project-1", name: "Workspace 1", kind: "worktree" }],
 }));
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -85,19 +76,6 @@ vi.mock("@renderer/domains/workspace", () => ({
     selector({ workspaces: workspaceMocks.workspaces }),
   getWorkspace: (id?: string) => workspaceMocks.workspaces.find((workspace) => workspace.id === id),
   useWorkspaces: () => workspaceMocks.workspaces,
-  useProjectsAndFolders: () => [
-    { id: "project-1", kind: "project", name: "Renderer Project", icon: "bug", color: "error.main" },
-    ...workspaceMocks.workspaces
-      .filter((workspace) => workspace.kind === "folder")
-      .map((folder) => ({
-        id: folder.id,
-        kind: "folder",
-        name: folder.name,
-        icon: "folder",
-        color: "text.secondary",
-        workspace: folder,
-      })),
-  ],
 }));
 vi.mock("@renderer/ui/common/VirtualizedListbox", () => ({
   VirtualizedListbox: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (
@@ -259,29 +237,6 @@ describe("CreateTaskDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.tags.add" }));
 
     expect(dialog.contains(screen.getByRole("option", { name: "Backend" }))).toBe(false);
-  });
-
-  it("selects a folder workspace as a project without sending an organization ID", async () => {
-    renderDialog();
-    fireEvent.change(getTitleInput(), { target: { value: "Folder task" } });
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "localTask.fields.project" }));
-    fireEvent.click(screen.getByRole("option", { name: "Local Folder" }));
-
-    submitDialog();
-
-    await waitFor(() =>
-      expect(commands.createLocalTask).toHaveBeenCalledWith({
-        id: expect.any(String),
-        projectId: "folder-workspace-1",
-        projectKind: "folder",
-        projectName: "Local Folder",
-        organizationId: undefined,
-        title: "Folder task",
-        description: "",
-        priority: "medium",
-        tagIds: [],
-      }),
-    );
   });
 
   it("submits the selected metadata and Markdown emitted by the description editor", async () => {

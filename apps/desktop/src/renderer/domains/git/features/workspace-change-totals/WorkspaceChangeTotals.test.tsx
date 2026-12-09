@@ -77,7 +77,7 @@ describe("useChangeTotals", () => {
   });
 
   it.each([
-    ["a folder", { kind: "folder" as const }],
+    ["a folder project's workspace", { nonGit: true }],
     ["a broken workspace", { state: "error" as const }],
     ["a workspace without a checkout", { localPath: "" }],
   ])("does not ask git about %s", async (_name, workspace) => {

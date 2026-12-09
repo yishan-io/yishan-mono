@@ -4,8 +4,7 @@
     "list": {
       "title": "Projects",
       "workspaces": "Workspaces",
-      "globalWorkspaces": "Global workspaces",
-      "localFolders": "Local Folders"
+      "globalWorkspaces": "Global workspaces"
     },
     "form": {
       "name": "Project name",
@@ -22,7 +21,6 @@
       "gitUrl": "Git URL",
       "chooseFolder": "Choose folder",
       "create": "Create",
-      "notAGitRepo": "This folder is not a git repository. Please select a valid git repository.",
       "taskPrefix": "Task prefix",
       "taskPrefixHelp": "3–5 uppercase letters. PERS is reserved."
     },

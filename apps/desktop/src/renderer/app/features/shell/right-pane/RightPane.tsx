@@ -14,12 +14,11 @@ export type RightPaneProps = {
  * MainPane; this view only serves healthy workspaces.
  */
 export function RightPane({ onToggleRightPane: _onToggleRightPane }: RightPaneProps = {}) {
-  const { workspaceId, workspace } = useSelectedWorkspace();
+  const { workspaceId, isGit: gitCapable } = useSelectedWorkspace();
   const activeRightPaneTab = layoutStore((state) => selectRightPaneTab(state, workspaceId));
 
-  // Folders only have the panels that do not need git: fall back when the
-  // persisted selection points at a git-only panel.
-  const gitCapable = workspace?.kind !== "folder";
+  // A folder project only has the panels that do not need git: fall back when
+  // the persisted selection points at a git-only panel.
   const activePanelId = pickPanelId(rightPanels, activeRightPaneTab, gitCapable);
 
   return (

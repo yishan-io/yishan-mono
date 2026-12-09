@@ -4,8 +4,7 @@
     "list": {
       "title": "项目",
       "workspaces": "工作区",
-      "globalWorkspaces": "全局工作区",
-      "localFolders": "本地文件夹"
+      "globalWorkspaces": "全局工作区"
     },
     "form": {
       "name": "项目名称",
@@ -22,7 +21,6 @@
       "gitUrl": "Git 地址",
       "chooseFolder": "选择文件夹",
       "create": "创建",
-      "notAGitRepo": "该文件夹不是一个 git 仓库，请选择一个有效的 git 仓库文件夹。",
       "taskPrefix": "任务前缀",
       "taskPrefixHelp": "3–5 个大写字母，PERS 为保留前缀。"
     },

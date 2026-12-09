@@ -16,11 +16,10 @@ const project = (id: string) => ({ id });
 const ids = (entries: ReturnType<typeof orderNavigatorWorkspaces>) => entries.map((entry) => entry.id);
 
 describe("orderNavigatorWorkspaces", () => {
-  it("follows project order, groups a project's workspaces by node, and puts folders last", () => {
+  it("follows project order and groups a project's workspaces by node", () => {
     const entries = orderNavigatorWorkspaces(
       [project("project-b"), project("project-a")],
       [
-        workspace("folder-1", { projectId: "local-folder", kind: "folder" }),
         workspace("a-node-b", { nodeId: "node-b" }),
         workspace("a1", { nodeId: "node-a" }),
         workspace("b1", { projectId: "project-b" }),
@@ -28,7 +27,7 @@ describe("orderNavigatorWorkspaces", () => {
       ],
     );
 
-    expect(ids(entries)).toEqual(["b1", "a1", "a2", "a-node-b", "folder-1"]);
+    expect(ids(entries)).toEqual(["b1", "a1", "a2", "a-node-b"]);
   });
 
   it("leaves out hidden projects' workspaces", () => {

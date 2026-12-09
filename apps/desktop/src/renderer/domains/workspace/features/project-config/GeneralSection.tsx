@@ -6,7 +6,7 @@ import { IconField } from "@renderer/ui/project/IconField";
 import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { projectPrimaryWorkspace } from "../../queries/projectLookups";
+import { isGitProject, projectPrimaryWorkspace } from "../../queries/projectLookups";
 import { PathField } from "./PathField";
 import { ReadOnlyField } from "./ReadOnlyField";
 import { TaskPrefixField } from "./TaskPrefixField";
@@ -34,8 +34,12 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
           />
         )}
       </FormField>
-      <ReadOnlyField label={t("project.config.gitUrl")} value={project.repoUrl ?? ""} />
-      <ReadOnlyField label={t("project.config.repoKey")} value={project.repoKey ?? project.id ?? ""} />
+      {isGitProject(project) ? (
+        <>
+          <ReadOnlyField label={t("project.config.gitUrl")} value={project.repoUrl ?? ""} />
+          <ReadOnlyField label={t("project.config.repoKey")} value={project.repoKey ?? project.id ?? ""} />
+        </>
+      ) : null}
       <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
       <PathField
         draft={draft}

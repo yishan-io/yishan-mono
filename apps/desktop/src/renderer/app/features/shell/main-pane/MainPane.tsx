@@ -14,10 +14,9 @@ import { LaunchView } from "./launch/LaunchView";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPane() {
-  const { workspaceId: selectedWorkspaceId, workspace: selectedWorkspace } = useSelectedWorkspace();
+  const { workspaceId: selectedWorkspaceId, workspace: selectedWorkspace, isGit: gitCapable } = useSelectedWorkspace();
   const isErrorWorkspace = selectedWorkspace?.state === "error";
   const tabs = tabStore((state) => state.tabs);
-  const gitCapable = selectedWorkspace?.kind !== "folder";
   useTabShortcuts();
 
   useEffect(() => {

@@ -31,7 +31,6 @@ beforeEach(() => {
   seedWorkspaces([
     { id: "a", projectId: "project-a", name: "Workspace A", kind: "worktree" },
     { id: "b", projectId: "project-b", name: "Workspace B", kind: "worktree" },
-    { id: "folder", projectId: "local-folder", name: "Folder", kind: "folder" },
   ]);
   mocks.close.mockResolvedValue({});
 });
@@ -51,12 +50,12 @@ const selection = () => {
 const listedIds = () => getWorkspaces().map((workspace) => workspace.id);
 
 describe("closeWorkspace", () => {
-  it.each(["a", "folder"])("removes %s from the list before the daemon answers", (id) => {
+  it("removes the workspace from the list before the daemon answers", () => {
     mocks.close.mockReturnValue(new Promise(() => {}));
-    closeAndSelectNext(id);
-    expect(listedIds()).not.toContain(id);
+    closeAndSelectNext("a");
+    expect(listedIds()).not.toContain("a");
     expect(mocks.close).toHaveBeenCalledWith({
-      workspaceId: id,
+      workspaceId: "a",
       removeBranch: false,
       forceWorktree: true,
       forceBranch: true,
@@ -87,7 +86,6 @@ describe("closeWorkspace", () => {
   it.each([
     ["the previous workspace", "b", "project-b", ["a", "project-a"]],
     ["the next one after the first", "a", "project-a", ["b", "project-b"]],
-    ["a workspace after a folder", "folder", "local-folder", ["b", "project-b"]],
   ])("selects %s", (_name, id, projectId, expected) => {
     followWorkspaceListChanges();
     select(id, projectId);

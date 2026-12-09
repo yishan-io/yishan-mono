@@ -7,21 +7,19 @@ export type TreeProject = {
   name: string;
   icon?: string | null;
   color?: string | null;
-  /** Synthetic "Local Folders" group row; never a real project. */
-  isLocalFolderGroup?: boolean;
+  /**
+   * A folder project's one workspace (its primary). The project's row stands for it: a click opens it, and the row
+   * shows its agent and error state. Unset for a git project, whose workspaces are rows of their own.
+   */
+  folderWorkspace?: TreeWorkspace;
 };
 
 export type TreeWorkspace = {
   id: string;
   name: string;
-  /** The project the row shows under; LOCAL_FOLDER_PROJECT_ID for a local folder. */
+  /** The project the row shows under. */
   projectId: string;
   kind?: "managed" | "local";
-  /** Non-git local folder workspace rendered under the synthetic group. */
-  isLocalFolder?: boolean;
-  /** A local folder's chosen icon and color; empty shows the plain folder icon. */
-  icon?: string;
-  color?: string;
   runtimeStatus?: WorkspaceAgentStatus;
   notificationTone?: NotificationTone;
   isCreating?: boolean;

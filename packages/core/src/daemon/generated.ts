@@ -2028,6 +2028,7 @@ export type WorkspaceRecord = {
   localPath: string;
   state: string;
   health?: string;
+  nonGit?: boolean;
   name: string;
   createdAt: string;
   updatedAt: string;

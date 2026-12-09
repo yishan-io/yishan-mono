@@ -21,10 +21,8 @@ type MockWorkspace = {
   localPath?: string;
   projectId?: string;
   nodeId?: string;
-  kind?: "worktree" | "primary" | "folder";
+  kind?: "worktree" | "primary";
   status?: "active" | "closed" | "provisioning";
-  icon?: string;
-  color?: string;
 };
 
 const mocked = vi.hoisted(() => {
@@ -44,9 +42,10 @@ const mocked = vi.hoisted(() => {
       projects: Array<{
         id: string;
         name: string;
+        sourceType?: "git" | "git-local" | "folder";
         workspaces: MockWorkspace[];
         icon: string;
-        color: string;
+        color?: string;
       }>;
       workspaces: MockWorkspace[];
       selectedProjectId: string;
@@ -245,8 +244,17 @@ export function renderNavigatorView() {
   );
 }
 
-/** Renders the project list with one non-git local-folder workspace, optionally with a chosen look. */
-export function renderFolderList(look: { icon?: string; color?: string } = {}) {
+/** Renders a git project and a folder project "Notes", whose one workspace is selected; optionally with a chosen look. */
+export function renderFolderProject(look: { icon?: string; color?: string } = {}) {
+  const notesPrimary: MockWorkspace = {
+    id: "notes-primary",
+    projectId: "notes",
+    nodeId: "node-1",
+    name: "Notes",
+    localPath: "/tmp/notes",
+    kind: "primary",
+    status: "active",
+  };
   mocked.stateRef.current = {
     projects: [
       {
@@ -256,24 +264,12 @@ export function renderFolderList(look: { icon?: string; color?: string } = {}) {
         icon: "folder",
         color: "#111111",
       },
+      { id: "notes", name: "Notes", sourceType: "folder", workspaces: [notesPrimary], icon: "book", ...look },
     ],
-    workspaces: [
-      {
-        id: "folder-1",
-        projectId: "local-folder",
-        nodeId: "node-1",
-        name: "My Folder",
-        sourceBranch: "",
-        branch: "",
-        localPath: "/tmp/my-folder",
-        kind: "folder",
-        status: "active",
-        ...look,
-      },
-    ],
-    selectedProjectId: "local-folder",
-    selectedWorkspaceId: "folder-1",
-    displayProjectIds: ["repo-1"],
+    workspaces: [notesPrimary],
+    selectedProjectId: "notes",
+    selectedWorkspaceId: "notes-primary",
+    displayProjectIds: ["repo-1", "notes"],
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
     createStepsByWorkspaceId: {},

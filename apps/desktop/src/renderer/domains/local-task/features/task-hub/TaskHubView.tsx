@@ -1,12 +1,12 @@
 import { Alert, Box, Pagination, type PaginationProps } from "@mui/material";
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
-import { type ProjectOrFolder, useProjects, useProjectsAndFolders } from "@renderer/domains/workspace";
+import { isGitProject, useProjects } from "@renderer/domains/workspace";
 import { AddButton } from "@renderer/ui/common/AddButton";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { EmptyState } from "@renderer/ui/common/EmptyState";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
-import type { ProjectDisplay, Task } from "@yishan-io/core/daemon/generated";
+import type { Task } from "@yishan-io/core/daemon/generated";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuListTodo } from "react-icons/lu";
@@ -21,40 +21,6 @@ import { usePagination } from "./usePagination";
 import { useWorkspaceCreation } from "./useWorkspaceCreation";
 
 type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
-type TaskHubProjectDisplay = ProjectDisplay;
-type TaskHubProjectDisplays = {
-  projectDisplayById: Record<string, TaskHubProjectDisplay>;
-  folderProjectIds: ReadonlySet<string>;
-};
-
-/** Resolves Task Hub displays for daemon projects and synthetic folder projects. */
-export function resolveTaskHubProjectDisplays(
-  projectDisplayById: Record<string, TaskHubProjectDisplay>,
-  tasks: Task[],
-  projectsAndFolders: readonly ProjectOrFolder[],
-): TaskHubProjectDisplays {
-  const folderProjectIds = new Set<string>();
-  const resolvedProjectDisplayById = { ...projectDisplayById };
-  for (const task of tasks) {
-    if (task.projectId && task.projectKind === "folder" && task.projectName) {
-      folderProjectIds.add(task.projectId);
-      resolvedProjectDisplayById[task.projectId] = {
-        id: task.projectId,
-        name: task.projectName,
-        icon: "folder",
-        color: "text.secondary",
-      };
-    }
-  }
-
-  for (const { id, kind, name, icon, color } of projectsAndFolders) {
-    if (kind !== "folder") continue;
-    folderProjectIds.add(id);
-    resolvedProjectDisplayById[id] = { id, name, icon, color };
-  }
-  return { projectDisplayById: resolvedProjectDisplayById, folderProjectIds };
-}
-
 /** Merges the renderer catalog with all daemon-resolved Hub project displays by stable project ID. */
 export function getTaskHubProjectFilterOptions(
   projects: ProjectWithWorkspaces[],
@@ -87,10 +53,10 @@ export function TaskHubView() {
   const hub = useTaskHub();
   const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
   const projects = useProjects();
-  const projectsAndFolders = useProjectsAndFolders();
-  const taskHubProjectDisplays = useMemo(
-    () => resolveTaskHubProjectDisplays(projectDisplayById, tasks, projectsAndFolders),
-    [projectDisplayById, tasks, projectsAndFolders],
+  // A folder project has one workspace, so a task there cannot get a workspace of its own.
+  const folderProjectIds = useMemo(
+    () => new Set(projects.filter((project) => !isGitProject(project)).map((project) => project.id)),
+    [projects],
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -99,8 +65,8 @@ export function TaskHubView() {
   const selectedTask = useLocalTask(selectedTaskId).data;
   const { mutationError } = useLocalTaskMutationState();
   const filterProjects = useMemo(
-    () => getTaskHubProjectFilterOptions(projects, taskHubProjectDisplays.projectDisplayById),
-    [projects, taskHubProjectDisplays.projectDisplayById],
+    () => getTaskHubProjectFilterOptions(projects, projectDisplayById),
+    [projects, projectDisplayById],
   );
 
   const { refetch: refetchHub } = hub;
@@ -164,8 +130,8 @@ export function TaskHubView() {
               <TaskList
                 tasks={paginatedTasks}
                 onSelect={handleSelectTask}
-                projectDisplayById={taskHubProjectDisplays.projectDisplayById}
-                folderProjectIds={taskHubProjectDisplays.folderProjectIds}
+                projectDisplayById={projectDisplayById}
+                folderProjectIds={folderProjectIds}
                 unavailableTaskIds={unavailableTaskIds}
                 creatingTaskIds={creatingTaskIds}
                 onCreateWorkspace={handleCreateWorkspace}

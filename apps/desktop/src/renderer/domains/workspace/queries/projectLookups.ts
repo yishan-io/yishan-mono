@@ -88,3 +88,11 @@ export function projectPrimaryWorkspace(
 ): WorkspaceRecord | undefined {
   return project.workspaces.find((workspace) => workspace.kind === "primary");
 }
+
+/**
+ * Whether the project is a git checkout and so can have more workspaces, branches, pull requests, scripts and commands.
+ * A folder project is a plain directory with its one primary workspace.
+ */
+export function isGitProject(project: Pick<ProjectWithWorkspaces, "sourceType"> | undefined): boolean {
+  return project?.sourceType !== "folder";
+}

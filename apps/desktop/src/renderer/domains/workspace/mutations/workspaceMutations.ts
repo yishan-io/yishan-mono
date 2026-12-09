@@ -43,7 +43,7 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
 }
 
 /**
- * Closes one workspace or local folder. It leaves the list at once; a refused
+ * Closes one workspace. It leaves the list at once; a refused
  * close lists it again and rejects. A failed cleanup arrives as a daemon event.
  */
 export async function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): Promise<void> {
@@ -84,31 +84,6 @@ export async function renameWorkspace(input: {
     await daemonClient.call("workspace.rename", { workspaceId: input.workspaceId, name: input.name.trim() });
   } catch (error) {
     if (previous) showName(previous.name);
-    throw error;
-  }
-}
-
-/** The name and look of a local folder; a field left out stays as it is. */
-export type FolderChanges = { name?: string; icon?: string; color?: string };
-
-/**
- * Stores a local folder's name, icon and color: the list shows them at once
- * and the daemon stores them; a failed write restores the previous values.
- */
-export async function updateFolder(workspaceId: string, changes: FolderChanges): Promise<void> {
-  const previous = getWorkspace(workspaceId);
-  if (!previous) return;
-  const show = (values: FolderChanges) =>
-    updateWorkspace(workspaceId, (workspace) => {
-      if (values.name !== undefined) workspace.name = values.name;
-      if (values.icon !== undefined) workspace.icon = values.icon;
-      if (values.color !== undefined) workspace.color = values.color;
-    });
-  show(changes);
-  try {
-    await daemonClient.call("workspace.update", { workspaceId, ...changes });
-  } catch (error) {
-    show({ name: previous.name, icon: previous.icon ?? "", color: previous.color ?? "" });
     throw error;
   }
 }

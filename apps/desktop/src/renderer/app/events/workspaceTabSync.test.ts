@@ -47,10 +47,10 @@ describe("startWorkspaceTabSync", () => {
     const { retainWorkspaceTabs } = spyOnTabs();
     stops.push(startWorkspaceTabSync());
 
-    // Projects alone are not the whole list yet: the folders are still loading.
-    seedProjects([{ id: "project-1", name: "One" }]);
+    // Nothing has loaded yet, so no tab can be known to be gone.
     expect(retainWorkspaceTabs).not.toHaveBeenCalled();
 
+    seedProjects([{ id: "project-1", name: "One" }]);
     seedWorkspaces([workspace("workspace-1")]);
     expect(retainWorkspaceTabs).toHaveBeenLastCalledWith(["workspace-1"], expect.anything());
   });

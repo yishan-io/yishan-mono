@@ -16,9 +16,6 @@ const apiMocks = vi.hoisted(() => ({
 const rpcMocks = vi.hoisted(() => ({
   listProjects: vi.fn(),
   workspaceList: vi.fn(async () => []),
-  workspaceListLocalFolders: vi.fn(
-    async () => [] as Array<Partial<import("@yishan-io/core/daemon/generated").WorkspaceRecord> & { id: string }>,
-  ),
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
@@ -35,7 +32,6 @@ vi.mock("@renderer/transport/daemon", () => ({
         "project.promoteGit": apiMocks.promoteGitLocalProject,
         "project.update": apiMocks.updateProject,
         list: rpcMocks.workspaceList,
-        "workspace.listLocalFolders": rpcMocks.workspaceListLocalFolders,
       };
       return await handlers[method]?.(params);
     },

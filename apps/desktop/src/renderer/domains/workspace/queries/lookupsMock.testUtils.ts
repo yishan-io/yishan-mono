@@ -33,6 +33,8 @@ export function createProjectLookupsMock(
     getVisibleProjects: visibleProjects,
     useVisibleProjects: visibleProjects,
     useIsProjectsLoaded: () => true,
+    isGitProject: (candidate: Pick<ProjectWithWorkspaces, "sourceType"> | undefined) =>
+      candidate?.sourceType !== "folder",
   };
 }
 

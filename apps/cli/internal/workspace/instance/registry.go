@@ -116,7 +116,7 @@ func (r *Registry) SetState(workspaceID string, state workspace.State, health wo
 	return nil
 }
 
-// ApplyRuntime fills the runtime-derived State and Health of persisted records
+// ApplyRuntime fills the runtime-derived State, Health and NonGit of persisted records
 // from the open instances. A workspace that is not open reports active; only an
 // error instance reports error plus its health detail.
 func (r *Registry) ApplyRuntime(records []workspace.Record) []workspace.Record {
@@ -125,6 +125,7 @@ func (r *Registry) ApplyRuntime(records []workspace.Record) []workspace.Record {
 	for i := range records {
 		records[i].State, records[i].Health = workspace.StateActive, nil
 		ws, ok := r.instances[records[i].ID]
+		records[i].NonGit = ok && ws.NonGit
 		if !ok || ws.State != workspace.StateError {
 			continue
 		}

@@ -1,11 +1,11 @@
-import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { useProject } from "../queries/projectLookups";
+import { isGitProject, useProject } from "../queries/projectLookups";
 import { useWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 
 /**
  * The selected workspace and its project, or the selected project when it has
- * no workspace. The ids are known before the lists have loaded.
+ * no workspace. The ids are known before the lists have loaded. isGit is false
+ * for a folder project, which has no branches, pull requests or more workspaces.
  */
 export function useSelectedWorkspace() {
   const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
@@ -13,6 +13,6 @@ export function useSelectedWorkspace() {
   const workspace = useWorkspace(workspaceId);
   const projectId = workspace ? workspace.projectId : activeProjectId;
   const project = useProject(projectId);
-  const isLocalFolder = projectId === LOCAL_FOLDER_PROJECT_ID;
-  return { workspaceId, workspace, projectId, project, isLocalFolder };
+  const isGit = isGitProject(project);
+  return { workspaceId, workspace, projectId, project, isGit };
 }

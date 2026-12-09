@@ -8,7 +8,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { useTranslation } from "react-i18next";
-import { LuChevronRight, LuPanelLeft } from "react-icons/lu";
+import { LuPanelLeft } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { DaemonVersionWarning } from "./DaemonVersionWarning";
 
@@ -42,7 +42,6 @@ export function TitleBar() {
           />
         ) : null}
         <ProjectSelector />
-        <LuChevronRight size={14} />
         <WorkspaceSelector />
       </Box>
       <Box className="electron-webkit-app-region-no-drag" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
