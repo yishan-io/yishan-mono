@@ -1,7 +1,7 @@
 import { useWorkspace } from "@renderer/domains/workspace";
 import { useQuery } from "@tanstack/react-query";
-import { changeQueries, hasGit } from "../../queries/changeQueries";
-import { type GitChangeKind, type GitChangeSections, dedupeGitChangeFiles } from "../../queries/changeSections";
+import { type GitChangeKind, type GitChangeSections, dedupeGitChangeFiles, hasGit } from "@yishan-io/core/git";
+import { changeQueries } from "../../queries/changeQueries";
 
 type ChangeKind = Exclude<GitChangeKind, "untracked">;
 

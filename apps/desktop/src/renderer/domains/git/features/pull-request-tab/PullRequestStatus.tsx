@@ -2,10 +2,10 @@ import { Box, Tooltip, Typography } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
 import { openLink } from "@renderer/domains/browser";
 import type { GitPullRequestCheck, GitPullRequestDeployment } from "@yishan-io/core/daemon/generated";
+import { type CheckStateKind, checkStateKind } from "@yishan-io/core/git";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuCircleDashed, LuCircleSlash, LuLoaderCircle, LuX } from "react-icons/lu";
-import { type CheckStateKind, checkStateKind } from "../../queries/pullRequestCheckState";
 import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
 
 interface Props {

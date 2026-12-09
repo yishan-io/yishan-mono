@@ -38,6 +38,21 @@ const (
 	pasteEnd   = "\x1b[201~"
 )
 
+// agentStatuses names each AgentTurn in session listings.
+var agentStatuses = map[AgentTurn]string{
+	AgentIdle:           "idle",
+	AgentWorking:        "working",
+	AgentWaitingForUser: "waiting",
+}
+
+// agentStatus is where the session's agent is in its turn; "" without an agent.
+func (s *session) agentStatus() string {
+	if s.currentAgentKind() == "" {
+		return ""
+	}
+	return agentStatuses[AgentTurn(s.agentTurn.Load())]
+}
+
 // SetAgentTurnForTab records where the agent in a tab's sessions is in its
 // turn; text queued for it is submitted once it waits for a prompt.
 func (m *Manager) SetAgentTurnForTab(tabID string, turn AgentTurn) {

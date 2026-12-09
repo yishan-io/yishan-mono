@@ -106,7 +106,7 @@ func TestStartReturnsASnapshotAndTracksTheSession(t *testing.T) {
 	}
 	active, err := f.service.ListActive(t.Context())
 	if err != nil || len(active.Sessions) != 1 || active.Sessions[0].TabID != "tab-s1" ||
-		active.Sessions[0].WorkspaceID != "w1" {
+		active.Sessions[0].WorkspaceID != "w1" || active.Sessions[0].Status != ActiveSessionIdle {
 		t.Fatalf("active = %+v, %v", active, err)
 	}
 	state, err := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "s1"})
@@ -422,6 +422,10 @@ func TestRespondUIAnswersAPendingQuestion(t *testing.T) {
 	}
 	if state.PendingUIRequest == nil || state.PendingUIRequest.Question.Text != "Name?" {
 		t.Fatalf("snapshot = %+v", state)
+	}
+	active, err := f.service.ListActive(t.Context())
+	if err != nil || active.Sessions[0].Status != ActiveSessionWaiting {
+		t.Fatalf("active while asking = %+v, %v", active, err)
 	}
 	if _, err := f.service.RespondUI(
 		t.Context(),

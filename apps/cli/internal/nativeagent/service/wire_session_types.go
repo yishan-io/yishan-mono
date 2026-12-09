@@ -257,9 +257,37 @@ type AgentSessionActive struct {
 	ParentSessionID string `json:"parentSessionId,omitempty"`
 	RunID           string `json:"runId,omitempty"`
 	Role            string `json:"role,omitempty"`
+	// Name is the session's name; empty until it has one.
+	Name string `json:"name,omitempty"`
+	// Status is where the session's run is: "idle", "running", or "waiting"
+	// for the user to answer a question.
+	Status ActiveSessionStatus `json:"status"`
 	// Scheduled marks a scheduled job run's session: it is shown from the
 	// run, never restored as a chat.
 	Scheduled bool `json:"scheduled,omitempty"`
+}
+
+// ActiveSessionStatus is where an open session's run is.
+type ActiveSessionStatus string
+
+const (
+	ActiveSessionIdle    ActiveSessionStatus = "idle"
+	ActiveSessionRunning ActiveSessionStatus = "running"
+	// ActiveSessionWaiting: a question waits for the user's answer.
+	ActiveSessionWaiting ActiveSessionStatus = "waiting"
+)
+
+// activeStatusOf reads a session's run status from its snapshot: a pending
+// question outranks the run it pauses.
+func activeStatusOf(snapshot SessionSnapshot) ActiveSessionStatus {
+	switch {
+	case snapshot.PendingUIRequest != nil:
+		return ActiveSessionWaiting
+	case snapshot.IsStreaming:
+		return ActiveSessionRunning
+	default:
+		return ActiveSessionIdle
+	}
 }
 
 type AgentSessionListActiveResult struct {

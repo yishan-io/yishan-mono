@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
+import { livePrStatus } from "@yishan-io/core/git";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { livePrStatus, pullRequestQueries } from "./pullRequestQueries";
+import { pullRequestQueries } from "./pullRequestQueries";
 
 const rpc = vi.hoisted(() => ({
   "workspace.listPullRequests": vi.fn(),

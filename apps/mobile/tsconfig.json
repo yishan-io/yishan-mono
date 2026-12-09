@@ -4,8 +4,13 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
-  "include": ["src", "vitest.config.ts", "expo-env.d.ts"]
+  "include": [
+    "src",
+    "vitest.config.ts"
+  ]
 }

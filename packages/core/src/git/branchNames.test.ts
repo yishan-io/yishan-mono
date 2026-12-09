@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCompleteBranch, suggestTargetBranch } from "./targetBranch";
+import { isCompleteBranch, suggestTargetBranch } from "./branchNames";
 
 describe("suggestTargetBranch", () => {
   it.each([

@@ -1,16 +1,8 @@
 import type { GitCommit, GitCommitFile } from "@yishan-io/core/daemon/generated";
+import { gitStatusToChangeKind, normalizeGitChangePath } from "@yishan-io/core/git";
+import type { GitChangeKind, GitChangeSections } from "@yishan-io/core/git";
 import type { TFunction } from "i18next";
-import { normalizeGitChangePath } from "../../queries/changeSections";
-import type { GitChangeKind, GitChangeSections } from "../../queries/changeSections";
 import type { ChangesSection } from "./changesSections";
-
-/** Maps a git --name-status letter to a GitChangeKind. */
-function gitStatusToChangeKind(status: string): GitChangeKind {
-  if (status === "A") return "added";
-  if (status === "D") return "deleted";
-  if (status === "R" || status === "C") return "renamed";
-  return "modified";
-}
 
 export function buildCommitChangesSection(commit: GitCommit, t: TFunction): ChangesSection {
   const seen = new Set<string>();
@@ -21,20 +13,6 @@ export function buildCommitChangesSection(commit: GitCommit, t: TFunction): Chan
     return [{ path, kind: gitStatusToChangeKind(f.status), additions: 0, deletions: 0 }];
   });
   return { id: "commit-files", label: t("files.git.changesIn", { hash: commit.shortHash }), files };
-}
-
-/** The files the branch changed, followed by those only changed in the working tree. */
-export function mergeUncommittedFiles(committed: GitCommitFile[], sections: GitChangeSections): GitCommitFile[] {
-  const byPath = new Map<string, GitCommitFile>();
-  for (const file of committed) {
-    const path = normalizeGitChangePath(file.path);
-    if (path) byPath.set(path, { ...file, path });
-  }
-
-  for (const { path } of [...sections.staged, ...sections.unstaged, ...sections.untracked]) {
-    if (!byPath.has(path)) byPath.set(path, { path, status: "M" });
-  }
-  return [...byPath.values()];
 }
 
 /** Merged files as one section; a file changed in the working tree shows that change. */

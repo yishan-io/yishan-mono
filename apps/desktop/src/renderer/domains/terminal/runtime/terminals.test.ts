@@ -23,6 +23,7 @@ const mocked = vi.hoisted(() => ({
     type: (data: string) => void;
     finishWrites: () => void;
     changeSize: (cols: number, rows: number) => void;
+    textarea: HTMLTextAreaElement;
   }>,
 }));
 
@@ -51,6 +52,7 @@ vi.mock("@xterm/xterm", () => ({
     cols = 120;
     rows = 30;
     written = "";
+    textarea = document.createElement("textarea");
     changeSize: (cols: number, rows: number) => void = () => undefined;
     private onInput: (data: string) => void = () => undefined;
     private callbacks: Array<() => void> = [];
@@ -189,6 +191,25 @@ describe("connecting a terminal", () => {
 
     terminal().changeSize(100, 25);
     expect(mocked.resize).toHaveBeenLastCalledWith({ sessionId: "started-1", cols: 100, rows: 25 });
+  });
+
+  it("takes the size back when the terminal gains focus or gets typed into", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    seedSession();
+    open();
+    await vi.waitFor(() => expect(mocked.resize).toHaveBeenCalledTimes(1));
+
+    terminal().textarea.dispatchEvent(new Event("focus"));
+    expect(mocked.resize).toHaveBeenCalledTimes(2);
+
+    // Typing right after sends no size; typing a second later does.
+    terminal().type("a");
+    expect(mocked.resize).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(Date.now() + 1000);
+    terminal().type("b");
+    expect(mocked.resize).toHaveBeenCalledTimes(3);
+    expect(mocked.resize).toHaveBeenLastCalledWith({ sessionId: "started-1", cols: 120, rows: 30 });
+    vi.useRealTimers();
   });
 
   it("replaces the shell with an agent, so the tab ends with it", async () => {

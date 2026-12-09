@@ -32,7 +32,14 @@ function seed(...ids: string[]) {
 }
 
 function summary(overrides: Partial<AgentSessionActive> = {}): AgentSessionActive {
-  return { sessionId: "chat-1", tabId: "chat-1", workspaceId: "workspace-1", cwd: "/work/workspace-1", ...overrides };
+  return {
+    sessionId: "chat-1",
+    tabId: "chat-1",
+    workspaceId: "workspace-1",
+    cwd: "/work/workspace-1",
+    status: "idle",
+    ...overrides,
+  };
 }
 
 async function restore(ys: AgentSessionActive[]) {

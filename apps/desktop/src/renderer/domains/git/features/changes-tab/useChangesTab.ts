@@ -2,13 +2,13 @@ import { projectPrimaryWorkspace, useProject, useWorkspace, workspaceStore } fro
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
+import { createEmptyGitChangeSections, hasGit, mergeUncommittedFiles, toRemoteBranch } from "@yishan-io/core/git";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { changeQueries, hasGit, toRemoteBranch } from "../../queries/changeQueries";
-import { createEmptyGitChangeSections } from "../../queries/changeSections";
+import { changeQueries } from "../../queries/changeQueries";
 import type { DiffSource } from "../../state/diffSessionStore";
 import type { ChangesSection } from "./changesSections";
-import { buildAllChangesSection, buildCommitChangesSection, mergeUncommittedFiles } from "./commitSections";
+import { buildAllChangesSection, buildCommitChangesSection } from "./commitSections";
 
 const NO_SECTIONS = createEmptyGitChangeSections();
 const NO_COMMITS = { currentBranch: "", targetBranch: "", allChangedFiles: [], commits: [] };

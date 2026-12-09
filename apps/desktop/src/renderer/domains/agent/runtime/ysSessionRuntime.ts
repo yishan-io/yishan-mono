@@ -2,7 +2,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { delay } from "@shared/async/delay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import type { AgentSessionEventEnvelope } from "@yishan-io/core/daemon";
+import { AGENT_SESSION_PROTOCOL, type AgentSessionEventEnvelope } from "@yishan-io/core/daemon";
 import type { SessionSnapshot } from "@yishan-io/core/daemon/generated";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
@@ -36,9 +36,6 @@ type YsSessionHandle = {
   startPromise: Promise<void> | null;
   resyncPromise: Promise<void> | null;
 };
-
-/** Protocol version this desktop speaks. */
-const AGENT_SESSION_PROTOCOL = 1;
 
 const handles = new Map<string, YsSessionHandle>();
 // Stops in flight by session id, so reopening a session waits for its stop.

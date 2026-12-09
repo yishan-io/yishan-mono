@@ -1,5 +1,6 @@
 import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import type { GitBranchList } from "@yishan-io/core/daemon/generated";
+import { pickSourceBranch } from "@yishan-io/core/git";
 
 const MAIN_BRANCHES = ["main", "master", "origin/main", "origin/master"];
 
@@ -19,10 +20,7 @@ function mainFirst(branches: string[]): string[] {
 
 /** The branch to start from: main or master, remote first, else the project's own branch, else any. */
 export function defaultSourceBranch(groups: BranchDropdownGroups, projectBranch: string): string {
-  const branches = allBranches(groups);
-  const local = projectBranch === "master" ? ["master", "main"] : ["main", "master"];
-  const candidates = ["origin/main", "origin/master", ...local, projectBranch];
-  return candidates.find((branch) => branches.includes(branch)) ?? branches[0] ?? "";
+  return pickSourceBranch(allBranches(groups), projectBranch);
 }
 
 export function allBranches(groups: BranchDropdownGroups): string[] {

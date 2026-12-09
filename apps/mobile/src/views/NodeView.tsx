@@ -1,17 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "@yishan-io/core";
-import { useCallback } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { leaveNode } from "@/connection/connectionActions";
 import type { ConnectionState } from "@/connection/connectionState";
-import { daemonPingQueryOptions } from "@/connection/queries";
 import { shortNodeId } from "@/nodes/nodes";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ActionButton from "@/views/ActionButton";
 import ScreenContainer from "@/views/ScreenContainer";
 import StatusDot from "@/views/StatusDot";
+import WorkspaceView from "@/views/workspace/WorkspaceView";
+import { useWorkspaceData } from "@/workspaces/useWorkspaceData";
 
 const STATE_LABELS: Record<ConnectionState, string> = {
   connecting: "Connecting…",
@@ -22,51 +21,52 @@ const STATE_LABELS: Record<ConnectionState, string> = {
 
 const STATE_MESSAGES: Record<ConnectionState, string> = {
   connecting: "Reaching your computer through the relay. This continues by itself when the network is back.",
-  connected: "",
+  connected: "Reading the workspaces…",
   offline: "Yishan is not running on this computer, or it has no network. The app reconnects when it is back.",
   signInAgain: "Your sign-in has expired.",
 };
 
-/** The chosen computer: connection state and a daemon ping through the relay. */
+/** Banner over the workspace while the connection is not there; what is shown may be out of date. */
+const BANNERS: Record<ConnectionState, string | null> = {
+  connecting: "Reconnecting… what you see may be out of date",
+  connected: null,
+  offline: "Computer offline · what you see may be out of date",
+  signInAgain: null,
+};
+
+/** The chosen computer: its workspaces once read, else the state of the connection. */
 export default function NodeView({ nodeId }: { nodeId: string }) {
-  const tokens = useThemeTokens();
   const connectionState = useConnectionStore((state) => state.connectionState);
-  const isConnected = connectionState === "connected";
-  const ping = useQuery({ ...daemonPingQueryOptions(nodeId), enabled: isConnected });
+  const { projects, sessions, error } = useWorkspaceData(nodeId);
 
-  const handlePingAgain = useCallback(() => {
-    // fire-and-forget: the query state drives the screen.
-    void ping.refetch();
-  }, [ping]);
+  if (projects) {
+    return <WorkspaceView nodeId={nodeId} projects={projects} sessions={sessions} banner={BANNERS[connectionState]} />;
+  }
+  return <ConnectionStateView nodeId={nodeId} connectionState={connectionState} error={error} />;
+}
 
+type ConnectionStateViewProps = { nodeId: string; connectionState: ConnectionState; error: unknown };
+
+function ConnectionStateView({ nodeId, connectionState, error }: ConnectionStateViewProps) {
+  const tokens = useThemeTokens();
   const textStyle = { color: tokens.colors.textPrimary };
   const secondaryText = { color: tokens.colors.textSecondary };
+  const isConnected = connectionState === "connected";
 
   return (
     <ScreenContainer>
       <Text style={[styles.title, textStyle]}>Computer {shortNodeId(nodeId)}</Text>
       <View style={styles.stateRow}>
-        {connectionState === "connecting" ? (
+        {connectionState === "connecting" || (isConnected && !error) ? (
           <ActivityIndicator color={tokens.colors.primary} />
         ) : (
           <StatusDot isActive={isConnected} />
         )}
         <Text style={[styles.state, textStyle]}>{STATE_LABELS[connectionState]}</Text>
       </View>
-      {STATE_MESSAGES[connectionState] ? (
-        <Text style={[styles.message, secondaryText]}>{STATE_MESSAGES[connectionState]}</Text>
-      ) : null}
-      {isConnected && ping.data ? (
-        <Text style={[styles.message, secondaryText]}>
-          Daemon answered "{ping.data.status}" in {ping.data.roundTripMs} ms.
-        </Text>
-      ) : null}
-      {isConnected && ping.isError ? (
-        <Text style={[styles.message, secondaryText]}>{getErrorMessage(ping.error)}</Text>
-      ) : null}
-      {isConnected ? (
-        <ActionButton label="Ping again" onPress={handlePingAgain} isDisabled={ping.isFetching} variant="secondary" />
-      ) : null}
+      <Text style={[styles.message, secondaryText]}>
+        {isConnected && error ? getErrorMessage(error) : STATE_MESSAGES[connectionState]}
+      </Text>
       <ActionButton label="Change computer" onPress={leaveNode} variant="secondary" />
     </ScreenContainer>
   );

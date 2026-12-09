@@ -26,12 +26,14 @@ type sessionHarness struct {
 	mu          sync.Mutex
 	subscribers map[string]*rpc.Connection
 	closed      chan string
+	binary      chan binaryFrame
 }
 
 func newSessionHarness(t *testing.T, maxInFlight int) *sessionHarness {
 	t.Helper()
 	h := &sessionHarness{
 		release: make(chan struct{}), subscribers: make(map[string]*rpc.Connection), closed: make(chan string, 8),
+		binary: make(chan binaryFrame, 8),
 	}
 	t.Cleanup(func() { close(h.release) })
 	router := rpc.NewRouter()
@@ -48,7 +50,7 @@ func newSessionHarness(t *testing.T, maxInFlight int) *sessionHarness {
 	})
 	server := rpc.NewServer(router)
 	server.MaxInFlightPerConnection = maxInFlight
-	server.BinaryFrameHandler = binaryFrameFailure{t: t}
+	server.BinaryFrameHandler = binaryRecorder{frames: h.binary}
 	relay := newFakeRelay(t)
 	startClient(t, relay, server)
 	h.peer = relay.accept(t)
@@ -78,10 +80,19 @@ func (h *sessionHarness) call(clientID, id, method, name string) {
 		`{"jsonrpc":"2.0","id":"`+id+`","method":"`+method+`","params":{"name":"`+name+`"}}`)
 }
 
-type binaryFrameFailure struct{ t *testing.T }
+// binaryFrame is one terminal frame that reached the binary handler.
+type binaryFrame struct {
+	connection *rpc.Connection
+	opcode     byte
+	sessionID  string
+	data       []byte
+}
 
-func (b binaryFrameFailure) HandleBinaryFrame(*rpc.Connection, byte, string, []byte) {
-	b.t.Error("a binary frame from the relay reached the terminal handler")
+type binaryRecorder struct{ frames chan<- binaryFrame }
+
+func (b binaryRecorder) HandleBinaryFrame(connection *rpc.Connection, opcode byte, sessionID string, payload []byte) {
+	_, _, data, _ := relayprotocol.DecodeBinaryFrame(payload)
+	b.frames <- binaryFrame{connection: connection, opcode: opcode, sessionID: sessionID, data: data}
 }
 
 func TestSession_ClientsGetOnlyTheirOwnRepliesAndEvents(t *testing.T) {
@@ -168,21 +179,46 @@ func TestSession_LocalMethodIsForbiddenOverTheRelay(t *testing.T) {
 	}
 }
 
-func TestSession_BinaryFramesAreDropped(t *testing.T) {
-	h := newSessionHarness(t, 0)
-	h.peer.send(relayprotocol.KindOpen, "c_a", "")
-	frame, err := relayprotocol.EncodeClientBinary("c_a", relayprotocol.EncodeBinaryFrame(1, "session", []byte("ls\n")))
+func (h *sessionHarness) sendBinary(t *testing.T, clientID, sessionID, data string) {
+	t.Helper()
+	frame, err := relayprotocol.EncodeClientBinary(
+		clientID, relayprotocol.EncodeBinaryFrame(relayprotocol.BinaryFrameOpcodeInput, sessionID, []byte(data)),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := h.peer.conn.WriteMessage(websocket.BinaryMessage, frame); err != nil {
 		t.Fatal(err)
 	}
-	// The session stays usable; binaryFrameFailure fails the test if the frame
-	// reached the terminal handler.
-	h.call("c_a", "1", "test.echo", "after")
-	if got := string(decodeReply(t, h.peer.next()).Result); got != `"after"` {
-		t.Fatalf("result = %s", got)
+}
+
+func TestSession_BinaryFramesReachTheHandlerOnTheClientsConnection(t *testing.T) {
+	h := newSessionHarness(t, 0)
+	for _, clientID := range []string{"c_a", "c_b"} {
+		h.peer.send(relayprotocol.KindOpen, clientID, "")
+		h.call(clientID, "sub", "test.subscribe", clientID)
+		h.peer.next()
+	}
+	// A frame for a client the relay never opened is dropped.
+	h.sendBinary(t, "c_x", "session", "dropped")
+	h.sendBinary(t, "c_b", "session", "ls\n")
+
+	select {
+	case frame := <-h.binary:
+		h.mu.Lock()
+		want := h.subscribers["c_b"]
+		h.mu.Unlock()
+		if frame.connection != want || frame.sessionID != "session" || string(frame.data) != "ls\n" ||
+			frame.opcode != relayprotocol.BinaryFrameOpcodeInput {
+			t.Fatalf("frame = %+v, want input %q for session on c_b's connection", frame, "ls\n")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the binary frame did not reach the handler")
+	}
+	select {
+	case frame := <-h.binary:
+		t.Fatalf("unexpected frame %+v", frame)
+	case <-time.After(50 * time.Millisecond):
 	}
 }
 

@@ -3,7 +3,13 @@ import { terminateChildProcess } from "../os/process";
 import { resolveCli } from "./cli";
 import { cliEnv } from "./endpoint";
 
-const relayUrl = "http://127.0.0.1:8788";
+/**
+ * The dev daemon's relay: the local Worker (`wrangler dev --port 8788`) unless
+ * `YISHAN_DEV_RELAY_URL` names another one, e.g. `https://relay.yishan.io` to
+ * reach this daemon from the phone. Another relay needs that relay's token in
+ * `YISHAN_DAEMON_RELAY_TOKEN` (`yishan auth token`), which the daemon reads itself.
+ */
+const devRelayUrl = () => process.env.YISHAN_DEV_RELAY_URL?.trim() || "http://127.0.0.1:8788";
 
 /** The dev daemon signs in against, and calls, the local api-service. */
 const devApiBaseUrl = () => process.env.VITE_API_BASE_URL?.trim() || "http://localhost:8787";
@@ -28,7 +34,7 @@ export class DevDaemon {
     const invocation = resolveCli();
     const child = spawn(
       invocation.executablePath,
-      [...invocation.prefixArgs, "daemon", "run", "--relay-url", relayUrl, "--api-base-url", devApiBaseUrl()],
+      [...invocation.prefixArgs, "daemon", "run", "--relay-url", devRelayUrl(), "--api-base-url", devApiBaseUrl()],
       { stdio: "ignore", env: cliEnv(), cwd: invocation.cwd },
     );
     this.child = child;

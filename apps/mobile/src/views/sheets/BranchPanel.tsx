@@ -1,0 +1,190 @@
+import { useQuery } from "@tanstack/react-query";
+import { getErrorMessage } from "@yishan-io/core";
+import type { WorkspacePullRequest, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
+import { getWorkspaceTargetBranch, hasGit } from "@yishan-io/core/git";
+import { useState } from "react";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { refreshPullRequest } from "@/changes/changeActions";
+import { uncommittedFiles } from "@/changes/changeList";
+import { pullRequestStateLabel, reviewSummary } from "@/changes/pullRequestView";
+import { branchStatusQueryOptions, commitsQueryOptions, pullRequestQueryOptions } from "@/changes/queries";
+import { MONO_FONT } from "@/markdown/markdownStyles";
+import { useConnectionStore } from "@/state/connectionStore";
+import { useThemeTokens } from "@/theme/useThemeTokens";
+import CheckList from "@/views/sheets/CheckList";
+import { changeListQueryOptions } from "@/workspaces/queries";
+
+type Props = { nodeId: string; workspace: WorkspaceRecord };
+
+/** The workspace's branch against its target, its pull request and the PR's checks. */
+export default function BranchPanel({ nodeId, workspace }: Props) {
+  const isConnected = useConnectionStore((state) => state.connectionState === "connected");
+  const enabled = isConnected && hasGit(workspace);
+  const targetBranch = getWorkspaceTargetBranch(workspace);
+  const commits = useQuery({
+    ...commitsQueryOptions(nodeId, workspace.id, targetBranch),
+    enabled: enabled && targetBranch !== "",
+  });
+  const status = useQuery({ ...branchStatusQueryOptions(nodeId, workspace.id), enabled });
+  const changes = useQuery({ ...changeListQueryOptions(nodeId, workspace.id), enabled });
+  const pullRequest = useQuery({ ...pullRequestQueryOptions(nodeId, workspace.id), enabled });
+
+  const unpushed = status.data ? (status.data.hasUpstream ? String(status.data.aheadCount) : "—") : "…";
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <Card>
+        <BranchLine branch={workspace.branch?.trim() || "—"} target={targetBranch} />
+        <View style={styles.stats}>
+          <Stat value={commits.data ? String(commits.data.commits.length) : "…"} label="Commits ahead" />
+          <Stat value={unpushed} label={status.data?.hasUpstream === false ? "Not published" : "Not pushed"} />
+          <Stat value={changes.data ? String(uncommittedFiles(changes.data).length) : "…"} label="Uncommitted" />
+        </View>
+      </Card>
+      {pullRequest.isLoading ? <ActivityIndicator /> : null}
+      {pullRequest.error ? <Notice text={getErrorMessage(pullRequest.error)} /> : null}
+      {pullRequest.data?.githubStatus?.message ? <Notice text={pullRequest.data.githubStatus.message} /> : null}
+      {pullRequest.data ? (
+        pullRequest.data.pullRequest ? (
+          <>
+            <PullRequestCard nodeId={nodeId} workspaceId={workspace.id} pr={pullRequest.data.pullRequest} />
+            <CheckList checks={pullRequest.data.pullRequest.checks ?? []} />
+          </>
+        ) : (
+          <Notice text="No pull request for this branch yet." />
+        )
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function PullRequestCard({
+  nodeId,
+  workspaceId,
+  pr,
+}: { nodeId: string; workspaceId: string; pr: WorkspacePullRequest }) {
+  const tokens = useThemeTokens();
+  const [refresh, setRefresh] = useState<{ isRunning: boolean; error: string }>({ isRunning: false, error: "" });
+  const muted = { color: tokens.colors.textSecondary };
+  const review = reviewSummary(pr);
+  const onRefresh = () => {
+    setRefresh({ isRunning: true, error: "" });
+    refreshPullRequest(nodeId, workspaceId).then(
+      () => setRefresh({ isRunning: false, error: "" }),
+      (error: unknown) => setRefresh({ isRunning: false, error: getErrorMessage(error) }),
+    );
+  };
+  const url = pr.url;
+  return (
+    <Card>
+      <View style={styles.cardHeader}>
+        <Text style={[styles.cardTitle, muted]}>Pull request</Text>
+        <Text style={[styles.badge, { color: tokens.colors.primary, borderColor: tokens.colors.borderDefault }]}>
+          {pullRequestStateLabel(pr)}
+        </Text>
+      </View>
+      <Text style={[styles.prTitle, { color: tokens.colors.textPrimary }]}>
+        #{pr.number} {pr.title ?? ""}
+      </Text>
+      {review ? <Text style={[styles.review, muted]}>{review}</Text> : null}
+      {refresh.error ? <Text style={[styles.review, { color: tokens.colors.tag.red }]}>{refresh.error}</Text> : null}
+      <View style={styles.actions}>
+        <Pressable
+          onPress={onRefresh}
+          disabled={refresh.isRunning}
+          style={[styles.action, { borderColor: tokens.colors.borderDefault }]}
+          accessibilityRole="button"
+        >
+          {refresh.isRunning ? (
+            <ActivityIndicator />
+          ) : (
+            <Text style={[styles.actionText, { color: tokens.colors.textPrimary }]}>Refresh</Text>
+          )}
+        </Pressable>
+        {url ? (
+          <Pressable
+            onPress={() => void Linking.openURL(url)}
+            style={[styles.action, { borderColor: tokens.colors.borderDefault }]}
+            accessibilityRole="link"
+          >
+            <Text style={[styles.actionText, { color: tokens.colors.textPrimary }]}>Open on GitHub</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+function BranchLine({ branch, target }: { branch: string; target: string }) {
+  const tokens = useThemeTokens();
+  return (
+    <View style={styles.branchLine}>
+      <Text style={[styles.branch, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
+        {branch}
+      </Text>
+      {target ? (
+        <Text style={[styles.target, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
+          → {target}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  const tokens = useThemeTokens();
+  return (
+    <View style={[styles.stat, { backgroundColor: tokens.colors.backgroundApp }]}>
+      <Text style={[styles.statValue, { color: tokens.colors.textPrimary }]}>{value}</Text>
+      <Text style={[styles.statLabel, { color: tokens.colors.textSecondary }]}>{label}</Text>
+    </View>
+  );
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  const tokens = useThemeTokens();
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: tokens.colors.backgroundSurface, borderColor: tokens.colors.borderDefault },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+function Notice({ text }: { text: string }) {
+  const tokens = useThemeTokens();
+  return <Text style={[styles.notice, { color: tokens.colors.textSecondary }]}>{text}</Text>;
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16, paddingBottom: 40, gap: 14 },
+  card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 10 },
+  branchLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  branch: { flexShrink: 1, fontFamily: MONO_FONT, fontSize: 14, fontWeight: "600" },
+  target: { flexShrink: 1, fontFamily: MONO_FONT, fontSize: 14 },
+  stats: { flexDirection: "row", gap: 8 },
+  stat: { flex: 1, borderRadius: 8, padding: 10, gap: 2 },
+  statValue: { fontSize: 20, fontWeight: "700" },
+  statLabel: { fontSize: 12 },
+  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  cardTitle: { fontSize: 13, fontWeight: "600" },
+  badge: {
+    fontSize: 12,
+    fontWeight: "600",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  prTitle: { fontSize: 16, fontWeight: "600", lineHeight: 22 },
+  review: { fontSize: 13 },
+  actions: { flexDirection: "row", gap: 8 },
+  action: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  actionText: { fontSize: 14, fontWeight: "500" },
+  notice: { fontSize: 14, textAlign: "center", paddingVertical: 8 },
+});

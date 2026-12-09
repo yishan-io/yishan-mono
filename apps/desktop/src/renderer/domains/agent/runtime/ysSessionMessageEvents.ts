@@ -41,7 +41,11 @@ function committedId(wire: AgentSessionMessage): string {
 }
 
 function hasMessage(tabId: string, id: string): boolean {
-  return agentChatStore.getState().sessionsByTabId[tabId]?.messages.some((message) => message.id === id) ?? false;
+  return (
+    agentChatStore
+      .getState()
+      .sessionsByTabId[tabId]?.messages.some((message) => message.id === id || message.entryId === id) ?? false
+  );
 }
 
 /** Starts streaming an assistant message; other roles wait for message_end. */
@@ -90,6 +94,7 @@ export function applyMessageEnd(tabId: string, event: EventOf<"message_end">): v
       store.updateStreamingMessage(tabId, {
         ...cloneAgentMessage(message),
         id: base.id,
+        ...(event.message.entryId ? { entryId: event.message.entryId } : {}),
         startedAtMs: base.startedAtMs,
         durationMs: Math.max(0, Date.now() - base.startedAtMs),
       });

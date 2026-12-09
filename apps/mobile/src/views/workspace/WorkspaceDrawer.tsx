@@ -1,0 +1,153 @@
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { shortNodeId } from "@/nodes/nodes";
+import { useThemeTokens } from "@/theme/useThemeTokens";
+import DrawerWorkspaceRow from "@/views/workspace/DrawerWorkspaceRow";
+import SessionDot from "@/views/workspace/SessionDot";
+import { KIND_LABELS } from "@/views/workspace/sessionStatus";
+import { type DrawerProject, indexWorkspaces, workspaceLabel } from "@/workspaces/drawerSections";
+import { type WorkspaceSession, waitingSessions } from "@/workspaces/workspaceSessions";
+
+type Props = {
+  nodeId: string;
+  isOpen: boolean;
+  projects: DrawerProject[];
+  sessions: WorkspaceSession[];
+  currentWorkspaceId: string | null;
+  onClose: () => void;
+  onOpenWorkspace: (workspaceId: string) => void;
+  onOpenSession: (session: WorkspaceSession) => void;
+  onChangeComputer: () => void;
+  onNewWorkspace: () => void;
+};
+
+/** The desktop's left pane on the phone: sessions waiting for the user, then workspaces by project. */
+export default function WorkspaceDrawer(props: Props) {
+  const { nodeId, isOpen, projects, sessions, currentWorkspaceId, onClose } = props;
+  const tokens = useThemeTokens();
+  const insets = useSafeAreaInsets();
+  const waiting = waitingSessions(sessions);
+  const workspaces = indexWorkspaces(projects);
+  const sessionsOf = (workspaceId: string) => sessions.filter((session) => session.workspaceId === workspaceId);
+  const sectionTitle = [styles.sectionTitle, { color: tokens.colors.textSecondary }];
+
+  return (
+    <Modal visible={isOpen} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <View
+          style={[
+            styles.panel,
+            {
+              backgroundColor: tokens.colors.backgroundApp,
+              paddingTop: insets.top + 8,
+              paddingBottom: insets.bottom + 8,
+            },
+          ]}
+        >
+          <Pressable style={styles.computer} onPress={props.onChangeComputer} accessibilityRole="button">
+            <Text style={[styles.computerName, { color: tokens.colors.textPrimary }]}>
+              Computer {shortNodeId(nodeId)}
+            </Text>
+            <Text style={[styles.computerAction, { color: tokens.colors.textSecondary }]}>Change</Text>
+          </Pressable>
+          <ScrollView contentContainerStyle={styles.list}>
+            {waiting.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: tokens.colors.tag.amber }]}>
+                  Waiting for you · {waiting.length}
+                </Text>
+                {waiting.map((session) => {
+                  const entry = workspaces.get(session.workspaceId);
+                  return (
+                    <Pressable
+                      key={session.key}
+                      style={[styles.waitingRow, { backgroundColor: tokens.colors.actionHover }]}
+                      onPress={() => props.onOpenSession(session)}
+                      accessibilityRole="button"
+                    >
+                      <SessionDot status={session.status} />
+                      <View style={styles.waitingText}>
+                        <Text style={[styles.waitingTitle, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
+                          {session.title} · {KIND_LABELS[session.kind]}
+                        </Text>
+                        <Text
+                          style={[styles.waitingWorkspace, { color: tokens.colors.textSecondary }]}
+                          numberOfLines={1}
+                        >
+                          {entry ? workspaceLabel(entry.workspace) : "Unknown workspace"}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            {projects.map((project) => (
+              <View key={project.projectId} style={styles.section}>
+                <Text style={sectionTitle}>{project.name}</Text>
+                {project.workspaces.map((workspace) => (
+                  <DrawerWorkspaceRow
+                    key={workspace.id}
+                    nodeId={nodeId}
+                    workspace={workspace}
+                    sessions={sessionsOf(workspace.id)}
+                    isCurrent={workspace.id === currentWorkspaceId}
+                    onPress={props.onOpenWorkspace}
+                  />
+                ))}
+              </View>
+            ))}
+            {projects.length === 0 ? (
+              <Text style={[styles.empty, { color: tokens.colors.textSecondary }]}>
+                No workspaces on this computer.
+              </Text>
+            ) : null}
+          </ScrollView>
+          <Pressable
+            style={[styles.newWorkspace, { borderColor: tokens.colors.borderDefault }]}
+            onPress={props.onNewWorkspace}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.newWorkspaceText, { color: tokens.colors.textPrimary }]}>+ New workspace</Text>
+          </Pressable>
+        </View>
+        <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  newWorkspace: {
+    marginHorizontal: 12,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  newWorkspaceText: { fontSize: 15, fontWeight: "600" },
+  overlay: { flex: 1, flexDirection: "row", backgroundColor: "rgba(19, 35, 34, 0.35)" },
+  panel: { width: "86%", maxWidth: 360 },
+  scrim: { flex: 1 },
+  computer: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16 },
+  computerName: { flex: 1, fontSize: 17, fontWeight: "700" },
+  computerAction: { fontSize: 14 },
+  list: { paddingHorizontal: 8, paddingBottom: 12, gap: 16 },
+  section: { gap: 2 },
+  sectionTitle: { paddingHorizontal: 8, paddingBottom: 4, fontSize: 12, fontWeight: "600" },
+  waitingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    minHeight: 44,
+    borderRadius: 8,
+  },
+  waitingText: { flex: 1, minWidth: 0, gap: 1 },
+  waitingTitle: { fontSize: 14, fontWeight: "600" },
+  waitingWorkspace: { fontSize: 12 },
+  empty: { paddingHorizontal: 8, fontSize: 14 },
+});

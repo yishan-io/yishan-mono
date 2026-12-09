@@ -1,4 +1,4 @@
-import type { GitChangesBySection } from "@yishan-io/core/daemon/generated";
+import type { GitChangesBySection } from "../daemon/generated";
 
 /**
  * Working-tree changes as the UI shows them. The daemon reports raw `git status` sections; this

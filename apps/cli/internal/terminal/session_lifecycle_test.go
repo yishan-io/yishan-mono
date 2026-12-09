@@ -3,6 +3,7 @@ package terminal
 import (
 	"context"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -463,10 +464,23 @@ func TestSessionLifecycleEventsOnStartAndStop(t *testing.T) {
 func TestSessionLifecycleEventOnNaturalExit(t *testing.T) {
 	m := NewManager()
 
+	var mu sync.Mutex
 	var events []SessionLifecycleEvent
 	m.SetSessionsChangedListener(func(e SessionLifecycleEvent) {
+		mu.Lock()
 		events = append(events, e)
+		mu.Unlock()
 	})
+	hasDestroyed := func(sessionID string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, e := range events {
+			if e.Action == "destroyed" && e.SessionID == sessionID {
+				return true
+			}
+		}
+		return false
+	}
 
 	start, err := m.Start(context.Background(), t.TempDir(), StartRequest{
 		Command:     "true",
@@ -479,12 +493,7 @@ func TestSessionLifecycleEventOnNaturalExit(t *testing.T) {
 	// Wait for the process to exit naturally.
 	requireEvent := func() {
 		deadline := time.After(3 * time.Second)
-		for {
-			for _, e := range events {
-				if e.Action == "destroyed" && e.SessionID == start.SessionID {
-					return
-				}
-			}
+		for !hasDestroyed(start.SessionID) {
 			select {
 			case <-deadline:
 				t.Fatal("timed out waiting for destroyed lifecycle event")
@@ -508,21 +517,21 @@ func TestSessionLifecycleEventOnNaturalExit(t *testing.T) {
 	}
 
 	// Stop should not fire a second destroyed event.
-	beforeCount := len(events)
 	_, err = m.Stop(StopRequest{SessionID: start.SessionID})
 	if err != nil {
 		t.Fatalf("stop after natural exit: %v", err)
 	}
 	destroyedCount := 0
+	mu.Lock()
 	for _, e := range events {
 		if e.Action == "destroyed" && e.SessionID == start.SessionID {
 			destroyedCount++
 		}
 	}
+	mu.Unlock()
 	if destroyedCount != 1 {
 		t.Fatalf("expected exactly one destroyed lifecycle event, got %d", destroyedCount)
 	}
-	_ = beforeCount
 }
 
 func TestListSessionsReportsTabIdentityAndTheCurrentAgent(t *testing.T) {
