@@ -12,7 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// Checkout describes a local directory a project or folder can be made from.
+// Checkout describes a local directory a project can be made from.
 type Checkout struct {
 	// Path is absolute with symlinks resolved.
 	Path            string
@@ -29,8 +29,6 @@ type Checkouts interface {
 	InspectCheckout(ctx context.Context, path string) (Checkout, error)
 	// CheckPathFree rejects a path used by a live workspace other than workspaceID.
 	CheckPathFree(ctx context.Context, path string, workspaceID string) error
-	// CreateFolder stores and opens a local folder workspace.
-	CreateFolder(ctx context.Context, name string, path string) (workspace.Record, error)
 	// OpenPrimary opens a primary workspace, or moves the open one to its new path.
 	OpenPrimary(record workspace.Record)
 	// ReleasePrimary closes an open primary workspace whose row is gone.
@@ -79,18 +77,28 @@ func (s *Service) resolveMove(ctx context.Context, project Project, localPath *s
 	if target == "" {
 		return "", invalidParams("the project path cannot be empty")
 	}
+	root, err := s.moveTarget(ctx, project, target)
+	if err != nil || root == current.LocalPath {
+		return "", err
+	}
+	if err := s.deps.Checkouts.CheckPathFree(ctx, root, current.ID); err != nil {
+		return "", err
+	}
+	return root, nil
+}
+
+// moveTarget returns the directory a project's primary workspace moves to: the
+// repository root for a git project, the directory itself for a folder project.
+func (s *Service) moveTarget(ctx context.Context, project Project, target string) (string, error) {
 	checkout, err := s.deps.Checkouts.InspectCheckout(ctx, target)
 	if err != nil {
 		return "", err
 	}
+	if !project.IsGit() {
+		return checkout.Path, nil
+	}
 	if !checkout.IsGitRepository {
 		return "", invalidParams("the project path must be a Git repository")
-	}
-	if checkout.RepositoryRoot == current.LocalPath {
-		return "", nil
-	}
-	if err := s.deps.Checkouts.CheckPathFree(ctx, checkout.RepositoryRoot, current.ID); err != nil {
-		return "", err
 	}
 	return checkout.RepositoryRoot, nil
 }

@@ -64,14 +64,6 @@ func (f *fakeCheckouts) CheckPathFree(_ context.Context, path string, _ string) 
 	return nil
 }
 
-func (f *fakeCheckouts) CreateFolder(
-	_ context.Context, name string, path string,
-) (workspace.Record, error) {
-	return workspace.Record{
-		ID: "folder", Name: name, LocalPath: path, Kind: workspace.KindFolder,
-	}, nil
-}
-
 func (f *fakeCheckouts) OpenPrimary(record workspace.Record) {
 	f.opened = append(f.opened, record.LocalPath)
 }

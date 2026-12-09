@@ -67,7 +67,7 @@ func validateTaskRun(taskRun *workspace.TaskRunConfig) error {
 		taskRun.AgentKind, agentkind.Yishan, agentkind.Claude)
 }
 
-// projectForCreate reads the command's project.
+// projectForCreate reads the command's project, which must be a git project.
 func (s *Service) projectForCreate(
 	ctx context.Context, command workspace.CreateCommand,
 ) (project.Project, error) {
@@ -80,6 +80,10 @@ func (s *Service) projectForCreate(
 	}
 	if !found {
 		return project.Project{}, apperror.New(apperror.NotFound, "project not found: "+command.ProjectID)
+	}
+	if !owner.IsGit() {
+		return project.Project{}, apperror.New(apperror.InvalidParams,
+			"project "+owner.Name+" is not a Git project and cannot have more workspaces")
 	}
 	return owner, nil
 }

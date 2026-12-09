@@ -8,6 +8,7 @@ import (
 	projectstore "yishan/apps/cli/internal/project/store"
 
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func createProject(t *testing.T, svc *project.Service, req rpc.ProjectCreateParams) project.WithWorkspaces {
@@ -47,20 +48,38 @@ func TestCreate_StoresProjectAndPrimaryWorkspaceLocally(t *testing.T) {
 	}
 }
 
-func TestCreate_FolderWithoutGitBecomesALocalFolder(t *testing.T) {
-	svc, _ := newTestServiceWithCheckouts(t, &fakeCheckouts{isFolder: true})
-	result, err := svc.Create(context.Background(), rpc.ProjectCreateParams{
+func TestCreate_PathWithoutGitMakesAFolderProject(t *testing.T) {
+	checkouts := &fakeCheckouts{isFolder: true}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
+	created := createProject(t, svc, rpc.ProjectCreateParams{
 		Name: " Notes ", TaskPrefix: "NOTE", LocalPath: "/notes",
 	})
+	if created.Name != "Notes" || created.SourceType != project.SourceFolder || created.IsGit() ||
+		created.RepoKey != nil || created.RepoURL != nil {
+		t.Fatalf("unexpected folder project: %#v", created.Project)
+	}
+	if len(created.Workspaces) != 1 || created.Workspaces[0].Kind != workspace.KindPrimary ||
+		created.Workspaces[0].ProjectID != created.ID || created.Workspaces[0].LocalPath != "/notes" {
+		t.Fatalf("expected one primary workspace at the folder, got %#v", created.Workspaces)
+	}
+	if !slices.Equal(checkouts.opened, []string{"/notes"}) {
+		t.Fatalf("expected the folder to be opened, got %#v", checkouts.opened)
+	}
+}
+
+func TestUpdate_MovesAFolderProjectToAnyDirectory(t *testing.T) {
+	checkouts := &fakeCheckouts{isFolder: true}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
+	created := createProject(t, svc, rpc.ProjectCreateParams{
+		Name: "Notes", TaskPrefix: "NOTE", LocalPath: "/notes",
+	})
+	path := "/elsewhere"
+	updated, err := svc.Update(context.Background(), rpc.ProjectUpdateParams{ProjectID: created.ID, LocalPath: &path})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("update: %v", err)
 	}
-	if result.Project != nil || result.Folder == nil || result.Folder.Name != "Notes" ||
-		result.Folder.LocalPath != "/notes" {
-		t.Fatalf("unexpected result: %#v", result)
-	}
-	if projects := listWithWorkspaces(t, svc); len(projects) != 0 {
-		t.Fatalf("a folder is not a project, got %#v", projects)
+	if updated.Workspaces[0].LocalPath != "/elsewhere" || updated.Workspaces[0].ID != created.Workspaces[0].ID {
+		t.Fatalf("expected the primary workspace to move, got %#v", updated.Workspaces)
 	}
 }
 

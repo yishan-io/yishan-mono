@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -127,5 +129,18 @@ func TestPrepare_RejectsAProjectWithoutSource(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "no local path") {
 		t.Fatalf("err = %v, want a missing source", err)
+	}
+}
+
+func TestPrepare_RejectsAFolderProject(t *testing.T) {
+	service := newPrepareTestService(t)
+	seedCreateProject(t, service, "", "/tmp/notes", project.Project{Name: "Notes", SourceType: project.SourceFolder})
+	_, err := service.prepare(context.Background(), workspace.CreateCommand{
+		ProjectID: "project-1", Branch: "feature", SourceBranch: "main",
+	})
+	var appErr *apperror.Error
+	if !errors.As(err, &appErr) || appErr.Code != apperror.InvalidParams ||
+		!strings.Contains(err.Error(), "not a Git project") {
+		t.Fatalf("err = %v, want a refused worktree for a folder project", err)
 	}
 }

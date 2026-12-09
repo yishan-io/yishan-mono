@@ -3,11 +3,10 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { ProjectCreateParams, ProjectCreateResult, ProjectUpdateParams } from "@yishan-io/core/daemon/generated";
 import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
-import { refreshProjects, updateCachedProjects, updateLocalFolders } from "../queries/workspaceCache";
-import { toListedFolder } from "../queries/workspaceQueries";
+import { refreshProjects, updateCachedProjects } from "../queries/workspaceCache";
 
 /**
- * Creates one project; a local path without git becomes a local folder.
+ * Creates one project; a local path without git makes a folder project.
  * Returns nothing when the session changed meanwhile: the result is not shown then.
  */
 export async function createProject(input: ProjectCreateParams): Promise<ProjectCreateResult | undefined> {
@@ -16,13 +15,7 @@ export async function createProject(input: ProjectCreateParams): Promise<Project
     const created = await daemonClient.call("project.create", input);
     if (!scope.isCurrent()) return undefined;
 
-    const { project, folder } = created;
-    if (folder) {
-      updateLocalFolders((draft) => {
-        draft.push(toListedFolder(folder));
-      });
-    }
-
+    const { project } = created;
     if (project) {
       updateCachedProjects((draft) => {
         draft.push(project);

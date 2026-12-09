@@ -9,6 +9,15 @@ var ErrNotFound = errors.New("project not found")
 // the repository is already used by another project in the organization.
 var ErrConflict = errors.New("project conflicts with an existing project")
 
+// Source types of a project. A git project has a remote repository; a
+// git-local project is a git checkout without one; a folder project is a
+// plain directory without git.
+const (
+	SourceGit      = "git"
+	SourceGitLocal = "git-local"
+	SourceFolder   = "folder"
+)
+
 // Command is a named shell command configured for a project.
 type Command struct {
 	Name    string `json:"name"`
@@ -34,6 +43,12 @@ type Project struct {
 	Hidden    bool   `json:"hidden"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
+}
+
+// IsGit reports whether the project is a git checkout and so can have
+// worktrees, branches and pull requests.
+func (p Project) IsGit() bool {
+	return p.SourceType != SourceFolder
 }
 
 // Update lists the mutable project fields; nil leaves a field as is.

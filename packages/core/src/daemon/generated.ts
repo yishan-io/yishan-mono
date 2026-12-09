@@ -1343,7 +1343,6 @@ export type ProjectCreateParams = {
 
 export type ProjectCreateResult = {
   project?: ProjectWithWorkspaces;
-  folder?: WorkspaceRecord;
 };
 
 export type ProjectDisplay = {
