@@ -1,10 +1,10 @@
 import { Box, CircularProgress, IconButton, Typography } from "@mui/material";
 import { useDisplayPreference } from "@renderer/domains/preferences";
 import { QueuedMessageList } from "@renderer/ui/agent/QueuedMessageList";
+import type { TranscriptRow } from "@yishan-io/core/agentChat";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
-import type { TranscriptRow } from "../../../chat/transcript/types";
 import type { AgentQueueState } from "../../../chat/types";
 import { chatPreference } from "../../../queries/chatPreference";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/ContentLayout";

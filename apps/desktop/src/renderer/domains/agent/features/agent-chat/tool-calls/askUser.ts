@@ -1,5 +1,5 @@
 import type { AskUserAnswer } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
-import type { ResultDisplay } from "../../../chat/transcript/types";
+import type { ResultDisplay } from "@yishan-io/core/agentChat";
 import { getString } from "./toolCall";
 
 /** Reads the question and the answer so far of an ask_user call. */

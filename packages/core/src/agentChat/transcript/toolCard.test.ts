@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SubagentRun } from "../subagentRuns";
-import type { AgentMessage } from "../types";
+import type { AgentMessage } from "../messageTypes";
+import type { SubagentRun } from "../subagentRun";
 import { type ToolCardInput, buildToolCard } from "./toolCard";
 
 const build = (name: string, input: Partial<ToolCardInput> = {}, args: Record<string, unknown> = {}) =>

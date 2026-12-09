@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AgentContentBlock, AgentMessage } from "../types";
+import type { AgentContentBlock, AgentMessage } from "../messageTypes";
 import { type TranscriptInput, buildTranscriptRows, getContextTokens } from "./rows";
 import type { TranscriptRow, TurnBlock } from "./types";
 

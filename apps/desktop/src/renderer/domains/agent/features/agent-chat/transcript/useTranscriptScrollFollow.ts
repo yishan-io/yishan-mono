@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import type { TranscriptRow } from "@yishan-io/core/agentChat";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { TranscriptRow } from "../../../chat/transcript/types";
 
 const BOTTOM_SCROLL_THRESHOLD_PX = 48;
 const MESSAGE_ESTIMATED_HEIGHT_PX = 180;

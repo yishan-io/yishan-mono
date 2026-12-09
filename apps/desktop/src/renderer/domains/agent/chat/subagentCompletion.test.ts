@@ -1,6 +1,6 @@
+import { projectSubagentCompletion } from "@yishan-io/core/agentChat";
 import { describe, expect, it } from "vitest";
 import { normalizeIncomingAgentMessage } from "./inboundMessage";
-import { projectSubagentCompletion } from "./subagentCompletion";
 import type { AgentMessage } from "./types";
 
 const details = { version: 1, agentId: "run-1", agentName: "code-reviewer", status: "completed", sessionId: "child-1" };

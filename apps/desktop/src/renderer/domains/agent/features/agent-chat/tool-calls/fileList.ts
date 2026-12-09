@@ -1,4 +1,4 @@
-import type { ToolRenderer } from "../../../chat/transcript/types";
+import type { ToolRenderer } from "@yishan-io/core/agentChat";
 import { getToolDisplayPath } from "./diff";
 import { getString } from "./toolCall";
 

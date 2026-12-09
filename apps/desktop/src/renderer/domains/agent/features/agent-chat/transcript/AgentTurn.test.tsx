@@ -2,8 +2,8 @@ import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import type { TurnRow } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { TurnRow } from "../../../chat/transcript/types";
 import { AgentTurn } from "./AgentTurn";
 
 beforeAll(async () => {

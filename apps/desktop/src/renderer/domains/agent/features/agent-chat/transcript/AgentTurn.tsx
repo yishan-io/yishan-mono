@@ -1,13 +1,13 @@
 import { Box, CircularProgress, IconButton, Paper, Typography } from "@mui/material";
 import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
+import type { TurnRow } from "@yishan-io/core/agentChat";
+import { formatTurnDuration } from "@yishan-io/core/agentChat";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
-import type { TurnRow } from "../../../chat/transcript/types";
 import { AgentToolCallGroup } from "../tool-calls/AgentToolCallGroup";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
-import { formatTurnDuration } from "./turnDuration";
 import { useRememberedToggle } from "./useRememberedToggle";
 
 type AgentTurnProps = {

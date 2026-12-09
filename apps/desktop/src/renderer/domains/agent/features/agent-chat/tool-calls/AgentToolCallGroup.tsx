@@ -1,8 +1,8 @@
 import { Box, IconButton, Typography } from "@mui/material";
 import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
+import type { GroupSummaryItem, ToolGroup } from "@yishan-io/core/agentChat";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuLayers } from "react-icons/lu";
-import type { GroupSummaryItem, ToolGroup } from "../../../chat/transcript/types";
 import { useRememberedToggle } from "../transcript/useRememberedToggle";
 import { AgentToolCallCard } from "./AgentToolCallCard";
 import type { CompletedSubagentOpenTarget } from "./toolCall";

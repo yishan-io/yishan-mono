@@ -1,4 +1,4 @@
-import type { ResultDisplay } from "../../../chat/transcript/types";
+import type { ResultDisplay } from "@yishan-io/core/agentChat";
 import { getString } from "./toolCall";
 
 /** One memory_search result, as the expanded card lists it. */

@@ -1,7 +1,7 @@
+import type { ToolExecutionState } from "@yishan-io/core/agentChat";
 import type { AgentSessionEvent } from "@yishan-io/core/daemon";
 import type { SubagentRun as WireSubagentRun } from "@yishan-io/core/daemon/generated";
 import type { SubagentRun, SubagentRuns } from "./subagentRuns";
-import type { ToolExecutionState } from "./transcript/types";
 
 /**
  * The Yishan agent's subagent runs, as the daemon reports them: a parent's

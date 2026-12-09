@@ -1,6 +1,6 @@
+import type { ToolExecutionState, TranscriptRow } from "@yishan-io/core/agentChat";
 import type { Draft } from "immer";
 import type { RunningSubagent, SubagentRuns } from "../chat/subagentRuns";
-import type { ToolExecutionState, TranscriptRow } from "../chat/transcript/types";
 import type {
   AgentCompactionReason,
   AgentMessage,

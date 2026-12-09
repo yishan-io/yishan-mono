@@ -1,5 +1,5 @@
-import { isRecord } from "../piPayload";
-import type { AgentContentBlock } from "../types";
+import type { AgentContentBlock } from "../messageTypes";
+import { isRecord } from "../payload";
 import type { ThinkingDisplay } from "./types";
 
 type ThinkingContent = Extract<AgentContentBlock, { type: "thinking" }>;

@@ -2,8 +2,8 @@ import { Box, Typography } from "@mui/material";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getContextTokens } from "../../../chat/transcript/rows";
-import type { TranscriptRow } from "../../../chat/transcript/types";
+import { getContextTokens } from "@yishan-io/core/agentChat";
+import type { TranscriptRow } from "@yishan-io/core/agentChat";
 import type { AgentModel, AgentQueueState } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";

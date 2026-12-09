@@ -1,8 +1,8 @@
 import { Box, IconButton, Paper, Typography } from "@mui/material";
+import type { UserRow } from "@yishan-io/core/agentChat";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronUp } from "react-icons/lu";
-import type { UserRow } from "../../../chat/transcript/types";
 import { UserMessageContent } from "./UserMessageContent";
 import { useRememberedToggle } from "./useRememberedToggle";
 

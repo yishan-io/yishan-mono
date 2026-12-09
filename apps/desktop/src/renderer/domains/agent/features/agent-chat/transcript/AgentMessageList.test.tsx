@@ -2,8 +2,8 @@
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
+import type { TranscriptRow, TurnRow, UserRow } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { TranscriptRow, TurnRow, UserRow } from "../../../chat/transcript/types";
 import { chatPreference } from "../../../queries/chatPreference";
 import { AgentMessageList } from "./AgentMessageList";
 

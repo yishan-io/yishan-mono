@@ -1,5 +1,5 @@
-import type { SubagentRun } from "../subagentRuns";
-import type { AgentContentBlock, AgentMessage } from "../types";
+import type { AgentContentBlock, AgentMessage } from "../messageTypes";
+import type { SubagentRun } from "../subagentRun";
 import { parseMcpToolName } from "./mcpToolName";
 import { buildThinking } from "./thinking";
 import { buildToolCard } from "./toolCard";
