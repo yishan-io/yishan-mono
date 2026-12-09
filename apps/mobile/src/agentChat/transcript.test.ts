@@ -80,6 +80,31 @@ describe("applySessionEvent", () => {
   });
 });
 
+describe("one message read from a page and seen as an event", () => {
+  const user = (messageId: string, entryId?: string): AgentSessionMessage => ({
+    role: "user",
+    messageId,
+    entryId,
+    timestamp: 0,
+    content: [{ type: "text", text: "hello world" }],
+  });
+
+  it("is shown once when the page already has it", () => {
+    // The page stores it under its entry id; the live event has a random id and gets the entry id at its end.
+    let transcript = createTranscript(snapshot, [user("e1", "e1")], false);
+    transcript = applySessionEvent(transcript, envelope(4, { type: "message_start", message: user("live-1") }));
+    transcript = applySessionEvent(transcript, envelope(5, { type: "message_end", message: user("live-1", "e1") }));
+    expect(transcript.messages).toEqual([user("live-1", "e1")]);
+  });
+
+  it("is shown once when it arrived live before an older page with it", () => {
+    let transcript = createTranscript(snapshot, [], true);
+    transcript = applySessionEvent(transcript, envelope(4, { type: "message_end", message: user("live-1", "e1") }));
+    transcript = prependMessages(transcript, [user("e1", "e1")], false);
+    expect(transcript.messages).toHaveLength(1);
+  });
+});
+
 describe("prependMessages", () => {
   it("adds older messages before the shown ones without repeating any", () => {
     const transcript = createTranscript(snapshot, [assistant("m2", "b")], true);

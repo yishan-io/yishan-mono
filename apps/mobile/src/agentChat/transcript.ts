@@ -32,10 +32,22 @@ export function createTranscript(
   };
 }
 
+/**
+ * Whether two messages are the same one. A live message carries a random
+ * messageId and gets its entryId when it is committed; a stored message uses
+ * its entryId as messageId. So one message read from a page and seen as an
+ * event matches on the entry id.
+ */
+function isSameMessage(a: AgentSessionMessage, b: AgentSessionMessage): boolean {
+  if (a.messageId === b.messageId) return true;
+  const entryA = a.entryId || "";
+  const entryB = b.entryId || "";
+  return (entryA !== "" && (entryA === entryB || entryA === b.messageId)) || (entryB !== "" && entryB === a.messageId);
+}
+
 /** Adds older messages before the ones shown. */
 export function prependMessages(transcript: Transcript, older: AgentSessionMessage[], hasMore: boolean): Transcript {
-  const shown = new Set(transcript.messages.map((message) => message.messageId));
-  const fresh = older.filter((message) => !shown.has(message.messageId));
+  const fresh = older.filter((message) => !transcript.messages.some((shown) => isSameMessage(shown, message)));
   return { ...transcript, messages: [...fresh, ...transcript.messages], hasMore };
 }
 
@@ -66,12 +78,18 @@ export function applySessionEvent(transcript: Transcript, envelope: AgentSession
   }
 }
 
+/**
+ * Adds a message or replaces the one it is. A committed message can match
+ * both its live copy and its stored copy: it replaces the first and the other
+ * is dropped.
+ */
 function upsertMessage(messages: AgentSessionMessage[], message: AgentSessionMessage): AgentSessionMessage[] {
-  const index = messages.findIndex((existing) => existing.messageId === message.messageId);
+  const index = messages.findIndex((existing) => isSameMessage(existing, message));
   if (index < 0) return [...messages, message];
-  const copy = messages.slice();
-  copy[index] = message;
-  return copy;
+  return messages.flatMap((existing, at) => {
+    if (at === index) return [message];
+    return at > index && isSameMessage(existing, message) ? [] : [existing];
+  });
 }
 
 type DeltaEvent = Extract<AgentSessionEventEnvelope["event"], { type: "message_delta" }>;
