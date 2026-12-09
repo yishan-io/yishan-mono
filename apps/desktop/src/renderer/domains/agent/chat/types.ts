@@ -108,6 +108,11 @@ export type AgentMessage = {
   timestamp?: number;
   startedAtMs?: number;
   durationMs?: number;
+  /**
+   * The transcript entry of a message kept under its live id (a streamed
+   * assistant message); history pages name the same message by this id.
+   */
+  entryId?: string;
 };
 
 /** An AI model available for selection. */

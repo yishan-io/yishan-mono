@@ -11,16 +11,22 @@ export function mergeHistory(
   current: AgentMessage[],
   unconfirmedIds: Readonly<Record<string, true>>,
 ): AgentMessage[] {
-  const currentById = new Map(current.map((message) => [message.id, message]));
+  // A streamed message is kept under its live id; the history names it by its entry id.
+  const currentById = new Map(current.flatMap((message) => keysOf(message).map((key) => [key, message] as const)));
   // A Map keeps one message per id, in the order of its first appearance.
   const merged = new Map(history.map((message) => [message.id, withTiming(message, currentById.get(message.id))]));
+  const isShared = (message: AgentMessage) => keysOf(message).some((key) => merged.has(key));
 
-  const lastSharedIndex = current.reduce((last, message, index) => (merged.has(message.id) ? index : last), -1);
+  const lastSharedIndex = current.reduce((last, message, index) => (isShared(message) ? index : last), -1);
   const tail = current.filter(
-    (message, index) => index > lastSharedIndex && unconfirmedIds[message.id] && !merged.has(message.id),
+    (message, index) => index > lastSharedIndex && unconfirmedIds[message.id] && !isShared(message),
   );
 
   return [...merged.values(), ...tail];
+}
+
+function keysOf(message: AgentMessage): string[] {
+  return message.entryId ? [message.id, message.entryId] : [message.id];
 }
 
 function withTiming(message: AgentMessage, observed: AgentMessage | undefined): AgentMessage {

@@ -74,6 +74,21 @@ describe("applyYsSessionEvent", () => {
     expect(effects.refreshStats).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a streamed reply once when its end arrives again or history is read", () => {
+    apply(
+      { type: "message_start", message: assistant([]) },
+      { type: "message_end", message: assistant([{ type: "text", text: "Hello!" }], "entry-2") },
+      // A replayed end finds the message by its entry id.
+      { type: "message_end", message: assistant([{ type: "text", text: "Hello!" }], "entry-2") },
+    );
+    expect(session().messages.map((message) => message.id)).toEqual(["live-1"]);
+
+    agentChatStore
+      .getState()
+      .replaceMessages(TAB, [{ id: "entry-2", role: "assistant", content: [{ type: "text", text: "Hello!" }] }]);
+    expect(session().messages.map((message) => message.id)).toEqual(["entry-2"]);
+  });
+
   it("stores committed messages under their entry id and keeps one copy", () => {
     const user: AgentSessionMessage = {
       role: "user",
