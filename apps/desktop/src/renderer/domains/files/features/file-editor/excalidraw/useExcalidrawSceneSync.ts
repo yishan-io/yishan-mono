@@ -50,6 +50,19 @@ function computeInitial(content: string): {
 
 const CAPTURE_NEVER = "NEVER" as CaptureUpdateActionType;
 
+/** Shows `scene` on a mounted canvas without recording an undo step. */
+function applySceneToCanvas(api: ExcalidrawImperativeAPI, scene: ParsedExcalidrawScene): void {
+  api.updateScene({
+    elements: scene.elements as Parameters<typeof api.updateScene>[0]["elements"],
+    appState: pickSceneAppState(scene.appState) as Parameters<typeof api.updateScene>[0]["appState"],
+    captureUpdate: CAPTURE_NEVER,
+  });
+  const filesArray = Object.values(scene.files);
+  if (filesArray.length > 0) {
+    api.addFiles(filesArray);
+  }
+}
+
 /**
  * Manages bidirectional state sync between an Excalidraw canvas and a JSON
  * string content source (e.g. a file tab).
@@ -77,6 +90,10 @@ export function useExcalidrawSceneSync({
     files: { ...initialScene.files },
   });
   const excalidrawApiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  // A scene that arrived while the canvas was still loading its initialData.
+  // The canvas would overwrite an updateScene made then with that stale data,
+  // so it is applied on the first onChange after loading instead.
+  const pendingSceneRef = useRef<ParsedExcalidrawScene | null>(null);
 
   const [parseError, setParseError] = useState<string | null>(() => initialError);
 
@@ -101,6 +118,17 @@ export function useExcalidrawSceneSync({
   // ── onChange handler: capture refs synchronously, debounce publish ──
   const handleChange = useCallback(
     (elements: readonly ExcalidrawElement[], appState: Record<string, unknown>, files: BinaryFiles) => {
+      const pending = pendingSceneRef.current;
+      if (pending) {
+        // This event still shows the scene the canvas loaded, not the newer
+        // content: show that content and do not publish the stale scene.
+        const api = excalidrawApiRef.current;
+        if (api && !api.getAppState().isLoading) {
+          pendingSceneRef.current = null;
+          applySceneToCanvas(api, pending);
+        }
+        return;
+      }
       latestSceneRef.current = { elements, appState, files };
 
       if (debounceTimerRef.current !== null) {
@@ -153,25 +181,18 @@ export function useExcalidrawSceneSync({
       return;
     }
 
-    // Apply updated content via the imperative API.
-    // (Covers both initial-mount-with-blank-data and disk-refresh cases.)
+    // Apply updated content via the imperative API (disk refresh). While the
+    // canvas is not mounted (initial mount or recovery from a parse error) it
+    // mounts with this scene via initialData; while it is loading that
+    // initialData, the scene waits for its first onChange (see handleChange).
+    // Either way the mount-time onChange must not publish a stale scene.
     const api = excalidrawApiRef.current;
-    if (api) {
-      api.updateScene({
-        elements: parsed.elements as Parameters<typeof api.updateScene>[0]["elements"],
-        appState: pickSceneAppState(parsed.appState) as Parameters<typeof api.updateScene>[0]["appState"],
-        captureUpdate: CAPTURE_NEVER,
-      });
-      const filesArray = Object.values(parsed.files);
-      if (filesArray.length > 0) {
-        api.addFiles(filesArray);
-      }
+    if (api && !api.getAppState().isLoading) {
+      pendingSceneRef.current = null;
+      applySceneToCanvas(api, parsed);
     } else {
-      // Canvas is not mounted yet (initial mount or recovery from a parse
-      // error). It will mount with this scene via initialData — otherwise the
-      // mount-time onChange would publish the stale empty scene and overwrite
-      // the valid content.
       setCanvasInitialData(parsed);
+      pendingSceneRef.current = api ? parsed : null;
     }
 
     appliedSerializationRef.current = nextSerialization;
