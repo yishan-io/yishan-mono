@@ -1,4 +1,4 @@
-import { Terminal } from "@xterm/headless";
+import { Terminal } from "@/terminal/headlessTerminal";
 import { getErrorMessage } from "@yishan-io/core";
 import {
   type DaemonClient,
