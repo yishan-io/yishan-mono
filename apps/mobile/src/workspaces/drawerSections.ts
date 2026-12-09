@@ -1,7 +1,14 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 
 /** One project in the drawer with its open workspaces. */
-export type DrawerProject = { projectId: string; name: string; workspaces: WorkspaceRecord[] };
+export type DrawerProject = {
+  projectId: string;
+  name: string;
+  /** The project's icon id and color, as the desktop's left pane shows them. */
+  icon: string;
+  color: string;
+  workspaces: WorkspaceRecord[];
+};
 
 /** Visible projects with their open workspaces, the project's own checkout first. */
 export function toDrawerProjects(projects: ProjectWithWorkspaces[]): DrawerProject[] {
@@ -12,6 +19,8 @@ export function toDrawerProjects(projects: ProjectWithWorkspaces[]): DrawerProje
       return {
         projectId: project.id,
         name: project.name,
+        icon: project.icon,
+        color: project.color,
         workspaces: [
           ...open.filter((workspace) => workspace.kind === "primary"),
           ...open.filter((workspace) => workspace.kind !== "primary"),

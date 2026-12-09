@@ -1,11 +1,13 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
+import { PanelLeft } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import type { WorkspaceSheet } from "@/state/workspaceStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import BadgedIcon from "@/views/icon/BadgedIcon";
+import Icon from "@/views/icon/Icon";
 import ChangeTotalsText from "@/views/workspace/ChangeTotalsText";
-import MenuIcon from "@/views/workspace/MenuIcon";
 import { workspaceLabel } from "@/workspaces/drawerSections";
 import { useWorkspaceChanges } from "@/workspaces/useWorkspaceChanges";
 
@@ -30,15 +32,9 @@ export default function WorkspaceHeader({ nodeId, workspace, projectName, hasWai
         accessibilityRole="button"
         accessibilityLabel={hasWaiting ? "Workspaces, sessions are waiting for you" : "Workspaces"}
       >
-        <MenuIcon color={tokens.colors.textPrimary} />
-        {hasWaiting ? (
-          <View
-            style={[
-              styles.waitingDot,
-              { backgroundColor: tokens.colors.tag.amber, borderColor: tokens.colors.backgroundApp },
-            ]}
-          />
-        ) : null}
+        <BadgedIcon badgeColor={hasWaiting ? tokens.colors.tag.amber : undefined}>
+          <Icon icon={PanelLeft} size="lg" />
+        </BadgedIcon>
       </Pressable>
       <View style={styles.titles}>
         <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
@@ -94,7 +90,6 @@ function WorkspaceBadges({ nodeId, workspace, onShowSheet }: BadgesProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   drawerButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  waitingDot: { position: "absolute", top: 10, right: 8, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   titles: { flex: 1, minWidth: 0, gap: 1 },
   name: { fontSize: 17, fontWeight: "600" },
   project: { fontSize: 12 },

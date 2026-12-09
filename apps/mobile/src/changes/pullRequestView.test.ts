@@ -1,6 +1,7 @@
+import { createReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
 import { describe, expect, it } from "vitest";
 
-import { checksSummary, reviewSummary, sortChecks } from "./pullRequestView";
+import { checksSummary, pullRequestStateColor, reviewSummary, sortChecks } from "./pullRequestView";
 
 const check = (name: string, state: string) => ({ name, state });
 
@@ -40,5 +41,20 @@ describe("reviewSummary", () => {
       }),
     ).toBe("Changes requested · 2 unresolved threads · Has conflicts");
     expect(reviewSummary({ number: 1 })).toBe("");
+  });
+});
+
+describe("pullRequestStateColor", () => {
+  const tokens = createReactNativeThemeTokens("light");
+
+  it("colors each state as the desktop does", () => {
+    expect(pullRequestStateColor({ number: 1, complete: true }, tokens)).toBe(tokens.colors.tag.purple);
+    expect(pullRequestStateColor({ number: 1, status: "closed" }, tokens)).toBe(tokens.colors.tag.red);
+    expect(pullRequestStateColor({ number: 1, isDraft: true }, tokens)).toBe(tokens.colors.textSecondary);
+    expect(pullRequestStateColor({ number: 1, reviewDecision: "APPROVED" }, tokens)).toBe(tokens.colors.tag.teal);
+  });
+
+  it("falls back to open green for an unknown status", () => {
+    expect(pullRequestStateColor({ number: 1, status: "something" }, tokens)).toBe(tokens.colors.tag.green);
   });
 });

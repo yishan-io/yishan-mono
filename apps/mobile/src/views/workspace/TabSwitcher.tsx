@@ -1,9 +1,11 @@
+import { ChevronDown } from "lucide-react-native";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
-import SessionDot from "@/views/workspace/SessionDot";
+import Icon from "@/views/icon/Icon";
+import SessionIcon from "@/views/workspace/SessionIcon";
 import { KIND_LABELS, STATUS_LABELS, statusColor } from "@/views/workspace/sessionStatus";
 import type { WorkspaceSession } from "@/workspaces/workspaceSessions";
 
@@ -36,7 +38,7 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
         accessibilityRole="button"
         accessibilityLabel="Switch tab"
       >
-        {selected ? <SessionDot status={selected.status} /> : null}
+        {selected ? <SessionIcon kind={selected.kind} status={selected.status} /> : null}
         <Text style={[styles.title, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
           {selected ? selected.title : sessions.length === 0 ? "No sessions" : "Choose a tab"}
         </Text>
@@ -52,7 +54,7 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
         {sessions.length > 1 ? (
           <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{sessions.length} tabs</Text>
         ) : null}
-        <Text style={[styles.chevron, { color: tokens.colors.textSecondary }]}>▾</Text>
+        <Icon icon={ChevronDown} size="sm" color={tokens.colors.textSecondary} />
       </Pressable>
       <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close" />
@@ -74,7 +76,7 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
                 accessibilityRole="button"
                 accessibilityState={{ selected: session === selected }}
               >
-                <SessionDot status={session.status} />
+                <SessionIcon kind={session.kind} status={session.status} />
                 <View style={styles.itemText}>
                   <Text style={[styles.itemTitle, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
                     {session.title}
@@ -113,7 +115,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 1,
   },
-  chevron: { fontSize: 14 },
   backdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(19, 35, 34, 0.35)" },
   menu: {
     position: "absolute",

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "@yishan-io/core";
 import type { DiffSource } from "@yishan-io/core/git";
+import { ArrowLeft, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -10,6 +11,7 @@ import { fileDiffQueryOptions } from "@/changes/queries";
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import Icon from "@/views/icon/Icon";
 import DiffRowView from "@/views/sheets/DiffRowView";
 import SheetHeader from "@/views/sheets/SheetHeader";
 import ChangeTotalsText from "@/views/workspace/ChangeTotalsText";
@@ -56,7 +58,8 @@ export default function FileDiffPanel({ nodeId, workspaceId, files, index, sourc
             accessibilityRole="button"
             accessibilityLabel="Back to changes"
           >
-            <Text style={[styles.backText, { color: tokens.colors.primary }]}>‹ Changes</Text>
+            <Icon icon={ArrowLeft} size="sm" color={tokens.colors.primary} />
+            <Text style={[styles.backText, { color: tokens.colors.primary }]}>Changes</Text>
           </Pressable>
           <View style={styles.titles}>
             <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
@@ -103,12 +106,19 @@ export default function FileDiffPanel({ nodeId, workspaceId, files, index, sourc
         }
       />
       <View style={[styles.footer, { borderTopColor: tokens.colors.secondary }]}>
-        <StepButton label="‹ Previous" isDisabled={index === 0} onPress={() => actions.onIndexChange(index - 1)} />
+        <StepButton
+          label="Previous"
+          icon={ChevronLeft}
+          isDisabled={index === 0}
+          onPress={() => actions.onIndexChange(index - 1)}
+        />
         <Text style={[styles.position, muted]}>
           {index + 1} / {files.length}
         </Text>
         <StepButton
-          label="Next ›"
+          label="Next"
+          icon={ChevronRight}
+          iconAfter
           isDisabled={index >= files.length - 1}
           onPress={() => actions.onIndexChange(index + 1)}
         />
@@ -117,13 +127,24 @@ export default function FileDiffPanel({ nodeId, workspaceId, files, index, sourc
   );
 }
 
-function StepButton({ label, isDisabled, onPress }: { label: string; isDisabled: boolean; onPress: () => void }) {
+type StepButtonProps = {
+  label: string;
+  icon: LucideIcon;
+  /** The icon follows the label (Next) instead of leading it (Previous). */
+  iconAfter?: boolean;
+  isDisabled: boolean;
+  onPress: () => void;
+};
+
+function StepButton({ label, icon, iconAfter = false, isDisabled, onPress }: StepButtonProps) {
   const tokens = useThemeTokens();
+  const color = isDisabled ? tokens.colors.borderDefault : tokens.colors.textPrimary;
+  const glyph = <Icon icon={icon} size="sm" color={color} />;
   return (
     <Pressable onPress={onPress} disabled={isDisabled} style={styles.step} accessibilityRole="button">
-      <Text style={{ fontSize: 14, color: isDisabled ? tokens.colors.borderDefault : tokens.colors.textPrimary }}>
-        {label}
-      </Text>
+      {iconAfter ? null : glyph}
+      <Text style={{ fontSize: 14, color }}>{label}</Text>
+      {iconAfter ? glyph : null}
     </Pressable>
   );
 }
@@ -131,7 +152,7 @@ function StepButton({ label, isDisabled, onPress }: { label: string; isDisabled:
 const styles = StyleSheet.create({
   panel: { flex: 1 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  back: { height: 44, justifyContent: "center", paddingRight: 6 },
+  back: { height: 44, flexDirection: "row", alignItems: "center", gap: 2, paddingRight: 6 },
   backText: { fontSize: 15 },
   titles: { flex: 1, minWidth: 0, gap: 1 },
   name: { fontSize: 16, fontWeight: "600" },
@@ -151,6 +172,6 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  step: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
+  step: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 8 },
   position: { fontSize: 13 },
 });

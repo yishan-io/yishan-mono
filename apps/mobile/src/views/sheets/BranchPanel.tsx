@@ -1,17 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "@yishan-io/core";
 import type { WorkspacePullRequest, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
-import { getWorkspaceTargetBranch, hasGit } from "@yishan-io/core/git";
+import { getWorkspaceTargetBranch, hasGit, livePrStatus } from "@yishan-io/core/git";
+import { ArrowRight, GitPullRequest, GitPullRequestClosed } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { refreshPullRequest } from "@/changes/changeActions";
 import { uncommittedFiles } from "@/changes/changeList";
-import { pullRequestStateLabel, reviewSummary } from "@/changes/pullRequestView";
+import { pullRequestStateColor, pullRequestStateLabel, reviewSummary } from "@/changes/pullRequestView";
 import { branchStatusQueryOptions, commitsQueryOptions, pullRequestQueryOptions } from "@/changes/queries";
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import Icon from "@/views/icon/Icon";
 import CheckList from "@/views/sheets/CheckList";
 import { changeListQueryOptions } from "@/workspaces/queries";
 
@@ -67,6 +69,7 @@ function PullRequestCard({
   const [refresh, setRefresh] = useState<{ isRunning: boolean; error: string }>({ isRunning: false, error: "" });
   const muted = { color: tokens.colors.textSecondary };
   const review = reviewSummary(pr);
+  const stateColor = pullRequestStateColor(pr, tokens);
   const onRefresh = () => {
     setRefresh({ isRunning: true, error: "" });
     refreshPullRequest(nodeId, workspaceId).then(
@@ -79,9 +82,14 @@ function PullRequestCard({
     <Card>
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, muted]}>Pull request</Text>
-        <Text style={[styles.badge, { color: tokens.colors.primary, borderColor: tokens.colors.borderDefault }]}>
-          {pullRequestStateLabel(pr)}
-        </Text>
+        <View style={[styles.badge, { borderColor: tokens.colors.borderDefault }]}>
+          <Icon
+            icon={livePrStatus(pr) === "closed" ? GitPullRequestClosed : GitPullRequest}
+            size="sm"
+            color={stateColor}
+          />
+          <Text style={[styles.badgeText, { color: stateColor }]}>{pullRequestStateLabel(pr)}</Text>
+        </View>
       </View>
       <Text style={[styles.prTitle, { color: tokens.colors.textPrimary }]}>
         #{pr.number} {pr.title ?? ""}
@@ -123,9 +131,12 @@ function BranchLine({ branch, target }: { branch: string; target: string }) {
         {branch}
       </Text>
       {target ? (
-        <Text style={[styles.target, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
-          → {target}
-        </Text>
+        <>
+          <Icon icon={ArrowRight} size="sm" color={tokens.colors.textSecondary} />
+          <Text style={[styles.target, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
+            {target}
+          </Text>
+        </>
       ) : null}
     </View>
   );
@@ -173,14 +184,15 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   cardTitle: { fontSize: 13, fontWeight: "600" },
   badge: {
-    fontSize: 12,
-    fontWeight: "600",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
     borderWidth: 1,
-    overflow: "hidden",
   },
+  badgeText: { fontSize: 12, fontWeight: "600" },
   prTitle: { fontSize: 16, fontWeight: "600", lineHeight: 22 },
   review: { fontSize: 13 },
   actions: { flexDirection: "row", gap: 8 },

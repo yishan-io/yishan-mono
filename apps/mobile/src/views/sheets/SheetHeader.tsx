@@ -1,16 +1,18 @@
+import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import Icon from "@/views/icon/Icon";
 
-/** A sheet's top row: what it shows, and × to close it. */
+/** A sheet's top row: what it shows, and an X to close it. */
 export default function SheetHeader({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   const tokens = useThemeTokens();
   return (
     <View style={[styles.row, { borderBottomColor: tokens.colors.secondary }]}>
       <View style={styles.content}>{children}</View>
       <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
-        <Text style={[styles.closeText, { color: tokens.colors.textSecondary }]}>✕</Text>
+        <Icon icon={X} color={tokens.colors.textSecondary} />
       </Pressable>
     </View>
   );
@@ -65,7 +67,6 @@ const styles = StyleSheet.create({
   },
   content: { flex: 1, minWidth: 0 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  closeText: { fontSize: 18 },
   segments: { flexDirection: "row", borderRadius: 10, padding: 3 },
   segment: { flex: 1, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   segmentText: { fontSize: 14 },

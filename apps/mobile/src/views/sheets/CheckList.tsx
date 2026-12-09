@@ -1,12 +1,21 @@
 import type { GitPullRequestCheck } from "@yishan-io/core/daemon/generated";
 import { type CheckStateKind, checkStateKind } from "@yishan-io/core/git";
 import type { ReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
+import { Check, CircleDashed, CircleSlash, LoaderCircle, type LucideIcon, X } from "lucide-react-native";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { checksSummary, sortChecks } from "@/changes/pullRequestView";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import Icon from "@/views/icon/Icon";
 
-const GLYPHS: Record<CheckStateKind, string> = { success: "✓", failure: "✕", running: "●", waiting: "○", skipped: "–" };
+/** The desktop's check icons (`PullRequestStatus.tsx`); a running check spins. */
+const CHECK_ICONS: Record<CheckStateKind, LucideIcon> = {
+  success: Check,
+  failure: X,
+  running: LoaderCircle,
+  waiting: CircleDashed,
+  skipped: CircleSlash,
+};
 
 export function checkColor(kind: CheckStateKind, tokens: ReactNativeThemeTokens): string {
   if (kind === "success") return tokens.colors.tag.green;
@@ -46,7 +55,7 @@ export default function CheckList({ checks }: { checks: GitPullRequestCheck[] })
               style={[styles.row, { borderTopColor: tokens.colors.secondary }]}
               accessibilityLabel={`${check.name}, ${kind}`}
             >
-              <Text style={[styles.glyph, { color: checkColor(kind, tokens) }]}>{GLYPHS[kind]}</Text>
+              <Icon icon={CHECK_ICONS[kind]} size="sm" color={checkColor(kind, tokens)} spin={kind === "running"} />
               <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
                 {check.workflow ? `${check.workflow} · ${check.name}` : check.name}
               </Text>
@@ -79,7 +88,6 @@ const styles = StyleSheet.create({
     minHeight: 40,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  glyph: { width: 16, textAlign: "center", fontSize: 14, fontWeight: "700" },
   name: { flex: 1, fontSize: 14 },
   state: { fontSize: 12 },
 });

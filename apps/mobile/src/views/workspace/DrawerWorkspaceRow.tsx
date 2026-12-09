@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ChangeTotalsText from "@/views/workspace/ChangeTotalsText";
-import SessionDot from "@/views/workspace/SessionDot";
+import WorkspaceRowIcon from "@/views/workspace/WorkspaceRowIcon";
 import { STATUS_LABELS } from "@/views/workspace/sessionStatus";
 import { workspaceLabel } from "@/workspaces/drawerSections";
 import { useWorkspaceChanges } from "@/workspaces/useWorkspaceChanges";
@@ -38,7 +38,7 @@ export default function DrawerWorkspaceRow({ nodeId, workspace, sessions, isCurr
       accessibilityRole="button"
       accessibilityState={{ selected: isCurrent }}
     >
-      <SessionDot status={status} />
+      <WorkspaceRowIcon workspace={workspace} status={status} />
       <View style={styles.text}>
         <Text
           style={[isPrimary ? styles.primaryName : styles.name, { color: tokens.colors.textPrimary }]}

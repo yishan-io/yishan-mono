@@ -1,10 +1,24 @@
 import type { GitPullRequestCheck, WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { type CheckStateKind, checkStateKind, livePrStatus } from "@yishan-io/core/git";
+import type { ReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
 
 /** The pull request's state as one word, the way the desktop labels it. */
 export function pullRequestStateLabel(pr: WorkspacePullRequest): string {
   const status = livePrStatus(pr);
   return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+/**
+ * The pull request state's color, as the desktop's `pullRequestStateColor`: purple merged, red closed, gray draft,
+ * teal approved, green open.
+ */
+export function pullRequestStateColor(pr: WorkspacePullRequest, tokens: ReactNativeThemeTokens): string {
+  const status = livePrStatus(pr);
+  if (status === "merged") return tokens.colors.tag.purple;
+  if (status === "closed") return tokens.colors.tag.red;
+  if (status === "draft") return tokens.colors.textSecondary;
+  if (status === "approved") return tokens.colors.tag.teal;
+  return tokens.colors.tag.green;
 }
 
 /** Checks in the order that matters: failed first, then running, waiting, passed and skipped. */

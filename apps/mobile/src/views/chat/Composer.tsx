@@ -1,9 +1,11 @@
 import { getErrorMessage } from "@yishan-io/core";
+import { ArrowUp, Square } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { sendMessage, stopTurn } from "@/agentChat/chatActions";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import Icon from "@/views/icon/Icon";
 
 type Props = { sessionId: string; isWorking: boolean; isEnabled: boolean };
 
@@ -78,9 +80,9 @@ export default function Composer({ sessionId, isWorking, isEnabled }: Props) {
           {isSending ? (
             <ActivityIndicator color={tokens.colors.backgroundSurface} />
           ) : showsStop ? (
-            <View style={[styles.stop, { backgroundColor: tokens.colors.backgroundSurface }]} />
+            <Icon icon={Square} size="sm" color={tokens.colors.backgroundSurface} fillOpacity={1} />
           ) : (
-            <Text style={[styles.arrow, { color: tokens.colors.backgroundSurface }]}>↑</Text>
+            <Icon icon={ArrowUp} color={tokens.colors.backgroundSurface} />
           )}
         </Pressable>
       </View>
@@ -103,7 +105,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   button: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  stop: { width: 14, height: 14, borderRadius: 3 },
-  arrow: { fontSize: 20, fontWeight: "700" },
   error: { fontSize: 13 },
 });
