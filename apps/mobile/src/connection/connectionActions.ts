@@ -1,5 +1,5 @@
 import { getErrorMessage } from "@yishan-io/core";
-import type { DaemonClient } from "@yishan-io/core/daemon";
+import { type DaemonClient, type SubscribeDaemonEvent, createDaemonEventSubscriber } from "@yishan-io/core/daemon";
 
 import { tokenManager } from "@/auth/authClient";
 import { RELAY_BASE_URL } from "@/config";
@@ -12,14 +12,29 @@ import { lastNodeQueryKey } from "@/nodes/queryKeys";
 import { queryClient } from "@/queryClient";
 import { useAuthStore } from "@/state/authStore";
 import { useConnectionStore } from "@/state/connectionStore";
+import { resetWorkspace } from "@/workspaces/workspaceActions";
+import { startWorkspaceEventSync } from "@/workspaces/workspaceEventSync";
 
 let activeConnection: NodeConnection | null = null;
+let activeEvents: SubscribeDaemonEvent | null = null;
+let stopEventSync: (() => void) | null = null;
+const resyncListeners = new Set<() => void>();
 
 const createSocket = (url: string) => new WebSocket(url);
 
 function closeActiveConnection(): void {
+  stopEventSync?.();
+  stopEventSync = null;
+  activeEvents = null;
   activeConnection?.dispose();
   activeConnection = null;
+  resetWorkspace();
+}
+
+function handleResynced(nodeId: string): void {
+  // fire-and-forget: refetching reports its own errors through the queries.
+  void queryClient.invalidateQueries({ queryKey: daemonQueryKey(nodeId) });
+  for (const listener of resyncListeners) listener();
 }
 
 function handleStateChange(nodeId: string, state: ConnectionState): void {
@@ -44,10 +59,11 @@ function connect(nodeId: string): void {
     getAccessToken: () => tokenManager.getAccessToken(),
     createSocket,
     onStateChange: (state) => handleStateChange(nodeId, state),
-    // fire-and-forget: refetching reports its own errors through the queries.
-    onResynced: () => void queryClient.invalidateQueries({ queryKey: daemonQueryKey(nodeId) }),
+    onResynced: () => handleResynced(nodeId),
   });
   activeConnection = connection;
+  activeEvents = createDaemonEventSubscriber(connection.client);
+  stopEventSync = startWorkspaceEventSync(nodeId, activeEvents, queryClient);
   connection.start();
 }
 
@@ -105,12 +121,20 @@ export function getDaemonClient(): DaemonClient {
   return activeConnection.client;
 }
 
-/** Result of `pingDaemon`. */
-export type DaemonPing = { status: string; roundTripMs: number };
+/** The daemon events of the chosen computer, by topic; throws when no computer is chosen. */
+export function getDaemonEvents(): SubscribeDaemonEvent {
+  if (!activeEvents) {
+    throw new NoNodeChosenError();
+  }
+  return activeEvents;
+}
 
-/** Pings the chosen computer's daemon through the relay and measures the round trip. */
-export async function pingDaemon(): Promise<DaemonPing> {
-  const startedAt = Date.now();
-  const result = await getDaemonClient().call("daemon.ping");
-  return { status: result.status, roundTripMs: Date.now() - startedAt };
+/**
+ * Calls the listener each time the daemon is reachable again after a drop:
+ * per-connection state on the daemon (such as a session attach) must be set
+ * up again. Returns the teardown.
+ */
+export function subscribeResync(listener: () => void): () => void {
+  resyncListeners.add(listener);
+  return () => resyncListeners.delete(listener);
 }

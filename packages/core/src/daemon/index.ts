@@ -5,6 +5,7 @@
  */
 export type * from "./agentLogin";
 export type * from "./agentSession";
+export { AGENT_SESSION_PROTOCOL } from "./agentSession";
 export type * from "./browserAgent";
 export { type ConnectionStatus, DaemonClient, type RpcClientOptions } from "./client";
 export { createDaemonEventSubscriber, type SubscribeDaemonEvent } from "./events";

@@ -1,7 +1,7 @@
 import type { GitCommit, GitCommitFile } from "@yishan-io/core/daemon/generated";
-import type { TFunction } from "i18next";
 import { normalizeGitChangePath } from "@yishan-io/core/git";
 import type { GitChangeKind, GitChangeSections } from "@yishan-io/core/git";
+import type { TFunction } from "i18next";
 import type { ChangesSection } from "./changesSections";
 
 /** Maps a git --name-status letter to a GitChangeKind. */

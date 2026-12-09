@@ -22,6 +22,10 @@ export type ReactNativeThemeTokens = {
     actionActive: string;
     actionHover: string;
     actionSelected: string;
+    /** Background of inline code and code blocks. */
+    codeBackground: string;
+    /** Status and git colors: amber waits for the user, blue runs, green adds or passes, red deletes or fails. */
+    tag: { amber: string; blue: string; green: string; red: string };
   };
   typography: {
     fontFamily: string;
@@ -58,6 +62,13 @@ export function createReactNativeThemeTokens(mode: DesignTokenThemeMode): ReactN
       actionActive: semantics.action.active,
       actionHover: semantics.action.hover,
       actionSelected: semantics.action.selected,
+      codeBackground: semantics.editor.lineHighlight,
+      tag: {
+        amber: semantics.tag.amber,
+        blue: semantics.tag.blue,
+        green: semantics.tag.green,
+        red: semantics.tag.red,
+      },
     },
     typography: {
       fontFamily: TYPOGRAPHY_TOKENS.fontFamily,

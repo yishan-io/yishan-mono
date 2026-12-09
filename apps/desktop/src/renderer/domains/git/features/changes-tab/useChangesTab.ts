@@ -2,9 +2,9 @@ import { projectPrimaryWorkspace, useProject, useWorkspace, workspaceStore } fro
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
+import { createEmptyGitChangeSections, hasGit, toRemoteBranch } from "@yishan-io/core/git";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createEmptyGitChangeSections, hasGit, toRemoteBranch } from "@yishan-io/core/git";
 import { changeQueries } from "../../queries/changeQueries";
 import type { DiffSource } from "../../state/diffSessionStore";
 import type { ChangesSection } from "./changesSections";

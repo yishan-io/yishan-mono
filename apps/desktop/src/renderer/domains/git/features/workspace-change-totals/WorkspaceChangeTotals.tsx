@@ -20,7 +20,9 @@ export function useChangeTotals(workspaceId: string): ChangeTotals {
     enabled: enabled && targetBranch !== "",
   });
 
-  return enabled ? combineWorkspaceChanges(sections, branch, targetBranch !== "") : { files: 0, additions: 0, deletions: 0 };
+  return enabled
+    ? combineWorkspaceChanges(sections, branch, targetBranch !== "")
+    : { files: 0, additions: 0, deletions: 0 };
 }
 
 /** The lines a workspace added and deleted, for its row in the navigator. */

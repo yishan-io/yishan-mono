@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useThemeTokens } from "@/theme/useThemeTokens";
+import SessionDot from "@/views/workspace/SessionDot";
+import { KIND_LABELS, STATUS_LABELS, statusColor } from "@/views/workspace/sessionStatus";
+import type { WorkspaceSession } from "@/workspaces/workspaceSessions";
+
+type Props = {
+  sessions: WorkspaceSession[];
+  selected: WorkspaceSession | null;
+  onSelect: (session: WorkspaceSession) => void;
+  onMoveToFront: (session: WorkspaceSession) => void;
+};
+
+/** The current tab; opening it lists the workspace's sessions in the phone's order. */
+export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFront }: Props) {
+  const tokens = useThemeTokens();
+  const insets = useSafeAreaInsets();
+  const [isOpen, setOpen] = useState(false);
+  const waitingElsewhere = sessions.filter((session) => session.status === "waiting" && session !== selected).length;
+  const border = { borderColor: tokens.colors.borderDefault, backgroundColor: tokens.colors.backgroundSurface };
+
+  const handleSelect = (session: WorkspaceSession) => {
+    setOpen(false);
+    onSelect(session);
+  };
+
+  return (
+    <>
+      <Pressable
+        style={[styles.button, border]}
+        onPress={() => setOpen(true)}
+        disabled={sessions.length === 0}
+        accessibilityRole="button"
+        accessibilityLabel="Switch tab"
+      >
+        {selected ? <SessionDot status={selected.status} /> : null}
+        <Text style={[styles.title, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
+          {selected ? selected.title : sessions.length === 0 ? "No sessions" : "Choose a tab"}
+        </Text>
+        {selected ? (
+          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{KIND_LABELS[selected.kind]}</Text>
+        ) : null}
+        <View style={styles.spacer} />
+        {waitingElsewhere > 0 ? (
+          <Text style={[styles.waiting, { color: tokens.colors.tag.amber, borderColor: tokens.colors.tag.amber }]}>
+            {waitingElsewhere} waiting
+          </Text>
+        ) : null}
+        {sessions.length > 1 ? (
+          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{sessions.length} tabs</Text>
+        ) : null}
+        <Text style={[styles.chevron, { color: tokens.colors.textSecondary }]}>▾</Text>
+      </Pressable>
+      <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close" />
+        <View style={[styles.menu, border, { top: insets.top + 100 }]}>
+          <Text style={[styles.menuTitle, { color: tokens.colors.textSecondary }]}>
+            Tabs on this phone · long-press to move to the top
+          </Text>
+          <ScrollView>
+            {sessions.map((session) => (
+              <Pressable
+                key={session.key}
+                style={[
+                  styles.item,
+                  { borderTopColor: tokens.colors.borderDefault },
+                  session === selected ? { backgroundColor: tokens.colors.actionSelected } : null,
+                ]}
+                onPress={() => handleSelect(session)}
+                onLongPress={() => onMoveToFront(session)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: session === selected }}
+              >
+                <SessionDot status={session.status} />
+                <View style={styles.itemText}>
+                  <Text style={[styles.itemTitle, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
+                    {session.title}
+                  </Text>
+                  <Text style={[styles.itemMeta, { color: statusColor(session.status, tokens) }]}>
+                    {KIND_LABELS[session.kind]} · {STATUS_LABELS[session.status]}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+  },
+  title: { fontSize: 15, fontWeight: "600", flexShrink: 1 },
+  meta: { fontSize: 12 },
+  spacer: { flex: 1 },
+  waiting: {
+    fontSize: 12,
+    fontWeight: "600",
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+  },
+  chevron: { fontSize: 14 },
+  backdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(19, 35, 34, 0.35)" },
+  menu: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    maxHeight: "70%",
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  menuTitle: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, fontSize: 13, fontWeight: "600" },
+  item: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 56,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  itemText: { flex: 1, minWidth: 0, gap: 2 },
+  itemTitle: { fontSize: 15, fontWeight: "600" },
+  itemMeta: { fontSize: 12 },
+});

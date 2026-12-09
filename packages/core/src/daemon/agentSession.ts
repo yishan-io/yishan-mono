@@ -6,6 +6,9 @@ import type { AgentSessionModelInfo, CompactionResult, PromptQueue, UIRequest, U
  * The daemon side is `apps/cli/internal/nativeagent/service/wire_session_*.go`.
  */
 
+/** The session protocol version this client speaks (`AgentSessionProtocol` in the daemon). */
+export const AGENT_SESSION_PROTOCOL = 1;
+
 /** Machine-readable reason carried in an agentSession.* RPC error's data. */
 export type AgentSessionErrorReason =
   | "SESSION_NOT_FOUND"

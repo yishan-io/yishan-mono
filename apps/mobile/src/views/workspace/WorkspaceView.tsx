@@ -1,0 +1,133 @@
+import { useEffect, useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { leaveNode } from "@/connection/connectionActions";
+import { useWorkspaceStore } from "@/state/workspaceStore";
+import { useThemeTokens } from "@/theme/useThemeTokens";
+import ConversationView from "@/views/chat/ConversationView";
+import TabSwitcher from "@/views/workspace/TabSwitcher";
+import TerminalPlaceholder from "@/views/workspace/TerminalPlaceholder";
+import WorkspaceDrawer from "@/views/workspace/WorkspaceDrawer";
+import WorkspaceHeader from "@/views/workspace/WorkspaceHeader";
+import { type DrawerProject, indexWorkspaces } from "@/workspaces/drawerSections";
+import {
+  moveTabToFront,
+  openSession,
+  openWorkspace,
+  rememberTabOrder,
+  selectTab,
+  setDrawerOpen,
+  startWorkspace,
+} from "@/workspaces/workspaceActions";
+import { type WorkspaceSession, orderSessions } from "@/workspaces/workspaceSessions";
+
+type Props = {
+  nodeId: string;
+  projects: DrawerProject[];
+  sessions: WorkspaceSession[];
+  /** Shown above the header while the connection is not there. */
+  banner: string | null;
+};
+
+/** The phone's main screen: one workspace, its session tabs, and the drawer of all workspaces. */
+export default function WorkspaceView({ nodeId, projects, sessions, banner }: Props) {
+  const tokens = useThemeTokens();
+  const { workspaceId, hasStarted, isDrawerOpen, tabsByWorkspace } = useWorkspaceStore();
+  const entry = workspaceId ? indexWorkspaces(projects).get(workspaceId) : undefined;
+  const tabs = workspaceId ? tabsByWorkspace[workspaceId] : undefined;
+
+  const ordered = useMemo(
+    () =>
+      orderSessions(
+        sessions.filter((session) => session.workspaceId === workspaceId),
+        tabs?.order ?? [],
+      ),
+    [sessions, workspaceId, tabs?.order],
+  );
+  const selected = ordered.find((session) => session.key === tabs?.selectedKey) ?? ordered[0] ?? null;
+  const orderKey = ordered.map((session) => session.key).join(",");
+
+  useEffect(() => {
+    // fire-and-forget: startWorkspace reports through the store.
+    if (!hasStarted) void startWorkspace(nodeId, projects);
+  }, [hasStarted, nodeId, projects]);
+
+  useEffect(() => {
+    if (workspaceId && orderKey) rememberTabOrder(nodeId, workspaceId, orderKey.split(","));
+  }, [nodeId, workspaceId, orderKey]);
+
+  const handleSelect = (session: WorkspaceSession) => selectTab(nodeId, session.workspaceId, session.key);
+  const handleOpenSession = (session: WorkspaceSession) => void openSession(nodeId, session.workspaceId, session.key);
+
+  return (
+    <SafeAreaView
+      style={[styles.screen, { backgroundColor: tokens.colors.backgroundSurface }]}
+      edges={["top", "bottom"]}
+    >
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: tokens.colors.backgroundApp, borderBottomColor: tokens.colors.secondary },
+        ]}
+      >
+        {banner ? <Text style={[styles.banner, { color: tokens.colors.tag.amber }]}>{banner}</Text> : null}
+        <WorkspaceHeader
+          nodeId={nodeId}
+          workspace={entry?.workspace ?? null}
+          projectName={entry?.project.name ?? ""}
+          hasWaiting={sessions.some((session) => session.status === "waiting")}
+          onOpenDrawer={() => setDrawerOpen(true)}
+        />
+        {entry ? (
+          <TabSwitcher
+            sessions={ordered}
+            selected={selected}
+            onSelect={handleSelect}
+            onMoveToFront={(session) => moveTabToFront(nodeId, session.workspaceId, session.key)}
+          />
+        ) : null}
+      </View>
+      <View style={styles.content}>
+        {!entry ? (
+          <Message text={hasStarted ? "This workspace is gone. Open the list to choose another." : ""} />
+        ) : !selected ? (
+          <Message text="No sessions in this workspace. Start one on the computer." />
+        ) : selected.kind === "ys" ? (
+          <ConversationView key={selected.sessionId} sessionId={selected.sessionId} />
+        ) : (
+          <TerminalPlaceholder session={selected} />
+        )}
+      </View>
+      <WorkspaceDrawer
+        nodeId={nodeId}
+        isOpen={isDrawerOpen}
+        projects={projects}
+        sessions={sessions}
+        currentWorkspaceId={workspaceId}
+        onClose={() => setDrawerOpen(false)}
+        onOpenWorkspace={(id) => void openWorkspace(nodeId, id)}
+        onOpenSession={handleOpenSession}
+        onChangeComputer={leaveNode}
+      />
+    </SafeAreaView>
+  );
+}
+
+function Message({ text }: { text: string }) {
+  const tokens = useThemeTokens();
+  return (
+    <View style={styles.center}>
+      <Text style={[styles.message, { color: tokens.colors.textSecondary }]}>{text}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { paddingHorizontal: 8, paddingBottom: 8, gap: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  banner: { fontSize: 13, fontWeight: "600", textAlign: "center", paddingTop: 4 },
+  content: { flex: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  message: { fontSize: 15, textAlign: "center" },
+});

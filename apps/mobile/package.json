@@ -30,9 +30,13 @@
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@types/mdast": "^4.0.4",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3",
     "vitest": "^4.0.0"
