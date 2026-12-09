@@ -16,9 +16,7 @@ const (
 	MethodWorkspaceReadPullRequestFeedback = "workspace.readPullRequestFeedback"
 	MethodWorkspaceSetActive               = "workspace.setActive"
 	MethodWorkspaceRename                  = "workspace.rename"
-	MethodWorkspaceUpdate                  = "workspace.update"
 	MethodWorkspaceHealth                  = "workspace.health"
-	MethodWorkspaceListLocalFolders        = "workspace.listLocalFolders"
 
 	MethodProjectList             = "project.list"
 	MethodProjectListWithWkspaces = "project.listWithWorkspaces"
@@ -26,6 +24,7 @@ const (
 	MethodProjectUpdate           = "project.update"
 	MethodProjectDelete           = "project.delete"
 	MethodProjectPromoteGit       = "project.promoteGit"
+	MethodProjectUpgradeToGit     = "project.upgradeToGit"
 	MethodProjectEnsureTaskPrefix = "project.ensureTaskPrefix"
 	MethodProjectReorder          = "project.reorder"
 	MethodProjectReorderWkspaces  = "project.reorderWorkspaces"

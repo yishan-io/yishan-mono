@@ -2,7 +2,6 @@
 
 import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Job } from "@yishan-io/core/daemon/generated";
@@ -112,30 +111,6 @@ describe("JobDialog", () => {
     });
 
     expect(screen.getByText(/^scheduledJob.form.nextRunEstimate:/)).toBeTruthy();
-  });
-
-  it("offers local folders and defaults to the selected one", async () => {
-    sessionStore.setState({ daemonId: "node-daemon" });
-    seedWorkspaces([{ id: "folder-1", kind: "folder", name: "notes", projectId: "" }]);
-    workspaceStore.setState({ activeProjectId: LOCAL_FOLDER_PROJECT_ID, activeWorkspaceId: "folder-1" });
-    mocked.createScheduledJob.mockResolvedValue({ id: "job-new" });
-    renderDialog();
-
-    expect((screen.getByRole("combobox", { name: "scheduledJob.form.project" }) as HTMLInputElement).value).toBe(
-      "notes",
-    );
-    fireEvent.change(screen.getByPlaceholderText("scheduledJob.form.namePlaceholder"), {
-      target: { value: "Tidy notes" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("scheduledJob.form.promptPlaceholder"), {
-      target: { value: "Tidy the notes" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "scheduledJob.form.submit" }));
-
-    await waitFor(() => {
-      expect(mocked.createScheduledJob).toHaveBeenCalledWith(expect.objectContaining({ projectId: "folder-1" }));
-    });
-    seedWorkspaces([]);
   });
 
   it("runs a new job with Claude Code and one of its models when it is installed", async () => {

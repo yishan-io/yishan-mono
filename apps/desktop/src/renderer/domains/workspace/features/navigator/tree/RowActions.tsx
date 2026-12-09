@@ -6,6 +6,7 @@ import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { openCreateWorkspaceFor, openPopup } from "../popups/navigatorPopupStore";
+import { selectProjectRow } from "./getRowHandlers";
 import type { RenderGitStatus, TreeProject, TreeWorkspace } from "./types";
 
 /** A workspace row's git status (pull request mark, change totals), replaced by its close button on hover. */
@@ -19,7 +20,7 @@ export function WorkspaceRowActions({
   const { t } = useTranslation();
   const workspaceId = workspace.id;
 
-  const hasActions = !(workspace.kind === "local" || workspace.isLocalFolder);
+  const hasActions = workspace.kind !== "local";
 
   return (
     <Box
@@ -34,7 +35,7 @@ export function WorkspaceRowActions({
       }}
     >
       <Box className="workspace-change-totals" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-        {workspace.isLocalFolder ? null : renderGitStatus(workspaceId)}
+        {renderGitStatus(workspaceId)}
       </Box>
       {hasActions ? (
         <Box
@@ -67,12 +68,27 @@ export function WorkspaceRowActions({
   );
 }
 
-/** A project row's create-workspace and menu buttons. */
+/** A project row's create-workspace and menu buttons; a folder project has no more workspaces to create. */
 export function ProjectRowActions({ project }: { project: TreeProject }) {
   const { t } = useTranslation();
-  if (project.isLocalFolderGroup) return null;
-
   const projectId = project.id;
+  const menuButton = (
+    <IconButton
+      className="project-actions"
+      size="xs"
+      aria-label={t("project.actions.menu")}
+      onClick={(event) => {
+        event.stopPropagation();
+        selectProjectRow(project);
+        openPopup({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
+      }}
+      sx={project.folderWorkspace ? { ml: "auto" } : undefined}
+    >
+      <LuEllipsis size={14} />
+    </IconButton>
+  );
+  if (project.folderWorkspace) return menuButton;
+
   const addLabel = t("workspace.actions.add");
   const shortcut = getShortcutDisplayLabelById("create-workspace", getRendererPlatform());
 
@@ -93,18 +109,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
           <LuPlus size={14} />
         </IconButton>
       </Tooltip>
-      <IconButton
-        className="project-actions"
-        size="xs"
-        aria-label={t("project.actions.menu")}
-        onClick={(event) => {
-          event.stopPropagation();
-          workspaceStore.getState().activateProject({ projectId });
-          openPopup({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
-        }}
-      >
-        <LuEllipsis size={14} />
-      </IconButton>
+      {menuButton}
     </>
   );
 }

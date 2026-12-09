@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
-import { useVisibleProjects } from "../../../queries/projectLookups";
+import { isGitProject, projectPrimaryWorkspace, useVisibleProjects } from "../../../queries/projectLookups";
 import { useWorkspaces } from "../../../queries/workspaceLookups";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { workspaceTone } from "../../../state/workspaceStore";
@@ -10,7 +9,6 @@ import type { TreeRow, TreeWorkspace } from "./types";
 
 /** Derives the navigator's visible rows from the projects, workspaces and their live state. */
 export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
-  const { t } = useTranslation();
   // Projects and workspaces arrive in the daemon's stored order.
   const projects = useVisibleProjects();
   const workspaces = useWorkspaces() ?? [];
@@ -20,32 +18,14 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
   const treeWorkspaces: TreeWorkspace[] = useMemo(
     () =>
       orderNavigatorWorkspaces(projects, workspaces).map((workspace) => {
-        const { projectId } = workspace;
-        // Agents run in folders as in any workspace, so both show their running and unread state.
         const runtimeStatus = agentStatusByWorkspaceId[workspace.id] ?? "idle";
-        const notificationTone = workspaceTone(runtimeStatus, unreadToneByWorkspaceId[workspace.id]);
-        if (workspace.kind === "folder") {
-          // Folder rows render under the dedicated "Local Folders" group.
-          return {
-            id: workspace.id,
-            name: workspace.name,
-            projectId,
-            isLocalFolder: true,
-            icon: workspace.icon,
-            color: workspace.color,
-            runtimeStatus,
-            notificationTone,
-            lifecycleState: workspace.state,
-            health: workspace.health,
-          };
-        }
         return {
           id: workspace.id,
           name: workspace.name,
-          projectId,
+          projectId: workspace.projectId,
           kind: workspace.kind === "primary" ? "local" : "managed",
           runtimeStatus,
-          notificationTone,
+          notificationTone: workspaceTone(runtimeStatus, unreadToneByWorkspaceId[workspace.id]),
           isCreating: workspace.status === "provisioning",
           lifecycleState: workspace.state,
           health: workspace.health,
@@ -54,20 +34,22 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
     [projects, agentStatusByWorkspaceId, unreadToneByWorkspaceId, workspaces],
   );
 
-  const localFoldersLabel = t("project.list.localFolders");
   return useMemo(
     () =>
       buildTreeRows({
-        projects: projects.map((project) => ({
-          id: project.id,
-          name: project.name,
-          icon: project.icon,
-          color: project.color,
-        })),
+        projects: projects.map((project) => {
+          const primaryId = isGitProject(project) ? undefined : projectPrimaryWorkspace(project)?.id;
+          return {
+            id: project.id,
+            name: project.name,
+            icon: project.icon,
+            color: project.color,
+            folderWorkspace: primaryId ? treeWorkspaces.find((workspace) => workspace.id === primaryId) : undefined,
+          };
+        }),
         workspaces: treeWorkspaces,
         foldedProjectIds,
-        localFoldersLabel,
       }),
-    [projects, foldedProjectIds, localFoldersLabel, treeWorkspaces],
+    [projects, foldedProjectIds, treeWorkspaces],
   );
 }

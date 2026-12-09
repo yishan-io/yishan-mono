@@ -101,8 +101,6 @@ func buildNewTask(req CreateParams) (Task, error) {
 	task := Task{
 		ID:          taskID,
 		ProjectID:   req.ProjectID,
-		ProjectKind: req.ProjectKind,
-		ProjectName: req.ProjectName,
 		Title:       req.Title,
 		Description: req.Description,
 		Status:      StatusNew,

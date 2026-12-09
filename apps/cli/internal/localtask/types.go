@@ -55,31 +55,21 @@ type Status string
 // Priority is a Local Task's personal priority.
 type Priority string
 
-// ProjectKind identifies task metadata that does not resolve through the project catalog.
-type ProjectKind string
-
-const (
-	// ProjectKindFolder identifies a task created for a local folder.
-	ProjectKindFolder ProjectKind = "folder"
-)
-
 // Task is Local Task metadata authoritative in the local SQLite database.
 type Task struct {
-	ID                 string       `json:"id"`
-	TaskKey            *string      `json:"key,omitempty"`
-	ProjectID          *string      `json:"projectId"`
-	ProjectKind        *ProjectKind `json:"projectKind,omitempty"`
-	ProjectName        *string      `json:"projectName,omitempty"`
-	Title              string       `json:"title"`
-	Description        string       `json:"description"`
-	Status             Status       `json:"status"`
-	Priority           Priority     `json:"priority"`
-	CreatedAt          string       `json:"createdAt"`
-	UpdatedAt          string       `json:"updatedAt"`
-	CompletedAt        *string      `json:"completedAt"`
-	HasActiveWorkspace bool         `json:"hasActiveWorkspace"`
-	Tags               []string     `json:"tags"`
-	TagRefs            []TagRef     `json:"tagRefs"`
+	ID                 string   `json:"id"`
+	TaskKey            *string  `json:"key,omitempty"`
+	ProjectID          *string  `json:"projectId"`
+	Title              string   `json:"title"`
+	Description        string   `json:"description"`
+	Status             Status   `json:"status"`
+	Priority           Priority `json:"priority"`
+	CreatedAt          string   `json:"createdAt"`
+	UpdatedAt          string   `json:"updatedAt"`
+	CompletedAt        *string  `json:"completedAt"`
+	HasActiveWorkspace bool     `json:"hasActiveWorkspace"`
+	Tags               []string `json:"tags"`
+	TagRefs            []TagRef `json:"tagRefs"`
 }
 
 // Tag is one globally retained Local Task tag catalog entry.
@@ -192,14 +182,6 @@ func ValidateTask(task Task) error {
 	if !isValidStatus(task.Status) || !isValidPriority(task.Priority) {
 		return ErrInvalidTask
 	}
-	if (task.ProjectKind == nil) != (task.ProjectName == nil) {
-		return ErrInvalidTask
-	}
-	if task.ProjectKind != nil &&
-		(*task.ProjectKind != ProjectKindFolder || task.ProjectID == nil ||
-			strings.TrimSpace(*task.ProjectName) == "") {
-		return ErrInvalidTask
-	}
 	if err := validateTaskTagAssociations(task.Tags, task.TagRefs); err != nil {
 		return err
 	}
@@ -277,14 +259,12 @@ func isValidPriority(priority Priority) bool {
 }
 
 // WorkspaceDisplayKind is the localTask.getDetails workspace kind wire contract.
-// Managed represents a daemon worktree, Local represents a primary checkout,
-// and Folder represents a non-git local folder.
+// Managed represents a daemon worktree and Local represents a primary checkout.
 type WorkspaceDisplayKind string
 
 const (
 	WorkspaceDisplayKindManaged WorkspaceDisplayKind = "managed"
 	WorkspaceDisplayKindLocal   WorkspaceDisplayKind = "local"
-	WorkspaceDisplayKindFolder  WorkspaceDisplayKind = "folder"
 )
 
 // WorkspaceDisplayStatus is the persisted workspace lifecycle status wire contract.

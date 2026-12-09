@@ -4,11 +4,10 @@ import { useProject } from "../../../queries/projectLookups";
 import { useWorkspace } from "../../../queries/workspaceLookups";
 import { CreateWorkspaceDialog } from "../../create-workspace/CreateWorkspaceDialog";
 import { DeleteProjectDialog } from "../../delete-project/DeleteProjectDialog";
-import { DeleteFolderDialog } from "../../delete-workspace/DeleteFolderDialog";
 import { DeleteWorkspaceDialog } from "../../delete-workspace/DeleteWorkspaceDialog";
-import { EditFolderDialog } from "../../edit-folder/EditFolderDialog";
 import { ProjectConfigDialog } from "../../project-config/ProjectConfigDialog";
 import { RenameWorkspaceDialog } from "../../rename-workspace/RenameWorkspaceDialog";
+import { UpgradeProjectDialog } from "../../upgrade-project/UpgradeProjectDialog";
 import { ProjectMenu } from "./ProjectMenu";
 import { WorkspaceInfoPopper } from "./WorkspaceInfoPopper";
 import { WorkspaceMenu } from "./WorkspaceMenu";
@@ -27,11 +26,10 @@ export type RenderGitInfo = (workspace: WorkspaceRecord) => ReactNode;
 export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
   const configuredProject = useProject(usePopup("projectConfig")?.projectId);
   const deleteProject = usePopup("deleteProject");
+  const upgradeProject = usePopup("upgradeProject");
   const createWorkspace = usePopup("createWorkspace");
   const renamedWorkspace = useWorkspace(usePopup("renameWorkspace")?.workspaceId);
   const deleteWorkspace = usePopup("deleteWorkspace");
-  const editedFolder = useWorkspace(usePopup("editFolder")?.workspaceId);
-  const deleteFolder = usePopup("deleteFolder");
 
   // A popup asked for while the navigator was away must not open when it comes back.
   useLayoutEffect(() => {
@@ -52,7 +50,6 @@ export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInf
       {renamedWorkspace ? (
         <RenameWorkspaceDialog workspace={renamedWorkspace} onClose={() => closePopup("renameWorkspace")} />
       ) : null}
-      {editedFolder ? <EditFolderDialog folder={editedFolder} onClose={() => closePopup("editFolder")} /> : null}
       {configuredProject ? (
         <ProjectConfigDialog project={configuredProject} onClose={() => closePopup("projectConfig")} />
       ) : null}
@@ -62,8 +59,8 @@ export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInf
           onClose={() => closePopup("deleteWorkspace")}
         />
       ) : null}
-      {deleteFolder ? (
-        <DeleteFolderDialog workspaceId={deleteFolder.workspaceId} onClose={() => closePopup("deleteFolder")} />
+      {upgradeProject ? (
+        <UpgradeProjectDialog projectId={upgradeProject.projectId} onClose={() => closePopup("upgradeProject")} />
       ) : null}
       {deleteProject ? (
         <DeleteProjectDialog projectId={deleteProject.projectId} onClose={() => closePopup("deleteProject")} />

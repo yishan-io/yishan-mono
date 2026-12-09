@@ -751,6 +751,7 @@ export type GitInspectResult = {
   isGitRepository: boolean;
   remoteUrl?: string;
   currentBranch?: string;
+  hasCommits?: boolean;
 };
 
 export type GitOutputResult = {
@@ -885,8 +886,6 @@ export type LocalTaskAppendNoteParams = {
 export type LocalTaskCreateParams = {
   id?: string;
   projectId?: string;
-  projectKind?: string;
-  projectName?: string;
   title: string;
   description?: string;
   priority?: string;
@@ -1343,7 +1342,6 @@ export type ProjectCreateParams = {
 
 export type ProjectCreateResult = {
   project?: ProjectWithWorkspaces;
-  folder?: WorkspaceRecord;
 };
 
 export type ProjectDisplay = {
@@ -1575,8 +1573,6 @@ export type SearchResult = {
   id: string;
   key?: string;
   projectId: string | null;
-  projectKind?: string;
-  projectName?: string;
   title: string;
   description: string;
   status: string;
@@ -1829,8 +1825,6 @@ export type Task = {
   id: string;
   key?: string;
   projectId: string | null;
-  projectKind?: string;
-  projectName?: string;
   title: string;
   description: string;
   status: string;
@@ -1924,6 +1918,7 @@ export type Workspace = {
   path: string;
   projectId?: string;
   kind: string;
+  nonGit?: boolean;
   state: string;
   health?: string;
   setupHookResult?: HookResult;
@@ -2034,9 +2029,8 @@ export type WorkspaceRecord = {
   localPath: string;
   state: string;
   health?: string;
+  nonGit?: boolean;
   name: string;
-  icon?: string;
-  color?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -2048,17 +2042,6 @@ export type WorkspaceRenameParams = {
 
 export type WorkspaceRenameResult = {
   renamed: boolean;
-};
-
-export type WorkspaceUpdateParams = {
-  workspaceId: string;
-  name?: string;
-  icon?: string;
-  color?: string;
-};
-
-export type WorkspaceUpdateResult = {
-  updated: boolean;
 };
 
 export type DaemonMethods = {
@@ -2215,6 +2198,7 @@ export type DaemonMethods = {
   "project.reorder": { params: ProjectReorderParams; result: OKResult };
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
+  "project.upgradeToGit": { params: ProjectRefParams; result: ProjectWithWorkspaces };
   "scheduledJob.create": { params: ScheduledJobCreateParams; result: Job };
   "scheduledJob.delete": { params: ScheduledJobRefParams; result: OKResult };
   "scheduledJob.list": { params: ScheduledJobListParams; result: Job[] };
@@ -2244,12 +2228,10 @@ export type DaemonMethods = {
   "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
   "workspace.getPullRequest": { params: WorkspaceGetPullRequestParams; result: GetPullRequestResult };
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
-  "workspace.listLocalFolders": { params: undefined; result: WorkspaceRecord[] };
   "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };
   "workspace.pullRequestOpened": { params: WorkspacePullRequestOpenedParams; result: Record<string, never> };
   "workspace.readPullRequestFeedback": { params: WorkspaceReadPullRequestFeedbackParams; result: PullRequestFeedbackResult };
   "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
   "workspace.setActive": { params: SetActiveWorkspaceRequest; result: SetActiveWorkspaceResponse };
-  "workspace.update": { params: WorkspaceUpdateParams; result: WorkspaceUpdateResult };
 };

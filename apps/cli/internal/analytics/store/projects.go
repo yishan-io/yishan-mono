@@ -7,15 +7,12 @@ import (
 	"yishan/apps/cli/internal/analytics"
 )
 
-// projectsWithUsageQuery maps each usage row to its picker ID: a local
-// folder's workspace ID, else the row's project ID. Folder usage carries no
-// real project ID, and unattributed usage has none to offer.
-const projectsWithUsageQuery = `SELECT DISTINCT
-	CASE WHEN w.kind = 'folder' THEN w.id ELSE u.project_id END AS scope_id
-	FROM token_usage_hourly u LEFT JOIN workspaces w ON w.id = u.workspace_id
-	WHERE %s AND scope_id NOT IN ('', 'unknown') ORDER BY scope_id`
+// projectsWithUsageQuery lists the projects of usage rows; unattributed
+// usage has none to offer.
+const projectsWithUsageQuery = `SELECT DISTINCT u.project_id FROM token_usage_hourly u
+	WHERE %s AND u.project_id NOT IN ('', 'unknown') ORDER BY u.project_id`
 
-// ListProjectsWithUsage returns the projects and local folders with usage in
+// ListProjectsWithUsage returns the projects with usage in
 // the filter's range. The filter's ProjectID is not applied.
 func (s *Analytics) ListProjectsWithUsage(
 	ctx context.Context,

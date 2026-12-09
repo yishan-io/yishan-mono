@@ -52,7 +52,7 @@ export const overviewQueries = {
       queryKey: overviewKeys.workspaceInsights(scope, filters),
       queryFn: () => daemonClient.call("overview.workspaceInsights", toDaemonQuery(filters)),
     }),
-  /** IDs of the projects and local folders with usage in range; a folder's ID is its workspace's. */
+  /** IDs of the projects with usage in range. */
   projects: (scope: QueryScope, range: OverviewTimeRange) =>
     queryOptions({
       queryKey: overviewKeys.projects(scope, range),

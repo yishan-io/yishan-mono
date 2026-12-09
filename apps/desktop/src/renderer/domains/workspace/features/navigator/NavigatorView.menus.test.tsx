@@ -2,7 +2,7 @@
 
 import { externalAppPreference } from "@renderer/domains/preferences";
 import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import { mocked, renderFolderList, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
+import { mocked, renderFolderProject, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -51,53 +51,52 @@ describe("NavigatorView menus", () => {
     expect(screen.getByTestId("rename-workspace-dialog")).toBeTruthy();
   });
 
-  it("shows delete-folder only (no git rename/delete) for a folder workspace context menu", async () => {
-    mocked.listDetectedExternalAppIds.mockResolvedValue(["cursor"]);
-    seedPreference(externalAppPreference, { lastUsedId: "cursor" });
-    renderFolderList();
+  it("gives a folder project's row the project menu, which also opens its folder", () => {
+    renderFolderProject();
 
-    await waitFor(() => {
-      expect(mocked.listDetectedExternalAppIds).toHaveBeenCalled();
-    });
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
-
-    // Folder menu = open-in-file-manager + edit + delete-folder. No git actions.
-    expect(screen.getByRole("menuitem", { name: "workspace.actions.openFolderInFinder" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInFinder" })).toBeNull();
-    expect(screen.getByRole("menuitem", { name: "workspace.actions.deleteFolder" })).toBeTruthy();
+    fireEvent.contextMenu(screen.getByTestId("project-row-notes"));
+    expect(screen.getByRole("menuitem", { name: "project.actions.config" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "project.actions.delete" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "workspace.actions.rename" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "workspace.actions.delete" })).toBeNull();
-    // External-app (IDE/quick-open) entries are hidden for folders even when
-    // a usable app is detected for regular workspaces.
-    expect(screen.queryByRole("menuitem", { name: /^workspace.actions.openInExternalAppQuick:/ })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInExternalApp" })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "workspace.actions.openFolderInFinder" }));
+
+    expect(mocked.openEntryInExternalApp).toHaveBeenCalledWith({
+      workspaceWorktreePath: "/tmp/notes",
+      appId: "system-file-manager",
+    });
   });
 
-  it("opens the edit-folder dialog from the folder context menu", () => {
-    renderFolderList();
+  it("upgrades a folder project to Git from its row's menu after asking, and shows a refusal", async () => {
+    mocked.upgradeProjectToGit.mockRejectedValueOnce(new Error("/tmp/notes is not a Git repository"));
+    renderFolderProject();
 
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "workspace.actions.editFolder" }));
+    fireEvent.contextMenu(screen.getByTestId("project-row-notes"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "project.actions.upgradeToGit" }));
+    expect(screen.getByText("project.upgradeToGit.confirm")).toBeTruthy();
+    expect(mocked.upgradeProjectToGit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "project.actions.upgradeToGit" }));
 
-    expect(screen.getByText("workspace.folder.title")).toBeTruthy();
-    expect((screen.getByLabelText("workspace.folder.name") as HTMLInputElement).value).toBe("My Folder");
+    expect(await screen.findByText("/tmp/notes is not a Git repository")).toBeTruthy();
+    expect(mocked.upgradeProjectToGit).toHaveBeenCalledWith("notes");
   });
 
-  it("closes the folder from the folder context menu", async () => {
-    renderFolderList();
+  it("offers no Git upgrade for a Git project", () => {
+    renderRepoList();
 
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
-    const deleteItem = screen.getByRole("menuitem", { name: "workspace.actions.deleteFolder" });
-    fireEvent.click(deleteItem);
+    fireEvent.contextMenu(screen.getByText("Repo 1"));
 
-    // Nothing is removed until the confirmation.
-    expect(screen.getByText("workspace.folder.deleteConfirm")).toBeTruthy();
-    expect(mocked.closeWorkspace).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "workspace.actions.deleteFolder" }));
+    expect(screen.queryByRole("menuitem", { name: "project.actions.upgradeToGit" })).toBeNull();
+  });
+
+  it("deletes a folder project from its row's menu", async () => {
+    renderFolderProject();
+
+    fireEvent.contextMenu(screen.getByTestId("project-row-notes"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "project.actions.delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "project.actions.delete" }));
 
     await waitFor(() => {
-      expect(mocked.closeWorkspace).toHaveBeenCalledWith("folder-1");
+      expect(mocked.deleteProject).toHaveBeenCalledWith("notes");
     });
   });
 

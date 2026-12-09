@@ -72,4 +72,7 @@ type InspectResult struct {
 	IsGitRepository bool   `json:"isGitRepository"`
 	RemoteURL       string `json:"remoteUrl,omitempty"`
 	CurrentBranch   string `json:"currentBranch,omitempty"`
+	// HasCommits is false in a repository that has no commit yet, where no
+	// branch exists to start a worktree from.
+	HasCommits bool `json:"hasCommits,omitempty"`
 }

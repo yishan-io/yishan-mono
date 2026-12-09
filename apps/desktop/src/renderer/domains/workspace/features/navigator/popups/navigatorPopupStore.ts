@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getVisibleProjects } from "../../../queries/projectLookups";
+import { getProject, getVisibleProjects, isGitProject } from "../../../queries/projectLookups";
 import { getWorkspace } from "../../../queries/workspaceLookups";
 import { workspaceStore } from "../../../state/workspaceStore";
 
@@ -12,10 +12,9 @@ export type NavigatorPopup =
   | { kind: "workspaceMenu"; workspaceId: string; anchor: MenuAnchor }
   | { kind: "projectConfig"; projectId: string }
   | { kind: "deleteProject"; projectId: string }
+  | { kind: "upgradeProject"; projectId: string }
   | { kind: "createWorkspace"; projectId: string }
   | { kind: "renameWorkspace"; workspaceId: string }
-  | { kind: "editFolder"; workspaceId: string }
-  | { kind: "deleteFolder"; workspaceId: string }
   | { kind: "deleteWorkspace"; workspaceId: string };
 
 type PopupState = {
@@ -45,13 +44,15 @@ export function openCreateWorkspaceFor(projectId: string): void {
   openPopup({ kind: "createWorkspace", projectId });
 }
 
-/** Opens the create-workspace dialog for the selected project, else the first one shown. */
+/**
+ * Opens the create-workspace dialog for the selected project, else the first git project shown. A folder project has
+ * no more workspaces, so nothing opens while one is selected.
+ */
 export function openCreateWorkspace(): void {
   const { activeProjectId, activeWorkspaceId } = workspaceStore.getState();
   const workspace = getWorkspace(activeWorkspaceId);
-  if (workspace?.kind === "folder") return;
-  const projectId = activeProjectId || workspace?.projectId || getVisibleProjects()[0]?.id;
-  if (projectId) openCreateWorkspaceFor(projectId);
+  const projectId = activeProjectId || workspace?.projectId || getVisibleProjects().find(isGitProject)?.id;
+  if (projectId && isGitProject(getProject(projectId))) openCreateWorkspaceFor(projectId);
 }
 
 /** Closes whatever is open, when the navigator comes or goes. */

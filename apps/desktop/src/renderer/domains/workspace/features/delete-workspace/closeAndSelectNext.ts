@@ -17,7 +17,7 @@ function selectNeighbour(workspaceId: string): void {
   else setSelection({ workspaceId: "" });
 }
 
-/** Closes one workspace or local folder, and selects its neighbour. A refused close shows a toast. */
+/** Closes one workspace, and selects its neighbour. A refused close shows a toast. */
 export function closeAndSelectNext(workspaceId: string, options?: { removeBranch?: boolean }): void {
   const workspace = getWorkspace(workspaceId);
   if (!workspace) return;

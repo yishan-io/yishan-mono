@@ -145,13 +145,11 @@ func scanTasks(rows *sql.Rows) ([]localtask.Task, error) {
 
 func scanTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
 	task := localtask.Task{Tags: make([]string, 0)}
-	var taskKey, projectID, projectKind, projectName, completedAt sql.NullString
+	var taskKey, projectID, completedAt sql.NullString
 	err := scanner.Scan(
 		&task.ID,
 		&taskKey,
 		&projectID,
-		&projectKind,
-		&projectName,
 		&task.Title,
 		&task.Description,
 		&task.Status,
@@ -169,13 +167,6 @@ func scanTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
 	}
 	if projectID.Valid {
 		task.ProjectID = stringPointer(projectID.String)
-	}
-	if projectKind.Valid {
-		kind := localtask.ProjectKind(projectKind.String)
-		task.ProjectKind = &kind
-	}
-	if projectName.Valid {
-		task.ProjectName = stringPointer(projectName.String)
 	}
 	if completedAt.Valid {
 		task.CompletedAt = stringPointer(completedAt.String)
@@ -200,13 +191,11 @@ func scanSearchResults(rows *sql.Rows) ([]localtask.SearchResult, error) {
 
 func scanSearchResult(scanner interface{ Scan(...any) error }) (localtask.SearchResult, error) {
 	var result localtask.SearchResult
-	var taskKey, projectID, projectKind, projectName, completedAt sql.NullString
+	var taskKey, projectID, completedAt sql.NullString
 	err := scanner.Scan(
 		&result.ID,
 		&taskKey,
 		&projectID,
-		&projectKind,
-		&projectName,
 		&result.Title,
 		&result.Description,
 		&result.Status,
@@ -225,13 +214,6 @@ func scanSearchResult(scanner interface{ Scan(...any) error }) (localtask.Search
 	}
 	if projectID.Valid {
 		result.ProjectID = stringPointer(projectID.String)
-	}
-	if projectKind.Valid {
-		kind := localtask.ProjectKind(projectKind.String)
-		result.ProjectKind = &kind
-	}
-	if projectName.Valid {
-		result.ProjectName = stringPointer(projectName.String)
 	}
 	if completedAt.Valid {
 		result.CompletedAt = stringPointer(completedAt.String)

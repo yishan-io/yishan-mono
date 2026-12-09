@@ -1,6 +1,6 @@
 import { Box, FormControlLabel, IconButton, MenuItem, Select, Stack, Switch, Tooltip } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
-import { useProjects } from "@renderer/domains/workspace";
+import { isGitProject, useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { AddButton } from "@renderer/ui/common/AddButton";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
@@ -33,7 +33,8 @@ export function MemoryEntriesView() {
   const { t } = useTranslation();
   const scope = useQueryScope();
   const queryClient = useQueryClient();
-  const projects = useProjects().filter((project) => project.contextEnabled);
+  // A folder project keeps project memory without a .my-context link, which it starts without.
+  const projects = useProjects().filter((project) => project.contextEnabled || !isGitProject(project));
   const [target, setTarget] = useState<MemoryTarget>({ scope: "user" });
   const [isHistoryOpen, setHistoryOpen] = useState(false);
   const [includeSuperseded, setIncludeSuperseded] = useState(false);

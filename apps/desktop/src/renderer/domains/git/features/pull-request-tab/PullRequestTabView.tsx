@@ -23,7 +23,7 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
   const workspace = useWorkspace(workspaceId);
   const { data: live } = useQuery({
     ...pullRequestQueries.live(workspaceId),
-    enabled: active && Boolean(workspace?.localPath) && workspace?.kind !== "folder",
+    enabled: active && Boolean(workspace?.localPath) && !workspace?.nonGit,
   });
   const history = useQuery({ ...pullRequestQueries.history(workspaceId), enabled: active && Boolean(workspaceId) });
   const { data: current } = useQuery({

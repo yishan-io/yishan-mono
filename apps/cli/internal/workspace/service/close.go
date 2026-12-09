@@ -13,23 +13,13 @@ import (
 )
 
 // Close accepts a workspace close and cleans up in the background. This machine
-// owns every workspace it lists. A folder closes at once and keeps its directory.
+// owns every workspace it lists.
 func (s *Service) Close(ctx context.Context, req workspace.CloseCommand) (rpc.WorkspaceCloseResult, error) {
-	folder, err := s.isFolder(ctx, req.WorkspaceID)
+	item, err := s.acceptClose(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCloseResult{}, err
 	}
-	if folder {
-		err = s.closeFolder(ctx, req.WorkspaceID)
-	} else {
-		var item workspacestore.PendingCleanup
-		if item, err = s.acceptClose(ctx, req); err == nil {
-			go s.runCleanup(s.background, item)
-		}
-	}
-	if err != nil {
-		return rpc.WorkspaceCloseResult{}, err
-	}
+	go s.runCleanup(s.background, item)
 	// The desktop refreshes its lists on this, so a close by an agent or the
 	// CLI shows there too; it skips the refresh for a close it made itself.
 	s.PublishSnapshotChanged("", req.WorkspaceID, "closed")

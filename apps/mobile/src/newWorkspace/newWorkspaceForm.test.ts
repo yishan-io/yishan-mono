@@ -13,11 +13,11 @@ const project = (id: string, patch: Partial<ProjectWithWorkspaces>, workspace: R
   }) as ProjectWithWorkspaces;
 
 describe("creatableProjects", () => {
-  it("keeps visible projects whose own checkout is a git repository", () => {
+  it("keeps visible projects whose own checkout is a git repository, leaving out folder projects", () => {
     const projects = [
       project("app", {}, {}),
       project("hidden", { hidden: true }, {}),
-      project("notes", {}, { kind: "folder" }),
+      project("notes", { sourceType: "folder" }, { nonGit: true }),
       project("gone", {}, { localPath: "" }),
     ];
     expect(creatableProjects(projects).map((choice) => choice.projectId)).toEqual(["app"]);

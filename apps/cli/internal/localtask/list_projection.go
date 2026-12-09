@@ -42,13 +42,12 @@ func (s *Service) resolveListProjects(
 	return s.deps.ProjectResolver.ResolveTaskProjects(ctx, projectIDs)
 }
 
-// taskProjectIDs returns the sorted, distinct projects of tasks. Folder tasks
-// carry their own display name and are left out.
+// taskProjectIDs returns the sorted, distinct projects of tasks.
 func taskProjectIDs(tasks []Task) []string {
 	seen := make(map[string]struct{})
 	projectIDs := make([]string, 0)
 	for _, task := range tasks {
-		if task.ProjectID == nil || task.ProjectKind != nil {
+		if task.ProjectID == nil {
 			continue
 		}
 		if _, exists := seen[*task.ProjectID]; exists {

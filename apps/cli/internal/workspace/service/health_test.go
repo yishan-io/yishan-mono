@@ -165,16 +165,16 @@ func TestRefreshHealth_NotWorktree(t *testing.T) {
 	}
 }
 
-func TestRefreshHealth_FolderWorkspaceSkipsGitCheck(t *testing.T) {
+func TestRefreshHealth_NonGitWorkspaceSkipsGitCheck(t *testing.T) {
 	database := openMigratedTestDB(t)
 	s := newBehaviorHandler(t, nil, "node-1", database)
 
-	// A folder workspace is a plain directory (no git) but must stay healthy.
+	// A folder project's workspace is a plain directory (no git) but must stay healthy.
 	path := t.TempDir()
 	openFolderWorkspace(t, s, "ws-folder", path)
 	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-folder", ProjectID: "project-1", NodeID: "node-1",
-		Kind: workspace.KindFolder, Status: "active", LocalPath: path,
+		Kind: workspace.KindPrimary, Status: "active", LocalPath: path,
 		State: workspace.StateActive,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)

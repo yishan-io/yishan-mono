@@ -2,7 +2,9 @@ package watch
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sync"
@@ -69,7 +71,7 @@ func (m *Manager) IsWatching(root string) bool {
 	return entry != nil && !entry.isClosing()
 }
 
-// Watch registers root, a Git working tree, under id. It waits for a closing
+// Watch registers root, a Git working tree or a plain directory, under id. It waits for a closing
 // watcher of the same root first. Owning callbacks must not call it
 // synchronously.
 func (m *Manager) Watch(id string, root string) error {
@@ -136,10 +138,12 @@ func (m *Manager) Close() {
 
 func (m *Manager) newRootWatcher(id string, root string) (*rootWatcher, error) {
 	gitEntry := filepath.Join(root, ".git")
-	if _, err := os.Stat(gitEntry); err != nil {
+	_, err := os.Stat(gitEntry)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("inspect root git entry: %w", err)
 	}
 	entry := m.buildRootWatcher(id, root)
+	entry.noGit = err != nil
 	backend, err := fswatch.New(fswatch.Config{
 		RecursivePaths: []string{entry.path}, NonRecursivePaths: entry.layout.MetadataDirs(),
 		ShouldWatchDir: entry.shouldWatchDir, ShouldDescendDir: entry.shouldDescendDir,

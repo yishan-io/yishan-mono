@@ -1,15 +1,13 @@
-import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import type { TreeProject, TreeRow, TreeWorkspace } from "./types";
 
 type TreeRowsInput = {
   projects: TreeProject[];
   workspaces: TreeWorkspace[];
   foldedProjectIds: string[];
-  localFoldersLabel: string;
 };
 
-/** Flattens the projects and their workspaces into the visible rows. */
-export function buildTreeRows({ projects, workspaces, foldedProjectIds, localFoldersLabel }: TreeRowsInput): TreeRow[] {
+/** Flattens the projects and their workspaces into the visible rows. A folder project is one row, without children. */
+export function buildTreeRows({ projects, workspaces, foldedProjectIds }: TreeRowsInput): TreeRow[] {
   const workspacesByProjectId = new Map<string, TreeWorkspace[]>();
   for (const workspace of workspaces) {
     const siblings = workspacesByProjectId.get(workspace.projectId);
@@ -17,13 +15,8 @@ export function buildTreeRows({ projects, workspaces, foldedProjectIds, localFol
     else workspacesByProjectId.set(workspace.projectId, [workspace]);
   }
 
-  // Local folders belong to no project: they get a group row of their own, which the project filter never hides.
-  const groups = workspacesByProjectId.has(LOCAL_FOLDER_PROJECT_ID)
-    ? [...projects, { ...LOCAL_FOLDER_GROUP, name: localFoldersLabel }]
-    : projects;
-
-  return groups.flatMap((project): TreeRow[] => {
-    const children = workspacesByProjectId.get(project.id) ?? [];
+  return projects.flatMap((project): TreeRow[] => {
+    const children = project.folderWorkspace ? [] : (workspacesByProjectId.get(project.id) ?? []);
     const isExpanded = !foldedProjectIds.includes(project.id);
     const row: TreeRow = {
       kind: "project",
@@ -37,11 +30,6 @@ export function buildTreeRows({ projects, workspaces, foldedProjectIds, localFol
     return isExpanded ? [row, ...children.map((workspace) => toWorkspaceRow(workspace, row.id))] : [row];
   });
 }
-
-const LOCAL_FOLDER_GROUP = {
-  id: LOCAL_FOLDER_PROJECT_ID,
-  isLocalFolderGroup: true,
-};
 
 function toWorkspaceRow(workspace: TreeWorkspace, parentId: string): TreeRow {
   return {

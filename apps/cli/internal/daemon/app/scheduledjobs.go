@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -13,7 +12,6 @@ import (
 	eventbus "yishan/apps/cli/internal/events"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/scheduledjob"
-	"yishan/apps/cli/internal/workspace"
 )
 
 // scheduledTitlePrefix starts the name of a scheduled run's session.
@@ -31,14 +29,11 @@ func newScheduledJobs(cfg Config, in infra, st stores, svc *services) (*schedule
 	jobs, err := scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: st.Jobs, NodeID: cfg.NodeID,
 		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
-			if _, ok, err := svc.Projects.Project(ctx, projectID); ok || err != nil {
-				return ok, err
-			}
-			_, ok, err := folderWorkspace(ctx, st, projectID)
+			_, ok, err := svc.Projects.Project(ctx, projectID)
 			return ok, err
 		},
 		ProjectPath: func(ctx context.Context, projectID string) string {
-			target, found, err := jobWorkspace(ctx, st, cfg.NodeID, projectID)
+			target, found, err := st.Workspaces.Primary(ctx, projectID, cfg.NodeID)
 			if err != nil || !found {
 				return ""
 			}
@@ -94,7 +89,7 @@ func (a scheduledAgents) run(ctx context.Context, req scheduledjob.AgentRequest)
 	if native == nil {
 		return scheduledjob.AgentRun{}, scheduledjob.ErrAgentUnavailable
 	}
-	target, found, err := jobWorkspace(ctx, a.st, a.nodeID, req.ProjectID)
+	target, found, err := a.st.Workspaces.Primary(ctx, req.ProjectID, a.nodeID)
 	if err != nil {
 		return scheduledjob.AgentRun{}, fmt.Errorf("find the job's workspace: %w", err)
 	}
@@ -106,28 +101,6 @@ func (a scheduledAgents) run(ctx context.Context, req scheduledjob.AgentRequest)
 		Title: scheduledTitlePrefix + req.JobName, Prompt: req.Prompt, Model: req.Model,
 	})
 	return scheduledjob.AgentRun{Output: result.Reply, SessionID: result.SessionID}, err
-}
-
-// jobWorkspace is where a job runs: its project's primary checkout on this
-// node, or the local folder whose id the job carries as its project.
-func jobWorkspace(ctx context.Context, st stores, nodeID, projectID string) (workspace.Record, bool, error) {
-	primary, found, err := st.Workspaces.Primary(ctx, projectID, nodeID)
-	if err != nil || found {
-		return primary, found, err
-	}
-	return folderWorkspace(ctx, st, projectID)
-}
-
-// folderWorkspace returns the local folder workspace with id workspaceID.
-func folderWorkspace(ctx context.Context, st stores, workspaceID string) (workspace.Record, bool, error) {
-	record, err := st.Workspaces.Get(ctx, workspaceID)
-	if errors.Is(err, workspace.ErrNotFound) {
-		return workspace.Record{}, false, nil
-	}
-	if err != nil {
-		return workspace.Record{}, false, fmt.Errorf("get folder workspace: %w", err)
-	}
-	return record, record.Kind == workspace.KindFolder, nil
 }
 
 // runCLI runs a CLI agent in the job's directory. Claude Code keeps its

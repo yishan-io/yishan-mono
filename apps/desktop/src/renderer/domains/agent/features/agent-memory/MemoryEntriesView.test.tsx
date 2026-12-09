@@ -23,9 +23,11 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("@renderer/domains/workspace", () => ({
+  isGitProject: (project: { sourceType: string }) => project.sourceType !== "folder",
   useProjects: () => [
-    { id: "p1", name: "Yishan", contextEnabled: true },
-    { id: "p2", name: "No context", contextEnabled: false },
+    { id: "p1", name: "Yishan", sourceType: "git", contextEnabled: true },
+    { id: "p2", name: "No context", sourceType: "git", contextEnabled: false },
+    { id: "p3", name: "Notes", sourceType: "folder", contextEnabled: false },
   ],
 }));
 
@@ -83,7 +85,7 @@ describe("MemoryEntriesView", () => {
     vi.clearAllMocks();
   });
 
-  it("lists the personal entries, then a project's, leaving out projects without context", async () => {
+  it("lists the personal entries, then a project's, leaving out git projects without context", async () => {
     renderWithQueryClient(<MemoryEntriesView />);
     expect(await screen.findByText("Use bun")).toBeTruthy();
     expect(mocked.list).toHaveBeenCalledWith({ scope: "user", includeSuperseded: false });
@@ -91,6 +93,7 @@ describe("MemoryEntriesView", () => {
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "settings.memory.entries.scope" }));
     const options = within(screen.getByRole("listbox"));
     expect(options.queryByText("No context")).toBeNull();
+    expect(options.getByText("Notes")).toBeTruthy();
     fireEvent.click(options.getByText("Yishan"));
 
     expect(await screen.findByText("Squash merge on main")).toBeTruthy();

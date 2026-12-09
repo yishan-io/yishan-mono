@@ -1,6 +1,6 @@
 import { Alert, Box, Stack, TextField } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
-import { getWorkspace, useProjectsAndFolders } from "@renderer/domains/workspace";
+import { useProjects } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
@@ -32,7 +32,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   const { mutateAsync: linkWorkspace } = useLocalTaskMutation(linkLocalTaskWorkspace);
   const { mutateAsync: createAndLinkTask } = useLocalTaskMutation(createAndLinkLocalTask);
   const { t } = useTranslation();
-  const projectOptions = useProjectsAndFolders();
+  const projectOptions = useProjects();
   const { isMutationLoading } = useLocalTaskMutationState();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -100,12 +100,9 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
       }
       const createAttemptId = createAttemptIdRef.current ?? generateId();
       createAttemptIdRef.current = createAttemptId;
-      const projectWorkspace = getWorkspace(projectId ?? undefined);
-      const folderWorkspace = projectWorkspace?.kind === "folder" ? projectWorkspace : undefined;
       const input = {
         id: createAttemptId,
         projectId: projectId ?? undefined,
-        ...(folderWorkspace ? { projectKind: "folder" as const, projectName: folderWorkspace.name } : {}),
         title: trimmedTitle,
         description: description.trim(),
         priority,

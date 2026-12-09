@@ -34,20 +34,24 @@ type Props = {
 /** One project or workspace row of the tree. */
 export function Row({ row, onFold, dragProps, renderGitStatus }: Props) {
   const { t } = useTranslation();
-  const isSelected = workspaceStore((state) =>
-    row.kind === "workspace"
-      ? state.activeWorkspaceId === row.workspace.id
-      : !state.activeWorkspaceId && state.activeProjectId === row.project.id,
-  );
   const workspace = row.kind === "workspace" ? row.workspace : null;
+  // A folder project's row stands for its one workspace: it is selected with it and shows its error.
+  const shownWorkspace = workspace ?? (row.kind === "project" ? row.project.folderWorkspace : undefined);
+  const projectId = row.kind === "project" ? row.project.id : "";
+  const isSelected = workspaceStore((state) =>
+    shownWorkspace
+      ? state.activeWorkspaceId === shownWorkspace.id
+      : !state.activeWorkspaceId && state.activeProjectId === projectId,
+  );
   const isExpanded = row.hasChildren && row.isExpanded;
-  const isBroken = workspace?.lifecycleState === "error";
+  const isBroken = shownWorkspace?.lifecycleState === "error";
 
   return (
     <Box
-      data-testid={workspace ? `workspace-row-${workspace.id}` : undefined}
+      data-testid={workspace ? `workspace-row-${workspace.id}` : `project-row-${projectId}`}
       role="treeitem"
-      aria-expanded={workspace ? undefined : isExpanded}
+      aria-selected={isSelected}
+      aria-expanded={row.hasChildren ? isExpanded : undefined}
       {...dragProps}
       {...getRowHandlers(row, onFold)}
       sx={{ ...sidebarItemSx(isSelected), ...HOVER_REVEAL_SX, pl: 1 + row.depth * SIDEBAR_INDENT }}
@@ -88,15 +92,15 @@ export function Row({ row, onFold, dragProps, renderGitStatus }: Props) {
           />
         </IconButton>
       ) : null}
-      {workspace && isBroken ? (
+      {shownWorkspace && isBroken ? (
         <Tooltip
           title={t(
-            workspace.health === "not-worktree" ? "workspace.error.rowNotWorktree" : "workspace.error.rowMissing",
+            shownWorkspace.health === "not-worktree" ? "workspace.error.rowNotWorktree" : "workspace.error.rowMissing",
           )}
         >
           <Box
             component="span"
-            data-testid={`workspace-error-badge-${workspace.id}`}
+            data-testid={`workspace-error-badge-${shownWorkspace.id}`}
             sx={{ display: "inline-flex", color: "error.main" }}
           >
             <LuTriangleAlert size={14} />

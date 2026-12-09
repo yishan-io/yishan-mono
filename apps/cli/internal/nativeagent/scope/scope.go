@@ -3,8 +3,8 @@
 package scope
 
 // Scope is a session's workspace and the project it belongs to, and what
-// kind of session it is. Any field may be empty: a folder workspace has no
-// project.
+// kind of session it is. Any field may be empty: a session outside every
+// workspace has no project.
 type Scope struct {
 	// CWD is the session's working directory.
 	CWD string

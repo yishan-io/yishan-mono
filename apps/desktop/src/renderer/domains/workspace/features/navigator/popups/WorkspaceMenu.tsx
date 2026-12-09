@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
-import { LuArchive, LuFolderOpen, LuPencil, LuSquareArrowOutUpRight, LuTrash2 } from "react-icons/lu";
+import { LuArchive, LuFolderOpen, LuPencil, LuSquareArrowOutUpRight } from "react-icons/lu";
 import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
 import { useWorkspaces } from "../../../queries/workspaceLookups";
 import { closePopup, openPopup, usePopup } from "./navigatorPopupStore";
@@ -14,35 +14,18 @@ export function WorkspaceMenu() {
   const menu = usePopup("workspaceMenu");
   const workspaceId = menu?.workspaceId ?? "";
   const workspace = useWorkspaces()?.find((item) => item.id === workspaceId);
-  const isFolder = workspace?.kind === "folder";
   const externalAppItems = useExternalAppItems(workspaceId);
 
   const items: ContextMenuEntry[] = [
     {
       id: "workspace-open-in-file-manager",
-      label: t(fileManagerLabelKey(isFolder)),
+      label: t(fileManagerLabelKey()),
       icon: <LuFolderOpen size={14} />,
       onSelect: () => openWorkspaceInFileManager(workspaceId),
     },
   ];
-  if (!isFolder) items.push(...externalAppItems);
-  if (workspace && isFolder) {
-    items.push({
-      id: "workspace-folder-edit",
-      label: t("workspace.actions.editFolder"),
-      icon: <LuPencil size={14} />,
-      onSelect: () => openPopup({ kind: "editFolder", workspaceId }),
-    });
-    items.push({ kind: "divider", id: "workspace-folder-delete-divider" });
-    items.push({
-      id: "workspace-folder-delete",
-      label: t("workspace.actions.deleteFolder"),
-      icon: <LuTrash2 size={14} />,
-      onSelect: () => openPopup({ kind: "deleteFolder", workspaceId }),
-    });
-  }
-
-  if (workspace && !isFolder && workspace.kind !== "primary") {
+  items.push(...externalAppItems);
+  if (workspace && workspace.kind !== "primary") {
     items.push(
       {
         id: "workspace-rename",
@@ -93,9 +76,7 @@ function useExternalAppItems(workspaceId: string): ContextMenuEntry[] {
   ];
 }
 
-/** The label of the entry that shows the folder or workspace in the platform's file manager. */
-function fileManagerLabelKey(isFolder: boolean): string {
-  const isWindows = getRendererPlatform() === "win32";
-  if (isFolder) return isWindows ? "workspace.actions.openFolderInExplorer" : "workspace.actions.openFolderInFinder";
-  return isWindows ? "workspace.actions.openInExplorer" : "workspace.actions.openInFinder";
+/** The label of the entry that shows the workspace in the platform's file manager. */
+function fileManagerLabelKey(): string {
+  return getRendererPlatform() === "win32" ? "workspace.actions.openInExplorer" : "workspace.actions.openInFinder";
 }

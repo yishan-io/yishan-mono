@@ -4,23 +4,18 @@ import { CancelledError } from "@tanstack/react-query";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { produce } from "immer";
 import { projectKeys, projectQueries } from "./projectQueries";
-import { workspaceKeys, workspaceQueries } from "./workspaceQueries";
+
+/** Loads and changes the cached workspace data: the projects with their workspaces. */
 
 /**
- * Loads and changes the cached workspace data: projects with their workspaces
- * in one query, local folders in another.
- */
-
-/**
- * Refetches the two lists the workspace list is made of: the projects with
- * their workspaces, and the local folders. A refresh cancels one still in
- * flight (the latest wins), and a local write cancels it too, so a refresh
+ * Refetches the projects with their workspaces. A refresh cancels one still
+ * in flight (the latest wins), and a local write cancels it too, so a refresh
  * never overwrites a newer write; a cancelled refresh resolves quietly.
  * What follows from the list changing (the selection) is workspaceListSync's job.
  */
 export async function refreshWorkspaceLists(): Promise<void> {
   try {
-    await Promise.all([refreshProjects(), fetchLatestQuery(workspaceQueries.localFolders(getQueryScope()))]);
+    await refreshProjects();
   } catch (error) {
     if (error instanceof CancelledError) return;
     throw error;
@@ -42,26 +37,15 @@ export function updateCachedProjects(recipe: (draft: ProjectWithWorkspaces[]) =>
   rendererQueryClient.setQueryData<ProjectWithWorkspaces[]>(queryKey, (projects) => produce(projects ?? [], recipe));
 }
 
-/** Applies a local change to the cached local folders. */
-export function updateLocalFolders(recipe: (draft: WorkspaceRecord[]) => void): void {
-  const queryKey = workspaceKeys.localFolders(getQueryScope());
-  void rendererQueryClient.cancelQueries({ queryKey });
-  rendererQueryClient.setQueryData<WorkspaceRecord[]>(queryKey, (folders) => produce(folders ?? [], recipe));
-}
-
-/** Applies a local change to the list that holds this workspace: its project's workspaces, or the local folders. */
+/** Applies a local change to the workspaces of the project that holds this workspace. */
 export function updateWorkspaceGroup(workspaceId: string, recipe: (draft: WorkspaceRecord[]) => void): void {
   updateCachedProjects((draft) => {
     const project = draft.find((candidate) => candidate.workspaces.some((workspace) => workspace.id === workspaceId));
     if (project) recipe(project.workspaces);
   });
-
-  updateLocalFolders((draft) => {
-    if (draft.some((workspace) => workspace.id === workspaceId)) recipe(draft);
-  });
 }
 
-/** Applies a change to one cached workspace or folder, wherever it is kept. */
+/** Applies a change to one cached workspace. */
 export function updateWorkspace(workspaceId: string, recipe: (draft: WorkspaceRecord) => void): void {
   updateWorkspaceGroup(workspaceId, (draft) => {
     const workspace = draft.find((candidate) => candidate.id === workspaceId);
@@ -69,7 +53,7 @@ export function updateWorkspace(workspaceId: string, recipe: (draft: WorkspaceRe
   });
 }
 
-/** Removes one cached workspace or folder. */
+/** Removes one cached workspace. */
 export function removeWorkspace(workspaceId: string): void {
   updateWorkspaceGroup(workspaceId, (draft) => {
     const index = draft.findIndex((candidate) => candidate.id === workspaceId);

@@ -30,12 +30,16 @@ export function NavigatorTree({ rows, onFold, renderGitStatus }: Props) {
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    const workspaceRows = rows.filter((row) => row.kind === "workspace");
+    // The rows that stand for a workspace: workspace rows and folder project rows.
+    const workspaceRows = rows.flatMap((row) => {
+      const workspace = row.kind === "workspace" ? row.workspace : row.project.folderWorkspace;
+      return workspace ? [{ row, workspace }] : [];
+    });
     if (workspaceRows.length === 0) return;
 
     event.preventDefault();
     const selectedId = workspaceStore.getState().activeWorkspaceId;
-    const selectedIndex = workspaceRows.findIndex((row) => row.workspace.id === selectedId);
+    const selectedIndex = workspaceRows.findIndex(({ workspace }) => workspace.id === selectedId);
     const last = workspaceRows.length - 1;
     const nextIndex =
       event.key === "ArrowUp"
@@ -48,7 +52,7 @@ export function NavigatorTree({ rows, onFold, renderGitStatus }: Props) {
     const next = workspaceRows[nextIndex];
     if (!next) return;
 
-    virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
+    virtualizer.scrollToIndex(rows.indexOf(next.row), { align: "auto" });
     workspaceStore
       .getState()
       .activateWorkspace({ workspaceId: next.workspace.id, projectId: next.workspace.projectId });

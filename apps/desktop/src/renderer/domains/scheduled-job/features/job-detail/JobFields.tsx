@@ -1,5 +1,5 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
-import { useProjectOrFolder } from "@renderer/domains/workspace";
+import { useProject } from "@renderer/domains/workspace";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
 
@@ -51,7 +51,7 @@ function FieldRow({ label, children }: FieldRowProps) {
 /** Renders the read-only detail fields for one scheduled job. */
 export function JobFields({ job }: Props) {
   const { t } = useTranslation();
-  const project = useProjectOrFolder(job.projectId);
+  const project = useProject(job.projectId);
   return (
     <Box sx={{ height: "100%", overflow: "auto", px: 2.5, py: 1.5 }}>
       <Stack divider={<Divider sx={{ borderStyle: "dashed" }} />}>

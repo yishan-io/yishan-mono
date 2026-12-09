@@ -14,9 +14,6 @@ type Kind string
 const (
 	KindPrimary  Kind = "primary"
 	KindWorktree Kind = "worktree"
-	// KindFolder marks a workspace that lives only in the daemon DB (project_id
-	// NULL) and represents a local folder rather than a project worktree.
-	KindFolder Kind = "folder"
 )
 
 // Status is the workspace record lifecycle status, mirroring the api-service
@@ -44,19 +41,23 @@ type Record struct {
 	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
 	State  State   `json:"state"`
 	Health *string `json:"health,omitempty"`
-	Name   string  `json:"name"`
-	// Icon and Color are a local folder's look; other workspaces leave them empty.
-	Icon      string `json:"icon,omitempty"`
-	Color     string `json:"color,omitempty"`
+	// NonGit is not persisted either: the project list sets it from the
+	// project's source type. It marks the workspace of a folder project,
+	// which has no branches, changes or pull requests.
+	NonGit    bool   `json:"nonGit,omitempty"`
+	Name      string `json:"name"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
 }
 
 type Workspace struct {
-	ID              string       `json:"id"`
-	Path            string       `json:"path"`
-	ProjectID       string       `json:"projectId,omitempty"`
-	Kind            Kind         `json:"kind"`
+	ID        string `json:"id"`
+	Path      string `json:"path"`
+	ProjectID string `json:"projectId,omitempty"`
+	Kind      Kind   `json:"kind"`
+	// NonGit marks the workspace of a folder project: a plain directory
+	// without git, so no worktree checks and no pull request tracking.
+	NonGit          bool         `json:"nonGit,omitempty"`
 	State           State        `json:"state"`
 	Health          Health       `json:"health,omitempty"`
 	SetupHookResult *HookResult  `json:"setupHookResult,omitempty"`
@@ -155,9 +156,6 @@ type RecordUpdate struct {
 	Branch    *string
 	// Name is the user-chosen display name; nil leaves it unchanged.
 	Name *string
-	// Icon and Color set a local folder's look; nil leaves them unchanged.
-	Icon  *string
-	Color *string
 }
 
 // PullRequestSource says how a workspace's pull request was found.
@@ -322,6 +320,7 @@ type OpenRequest struct {
 	ProjectID       string `json:"projectId,omitempty"`
 	PRAlreadyMerged bool   `json:"prAlreadyMerged,omitempty"`
 	Kind            Kind   `json:"kind,omitempty"`
+	NonGit          bool   `json:"nonGit,omitempty"`
 }
 
 // RefreshPullRequestRequest targets a workspace by id or worktree path for a

@@ -5,7 +5,6 @@ import { apiMocks, setupProjectDaemonTests } from "../../queries/projectDaemon.t
 import { workspacePreference } from "../../queries/workspacePreference";
 
 import { sessionStore } from "@renderer/domains/session";
-import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getProjects } from "../../queries/projectLookups";
 import { seedProjects } from "../../queries/workspaceData.testUtils";
@@ -68,19 +67,15 @@ describe("createAndSelectProject", () => {
     expect(workspaceStore.getState()).toMatchObject({ activeProjectId: "project-1", activeWorkspaceId: "" });
   });
 
-  it("lists and selects the local folder of a path without git", async () => {
-    const folder = { ...primary, id: "folder-1", projectId: "", kind: "folder", localPath: "/tmp/notes" };
-    apiMocks.createProject.mockResolvedValueOnce({ folder });
+  it("lists and selects a folder project made from a path without git", async () => {
+    const folderPrimary = { ...primary, id: "notes-primary", projectId: "notes", localPath: "/tmp/notes" };
+    const folderProject = { ...project, id: "notes", sourceType: "folder", workspaces: [folderPrimary] };
+    apiMocks.createProject.mockResolvedValueOnce({ project: folderProject });
 
     await createAndSelectProject({ name: "Notes", taskPrefix: "TEST", path: "/tmp/notes" });
 
-    expect(getProjects()).toEqual([]);
-    expect(getWorkspace("folder-1")).toMatchObject({ kind: "folder", localPath: "/tmp/notes" });
-    expect(workspaceStore.getState()).toMatchObject({
-      activeProjectId: LOCAL_FOLDER_PROJECT_ID,
-      activeWorkspaceId: "folder-1",
-    });
-    expect(workspaceStore.getState().activation.id).toBe("folder-1");
+    expect(getProjects().map((item) => item.id)).toEqual(["notes"]);
+    expect(workspaceStore.getState()).toMatchObject({ activeProjectId: "notes", activeWorkspaceId: "notes-primary" });
   });
 
   it("uses the default context setting", async () => {

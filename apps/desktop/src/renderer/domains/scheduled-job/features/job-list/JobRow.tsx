@@ -1,5 +1,5 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
-import { useProjectOrFolder } from "@renderer/domains/workspace";
+import { useProject } from "@renderer/domains/workspace";
 import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,7 +42,7 @@ export function JobRow({ job, onOpenDetails }: Props) {
   const { t } = useTranslation();
   const isPending = useIsScheduledJobBusy(job.id);
   const { pause, resume } = useScheduledJobActions(job.id);
-  const project = useProjectOrFolder(job.projectId);
+  const project = useProject(job.projectId);
 
   const handlePause = useCallback(() => {
     pause.mutate();

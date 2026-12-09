@@ -5,16 +5,15 @@ import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookup
 import { workspaceStore } from "../state/workspaceStore";
 
 /**
- * Keeps the selected workspace (or local folder) or project while it is shown;
- * otherwise selects the first shown project that has a workspace. A folder is
- * kept but never chosen.
+ * Keeps the selected workspace or project while it is shown; otherwise
+ * selects the first shown project that has a workspace.
  */
 function reconcileSelection(workspaces: WorkspaceRecord[]): void {
   const { activeProjectId, activeWorkspaceId, setSelection } = workspaceStore.getState();
   const visibleIds = getVisibleProjectIds();
   const shown = workspaces.filter((workspace) => visibleIds.includes(workspace.projectId));
   const selected = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
-  if (selected && (selected.kind === "folder" || shown.includes(selected))) {
+  if (selected && shown.includes(selected)) {
     setSelection({ projectId: selected.projectId, workspaceId: selected.id });
     return;
   }

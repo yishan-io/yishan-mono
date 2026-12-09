@@ -10,8 +10,7 @@ import (
 )
 
 // RegisterScheduledJobs adds the Yishan agent's scheduled job tools, whose
-// projectId defaults to projectID (a project's id, or a local folder
-// workspace's id), calling the daemon over caller.
+// projectId defaults to projectID, calling the daemon over caller.
 func RegisterScheduledJobs(server *mcp.Server, caller schedulejob.Caller, projectID string) {
 	for _, definition := range schedulejob.Tools(schedulejob.RPCBackend{Caller: caller}, projectID) {
 		server.AddTool(&mcp.Tool{

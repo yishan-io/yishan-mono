@@ -190,7 +190,9 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 
 	tracker.StopTracking(ws.ID)
 	manager.Open(
-		workspace.Workspace{ID: ws.ID, Path: ws.Path, Kind: workspace.KindFolder, State: workspace.StateActive},
+		workspace.Workspace{
+			ID: ws.ID, Path: ws.Path, Kind: workspace.KindPrimary, NonGit: true, State: workspace.StateActive,
+		},
 	)
 	close(releaseRefresh)
 	<-refreshDone

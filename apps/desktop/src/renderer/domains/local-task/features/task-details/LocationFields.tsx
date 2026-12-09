@@ -7,7 +7,6 @@ import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/work
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { Task } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
-import { LuFolder } from "react-icons/lu";
 import { useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 
 type Props = { task: Task };
@@ -29,7 +28,6 @@ export function LocationFields({ task }: Props) {
   const detailsQuery = useLocalTaskDetails(task.id);
   const details = detailsQuery.data;
   const project = details?.project;
-  const folderName = task.projectKind === "folder" ? task.projectName : undefined;
 
   return (
     <>
@@ -50,8 +48,6 @@ export function LocationFields({ task }: Props) {
               iconTestId="local-task-project-icon"
             />
           </ButtonBase>
-        ) : folderName ? (
-          <Typography variant="body2">{folderName}</Typography>
         ) : (
           <Typography variant="body2" color="textSecondary">
             {task.projectId === null && details?.workspaces.length === 0
@@ -64,12 +60,7 @@ export function LocationFields({ task }: Props) {
         {(details?.workspaces.length ?? 0) > 0 ? (
           <Stack component="ul" spacing={0.25} sx={{ my: 0, p: 0, listStyle: "none" }}>
             {details?.workspaces.map((workspaceDisplay) => {
-              const KindIcon =
-                workspaceDisplay.kind === "local"
-                  ? PrimaryWorkspaceIcon
-                  : workspaceDisplay.kind === "folder"
-                    ? LuFolder
-                    : WorkspaceIcon;
+              const KindIcon = workspaceDisplay.kind === "local" ? PrimaryWorkspaceIcon : WorkspaceIcon;
               const isActive = workspaceDisplay.status === "active";
               return (
                 <Box component="li" key={workspaceDisplay.id} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>

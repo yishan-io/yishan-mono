@@ -1,6 +1,6 @@
 // Package service implements the workspace application service for the workspace.*,
 // file.*, and git.* RPC namespaces: workspace lifecycle application
-// operations (create/close/folder/health/hydrate/persist/relay/watch) and the
+// operations (create/close/health/hydrate/persist/relay/watch) and the
 // workspace-scoped file and git capability operations. It receives a small
 // dependency set and never imports the composition root or the daemon.
 package service

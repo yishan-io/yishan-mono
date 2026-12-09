@@ -5,6 +5,7 @@ import { SideNav } from "@renderer/ui/common/SideNav";
 import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isGitProject } from "../../queries/projectLookups";
 import { CommandsSection } from "./CommandsSection";
 import { GeneralSection } from "./GeneralSection";
 import { ScriptsSection } from "./ScriptsSection";
@@ -26,7 +27,8 @@ export function ProjectConfigDialog({ project, onClose }: Props) {
 
   useDialogRegistration(true);
 
-  const sectionItems = useMemo(() => getSectionItems(t), [t]);
+  const isGit = isGitProject(project);
+  const sectionItems = useMemo(() => getSectionItems(t, isGit), [t, isGit]);
 
   return (
     <FormDialog

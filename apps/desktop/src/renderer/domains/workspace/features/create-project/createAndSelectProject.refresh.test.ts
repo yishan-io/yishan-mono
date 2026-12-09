@@ -18,7 +18,6 @@ const apiMocks = vi.hoisted(() => ({
 const rpcMocks = vi.hoisted(() => ({
   filter: vi.fn(),
   listProjects: vi.fn(),
-  workspaceListLocalFolders: vi.fn(async (_params?: unknown) => []),
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
@@ -30,7 +29,6 @@ vi.mock("@renderer/transport/daemon", () => ({
         return rpcMocks.listProjects(params);
       }
       if (method === "project.create") return apiMocks.createProject(params);
-      if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
       if (method === "preferences.get") return { found: false };
       return undefined;
     },

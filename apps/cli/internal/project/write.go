@@ -6,20 +6,17 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 
 	"github.com/google/uuid"
 )
 
-// CreateResult holds the project that was created, or the local folder when the
-// path is not a git repository.
+// CreateResult holds the project that was created.
 type CreateResult struct {
-	Project *WithWorkspaces   `json:"project,omitempty"`
-	Folder  *workspace.Record `json:"folder,omitempty"`
+	Project *WithWorkspaces `json:"project,omitempty"`
 }
 
 // Create creates a project from a local checkout or a repository URL and opens
-// its primary workspace. A local path without git becomes a local folder.
+// its primary workspace. A local path without git makes a folder project.
 func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (CreateResult, error) {
 	if s.deps.Store == nil {
 		return CreateResult{}, fmt.Errorf("project storage is not available")
@@ -31,28 +28,21 @@ func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (Crea
 	s.checkoutMu.Lock()
 	defer s.checkoutMu.Unlock()
 	if req.LocalPath == "" {
-		return s.createProject(ctx, req)
+		return s.createProject(ctx, req, true)
 	}
 	checkout, err := s.deps.Checkouts.InspectCheckout(ctx, req.LocalPath)
 	if err != nil {
 		return CreateResult{}, err
 	}
-	if !checkout.IsGitRepository {
-		folder, err := s.deps.Checkouts.CreateFolder(ctx, req.Name, checkout.Path)
-		if err != nil {
-			return CreateResult{}, err
-		}
-		return CreateResult{Folder: &folder}, nil
-	}
 	if err := s.deps.Checkouts.CheckPathFree(ctx, checkout.Path, ""); err != nil {
 		return CreateResult{}, err
 	}
 	req.LocalPath, req.RepoURL = checkout.Path, checkout.RemoteURL
-	return s.createProject(ctx, req)
+	return s.createProject(ctx, req, checkout.IsGitRepository)
 }
 
-func (s *Service) createProject(ctx context.Context, req rpc.ProjectCreateParams) (CreateResult, error) {
-	project, err := buildNewProject(req)
+func (s *Service) createProject(ctx context.Context, req rpc.ProjectCreateParams, isGit bool) (CreateResult, error) {
+	project, err := buildNewProject(req, isGit)
 	if err != nil {
 		return CreateResult{}, err
 	}
@@ -77,7 +67,7 @@ func (s *Service) createProject(ctx context.Context, req rpc.ProjectCreateParams
 	return CreateResult{Project: &created}, nil
 }
 
-func buildNewProject(req rpc.ProjectCreateParams) (Project, error) {
+func buildNewProject(req rpc.ProjectCreateParams, isGit bool) (Project, error) {
 	prefix := strings.TrimSpace(req.TaskPrefix)
 	if err := validateTaskPrefix(prefix); err != nil {
 		return Project{}, invalidParams(err.Error())
@@ -90,27 +80,35 @@ func buildNewProject(req rpc.ProjectCreateParams) (Project, error) {
 	if req.ContextEnabled != nil {
 		project.ContextEnabled = *req.ContextEnabled
 	}
-	if err := applySource(&project, req); err != nil {
+	if err := applySource(&project, req, isGit); err != nil {
 		return Project{}, err
+	}
+	// A folder has no repository to keep notes out of and no worktrees to
+	// share them with, so it starts without a .my-context link; the user can
+	// still turn it on in the project's settings.
+	if project.SourceType == SourceFolder {
+		project.ContextEnabled = false
 	}
 	return project, nil
 }
 
 // applySource derives source type and repository identity: a repository URL
-// makes a git project, a local checkout without one is keyed by its own ID.
-// A project has one of the two.
-func applySource(project *Project, req rpc.ProjectCreateParams) error {
+// makes a git project, a local checkout without one is keyed by its own ID,
+// and a directory without git is a folder project with no repository.
+func applySource(project *Project, req rpc.ProjectCreateParams, isGit bool) error {
 	repoURL := strings.TrimSpace(req.RepoURL)
 	switch {
+	case !isGit && req.LocalPath != "":
+		project.SourceType = SourceFolder
 	case repoURL != "":
 		source, err := inferRepoSource(repoURL)
 		if err != nil {
 			return invalidParams(err.Error())
 		}
-		project.SourceType, project.RepoURL = "git", &repoURL
+		project.SourceType, project.RepoURL = SourceGit, &repoURL
 		project.RepoProvider, project.RepoKey = &source.Provider, &source.Key
 	case req.LocalPath != "":
-		project.SourceType, project.RepoKey = "git-local", &project.ID
+		project.SourceType, project.RepoKey = SourceGitLocal, &project.ID
 	default:
 		return invalidParams("a project needs a local path or a repository URL")
 	}
@@ -195,7 +193,7 @@ func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParam
 	if err != nil {
 		return Project{}, err
 	}
-	if project.SourceType != "git-local" {
+	if project.SourceType != SourceGitLocal {
 		return Project{}, invalidParams("only git-local projects can be promoted")
 	}
 	remoteURL := req.RemoteURL
@@ -203,7 +201,7 @@ func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParam
 	if err != nil {
 		return Project{}, invalidParams(err.Error())
 	}
-	sourceType := "git"
+	sourceType := SourceGit
 	update := Update{
 		SourceType:   &sourceType,
 		RepoURL:      &remoteURL,
@@ -258,7 +256,7 @@ func (s *Service) Reorder(ctx context.Context, req rpc.ProjectReorderParams) (rp
 }
 
 // ReorderWorkspaces stores the order of the listed workspaces within their
-// project or folder group.
+// project.
 func (s *Service) ReorderWorkspaces(ctx context.Context, req rpc.ProjectReorderWorkspacesParams) (rpc.OKResult, error) {
 	if s.deps.Store == nil {
 		return rpc.OKResult{}, invalidParams("no local database")

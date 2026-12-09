@@ -41,7 +41,7 @@ export function useRowDrag(rows: TreeRow[]) {
   };
 
   const getDragProps = (row: TreeRow): RowDragProps => ({
-    draggable: row.kind === "workspace" ? !row.workspace.isLocalFolder : !row.project.isLocalFolderGroup,
+    draggable: true,
     onDragStart: (event) => {
       event.stopPropagation();
       event.dataTransfer.effectAllowed = "move";

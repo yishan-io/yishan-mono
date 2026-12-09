@@ -45,6 +45,10 @@ type fakeCheckouts struct {
 	isFolder  bool
 	remoteURL string
 	usedPath  string
+	// repositoryRoot, when set, is the root of the repository around every path.
+	repositoryRoot string
+	// noCommits makes every repository a fresh one without commits.
+	noCommits bool
 
 	opened   []string
 	released []string
@@ -52,8 +56,13 @@ type fakeCheckouts struct {
 }
 
 func (f *fakeCheckouts) InspectCheckout(_ context.Context, path string) (project.Checkout, error) {
+	root := path
+	if f.repositoryRoot != "" {
+		root = f.repositoryRoot
+	}
 	return project.Checkout{
-		Path: path, IsGitRepository: !f.isFolder, RepositoryRoot: path, RemoteURL: f.remoteURL,
+		Path: path, IsGitRepository: !f.isFolder, RepositoryRoot: root, RemoteURL: f.remoteURL,
+		HasCommits: !f.isFolder && !f.noCommits,
 	}, nil
 }
 
@@ -62,14 +71,6 @@ func (f *fakeCheckouts) CheckPathFree(_ context.Context, path string, _ string) 
 		return errors.New("path is used")
 	}
 	return nil
-}
-
-func (f *fakeCheckouts) CreateFolder(
-	_ context.Context, name string, path string,
-) (workspace.Record, error) {
-	return workspace.Record{
-		ID: "folder", Name: name, LocalPath: path, Kind: workspace.KindFolder,
-	}, nil
 }
 
 func (f *fakeCheckouts) OpenPrimary(record workspace.Record) {

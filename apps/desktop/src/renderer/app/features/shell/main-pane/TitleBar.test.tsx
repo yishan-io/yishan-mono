@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { buildWorkspace } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,15 +18,23 @@ const remoteProject: ProjectWithWorkspaces = {
 
 const folderWorkspace = buildWorkspace({
   id: "folder-1",
-  projectId: "local-folder",
+  projectId: "notes",
   nodeId: "node-1",
-  name: "My Folder",
-  sourceBranch: "",
-  branch: "",
-  localPath: "/tmp/my-folder",
-  kind: "folder",
+  name: "Notes",
+  localPath: "/tmp/notes",
+  kind: "primary",
   status: "active",
+  nonGit: true,
 });
+
+const folderProject = {
+  id: "notes",
+  name: "Notes",
+  sourceType: "folder",
+  icon: "book",
+  color: "#222222",
+  workspaces: [folderWorkspace],
+} as unknown as ProjectWithWorkspaces;
 
 const mocked = vi.hoisted(() => {
   const stateRef: {
@@ -39,35 +46,7 @@ const mocked = vi.hoisted(() => {
       displayProjectIds: string[];
     };
   } = {
-    current: {
-      projects: [
-        {
-          id: "repo-1",
-          name: "Repo 1",
-          sourceType: "git",
-          repoKey: "repo-1",
-          icon: "folder",
-          color: "#111111",
-          workspaces: [],
-        } as unknown as ProjectWithWorkspaces,
-      ],
-      workspaces: [
-        {
-          id: "folder-1",
-          projectId: "local-folder",
-          nodeId: "node-1",
-          name: "My Folder",
-          sourceBranch: "",
-          branch: "",
-          localPath: "/tmp/my-folder",
-          kind: "folder",
-          status: "active",
-        } as WorkspaceRecord,
-      ],
-      selectedProjectId: "local-folder",
-      selectedWorkspaceId: "folder-1",
-      displayProjectIds: ["repo-1"],
-    },
+    current: { projects: [], workspaces: [], selectedProjectId: "", selectedWorkspaceId: "", displayProjectIds: [] },
   };
   return { stateRef, activateProject: vi.fn() };
 });
@@ -154,58 +133,43 @@ afterEach(() => {
 
 beforeEach(() => {
   mocked.stateRef.current = {
-    projects: [remoteProject],
+    projects: [remoteProject, folderProject],
     workspaces: [folderWorkspace],
-    selectedProjectId: LOCAL_FOLDER_PROJECT_ID,
+    selectedProjectId: "notes",
     selectedWorkspaceId: "folder-1",
-    displayProjectIds: ["repo-1"],
+    displayProjectIds: ["repo-1", "notes"],
   };
 });
 
 describe("TitleBar", () => {
-  it("renders the Local Folders label instead of unknown project when a folder is selected", () => {
+  it("shows a folder project without a workspace selector or commands", () => {
     render(<TitleBar />);
-    expect(screen.getByText("project.list.localFolders")).toBeTruthy();
-    expect(screen.queryByText("project.unknown")).toBeNull();
+
+    expect(screen.getByText("Notes")).toBeTruthy();
+    expect(screen.queryByTestId("main-pane-workspace-selector")).toBeNull();
+    expect(screen.queryByRole("button", { name: "project.commands.runAria" })).toBeNull();
   });
 
-  it("renders the folder workspace name in the workspace selector", () => {
-    render(<TitleBar />);
-    // The workspace selector shows the folder name (may also appear in the
-    // filtered workspace dropdown data).
-    expect(screen.getAllByText("My Folder").length).toBeGreaterThan(0);
-  });
-
-  it("renders a project name when a regular project is selected", () => {
+  it("renders a project name and the workspace selector when a git project is selected", () => {
     mocked.stateRef.current.selectedProjectId = "repo-1";
     mocked.stateRef.current.selectedWorkspaceId = "";
     render(<TitleBar />);
     expect(screen.getByText("Repo 1")).toBeTruthy();
     expect(screen.queryByText("project.unknown")).toBeNull();
+    expect(screen.getByTestId("main-pane-workspace-selector")).toBeTruthy();
   });
 });
 
 describe("ProjectSelector", () => {
-  const openMenu = () => {
+  it("lists folder projects with the other projects and opens their workspace", () => {
+    mocked.stateRef.current.selectedProjectId = "repo-1";
+    mocked.stateRef.current.selectedWorkspaceId = "";
     render(<TitleBar />);
     fireEvent.click(screen.getByRole("button", { name: "project.selected" }));
-  };
-
-  it("activates Local Folders when folder workspaces exist", () => {
-    openMenu();
-
-    fireEvent.click(screen.getByRole("menuitem", { name: "project.list.localFolders" }));
-
-    expect(mocked.activateProject).toHaveBeenCalledWith(
-      expect.objectContaining({ projectId: LOCAL_FOLDER_PROJECT_ID }),
-    );
-  });
-
-  it("does not render the Local Folders entry when there are no folder workspaces", () => {
-    mocked.stateRef.current.workspaces = [];
-    openMenu();
 
     expect(screen.getByRole("menuitem", { name: "Repo 1" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "project.list.localFolders" })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Notes" }));
+
+    expect(mocked.activateProject).toHaveBeenCalledWith({ projectId: "notes", workspaceId: "folder-1" });
   });
 });

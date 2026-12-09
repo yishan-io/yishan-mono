@@ -28,9 +28,9 @@ export function showRightPane() {
 /** Opens the right pane on one panel, or hides it when that panel is already open. */
 export function toggleRightPanel(pane: string) {
   const workspaceId = workspaceStore.getState().activeWorkspaceId;
-  // Folder workspaces have no git state: never open git tabs for them.
+  // A folder project's workspace has no git state: never open git tabs for it.
   const workspace = getWorkspaces().find((item) => item.id === workspaceId);
-  if ((pane === "changes" || pane === "pr") && workspace?.kind === "folder") {
+  if ((pane === "changes" || pane === "pr") && workspace?.nonGit) {
     return;
   }
 

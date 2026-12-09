@@ -20,12 +20,11 @@ export function useChangesTab() {
   const workspace = useWorkspace(workspaceId);
   const project = useProject(workspace?.projectId);
   const enabled = hasGit(workspace);
-  const targetBranch =
-    workspace?.kind === "folder"
-      ? ""
-      : toRemoteBranch(
-          workspace?.sourceBranch?.trim() || (project && projectPrimaryWorkspace(project)?.branch) || "main",
-        );
+  const targetBranch = workspace?.nonGit
+    ? ""
+    : toRemoteBranch(
+        workspace?.sourceBranch?.trim() || (project && projectPrimaryWorkspace(project)?.branch) || "main",
+      );
 
   const list = useQuery({ ...changeQueries.list(workspaceId), enabled });
   const commitsQuery = useQuery({ ...changeQueries.commits(workspaceId, targetBranch), enabled });
@@ -65,7 +64,7 @@ export function useChangesTab() {
     targetBranch,
     /** Reading for the first time; a try after a failure shows an empty list meanwhile. */
     isLoading: list.isLoading && list.failureCount === 0,
-    error: list.error && !isWorkspaceNotFoundError(list.error) ? list.error : null,
+    error: enabled && list.error && !isWorkspaceNotFoundError(list.error) ? list.error : null,
     comparison,
     commits: mergedCommits,
     sections: shownSections,

@@ -14,7 +14,7 @@ type Props = {
   children?: ReactNode;
 };
 
-/** A project's or a local folder's icon drawn in its color, without a background. */
+/** A project's icon drawn in its color, without a background. */
 export function ProjectIcon({ icon, color, size = 16, testId, children }: Props) {
   return (
     <Box

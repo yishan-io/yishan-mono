@@ -93,14 +93,21 @@ func reconcileMemoryOnStart(st stores, svc *services, lc *lifecycle) {
 		return
 	}
 	done := make(chan struct{})
+	started := false // start and stop run on one goroutine
 	lc.OnStart("memory reconcile", func() error {
+		started = true
 		go func() {
 			defer close(done)
 			reconcileMemory(context.Background(), st, svc)
 		}()
 		return nil
 	})
-	lc.OnStop(func() { <-done })
+	// A daemon whose start failed earlier stops without having started this.
+	lc.OnStop(func() {
+		if started {
+			<-done
+		}
+	})
 }
 
 func reconcileMemory(ctx context.Context, st stores, svc *services) {
@@ -152,13 +159,17 @@ func indexFileChanges(in infra, s state, mem *memory.Service, lc *lifecycle) {
 			log.Warn().Str("root", event.Root).Msg("memory indexing backlog full; dropping file changes")
 		}
 	})
+	started := false // start and stop run on one goroutine
 	lc.OnStart("memory file indexing", func() error {
+		started = true
 		go indexChanges(s, mem, changes, stop, done)
 		return nil
 	})
 	lc.OnStop(func() {
 		close(stop)
-		<-done
+		if started {
+			<-done
+		}
 	})
 }
 

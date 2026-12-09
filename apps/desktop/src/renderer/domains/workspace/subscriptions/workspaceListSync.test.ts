@@ -65,8 +65,6 @@ describe("startWorkspaceListSync", () => {
   it.each([
     ["keeps a shown workspace", "ws-2", "project-2", ["ws-2", "project-2"]],
     ["keeps a shown project whose workspace disappeared", "gone", "project-2", ["ws-2", "project-2"]],
-    ["keeps a loaded folder", "folder", "local-folder", ["folder", "local-folder"]],
-    ["never falls back to a folder", "gone", "local-folder", ["ws-1", "project-1"]],
     ["moves off a hidden project", "ws-hidden", "hidden", ["ws-1", "project-1"]],
   ])("%s", (_name, workspaceId, projectId, expected) => {
     seedProjects([{ id: "hidden" }, { id: "project-1" }, { id: "project-2" }], {
@@ -79,7 +77,6 @@ describe("startWorkspaceListSync", () => {
       workspace("ws-hidden", { projectId: "hidden" }),
       workspace("ws-1"),
       workspace("ws-2", { projectId: "project-2" }),
-      workspace("folder", { projectId: "", kind: "folder" }),
     ]);
 
     const { activeWorkspaceId, activeProjectId } = workspaceStore.getState();
@@ -90,7 +87,7 @@ describe("startWorkspaceListSync", () => {
     workspaceStore.setState({ activeProjectId: "", activeWorkspaceId: "gone" });
     seedProjects([]);
     stop = startWorkspaceListSync();
-    seedWorkspaces([workspace("folder", { kind: "folder" })]);
+    seedWorkspaces([workspace("ws-1")]);
     expect(workspaceStore.getState()).toMatchObject({ activeProjectId: "", activeWorkspaceId: "" });
   });
 });

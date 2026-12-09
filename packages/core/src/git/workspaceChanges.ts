@@ -6,11 +6,9 @@ export type WorkspaceChangeTotals = { files: number; additions: number; deletion
 
 const NO_CHANGES: WorkspaceChangeTotals = { files: 0, additions: 0, deletions: 0 };
 
-/** True when git can be asked about the workspace: a checkout that is there, not a plain folder. */
+/** True when git can be asked about the workspace: a checkout that is there, not a folder project's plain directory. */
 export function hasGit(workspace: WorkspaceRecord | undefined): workspace is WorkspaceRecord {
-  return Boolean(
-    workspace?.localPath && workspace.kind !== "folder" && (!workspace.state || workspace.state === "active"),
-  );
+  return Boolean(workspace?.localPath && !workspace.nonGit && (!workspace.state || workspace.state === "active"));
 }
 
 /** A branch as the remote has it; "" stays "". */

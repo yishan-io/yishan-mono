@@ -3,7 +3,6 @@
 import { rpcMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
 
 import { sessionStore } from "@renderer/domains/session";
-import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../state/workspaceStore";
 import { followWorkspaceListChanges } from "../subscriptions/workspaceListSync.testUtils";
@@ -149,58 +148,6 @@ describe("refreshWorkspaceLists", () => {
     expect(getWorkspaces()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "workspace-new", projectId: "project-2" })]),
     );
-  });
-
-  it("merges daemon local folders after the snapshot load()", async () => {
-    sessionStore.setState({ daemonId: "daemon-1" });
-    rpcMocks.listProjects.mockResolvedValueOnce([]);
-    rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
-    ]);
-
-    await loadWorkspaceSnapshot();
-
-    expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledTimes(1);
-    expect(getWorkspaces()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: "folder-1",
-          kind: "folder",
-          localPath: "/tmp/folder-1",
-        }),
-      ]),
-    );
-  });
-
-  it("restores the previously selected folder after a snapshot reload", async () => {
-    sessionStore.setState({ daemonId: "daemon-1" });
-    rpcMocks.listProjects.mockResolvedValueOnce([]);
-    rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
-    ]);
-    // The user is viewing a folder before the snapshot reload. The snapshot
-    // selection only considers project workspaces, so it would otherwise fall
-    // back to the first org workspace; it must stay on the folder.
-    workspaceStore.setState({
-      activeWorkspaceId: "folder-1",
-      activeProjectId: LOCAL_FOLDER_PROJECT_ID,
-    });
-    seedWorkspaces([
-      {
-        id: "folder-1",
-        projectId: LOCAL_FOLDER_PROJECT_ID,
-        name: "Folder 1",
-        sourceBranch: "",
-        branch: "",
-        localPath: "/tmp/folder-1",
-        kind: "folder",
-      },
-    ]);
-
-    await loadWorkspaceSnapshot();
-
-    expect(workspaceStore.getState().activeWorkspaceId).toBe("folder-1");
-    expect(workspaceStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
   });
 
   it("loads visible hydrated workspaces without reopening them in daemon", async () => {

@@ -25,15 +25,13 @@ func NewAnalytics(database *sql.DB) *Analytics {
 }
 
 // usageWhere builds the token_usage_hourly predicate (no leading WHERE) for
-// filter. The optional alias prefixes every column, e.g. "u.". A local
-// folder's usage carries no real project ID, so a folder filter matches its
-// workspace ID instead.
+// filter. The optional alias prefixes every column, e.g. "u.".
 func usageWhere(filter analytics.OverviewFilter, alias string) (string, []any) {
 	clauses := []string{alias + "bucket_start_hour_utc >= ?", alias + "bucket_start_hour_utc <= ?"}
 	args := []any{filter.Since.UnixMilli(), filter.Until.UnixMilli()}
 	if filter.ProjectID != "" {
-		clauses = append(clauses, "("+alias+"project_id = ? OR "+alias+"workspace_id = ?)")
-		args = append(args, filter.ProjectID, filter.ProjectID)
+		clauses = append(clauses, alias+"project_id = ?")
+		args = append(args, filter.ProjectID)
 	}
 	return strings.Join(clauses, " AND "), args
 }

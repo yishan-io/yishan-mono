@@ -32,7 +32,7 @@ func (err *KeyAllocationError) Unwrap() error { return err.Cause }
 
 // allocateTaskKey reserves the next display key for task from the local
 // counters: "<project prefix>-n" for project tasks, "PERS-n" for everything
-// else (no project, a folder project, or a project that no longer exists).
+// else (no project, or a project that no longer exists).
 func (s *Service) allocateTaskKey(ctx context.Context, task Task) (*string, error) {
 	scope, prefix, err := s.taskKeyScope(ctx, task)
 	if err != nil {
@@ -46,7 +46,7 @@ func (s *Service) allocateTaskKey(ctx context.Context, task Task) (*string, erro
 }
 
 func (s *Service) taskKeyScope(ctx context.Context, task Task) (string, string, error) {
-	if task.ProjectID == nil || (task.ProjectKind != nil && *task.ProjectKind == ProjectKindFolder) {
+	if task.ProjectID == nil {
 		return PersonalKeyScope, personalTaskKeyPrefix, nil
 	}
 	prefix, found, err := s.deps.TaskPrefixes.TaskPrefix(ctx, *task.ProjectID)

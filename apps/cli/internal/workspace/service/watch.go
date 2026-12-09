@@ -5,16 +5,14 @@ import (
 )
 
 // WatchAndTrack registers the filesystem watcher for a workspace and starts
-// PR tracking for its worktree path.
+// PR tracking for its worktree path. A non-git workspace is watched but has no
+// pull requests to track.
 func (s *Service) WatchAndTrack(ws workspace.Workspace) error {
-	if ws.Kind == workspace.KindFolder {
-		return nil
-	}
 	var watchErr error
 	if s.deps.Watchers != nil {
 		watchErr = s.deps.Watchers.Watch(ws.ID, ws.Path)
 	}
-	if s.deps.PRTracker != nil {
+	if s.deps.PRTracker != nil && !ws.NonGit {
 		s.deps.PRTracker.EnsureTracked(ws.Path, true)
 	}
 	return watchErr

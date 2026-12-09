@@ -3,11 +3,10 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { ProjectCreateParams, ProjectCreateResult, ProjectUpdateParams } from "@yishan-io/core/daemon/generated";
 import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
-import { refreshProjects, updateCachedProjects, updateLocalFolders } from "../queries/workspaceCache";
-import { toListedFolder } from "../queries/workspaceQueries";
+import { refreshProjects, updateCachedProjects } from "../queries/workspaceCache";
 
 /**
- * Creates one project; a local path without git becomes a local folder.
+ * Creates one project; a local path without git makes a folder project.
  * Returns nothing when the session changed meanwhile: the result is not shown then.
  */
 export async function createProject(input: ProjectCreateParams): Promise<ProjectCreateResult | undefined> {
@@ -16,13 +15,7 @@ export async function createProject(input: ProjectCreateParams): Promise<Project
     const created = await daemonClient.call("project.create", input);
     if (!scope.isCurrent()) return undefined;
 
-    const { project, folder } = created;
-    if (folder) {
-      updateLocalFolders((draft) => {
-        draft.push(toListedFolder(folder));
-      });
-    }
-
+    const { project } = created;
     if (project) {
       updateCachedProjects((draft) => {
         draft.push(project);
@@ -173,6 +166,24 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
     await refreshProjects();
   } catch (error) {
     console.error("Failed to promote git-local project", { projectId, remoteUrl, error });
+    throw new Error(getErrorMessage(error));
+  } finally {
+    scope.dispose();
+  }
+}
+
+/**
+ * Upgrades a folder project to a Git project in place, once its folder is a Git repository. The daemon keeps the
+ * project's id and workspace and refuses a folder that is not a repository root; the refusal is thrown.
+ */
+export async function upgradeProjectToGit(projectId: string): Promise<void> {
+  const scope = trackQueryScope();
+  try {
+    await daemonClient.call("project.upgradeToGit", { projectId });
+    if (!scope.isCurrent()) return;
+    await refreshProjects();
+  } catch (error) {
+    console.error("Failed to upgrade project to Git", { projectId, error });
     throw new Error(getErrorMessage(error));
   } finally {
     scope.dispose();

@@ -81,7 +81,7 @@ func (s *Service) WorkspaceInsights(
 	return s.deps.Store.GetWorkspaceInsights(ctx, filter)
 }
 
-// Projects returns the projects and local folders with usage in the requested
+// Projects returns the projects with usage in the requested
 // range, for the project picker. The request's projectId is ignored.
 func (s *Service) Projects(
 	ctx context.Context, request rpc.OverviewQueryParams,

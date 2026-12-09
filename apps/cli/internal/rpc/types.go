@@ -191,7 +191,7 @@ type MemoryUpdateConfigParams struct {
 // ---- project namespace ----
 
 // ProjectCreateParams creates a project from a local checkout (LocalPath) or a
-// repository URL. A LocalPath without git creates a local folder instead.
+// repository URL. A LocalPath without git creates a folder project.
 type ProjectCreateParams struct {
 	Name           string `json:"name"`
 	TaskPrefix     string `json:"taskPrefix"`
@@ -229,12 +229,12 @@ type ProjectReorderParams struct {
 }
 
 // ProjectReorderWorkspacesParams sets the order of the listed workspaces
-// within their project or folder group.
+// within their project.
 type ProjectReorderWorkspacesParams struct {
 	WorkspaceIDs []string `json:"workspaceIds"`
 }
 
-// ProjectRefParams identifies one project (delete, ensureTaskPrefix).
+// ProjectRefParams identifies one project (delete, ensureTaskPrefix, upgradeToGit).
 type ProjectRefParams struct {
 	ProjectID string `json:"projectId"`
 }
@@ -252,9 +252,8 @@ type ScheduledJobListParams struct {
 	ProjectID string `json:"projectId,omitempty"`
 }
 
-// ScheduledJobCreateParams creates a job that runs on this daemon's node.
-// ProjectID is a project's id, or a local folder workspace's id: the job then
-// runs in the folder instead of a project's primary checkout.
+// ScheduledJobCreateParams creates a job that runs on this daemon's node, in
+// the primary workspace of project ProjectID.
 type ScheduledJobCreateParams struct {
 	ProjectID      string  `json:"projectId"`
 	NodeID         string  `json:"nodeId,omitempty"`
@@ -341,13 +340,4 @@ type SystemCLIToolUninstallParams struct {
 type WorkspaceRenameParams struct {
 	WorkspaceID string `json:"workspaceId"`
 	Name        string `json:"name"`
-}
-
-// WorkspaceUpdateParams sets a workspace's display name and, for a local
-// folder, its icon and color; a field left out stays as it is.
-type WorkspaceUpdateParams struct {
-	WorkspaceID string  `json:"workspaceId"`
-	Name        *string `json:"name,omitempty"`
-	Icon        *string `json:"icon,omitempty"`
-	Color       *string `json:"color,omitempty"`
 }

@@ -50,10 +50,10 @@ func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string
 		healthErr = statErr.Error()
 	}
 
-	// Folder workspaces are plain directories, never git worktrees; skip the
-	// git-worktree check so an open folder is never marked not-worktree/error.
+	// A folder project's workspace is a plain directory, never a git worktree;
+	// skip the git-worktree check so it is never marked not-worktree/error.
 	// Path-missing detection above still applies.
-	if ws.Kind != workspace.KindFolder && healthErr == "" {
+	if !ws.NonGit && healthErr == "" {
 		isWorktree, checkErr := isGitWorktree(ws.Path)
 		if checkErr != nil {
 			state = workspace.StateError

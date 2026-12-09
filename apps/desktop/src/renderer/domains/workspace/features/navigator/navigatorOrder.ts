@@ -5,7 +5,7 @@ import { getWorkspaces } from "../../queries/workspaceLookups";
 /**
  * The navigator's workspace rows, in its order: the visible projects in the
  * daemon's order, each project's workspaces grouped by node (keeping the
- * daemon's order within a node), then the local folders.
+ * daemon's order within a node).
  */
 export function orderNavigatorWorkspaces(
   visibleProjects: readonly Pick<ProjectWithWorkspaces, "id">[],
@@ -18,7 +18,7 @@ export function orderNavigatorWorkspaces(
     else workspacesByProjectId.set(workspace.projectId, [workspace]);
   }
 
-  const ordered = visibleProjects.flatMap((project) => {
+  return visibleProjects.flatMap((project) => {
     const projectWorkspaces = workspacesByProjectId.get(project.id) ?? [];
     return projectWorkspaces.sort((a, b) => {
       const left = nodeOf(a);
@@ -26,7 +26,6 @@ export function orderNavigatorWorkspaces(
       return left === right ? 0 : left < right ? -1 : 1;
     });
   });
-  return [...ordered, ...workspaces.filter((workspace) => workspace.kind === "folder")];
 }
 
 const nodeOf = (workspace: WorkspaceRecord) => workspace.nodeId || "unknown";

@@ -1,6 +1,7 @@
 import { useQueryScope } from "@renderer/domains/session";
-import { type ProjectOrFolder, useProjectsAndFolders } from "@renderer/domains/workspace";
+import { useProjects } from "@renderer/domains/workspace";
 import { useQuery } from "@tanstack/react-query";
+import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import { useMemo } from "react";
 import { type OverviewFilters, overviewQueries, withProjectNames } from "../queries/overviewQueries";
 import { overviewStore } from "../state/overviewStore";
@@ -21,25 +22,25 @@ export function useOverviewModelBreakdown() {
   return useQuery(overviewQueries.modelBreakdown(useQueryScope(), useOverviewFilters()));
 }
 
-/** Workspace insights with project names resolved from the project and folder list. */
+/** Workspace insights with project names resolved from the project list. */
 export function useOverviewWorkspaceInsights() {
   const query = useQuery(overviewQueries.workspaceInsights(useQueryScope(), useOverviewFilters()));
-  const projects = useProjectsAndFolders();
+  const projects = useProjects();
   const data = useMemo(() => (query.data ? withProjectNames(query.data, projects) : undefined), [query.data, projects]);
   return { ...query, data };
 }
 
 /**
- * The projects and local folders the project filter offers: those with usage in the time range, plus the
+ * The projects the project filter offers: those with usage in the time range, plus the
  * selected one so the current choice never vanishes from the list.
  */
-export function useOverviewProjectOptions(): ProjectOrFolder[] {
+export function useOverviewProjectOptions(): ProjectWithWorkspaces[] {
   const range = overviewStore((state) => state.timeRange);
   const selectedProjectId = overviewStore((state) => state.selectedProjectId);
   const { data } = useQuery(overviewQueries.projects(useQueryScope(), range));
-  const entries = useProjectsAndFolders();
+  const projects = useProjects();
   return useMemo(() => {
     const used = new Set(data?.projectIds ?? []);
-    return entries.filter((entry) => used.has(entry.id) || entry.id === selectedProjectId);
-  }, [data, entries, selectedProjectId]);
+    return projects.filter((project) => used.has(project.id) || project.id === selectedProjectId);
+  }, [data, projects, selectedProjectId]);
 }

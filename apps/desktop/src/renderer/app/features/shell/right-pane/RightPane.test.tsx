@@ -96,6 +96,11 @@ vi.mock("../../../../domains/workspace/queries/workspaceLookups", async () =>
     () => workspaceStoreState.current.workspaces as never,
   ),
 );
+vi.mock("../../../../domains/workspace/queries/projectLookups", async () =>
+  (await import("../../../../domains/workspace/queries/lookupsMock.testUtils")).createProjectLookupsMock(
+    () => workspaceStoreState.current.projects as never,
+  ),
+);
 vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
   workspaceStore: Object.assign(
     vi.fn((selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
@@ -234,25 +239,20 @@ describe("RightPane", () => {
     expect(await screen.findByTestId("mock-changes-tab")).toBeTruthy();
   });
 
-  it("falls back to the files pane for a folder workspace with no project", async () => {
+  it("falls back to the files pane for a folder project", async () => {
     const previousProjects = workspaceStoreState.current.projects;
     const previousWorkspaces = workspaceStoreState.current.workspaces;
-    // Folder workspaces have no real project: selectedProject resolves to
-    // undefined. The
-    // workspace-first folder guard must keep the changes pane hidden.
-    workspaceStoreState.current.projects = [];
-    workspaceStoreState.current.workspaces = [
-      {
-        id: "workspace-1",
-        projectId: "local-folder",
-        name: "Folder",
-        title: "Folder",
-        sourceBranch: "",
-        branch: "",
-        localPath: "/tmp/repo",
-        kind: "folder",
-      },
+    const notesPrimary = {
+      id: "workspace-1",
+      projectId: "notes",
+      name: "Notes",
+      localPath: "/tmp/notes",
+      kind: "primary",
+    };
+    workspaceStoreState.current.projects = [
+      { id: "notes", name: "Notes", sourceType: "folder", workspaces: [notesPrimary] },
     ];
+    workspaceStoreState.current.workspaces = [notesPrimary];
 
     render(<RightPane />);
 

@@ -32,3 +32,25 @@ func TestListWithWorkspaces_ServesLocalRows(t *testing.T) {
 		t.Fatalf("unexpected local list: %#v", projects)
 	}
 }
+
+func TestListWithWorkspaces_MarksFolderProjectWorkspacesNonGit(t *testing.T) {
+	svc, database := newLocalTestService(t)
+	projects := projectstore.NewProjects(database)
+	for _, record := range []project.Project{
+		{ID: "folder", Name: "Notes", SourceType: project.SourceFolder},
+		{ID: "repo", Name: "Repo", SourceType: "git-local"},
+	} {
+		primary := &project.PrimaryWorkspaceInput{ID: record.ID + "-ws", NodeID: "node-1", LocalPath: "/" + record.ID}
+		if err := projects.Create(context.Background(), record, primary); err != nil {
+			t.Fatalf("create %s: %v", record.ID, err)
+		}
+	}
+
+	nonGit := map[string]bool{}
+	for _, listed := range listWithWorkspaces(t, svc) {
+		nonGit[listed.ID] = listed.Workspaces[0].NonGit
+	}
+	if !nonGit["folder"] || nonGit["repo"] {
+		t.Fatalf("nonGit = %v, want only the folder project's workspace marked", nonGit)
+	}
+}

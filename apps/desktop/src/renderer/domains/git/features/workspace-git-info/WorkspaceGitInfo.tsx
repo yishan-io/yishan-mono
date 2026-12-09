@@ -41,12 +41,11 @@ function BranchRow({ label, branch }: { label: string; branch: string }) {
  */
 export function WorkspaceGitInfo({ workspace }: WorkspaceGitInfoProps) {
   const { t } = useTranslation();
-  const isFolder = workspace.kind === "folder";
-  const hasGit = !isFolder && Boolean(workspace.localPath);
+  const hasGit = !workspace.nonGit && Boolean(workspace.localPath);
   const { data: currentBranch = "" } = useQuery(branchQueries.current(hasGit ? workspace.id : undefined));
   const { data: pullRequest } = useQuery({ ...pullRequestQueries.live(workspace.id), enabled: false });
 
-  if (isFolder) {
+  if (workspace.nonGit) {
     return null;
   }
 

@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 function renderTree(projects: TreeProject[], workspaces: TreeWorkspace[], foldedProjectIds: string[] = []) {
-  const rows = buildTreeRows({ projects, workspaces, foldedProjectIds, localFoldersLabel: "Local Folders" });
+  const rows = buildTreeRows({ projects, workspaces, foldedProjectIds });
   render(<NavigatorTree renderGitStatus={() => null} rows={rows} onFold={onFold} />);
 }
 
@@ -48,7 +48,8 @@ const project1 = { id: "project-1", name: "Project 1" };
 const project2 = { id: "project-2", name: "Project 2" };
 const workspace1 = { id: "workspace-1", name: "Workspace 1", projectId: "project-1" };
 const workspace2 = { id: "workspace-2", name: "Workspace 2", projectId: "project-2" };
-const folders = [{ id: "folder-1", name: "My Folder", projectId: "local-folder", isLocalFolder: true }];
+const notesWorkspace = { id: "notes-primary", name: "Notes", projectId: "notes", kind: "local" as const };
+const notes = { id: "notes", name: "Notes", folderWorkspace: notesWorkspace };
 
 describe("NavigatorTree", () => {
   it("moves workspace selection with the arrow keys across project boundaries, wrapping at the ends", () => {
@@ -112,34 +113,32 @@ describe("NavigatorTree", () => {
   });
 });
 
-describe("NavigatorTree local folders", () => {
-  it("shows folders under the group row, without create, menu or close actions", () => {
-    renderTree([], folders);
+describe("NavigatorTree folder projects", () => {
+  it("shows a folder project as one row with its menu, without create, fold or workspace actions", () => {
+    renderTree([notes], [notesWorkspace]);
 
-    expect(screen.getByText("Local Folders")).toBeTruthy();
-    expect(screen.getByTestId("workspace-folder-icon-folder-1")).toBeTruthy();
+    expect(screen.getByTestId("project-row-notes")).toBeTruthy();
+    expect(screen.getByLabelText("project.actions.menu")).toBeTruthy();
     expect(screen.queryByLabelText("workspace.actions.add")).toBeNull();
-    expect(screen.queryByLabelText("project.actions.menu")).toBeNull();
-    expect(screen.queryByTestId("workspace-actions-folder-1")).toBeNull();
+    expect(screen.queryByRole("button", { name: "project.actions.collapse" })).toBeNull();
+    expect(screen.queryByTestId("workspace-row-notes-primary")).toBeNull();
   });
 
-  it("folds the group from its chevron and its row, never selecting it as a project", () => {
-    renderTree([], folders);
+  it("opens the folder project's workspace from its row", () => {
+    renderTree([notes], [notesWorkspace]);
 
-    fireEvent.click(screen.getByRole("button", { name: "project.actions.collapse" }));
-    fireEvent.click(screen.getByText("Local Folders"));
+    fireEvent.click(screen.getByText("Notes"));
 
-    expect(onFold.mock.calls).toEqual([
-      ["local-folder", true],
-      ["local-folder", true],
-    ]);
+    expect(activateWorkspace).toHaveBeenCalledWith({ workspaceId: "notes-primary", projectId: "notes" });
     expect(activateProject).not.toHaveBeenCalled();
   });
 
-  it("selects a folder workspace with the sentinel project id", () => {
-    renderTree([], folders);
+  it("steps onto a folder project's row with the arrow keys", () => {
+    workspaceStore.setState({ activeWorkspaceId: "workspace-1" });
+    renderTree([project1, notes], [workspace1, notesWorkspace]);
 
-    fireEvent.click(screen.getByTestId("workspace-row-folder-1"));
-    expect(activateWorkspace).toHaveBeenCalledWith({ workspaceId: "folder-1", projectId: "local-folder" });
+    fireEvent.keyDown(screen.getByRole("tree"), { key: "ArrowDown" });
+
+    expect(activateWorkspace).toHaveBeenLastCalledWith({ workspaceId: "notes-primary", projectId: "notes" });
   });
 });

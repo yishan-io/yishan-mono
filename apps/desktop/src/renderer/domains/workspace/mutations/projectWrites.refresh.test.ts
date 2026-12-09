@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   projectRpc: vi.fn(),
   request: vi.fn(),
   listProjects: vi.fn(),
-  listFolders: vi.fn(),
 }));
 vi.mock("@renderer/transport/daemon", () => ({
   daemonClient: {
@@ -72,7 +71,6 @@ function snapshot(localPath = "/old", name = "Stale") {
 beforeEach(() => {
   rendererQueryClient.clear();
   vi.resetAllMocks();
-  mocks.listFolders.mockResolvedValue([]);
   mocks.listProjects.mockResolvedValue([]);
   sessionStore.setState({
     daemonId: "node",
@@ -109,7 +107,6 @@ beforeEach(() => {
     if (method === "preferences.get")
       return { found: true, value: { isInitialized: true, displayProjectIds: ["project"] } };
     if (method === "project.listWithWorkspaces") return mocks.listProjects();
-    if (method === "workspace.listLocalFolders") return mocks.listFolders();
     return {};
   });
 });
@@ -160,18 +157,6 @@ describe("project writes and snapshot loads", () => {
     await loadWorkspaceSnapshot();
     pendingSave.resolve(snapshot("/new", "Saved")[0]);
     await saving;
-    expectSavedPath();
-  });
-
-  it("keeps the saved path when a folder load finishes after a path save", async () => {
-    const pendingFolders = defer<[]>();
-    mocks.listProjects.mockResolvedValueOnce(snapshot());
-    mocks.listFolders.mockReturnValueOnce(pendingFolders.promise);
-    const loading = loadWorkspaceSnapshot();
-    await vi.waitFor(() => expect(mocks.listFolders).toHaveBeenCalledTimes(1));
-    await savePath();
-    pendingFolders.resolve([]);
-    await loading;
     expectSavedPath();
   });
 

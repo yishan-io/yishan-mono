@@ -10,7 +10,6 @@ import (
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"github.com/rs/zerolog/log"
 )
@@ -31,6 +30,7 @@ func (s *Service) InspectCheckout(ctx context.Context, path string) (project.Che
 	return project.Checkout{
 		Path: resolvedPath, IsGitRepository: inspect.IsGitRepository,
 		RepositoryRoot: canonicalizeOptionalPath(inspect.RepositoryRoot), RemoteURL: inspect.RemoteURL,
+		HasCommits: inspect.HasCommits,
 	}, nil
 }
 
@@ -85,44 +85,24 @@ func (s *Service) CheckPathFree(ctx context.Context, path string, workspaceID st
 	return nil
 }
 
-// CreateFolder stores and opens a local folder workspace.
-func (s *Service) CreateFolder(
-	ctx context.Context, name string, path string,
-) (workspace.Record, error) {
-	if err := s.CheckPathFree(ctx, path, ""); err != nil {
-		return workspace.Record{}, err
-	}
-	created, err := s.deps.WorkspaceStore.CreateFolder(ctx, workspacestore.FolderInput{
-		LocalPath: path, NodeID: s.deps.NodeID, Name: name,
-	})
-	if err != nil {
-		if isFolderPathUniqueViolation(err) {
-			return workspace.Record{}, pathExistsError(path)
-		}
-		return workspace.Record{}, err
-	}
-	stored, err := s.deps.WorkspaceStore.Get(ctx, created.ID)
-	if err != nil {
-		return workspace.Record{}, err
-	}
-	s.openRecord(stored)
-	return s.deps.Registry.ApplyRuntime([]workspace.Record{stored})[0], nil
-}
-
-// OpenPrimary opens a primary workspace, or moves the open one to its new path.
+// OpenPrimary opens a primary workspace. An open one is opened again when its
+// path or its git kind changed: a moved project, or a folder project upgraded
+// to git, which needs git ignore rules and pull request tracking.
 func (s *Service) OpenPrimary(record workspace.Record) {
+	nonGit := !s.isGitProject(s.background, record.ProjectID)
 	existing, isOpen := s.deps.Registry.Get(record.ID)
-	if isOpen && existing.Path != canonicalizeWorkspacePath(record.LocalPath) {
+	moved := existing.Path != canonicalizeWorkspacePath(record.LocalPath)
+	if isOpen && (moved || existing.NonGit != nonGit) {
 		s.unwatch(existing.Path)
 		s.stopTracking(existing.ID)
 	}
-	s.openRecord(record)
+	s.openRecord(record, nonGit)
 }
 
 // openRecord registers a stored workspace and starts watching it.
-func (s *Service) openRecord(record workspace.Record) {
+func (s *Service) openRecord(record workspace.Record, nonGit bool) {
 	opened := s.registerOpenWorkspace(workspace.OpenRequest{
-		ID: record.ID, Path: record.LocalPath, ProjectID: record.ProjectID, Kind: record.Kind,
+		ID: record.ID, Path: record.LocalPath, ProjectID: record.ProjectID, Kind: record.Kind, NonGit: nonGit,
 	}, canonicalizeWorkspacePath(record.LocalPath))
 	if err := s.WatchAndTrack(opened); err != nil {
 		log.Warn().Err(err).Str("workspaceId", opened.ID).Msg("failed to watch opened workspace")

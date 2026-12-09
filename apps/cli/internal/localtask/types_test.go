@@ -109,7 +109,6 @@ func TestWorkspaceDisplayKind_MapsInternalKindsToDetailWireContract(t *testing.T
 	}{
 		{name: "worktree is managed", kind: "worktree", want: WorkspaceDisplayKindManaged},
 		{name: "primary is local", kind: "primary", want: WorkspaceDisplayKindLocal},
-		{name: "folder remains folder", kind: "folder", want: WorkspaceDisplayKindFolder},
 		{name: "unknown legacy kind is managed", kind: "legacy", want: WorkspaceDisplayKindManaged},
 	}
 	for _, testCase := range testCases {

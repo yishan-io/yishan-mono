@@ -165,13 +165,6 @@ describe("TaskDetails", () => {
             kind: "managed",
             status: "active",
           },
-          {
-            id: "workspace-folder",
-            projectId: "project-1",
-            name: "Folder workspace",
-            kind: "folder",
-            status: "closed",
-          },
         ],
       },
     });
@@ -179,8 +172,7 @@ describe("TaskDetails", () => {
 
     expect(screen.getByText("Local workspace")).toBeTruthy();
     expect(screen.getByText("Managed workspace")).toBeTruthy();
-    expect(screen.getByText("Folder workspace")).toBeTruthy();
-    expect(screen.getAllByTestId("local-task-workspace-icon")).toHaveLength(3);
+    expect(screen.getAllByTestId("local-task-workspace-icon")).toHaveLength(2);
     expect(screen.queryByText("workspace-unresolved-id")).toBeNull();
   });
 

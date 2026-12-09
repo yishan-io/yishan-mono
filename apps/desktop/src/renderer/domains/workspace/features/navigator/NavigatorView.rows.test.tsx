@@ -2,13 +2,13 @@
 
 import {
   mocked,
-  renderFolderList,
+  renderFolderProject,
   renderNavigatorView,
   renderRepoList,
   setupNavigatorTests,
 } from "./NavigatorView.testSetup";
 
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { openCreateWorkspace } from "./popups/navigatorPopupStore";
 
@@ -109,58 +109,45 @@ describe("NavigatorView rows", () => {
     expect(mocked.activateProject).not.toHaveBeenCalled();
   });
 
-  it("folds the Local Folders group to hide folder children", () => {
-    renderFolderList();
+  it("shows a folder project as one selected row, without fold or create actions", () => {
+    renderFolderProject();
 
-    // The group renders expanded with folder children visible.
-    expect(screen.getByText("My Folder")).toBeTruthy();
-    const collapseButton = screen.getByRole("button", { name: "project.actions.collapse" });
-    expect(collapseButton).toBeTruthy();
-
-    fireEvent.click(collapseButton);
-
-    // Folding the group hides the folder child rows.
-    expect(screen.queryByText("My Folder")).toBeNull();
+    const row = screen.getByTestId("project-row-notes");
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(within(row).queryByRole("button", { name: "project.actions.collapse" })).toBeNull();
+    expect(within(row).queryByLabelText("workspace.actions.add")).toBeNull();
+    expect(screen.queryByTestId("workspace-row-notes-primary")).toBeNull();
   });
 
-  it("draws a folder's icon in its color without a background, and in the text color without one", () => {
-    renderFolderList({ icon: "bot", color: "#40A02B" });
-    const colored = screen.getByTestId("workspace-folder-icon-folder-1");
-    expect(getComputedStyle(colored).color).toBe("rgb(64, 160, 43)");
-    cleanup();
-
-    renderFolderList({ icon: "bot" });
-    expect(getComputedStyle(screen.getByTestId("workspace-folder-icon-folder-1")).color).not.toBe("rgb(64, 160, 43)");
-  });
-
-  it("shows a folder's running and unread state on its icon, like any workspace's", () => {
-    renderFolderList();
-    mocked.stateRef.current.agentStatusByWorkspaceId = { "folder-1": "running" };
-    cleanup();
-    renderNavigatorView();
-    expect(screen.getByTestId("workspace-status-running-spinner-folder-1")).toBeTruthy();
-
-    mocked.stateRef.current.agentStatusByWorkspaceId = {};
-    mocked.stateRef.current.unreadToneByWorkspaceId = { "folder-1": "success" };
-    cleanup();
-    renderNavigatorView();
-    expect(screen.queryByTestId("workspace-status-running-spinner-folder-1")).toBeNull();
-    expect(screen.getByTestId("workspace-status-done-badge-folder-1")).toBeTruthy();
-  });
-
-  it("shows stacked folders on the Local Folders group row", () => {
-    renderFolderList();
-    expect(screen.getByTestId("local-folders-group-icon").querySelector("svg")).not.toBeNull();
-  });
-
-  it("does not select a project when the Local Folders group row is clicked", () => {
-    renderFolderList();
+  it("opens the folder project's workspace when its row is clicked", () => {
+    renderFolderProject();
     mocked.activateProject.mockClear();
 
-    fireEvent.click(screen.getByText("project.list.localFolders"));
+    fireEvent.click(screen.getByText("Notes"));
 
-    // Clicking the group only folds/unfolds it; no project selection occurs.
+    expect(mocked.activateWorkspace).toHaveBeenCalledWith({ workspaceId: "notes-primary", projectId: "notes" });
     expect(mocked.activateProject).not.toHaveBeenCalled();
+  });
+
+  it("draws a folder project's icon in its color", () => {
+    renderFolderProject({ color: "#40A02B" });
+    const icon = screen.getByTestId("project-row-icon-notes");
+    expect(getComputedStyle(icon).color).toBe("rgb(64, 160, 43)");
+  });
+
+  it("shows a folder project's running and unread state on its icon, like any workspace's", () => {
+    renderFolderProject();
+    mocked.stateRef.current.agentStatusByWorkspaceId = { "notes-primary": "running" };
+    cleanup();
+    renderNavigatorView();
+    expect(screen.getByTestId("workspace-status-running-spinner-notes-primary")).toBeTruthy();
+
+    mocked.stateRef.current.agentStatusByWorkspaceId = {};
+    mocked.stateRef.current.unreadToneByWorkspaceId = { "notes-primary": "success" };
+    cleanup();
+    renderNavigatorView();
+    expect(screen.queryByTestId("workspace-status-running-spinner-notes-primary")).toBeNull();
+    expect(screen.getByTestId("workspace-status-done-badge-notes-primary")).toBeTruthy();
   });
 
   it("opens create workspace dialog from repo action", () => {

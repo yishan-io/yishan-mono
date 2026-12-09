@@ -2,7 +2,6 @@ import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { projectKeys } from "./projectQueries";
-import { toListedFolder, workspaceKeys } from "./workspaceQueries";
 
 /**
  * Test seeding for project data. Writes the cached projects of the current
@@ -107,13 +106,12 @@ export function buildWorkspace(overrides: Partial<WorkspaceRecord> & { id: strin
  * Test seeding for workspace data. Writes the cached data of the current
  * session scope that the workspace lookups read: project workspaces into
  * their cached projects (a project the test did not seed is added hidden, so
- * its workspaces show), local folders into the folder query.
+ * its workspaces show).
  */
 export function seedWorkspaces(workspaces: Array<Partial<WorkspaceRecord> & { id: string }>): void {
   const scope = getQueryScope();
   const records = workspaces.map((workspace) => buildWorkspace(workspace));
-  const folders = records.filter((workspace) => workspace?.kind === "folder").map(toListedFolder);
-  const projectWorkspaces = records.filter((workspace) => workspace?.kind !== "folder");
+  const projectWorkspaces = records;
   const existing =
     rendererQueryClient.getQueryData<ProjectWithWorkspaces[]>(projectKeys.listWithWorkspaces(scope)) ?? [];
   const projects: ProjectWithWorkspaces[] = existing.map((project) => ({
@@ -132,7 +130,6 @@ export function seedWorkspaces(workspaces: Array<Partial<WorkspaceRecord> & { id
     );
   }
   rendererQueryClient.setQueryData<ProjectWithWorkspaces[]>(projectKeys.listWithWorkspaces(scope), projects);
-  rendererQueryClient.setQueryData<WorkspaceRecord[]>(workspaceKeys.localFolders(scope), folders);
 }
 
 /** Clears seeded workspaces. */
