@@ -1,14 +1,10 @@
 import { Box, Typography } from "@mui/material";
 import { splitModelId, toModelOption, useModels } from "@renderer/domains/model";
+import { clampThinkingLevel, formatSupportedThinkingLevels, isThinkingLevelSupported } from "@yishan-io/core/agentChat";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/types";
 import { AgentModelSelector } from "../select-model/AgentModelSelector";
-import {
-  clampThinkingLevel,
-  formatSupportedThinkingLevels,
-  isThinkingLevelSupported,
-} from "../select-model/thinkingLevels";
 
 type ModelThinkingSelectorProps = {
   model: string;

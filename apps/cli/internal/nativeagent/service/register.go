@@ -77,7 +77,7 @@ func (s *Service) registerSession(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionGetMessages, with(s, (*Service).GetMessages), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionGetState, with(s, (*Service).GetState), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionSetModel, with(s, (*Service).SetModel), rpc.AllowRemote)
-	rpc.Register(router, MethodAgentSessionSetThinkingLevel, with(s, (*Service).SetThinkingLevel))
+	rpc.Register(router, MethodAgentSessionSetThinkingLevel, with(s, (*Service).SetThinkingLevel), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionGetStats, with(s, (*Service).GetStats))
 	rpc.Register(router, MethodAgentSessionRespondUI, with(s, (*Service).RespondUI), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionRename, with(s, (*Service).Rename))

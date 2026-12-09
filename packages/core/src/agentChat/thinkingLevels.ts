@@ -1,4 +1,9 @@
-import type { AgentModel } from "../../chat/types";
+/** What a model says about its reasoning: whether it reasons, and which levels its provider maps. */
+export type ThinkingCapability = {
+  reasoning?: boolean;
+  /** Per-level provider mapping; a null value marks the level as unsupported. */
+  thinkingLevelMap?: Record<string, string | null>;
+};
 
 /**
  * Thinking levels in pi's canonical order (pi-ai EXTENDED_THINKING_LEVELS).
@@ -22,9 +27,7 @@ export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
  * absent field means "unknown" because daemon-sourced models (settings dialog)
  * may lack it — the safe direction is to not under-report support.
  */
-export function getSupportedThinkingLevels(
-  model: Pick<AgentModel, "reasoning" | "thinkingLevelMap"> | null | undefined,
-): ThinkingLevel[] {
+export function getSupportedThinkingLevels(model: ThinkingCapability | null | undefined): ThinkingLevel[] {
   if (!model) {
     return [...THINKING_LEVELS];
   }
@@ -51,10 +54,7 @@ export function getSupportedThinkingLevels(
 }
 
 /** Whether the given level is supported by the model (unknown data → true). */
-export function isThinkingLevelSupported(
-  level: string,
-  model: Pick<AgentModel, "reasoning" | "thinkingLevelMap"> | null | undefined,
-): boolean {
+export function isThinkingLevelSupported(level: string, model: ThinkingCapability | null | undefined): boolean {
   return getSupportedThinkingLevels(model).includes(level as ThinkingLevel);
 }
 
@@ -63,10 +63,7 @@ export function isThinkingLevelSupported(
  * nearest supported one, walking UP first (so medium on a model that supports
  * only off/high/max becomes high). Used to preview what pi will actually run.
  */
-export function clampThinkingLevel(
-  level: string,
-  model: Pick<AgentModel, "reasoning" | "thinkingLevelMap"> | null | undefined,
-): ThinkingLevel {
+export function clampThinkingLevel(level: string, model: ThinkingCapability | null | undefined): ThinkingLevel {
   const supported = getSupportedThinkingLevels(model);
   const requestedIndex = THINKING_LEVELS.indexOf(level as ThinkingLevel);
   if (requestedIndex === -1) {
@@ -90,8 +87,6 @@ export function clampThinkingLevel(
 }
 
 /** Compact display string, e.g. "off, high, max". */
-export function formatSupportedThinkingLevels(
-  model: Pick<AgentModel, "reasoning" | "thinkingLevelMap"> | null | undefined,
-): string {
+export function formatSupportedThinkingLevels(model: ThinkingCapability | null | undefined): string {
   return getSupportedThinkingLevels(model).join(", ");
 }

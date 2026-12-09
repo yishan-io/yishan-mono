@@ -2,12 +2,12 @@ import { Box } from "@mui/material";
 import { toModelOption } from "@renderer/domains/model";
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
+import { getSupportedThinkingLevels } from "@yishan-io/core/agentChat";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/types";
 import type { DefaultModel } from "../../queries/defaultModelQueries";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
-import { getSupportedThinkingLevels } from "./thinkingLevels";
 
 type AgentModelSelectorProps = {
   models: AgentModel[];

@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 
 import { getContextTokens } from "@yishan-io/core/agentChat";
 import type { TranscriptRow } from "@yishan-io/core/agentChat";
+import { formatSupportedThinkingLevels } from "@yishan-io/core/agentChat";
 import type { AgentModel, AgentQueueState } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";
-import { formatSupportedThinkingLevels } from "../../select-model/thinkingLevels";
 import { formatTokenCount } from "../session/formatTokenCount";
 import { AgentMessageList } from "../transcript/AgentMessageList";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";

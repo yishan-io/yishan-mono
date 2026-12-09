@@ -1,16 +1,24 @@
 import { getErrorMessage } from "@yishan-io/core";
+import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { ArrowUp, Square } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { sendMessage, stopTurn } from "@/agentChat/chatActions";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import ModelChip from "@/views/chat/ModelChip";
 import Icon from "@/views/icon/Icon";
 
-type Props = { sessionId: string; isWorking: boolean; isEnabled: boolean };
+type Props = {
+  sessionId: string;
+  isWorking: boolean;
+  isEnabled: boolean;
+  model: AgentSessionModelInfo | null;
+  thinkingLevel: string;
+};
 
 /** The message field. While the agent works a message steers it, and the button stops it when the field is empty. */
-export default function Composer({ sessionId, isWorking, isEnabled }: Props) {
+export default function Composer({ sessionId, isWorking, isEnabled, model, thinkingLevel }: Props) {
   const tokens = useThemeTokens();
   const [text, setText] = useState("");
   const [isSending, setSending] = useState(false);
@@ -50,6 +58,7 @@ export default function Composer({ sessionId, isWorking, isEnabled }: Props) {
       ]}
     >
       {error ? <Text style={[styles.error, { color: tokens.colors.tag.red }]}>{error}</Text> : null}
+      <ModelChip sessionId={sessionId} model={model} thinkingLevel={thinkingLevel} isEnabled={isEnabled} />
       <View style={styles.row}>
         <TextInput
           value={text}

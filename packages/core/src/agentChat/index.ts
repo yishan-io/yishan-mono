@@ -8,6 +8,7 @@ export * from "./messageText";
 export * from "./payload";
 export * from "./subagentCompletion";
 export * from "./subagentRun";
+export * from "./thinkingLevels";
 export * from "./turnDuration";
 export * from "./transcript/mcpToolName";
 export * from "./transcript/rows";

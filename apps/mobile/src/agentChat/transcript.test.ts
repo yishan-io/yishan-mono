@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { applySessionEvent, createTranscript, prependMessages } from "@/agentChat/transcript";
 
-const snapshot = { seq: 3, isStreaming: false } as SessionSnapshot;
+const snapshot = { seq: 3, isStreaming: false, thinkingLevel: "medium" } as SessionSnapshot;
 
 const assistant = (messageId: string, text: string, entryId?: string): AgentSessionMessage => ({
   role: "assistant",
@@ -124,5 +124,27 @@ describe("prependMessages", () => {
     const next = prependMessages(transcript, [assistant("m1", "a"), assistant("m2", "b")], false);
     expect(next.messages.map((message) => message.messageId)).toEqual(["m1", "m2"]);
     expect(next.hasMore).toBe(false);
+  });
+});
+
+describe("model and thinking level", () => {
+  const model = { provider: "anthropic", id: "opus", name: "Opus", reasoning: true, supportsImages: true };
+
+  it("starts from the snapshot and follows changes made on either side", () => {
+    let transcript = createTranscript({ ...snapshot, model }, [], false);
+    expect(transcript.model).toEqual(model);
+    expect(transcript.thinkingLevel).toBe("medium");
+    const other = { ...model, id: "haiku", name: "Haiku", reasoning: false };
+    transcript = applySessionEvent(transcript, envelope(4, { type: "model_changed", model: other }));
+    transcript = applySessionEvent(transcript, envelope(5, { type: "thinking_level_changed", level: "high" }));
+    expect(transcript.model).toEqual(other);
+    expect(transcript.thinkingLevel).toBe("high");
+  });
+
+  it("has no model when the snapshot names none, and skips a stale change", () => {
+    let transcript = createTranscript(snapshot, [], false);
+    expect(transcript.model).toBeNull();
+    transcript = applySessionEvent(transcript, envelope(2, { type: "thinking_level_changed", level: "off" }));
+    expect(transcript.thinkingLevel).toBe("medium");
   });
 });

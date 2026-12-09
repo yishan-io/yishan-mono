@@ -90,6 +90,8 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
           sessionId={sessionId}
           isWorking={transcript.isStreaming}
           isEnabled={isConnected && !transcript.hasEnded}
+          model={transcript.model}
+          thinkingLevel={transcript.thinkingLevel}
         />
       )}
     </KeyboardAvoidingView>

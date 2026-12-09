@@ -3,10 +3,10 @@
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { THINKING_LEVELS } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAppTheme } from "../../../../ui/theme";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
-import { THINKING_LEVELS } from "./thinkingLevels";
 
 const ACTIVE_BAR_COUNTS: Record<string, number> = {
   off: 0,
