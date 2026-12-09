@@ -18,7 +18,9 @@ func ReadLoginShellEnv(shellCommand string) []string {
 	shellPath := ResolveUserShell(shellCommand)
 	ctx, cancel := context.WithTimeout(context.Background(), loginShellPathTimeout)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, shellPath, "-lic", `printf '\0'; env -0`).Output()
+	command := exec.CommandContext(ctx, shellPath, "-lic", `printf '\0'; env -0`)
+	DetachFromTerminal(command)
+	output, err := command.Output()
 	if err != nil {
 		return nil
 	}

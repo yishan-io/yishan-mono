@@ -73,6 +73,7 @@ func Run(ctx context.Context, req Request) (workspace.HookResult, error) {
 	shellPath, shellArgs := resolveShell(command)
 	cmd := exec.CommandContext(hookCtx, shellPath, shellArgs...)
 	cmd.Dir = req.WorkspacePath
+	shellenv.DetachFromTerminal(cmd)
 
 	cmd.Env = resolveEnv(
 		os.Environ(),

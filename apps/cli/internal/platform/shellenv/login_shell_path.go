@@ -18,6 +18,7 @@ func readLoginShellPath(shellCommand string, timeout time.Duration) string {
 
 	command := exec.CommandContext(ctx, shellPath, "-lic", `printf %s "$PATH"`)
 	command.Stdin = nil
+	DetachFromTerminal(command)
 	output, err := command.Output()
 	if err != nil {
 		return ""

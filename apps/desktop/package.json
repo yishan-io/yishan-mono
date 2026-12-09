@@ -12,7 +12,7 @@
   "scripts": {
     "start": "vite build && bun run electron:build && electron dist/electron/main.cjs",
     "dev": "bun run dev:hmr",
-    "dev:hmr": "concurrently \"bun run hmr\" \"bun run electron:watch:main\" \"bun run electron:watch:preload\" \"bun run electron:dev\"",
+    "dev:hmr": "concurrently -k \"bun run hmr\" \"bun run electron:watch:main\" \"bun run electron:watch:preload\" \"bun run electron:dev\"",
     "hmr": "vite --host 127.0.0.1 --port 5173",
     "build": "vite build && bun run electron:build",
     "cli:build": "node scripts/buildCliBinary.mjs",

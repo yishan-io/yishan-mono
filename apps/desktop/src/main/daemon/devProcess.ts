@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { terminateChildProcess } from "../os/process";
+import { signalProcessGroup, terminateChildProcess, terminateProcessGroup } from "../os/process";
 import { resolveCli } from "./cli";
 import { cliEnv } from "./endpoint";
 
@@ -15,9 +15,17 @@ const devRelayUrl = () => process.env.YISHAN_DEV_RELAY_URL?.trim() || "http://12
 const devApiBaseUrl = () => process.env.VITE_API_BASE_URL?.trim() || "http://localhost:8787";
 const stopTimeoutMs = 5_000;
 
+/**
+ * On POSIX the daemon runs in its own session and process group: it has no controlling terminal,
+ * so nothing it starts can take over the dev terminal, and stopping the group also stops the
+ * compiled daemon binary that `go run` starts as its child.
+ */
+const useProcessGroup = () => process.platform !== "win32";
+
 /** Owns the foreground daemon child used only in desktop development mode. */
 export class DevDaemon {
   private child: ChildProcess | null = null;
+  private releaseExitHook: (() => void) | null = null;
 
   /** Starts a healthy foreground daemon, recycling an unhealthy owned child. */
   async start(waitForHealthy: () => Promise<void>, stopCliDaemon: () => Promise<void>): Promise<void> {
@@ -35,9 +43,10 @@ export class DevDaemon {
     const child = spawn(
       invocation.executablePath,
       [...invocation.prefixArgs, "daemon", "run", "--relay-url", devRelayUrl(), "--api-base-url", devApiBaseUrl()],
-      { stdio: "ignore", env: cliEnv(), cwd: invocation.cwd },
+      { stdio: "ignore", env: cliEnv(), cwd: invocation.cwd, detached: useProcessGroup() },
     );
     this.child = child;
+    this.holdExitHook(child);
     child.once("exit", () => {
       if (this.child === child) this.child = null;
     });
@@ -56,9 +65,29 @@ export class DevDaemon {
     const child = this.child;
     this.child = null;
     if (!child) return false;
+    const pid = child.pid;
+    if (useProcessGroup() && pid !== undefined) {
+      // The `go run` parent may already be gone while the daemon binary in its group still runs.
+      await terminateProcessGroup(pid, stopTimeoutMs);
+      this.releaseExitHook?.();
+      return true;
+    }
     if (child.killed || child.exitCode !== null || child.signalCode !== null) return true;
 
     await terminateChildProcess(child, stopTimeoutMs);
     return true;
+  }
+
+  /** A detached daemon outlives an app that exits without stopping it, so a last-resort hook signals it. */
+  private holdExitHook(child: ChildProcess): void {
+    this.releaseExitHook?.();
+    const pid = child.pid;
+    if (!useProcessGroup() || pid === undefined) return;
+    const onExit = () => signalProcessGroup(pid, "SIGTERM");
+    process.once("exit", onExit);
+    this.releaseExitHook = () => {
+      process.removeListener("exit", onExit);
+      this.releaseExitHook = null;
+    };
   }
 }
