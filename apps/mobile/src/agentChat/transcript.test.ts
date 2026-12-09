@@ -71,12 +71,25 @@ describe("applySessionEvent", () => {
     expect(transcript.messages[0]).toMatchObject({ content: [{ type: "text", text: "Done" }] });
   });
 
-  it("follows a question waiting for the user and the session's end", () => {
+  it("follows a question waiting for the user until it is answered anywhere, and the session's end", () => {
+    const request = { requestId: "r1", question: { kind: "confirm", text: "Run it?" } };
     let transcript = createTranscript(snapshot, [], false);
-    transcript = applySessionEvent(transcript, envelope(4, { type: "ui_request", request: {} as never }));
-    expect(transcript.isWaiting).toBe(true);
-    transcript = applySessionEvent(transcript, envelope(5, { type: "session_end", reason: "stopped" }));
-    expect(transcript).toMatchObject({ isWaiting: false, hasEnded: true });
+    transcript = applySessionEvent(transcript, envelope(4, { type: "ui_request", request }));
+    expect(transcript.pendingRequest).toEqual(request);
+    // The end of another request leaves this one waiting.
+    transcript = applySessionEvent(
+      transcript,
+      envelope(5, { type: "ui_request_end", requestId: "r0", outcome: "answered" }),
+    );
+    expect(transcript.pendingRequest).toEqual(request);
+    transcript = applySessionEvent(
+      transcript,
+      envelope(6, { type: "ui_request_end", requestId: "r1", outcome: "answered" }),
+    );
+    expect(transcript.pendingRequest).toBeNull();
+    transcript = applySessionEvent(transcript, envelope(7, { type: "ui_request", request }));
+    transcript = applySessionEvent(transcript, envelope(8, { type: "session_end", reason: "stopped" }));
+    expect(transcript).toMatchObject({ pendingRequest: null, hasEnded: true });
   });
 });
 

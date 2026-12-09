@@ -1,5 +1,5 @@
 import type { AgentSessionEventEnvelope, AgentSessionMessage } from "@yishan-io/core/daemon";
-import type { SessionSnapshot } from "@yishan-io/core/daemon/generated";
+import type { SessionSnapshot, UIRequest } from "@yishan-io/core/daemon/generated";
 
 /** A ys conversation as the phone shows it, kept up to date from session events. */
 export type Transcript = {
@@ -7,8 +7,8 @@ export type Transcript = {
   /** The last event applied; events up to it are skipped when they arrive again. */
   lastSeq: number;
   isStreaming: boolean;
-  /** A question or approval waits for the user. */
-  isWaiting: boolean;
+  /** A question or approval that waits for the user. */
+  pendingRequest: UIRequest | null;
   hasEnded: boolean;
   /** Older messages exist before the first one. */
   hasMore: boolean;
@@ -26,7 +26,7 @@ export function createTranscript(
     messages,
     lastSeq: snapshot.seq,
     isStreaming: snapshot.isStreaming,
-    isWaiting: Boolean(snapshot.pendingUiRequest),
+    pendingRequest: snapshot.pendingUiRequest ?? null,
     hasEnded: false,
     hasMore,
   };
@@ -68,11 +68,12 @@ export function applySessionEvent(transcript: Transcript, envelope: AgentSession
     case "agent_settled":
       return { ...next, isStreaming: false };
     case "ui_request":
-      return { ...next, isWaiting: true };
+      return { ...next, pendingRequest: event.request };
     case "ui_request_end":
-      return { ...next, isWaiting: false };
+      // Answered here, on the desktop or by a timeout: it is gone everywhere.
+      return next.pendingRequest?.requestId === event.requestId ? { ...next, pendingRequest: null } : next;
     case "session_end":
-      return { ...next, isStreaming: false, isWaiting: false, hasEnded: true };
+      return { ...next, isStreaming: false, pendingRequest: null, hasEnded: true };
     default:
       return next;
   }
