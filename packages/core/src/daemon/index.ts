@@ -11,4 +11,11 @@ export { type ConnectionStatus, DaemonClient, type RpcClientOptions } from "./cl
 export { createDaemonEventSubscriber, type SubscribeDaemonEvent } from "./events";
 export type * from "./eventTypes";
 export { NOTIFICATION_EVENT_TYPES, type NotificationEventType } from "./notificationEvents";
+export {
+  createTerminalStreams,
+  isSessionNotFoundError,
+  type TerminalStreamHandlers,
+  type TerminalStreams,
+  type TerminalSubscription,
+} from "./terminalStream";
 export type { DaemonNotification } from "./wire";

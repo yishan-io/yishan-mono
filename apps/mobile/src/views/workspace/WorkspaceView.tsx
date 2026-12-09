@@ -7,8 +7,8 @@ import { useWorkspaceStore } from "@/state/workspaceStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ConversationView from "@/views/chat/ConversationView";
 import WorkspaceSheetView from "@/views/sheets/WorkspaceSheetView";
+import TerminalTabView from "@/views/terminal/TerminalTabView";
 import TabSwitcher from "@/views/workspace/TabSwitcher";
-import TerminalPlaceholder from "@/views/workspace/TerminalPlaceholder";
 import WorkspaceDrawer from "@/views/workspace/WorkspaceDrawer";
 import WorkspaceHeader from "@/views/workspace/WorkspaceHeader";
 import { type DrawerProject, indexWorkspaces } from "@/workspaces/drawerSections";
@@ -99,7 +99,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
         ) : selected.kind === "ys" ? (
           <ConversationView key={selected.sessionId} sessionId={selected.sessionId} />
         ) : (
-          <TerminalPlaceholder session={selected} />
+          <TerminalTabView key={selected.sessionId} sessionId={selected.sessionId} />
         )}
       </View>
       {entry ? (
