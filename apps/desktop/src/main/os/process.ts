@@ -20,6 +20,37 @@ export async function terminateChildProcess(child: ChildProcess, graceMs: number
   await Promise.race([waitForExit, delay(forceKillWaitMs)]);
 }
 
+/** Sends `signal` to every process in the group led by `pid`; returns false once the group is gone. */
+export function signalProcessGroup(pid: number, signal: NodeJS.Signals | 0): boolean {
+  try {
+    process.kill(-pid, signal);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sends SIGTERM to the process group led by `pid` (a child spawned with `detached: true`), then
+ * SIGKILL after `graceMs`. Resolves once no process is left in the group or the kill wait elapses.
+ * POSIX only.
+ */
+export async function terminateProcessGroup(pid: number, graceMs: number, forceKillWaitMs = 1_000, pollMs = 100) {
+  const waitForGroupExit = async (timeoutMs: number) => {
+    const deadline = Date.now() + timeoutMs;
+    while (signalProcessGroup(pid, 0)) {
+      if (Date.now() >= deadline) return false;
+      await delay(pollMs);
+    }
+    return true;
+  };
+
+  if (!signalProcessGroup(pid, "SIGTERM")) return;
+  if (await waitForGroupExit(graceMs)) return;
+  signalProcessGroup(pid, "SIGKILL");
+  await waitForGroupExit(forceKillWaitMs);
+}
+
 /**
  * Runs one command to completion and captures its output. Never rejects: spawn failures and
  * timeouts are reported through `error` with a null exit code.
