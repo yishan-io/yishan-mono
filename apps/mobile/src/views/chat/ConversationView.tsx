@@ -1,5 +1,5 @@
-import type { AgentSessionMessage } from "@yishan-io/core/daemon";
-import { useMemo } from "react";
+import type { TranscriptRow } from "@yishan-io/core/agentChat";
+import { useMemo, useRef } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -11,19 +11,26 @@ import {
   View,
 } from "react-native";
 
+import { buildRows, lastTurnError } from "@/agentChat/transcriptRows";
 import { useConversation } from "@/agentChat/useConversation";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import Composer from "@/views/chat/Composer";
-import MessageView from "@/views/chat/MessageView";
 import PendingRequestPanel from "@/views/chat/PendingRequestPanel";
+import TranscriptRowView from "@/views/chat/TranscriptRowView";
 
 /** A ys conversation following new events live, newest at the bottom, with the message field or the pending question. */
 export default function ConversationView({ sessionId }: { sessionId: string }) {
   const tokens = useThemeTokens();
   const { transcript, error, loadEarlier } = useConversation(sessionId);
+  const previousRows = useRef<TranscriptRow[]>([]);
   // The list is inverted so it stays at the bottom as messages arrive.
-  const messages = useMemo(() => (transcript ? transcript.messages.slice().reverse() : []), [transcript]);
+  const rows = useMemo(() => {
+    if (!transcript) return [];
+    const built = buildRows(transcript, previousRows.current);
+    previousRows.current = built;
+    return built.slice().reverse();
+  }, [transcript]);
   const muted = { color: tokens.colors.textSecondary };
   const isConnected = useConnectionStore((state) => state.connectionState === "connected");
 
@@ -40,13 +47,8 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
   }
 
   const { pendingRequest } = transcript;
-  const status = transcript.hasEnded
-    ? "This session ended."
-    : pendingRequest
-      ? "Waiting for your answer."
-      : transcript.isStreaming
-        ? "Working…"
-        : null;
+  const turnError = lastTurnError(transcript);
+  const status = transcript.hasEnded ? "This session ended." : pendingRequest ? "Waiting for your answer." : turnError;
 
   return (
     <KeyboardAvoidingView
@@ -54,15 +56,20 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={100}
     >
-      <FlatList<AgentSessionMessage>
+      <FlatList<TranscriptRow>
         inverted
-        data={messages}
-        keyExtractor={(message) => message.messageId}
-        renderItem={({ item }) => <MessageView message={item} />}
+        data={rows}
+        keyExtractor={(row) => row.id}
+        renderItem={({ item }) => <TranscriptRowView row={item} />}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           status ? (
-            <Text style={[styles.status, { color: pendingRequest ? tokens.colors.tag.amber : muted.color }]}>
+            <Text
+              style={[
+                styles.status,
+                { color: pendingRequest ? tokens.colors.tag.amber : turnError ? tokens.colors.tag.red : muted.color },
+              ]}
+            >
               {status}
             </Text>
           ) : undefined
