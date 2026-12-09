@@ -82,10 +82,11 @@ func (s *session) readLoop() {
 			logReadError(err)
 			return
 		}
-		// Terminal traffic is not offered to remote clients: binary frames
-		// are dropped.
-		if messageType == websocket.TextMessage {
+		switch messageType {
+		case websocket.TextMessage:
 			s.handleText(payload)
+		case websocket.BinaryMessage:
+			s.handleBinary(payload)
 		}
 	}
 }
@@ -120,6 +121,24 @@ func (s *session) handleText(payload []byte) {
 	case relayprotocol.KindMsg:
 		s.deliver(envelope.ClientID, []byte(envelope.Payload))
 	}
+}
+
+// handleBinary passes a client's terminal frame (keyboard input) to the
+// daemon's binary handler on that client's virtual connection.
+func (s *session) handleBinary(payload []byte) {
+	clientID, frame, err := relayprotocol.DecodeClientBinary(payload)
+	if err != nil {
+		log.Warn().Err(err).Msg("relay: dropped invalid binary frame")
+		return
+	}
+	s.mu.Lock()
+	client := s.clients[clientID]
+	s.mu.Unlock()
+	if client == nil {
+		log.Debug().Str("clientId", clientID).Msg("relay: dropped binary frame for an unknown client")
+		return
+	}
+	s.server.HandleBinaryFrame(client.connection, frame)
 }
 
 // open starts a virtual connection. An open for a known client replaces it.

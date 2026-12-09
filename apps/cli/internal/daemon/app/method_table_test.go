@@ -77,6 +77,10 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"project.list",
 		"project.listWithWorkspaces",
 		"terminal.listSessions",
+		"terminal.resize",
+		"terminal.send",
+		"terminal.subscribe",
+		"terminal.unsubscribe",
 		"workspace.create",
 		"workspace.getPullRequest",
 		"workspace.health",
@@ -98,7 +102,13 @@ func TestMethodTable_RemoteCallsToLocalMethodsAreForbidden(t *testing.T) {
 	router := rpc.NewRouter()
 	registerMethods(router, &services{}, nil, nil, nil)
 	remote := rpc.NewRemoteConnection(nil)
-	for _, method := range []string{rpc.MethodFileWrite, rpc.MethodTerminalStart, rpc.MethodAppGetAccessToken} {
+	for _, method := range []string{
+		rpc.MethodFileWrite,
+		rpc.MethodTerminalStart,
+		rpc.MethodTerminalStop,
+		rpc.MethodTerminalKillProcess,
+		rpc.MethodAppGetAccessToken,
+	} {
 		_, err := router.Call(context.Background(), remote, method, nil)
 		if got := rpc.MapError(err); got == nil || got.Code != rpc.CodeForbidden {
 			t.Errorf("%s over the relay: error = %#v, want forbidden", method, got)

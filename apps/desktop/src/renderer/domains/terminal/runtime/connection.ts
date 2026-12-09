@@ -17,6 +17,8 @@ import { type TerminalWriteQueue, createTerminalWriteQueue } from "./writeQueue"
 
 const RESET = "\u001bc";
 const HISTORY_WRITE_CHUNK_BYTES = 64 * 1024;
+/** Typing resends the size at most this often, so a size another client set (the phone) comes back. */
+const SIZE_RECLAIM_INTERVAL_MS = 1000;
 
 /** Connects a screen to its daemon session: output, input and size. */
 export class TerminalConnection {
@@ -29,6 +31,8 @@ export class TerminalConnection {
   private hasShownOutput = false;
   /** The history is being written, so what xterm answers to it is not input. */
   private isWritingHistory = false;
+  /** When the size was last sent; 0 before the first time. */
+  private sizeSentAt = 0;
 
   constructor(
     private readonly id: string,
@@ -38,6 +42,8 @@ export class TerminalConnection {
     this.writeQueue = createTerminalWriteQueue(xterm, () => void this.resync());
     xterm.onData((data) => this.sendInput(data));
     xterm.onResize(() => this.sendSize());
+    // The PTY takes the size of the side used last: focusing here takes it back from another client.
+    xterm.textarea?.addEventListener("focus", () => this.sendSize());
     xterm.onTitleChange((title) => {
       if (title.trim()) this.updateSession({ title: title.trim() });
     });
@@ -209,6 +215,7 @@ export class TerminalConnection {
     const sessionId = this.session?.daemonSessionId;
     // While replaying, escape sequences are xterm's answers to old questions; keys still go through.
     if (!sessionId || (this.isWritingHistory && data.startsWith("\u001b"))) return;
+    if (Date.now() - this.sizeSentAt >= SIZE_RECLAIM_INTERVAL_MS) this.sendSize();
     void writeTerminalInput({ sessionId, data }).catch((error) => {
       console.error("[terminal] Failed to send input", error);
     });
@@ -219,6 +226,7 @@ export class TerminalConnection {
     const sessionId = this.session?.daemonSessionId;
     if (!sessionId) return;
     const { cols, rows } = this.screen.xterm;
+    this.sizeSentAt = Date.now();
     void resizeTerminal({ sessionId, cols, rows }).catch((error) => {
       console.error("[terminal] Failed to resize", error);
     });

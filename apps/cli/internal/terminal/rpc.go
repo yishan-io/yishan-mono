@@ -21,7 +21,7 @@ func (s *Service) Register(router *rpc.Router) {
 		_ context.Context, req SendRequest,
 	) (SendResponse, error) {
 		return s.deps.Terminals.Send(req)
-	})
+	}, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodTerminalStop, func(
 		_ context.Context, req StopRequest,
 	) (StopResponse, error) {
@@ -44,9 +44,11 @@ func (s *Service) Register(router *rpc.Router) {
 		_ context.Context, req ResizeRequest,
 	) (ResizeResponse, error) {
 		return s.deps.Terminals.Resize(req)
-	})
-	rpc.RegisterConn(router, rpc.MethodTerminalSubscribe, s.Subscribe)
-	rpc.RegisterConn(router, rpc.MethodTerminalUnsubscribe, s.Unsubscribe)
+	}, rpc.AllowRemote)
+	// A relay client may watch, type into and resize a running terminal; it
+	// cannot start, stop or kill one.
+	rpc.RegisterConn(router, rpc.MethodTerminalSubscribe, s.Subscribe, rpc.AllowRemote)
+	rpc.RegisterConn(router, rpc.MethodTerminalUnsubscribe, s.Unsubscribe, rpc.AllowRemote)
 }
 
 func (s *Service) Start(
