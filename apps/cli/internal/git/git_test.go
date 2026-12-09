@@ -277,3 +277,23 @@ func TestClient_Inspect_NonRepositoryOmitsRoot(t *testing.T) {
 		t.Fatalf("inspection = %s", payload)
 	}
 }
+
+func TestClient_Inspect_ReportsWhetherTheRepositoryHasCommits(t *testing.T) {
+	root := t.TempDir()
+	initGitRepo(t, root)
+	inspect := func() InspectResult {
+		t.Helper()
+		inspection, err := NewClient().Inspect(context.Background(), root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return inspection
+	}
+	if inspect().HasCommits {
+		t.Fatal("a fresh repository reported commits")
+	}
+	runGit(t, root, "commit", "--allow-empty", "-m", "first")
+	if !inspect().HasCommits {
+		t.Fatal("a repository with a commit reported none")
+	}
+}

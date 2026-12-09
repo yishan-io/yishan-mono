@@ -30,6 +30,7 @@ func (s *Service) InspectCheckout(ctx context.Context, path string) (project.Che
 	return project.Checkout{
 		Path: resolvedPath, IsGitRepository: inspect.IsGitRepository,
 		RepositoryRoot: canonicalizeOptionalPath(inspect.RepositoryRoot), RemoteURL: inspect.RemoteURL,
+		HasCommits: inspect.HasCommits,
 	}, nil
 }
 

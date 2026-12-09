@@ -63,6 +63,9 @@ func TestUpgradeToGit_Refuses(t *testing.T) {
 		{"a folder inside another repository", func(f *fakeCheckouts) {
 			f.isFolder, f.repositoryRoot = false, "/"
 		}, "inside the Git repository at /"},
+		{"a repository without commits", func(f *fakeCheckouts) {
+			f.isFolder, f.noCommits = false, true
+		}, "has no commits yet"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

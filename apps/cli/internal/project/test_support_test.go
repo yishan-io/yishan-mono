@@ -47,6 +47,8 @@ type fakeCheckouts struct {
 	usedPath  string
 	// repositoryRoot, when set, is the root of the repository around every path.
 	repositoryRoot string
+	// noCommits makes every repository a fresh one without commits.
+	noCommits bool
 
 	opened   []string
 	released []string
@@ -60,6 +62,7 @@ func (f *fakeCheckouts) InspectCheckout(_ context.Context, path string) (project
 	}
 	return project.Checkout{
 		Path: path, IsGitRepository: !f.isFolder, RepositoryRoot: root, RemoteURL: f.remoteURL,
+		HasCommits: !f.isFolder && !f.noCommits,
 	}, nil
 }
 

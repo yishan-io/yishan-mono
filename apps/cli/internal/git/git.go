@@ -58,10 +58,12 @@ func (c *Client) Inspect(ctx context.Context, path string) (InspectResult, error
 	}
 	remoteURL, _ := gitexec.Output(ctx, repoRoot, "config", "--get", "remote.origin.url")
 	currentBranch, _ := gitexec.Output(ctx, repoRoot, "rev-parse", "--abbrev-ref", "HEAD")
+	_, headErr := gitexec.Output(ctx, repoRoot, "rev-parse", "--verify", "--quiet", "HEAD")
 	return InspectResult{
 		IsGitRepository: true,
 		RepositoryRoot:  repoRoot,
 		RemoteURL:       strings.TrimSpace(remoteURL),
 		CurrentBranch:   strings.TrimSpace(currentBranch),
+		HasCommits:      headErr == nil,
 	}, nil
 }

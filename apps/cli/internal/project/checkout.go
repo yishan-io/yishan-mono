@@ -20,6 +20,8 @@ type Checkout struct {
 	// RepositoryRoot is the root of the git checkout that holds Path.
 	RepositoryRoot string
 	RemoteURL      string
+	// HasCommits is false until the repository's first commit.
+	HasCommits bool
 }
 
 // Checkouts is the part of the workspace service that project mutations use

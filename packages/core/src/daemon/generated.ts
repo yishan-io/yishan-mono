@@ -751,6 +751,7 @@ export type GitInspectResult = {
   isGitRepository: boolean;
   remoteUrl?: string;
   currentBranch?: string;
+  hasCommits?: boolean;
 };
 
 export type GitOutputResult = {

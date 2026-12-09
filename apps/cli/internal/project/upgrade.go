@@ -63,6 +63,12 @@ func (s *Service) gitSourceUpdate(ctx context.Context, project Project) (Update,
 			checkout.Path, checkout.RepositoryRoot,
 		))
 	}
+	// Workspaces start their branches from a commit; a fresh repository has none.
+	if !checkout.HasCommits {
+		return Update{}, invalidParams(fmt.Sprintf(
+			"%s has no commits yet; commit once there first", checkout.Path,
+		))
+	}
 	return gitSource(project, checkout.RemoteURL)
 }
 
