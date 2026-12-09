@@ -1,9 +1,10 @@
+import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
-import { getErrorMessage } from "@yishan-io/core";
 import type { WorkspacePullRequest, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { getWorkspaceTargetBranch, hasGit, livePrStatus } from "@yishan-io/core/git";
 import { ArrowRight, GitPullRequest, GitPullRequestClosed } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { refreshPullRequest } from "@/changes/changeActions";
@@ -21,6 +22,7 @@ type Props = { nodeId: string; workspace: WorkspaceRecord };
 
 /** The workspace's branch against its target, its pull request and the PR's checks. */
 export default function BranchPanel({ nodeId, workspace }: Props) {
+  const { t } = useTranslation();
   const isConnected = useConnectionStore((state) => state.connectionState === "connected");
   const enabled = isConnected && hasGit(workspace);
   const targetBranch = getWorkspaceTargetBranch(workspace);
@@ -38,13 +40,24 @@ export default function BranchPanel({ nodeId, workspace }: Props) {
       <Card>
         <BranchLine branch={workspace.branch?.trim() || "—"} target={targetBranch} />
         <View style={styles.stats}>
-          <Stat value={commits.data ? String(commits.data.commits.length) : "…"} label="Commits ahead" />
-          <Stat value={unpushed} label={status.data?.hasUpstream === false ? "Not published" : "Not pushed"} />
-          <Stat value={changes.data ? String(uncommittedFiles(changes.data).length) : "…"} label="Uncommitted" />
+          <Stat
+            value={commits.data ? String(commits.data.commits.length) : "…"}
+            label={t("workspace.branch.commitsAhead")}
+          />
+          <Stat
+            value={unpushed}
+            label={
+              status.data?.hasUpstream === false ? t("workspace.branch.notPublished") : t("workspace.branch.notPushed")
+            }
+          />
+          <Stat
+            value={changes.data ? String(uncommittedFiles(changes.data).length) : "…"}
+            label={t("workspace.branch.uncommitted")}
+          />
         </View>
       </Card>
       {pullRequest.isLoading ? <ActivityIndicator /> : null}
-      {pullRequest.error ? <Notice text={getErrorMessage(pullRequest.error)} /> : null}
+      {pullRequest.error ? <Notice text={errorText(pullRequest.error, t)} /> : null}
       {pullRequest.data?.githubStatus?.message ? <Notice text={pullRequest.data.githubStatus.message} /> : null}
       {pullRequest.data ? (
         pullRequest.data.pullRequest ? (
@@ -53,7 +66,7 @@ export default function BranchPanel({ nodeId, workspace }: Props) {
             <CheckList checks={pullRequest.data.pullRequest.checks ?? []} />
           </>
         ) : (
-          <Notice text="No pull request for this branch yet." />
+          <Notice text={t("workspace.branch.noPullRequest")} />
         )
       ) : null}
     </ScrollView>
@@ -66,29 +79,30 @@ function PullRequestCard({
   pr,
 }: { nodeId: string; workspaceId: string; pr: WorkspacePullRequest }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [refresh, setRefresh] = useState<{ isRunning: boolean; error: string }>({ isRunning: false, error: "" });
   const muted = { color: tokens.colors.textSecondary };
-  const review = reviewSummary(pr);
+  const review = reviewSummary(pr, t);
   const stateColor = pullRequestStateColor(pr, tokens);
   const onRefresh = () => {
     setRefresh({ isRunning: true, error: "" });
     refreshPullRequest(nodeId, workspaceId).then(
       () => setRefresh({ isRunning: false, error: "" }),
-      (error: unknown) => setRefresh({ isRunning: false, error: getErrorMessage(error) }),
+      (error: unknown) => setRefresh({ isRunning: false, error: errorText(error, t) }),
     );
   };
   const url = pr.url;
   return (
     <Card>
       <View style={styles.cardHeader}>
-        <Text style={[styles.cardTitle, muted]}>Pull request</Text>
+        <Text style={[styles.cardTitle, muted]}>{t("workspace.branch.pullRequest")}</Text>
         <View style={[styles.badge, { borderColor: tokens.colors.borderDefault }]}>
           <Icon
             icon={livePrStatus(pr) === "closed" ? GitPullRequestClosed : GitPullRequest}
             size="sm"
             color={stateColor}
           />
-          <Text style={[styles.badgeText, { color: stateColor }]}>{pullRequestStateLabel(pr)}</Text>
+          <Text style={[styles.badgeText, { color: stateColor }]}>{pullRequestStateLabel(pr, t)}</Text>
         </View>
       </View>
       <Text style={[styles.prTitle, { color: tokens.colors.textPrimary }]}>
@@ -106,7 +120,7 @@ function PullRequestCard({
           {refresh.isRunning ? (
             <ActivityIndicator />
           ) : (
-            <Text style={[styles.actionText, { color: tokens.colors.textPrimary }]}>Refresh</Text>
+            <Text style={[styles.actionText, { color: tokens.colors.textPrimary }]}>{t("workspace.pr.refresh")}</Text>
           )}
         </Pressable>
         {url ? (
@@ -115,7 +129,9 @@ function PullRequestCard({
             style={[styles.action, { borderColor: tokens.colors.borderDefault }]}
             accessibilityRole="link"
           >
-            <Text style={[styles.actionText, { color: tokens.colors.textPrimary }]}>Open on GitHub</Text>
+            <Text style={[styles.actionText, { color: tokens.colors.textPrimary }]}>
+              {t("workspace.branch.openOnGitHub")}
+            </Text>
           </Pressable>
         ) : null}
       </View>

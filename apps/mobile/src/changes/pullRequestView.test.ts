@@ -1,25 +1,35 @@
 import { createReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
 import { describe, expect, it } from "vitest";
 
-import { checksSummary, pullRequestStateColor, reviewSummary, sortChecks } from "./pullRequestView";
+import { i18n } from "@/i18n/i18n";
+
+import {
+  checksSummary,
+  pullRequestStateColor,
+  pullRequestStateLabel,
+  reviewSummary,
+  sortChecks,
+} from "./pullRequestView";
+
+const t = i18n.getFixedT("en");
 
 const check = (name: string, state: string) => ({ name, state });
 
 describe("checksSummary", () => {
   it("leads with failures, then running checks, then passes", () => {
-    expect(checksSummary([check("a", "SUCCESS"), check("b", "FAILURE")])).toEqual({
+    expect(checksSummary([check("a", "SUCCESS"), check("b", "FAILURE")], t)).toEqual({
       text: "1 failed",
       kind: "failure",
     });
-    expect(checksSummary([check("a", "SUCCESS"), check("b", "IN_PROGRESS")])).toEqual({
+    expect(checksSummary([check("a", "SUCCESS"), check("b", "IN_PROGRESS")], t)).toEqual({
       text: "1 running",
       kind: "running",
     });
-    expect(checksSummary([check("a", "SUCCESS"), check("b", "SKIPPED")])).toEqual({
+    expect(checksSummary([check("a", "SUCCESS"), check("b", "SKIPPED")], t)).toEqual({
       text: "1 / 1 passed",
       kind: "success",
     });
-    expect(checksSummary([])).toBeNull();
+    expect(checksSummary([], t)).toBeNull();
   });
 });
 
@@ -33,14 +43,24 @@ describe("sortChecks", () => {
 describe("reviewSummary", () => {
   it("names the decision, open threads and conflicts", () => {
     expect(
-      reviewSummary({
-        number: 1,
-        reviewDecision: "CHANGES_REQUESTED",
-        unresolvedReviewThreads: 2,
-        mergeable: "CONFLICTING",
-      }),
+      reviewSummary(
+        {
+          number: 1,
+          reviewDecision: "CHANGES_REQUESTED",
+          unresolvedReviewThreads: 2,
+          mergeable: "CONFLICTING",
+        },
+        t,
+      ),
     ).toBe("Changes requested · 2 unresolved threads · Has conflicts");
-    expect(reviewSummary({ number: 1 })).toBe("");
+    expect(reviewSummary({ number: 1 }, t)).toBe("");
+  });
+
+  it("uses the desktop's Chinese wording", () => {
+    expect(
+      reviewSummary({ number: 1, unresolvedReviewThreads: 2, mergeable: "CONFLICTING" }, i18n.getFixedT("zh")),
+    ).toBe("2 个未解决讨论 · 有冲突");
+    expect(pullRequestStateLabel({ number: 1, status: "MERGED" }, i18n.getFixedT("zh"))).toBe("已合并");
   });
 });
 

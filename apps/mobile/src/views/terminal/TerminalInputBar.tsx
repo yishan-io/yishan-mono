@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
@@ -13,6 +14,7 @@ type Props = { isEnabled: boolean; onSend: (data: string) => void };
  */
 export default function TerminalInputBar({ isEnabled, onSend }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const [isCtrl, setCtrl] = useState(false);
 
@@ -49,7 +51,7 @@ export default function TerminalInputBar({ isEnabled, onSend }: Props) {
           ]}
           accessibilityRole="button"
           accessibilityState={{ selected: isCtrl }}
-          accessibilityLabel="Control"
+          accessibilityLabel={t("terminal.control")}
         >
           <Text style={[keyText, isCtrl ? { color: tokens.colors.backgroundSurface } : null]}>ctrl</Text>
         </Pressable>
@@ -75,7 +77,7 @@ export default function TerminalInputBar({ isEnabled, onSend }: Props) {
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
-        placeholder={isCtrl ? "Type a key for ctrl+key" : "Type, enter sends"}
+        placeholder={isCtrl ? t("terminal.ctrlPlaceholder") : t("terminal.placeholder")}
         placeholderTextColor={tokens.colors.textSecondary}
         style={[
           styles.input,

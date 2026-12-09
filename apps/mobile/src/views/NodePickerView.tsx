@@ -1,8 +1,9 @@
+import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
-import { getErrorMessage } from "@yishan-io/core";
 import { router } from "expo-router";
 import { Settings } from "lucide-react-native";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   FlatList,
@@ -27,6 +28,7 @@ const keyOfNode = (node: UserNode) => node.nodeId;
 /** The user's computers with their online status; choosing one connects to it. */
 export default function NodePickerView() {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const nodes = useQuery(nodesQueryOptions);
   const lastNode = useQuery(lastNodeQueryOptions);
   const lastNodeId = lastNode.data ?? null;
@@ -47,12 +49,12 @@ export default function NodePickerView() {
   return (
     <ScreenContainer align="top">
       <View style={styles.header}>
-        <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>Your computers</Text>
+        <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>{t("nodes.title")}</Text>
         <Pressable
           onPress={() => router.push("/settings")}
           style={styles.settings}
           accessibilityRole="button"
-          accessibilityLabel="Settings"
+          accessibilityLabel={t("settings.title")}
         >
           <Icon icon={Settings} size="lg" />
         </Pressable>
@@ -60,8 +62,8 @@ export default function NodePickerView() {
       {nodes.isPending ? <ActivityIndicator color={tokens.colors.primary} /> : null}
       {nodes.isError && !nodes.data ? (
         <>
-          <Text style={[styles.message, secondaryText]}>{getErrorMessage(nodes.error)}</Text>
-          <ActionButton label="Try again" onPress={handleRefresh} variant="secondary" />
+          <Text style={[styles.message, secondaryText]}>{errorText(nodes.error, t)}</Text>
+          <ActionButton label={t("common.actions.tryAgain")} onPress={handleRefresh} variant="secondary" />
         </>
       ) : null}
       {nodes.data ? (
@@ -71,11 +73,7 @@ export default function NodePickerView() {
           renderItem={renderNode}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={nodes.isRefetching} onRefresh={handleRefresh} />}
-          ListEmptyComponent={
-            <Text style={[styles.message, secondaryText]}>
-              No computers yet. Sign in to Yishan on a computer with remote access turned on, and it shows up here.
-            </Text>
-          }
+          ListEmptyComponent={<Text style={[styles.message, secondaryText]}>{t("nodes.empty")}</Text>}
         />
       ) : null}
     </ScreenContainer>

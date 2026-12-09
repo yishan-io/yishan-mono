@@ -1,12 +1,13 @@
 import { ChevronDown } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import Icon from "@/views/icon/Icon";
 import SessionIcon from "@/views/workspace/SessionIcon";
-import { KIND_LABELS, STATUS_LABELS, statusColor } from "@/views/workspace/sessionStatus";
+import { kindLabel, sessionTitle, statusColor, statusLabel } from "@/views/workspace/sessionStatus";
 import type { WorkspaceSession } from "@/workspaces/workspaceSessions";
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
 /** The current tab; opening it lists the workspace's sessions in the phone's order. */
 export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFront }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [isOpen, setOpen] = useState(false);
   const waitingElsewhere = sessions.filter((session) => session.status === "waiting" && session !== selected).length;
@@ -36,14 +38,18 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
         onPress={() => setOpen(true)}
         disabled={sessions.length === 0}
         accessibilityRole="button"
-        accessibilityLabel="Switch tab"
+        accessibilityLabel={t("workspace.tabs.switch")}
       >
         {selected ? <SessionIcon kind={selected.kind} status={selected.status} /> : null}
         <Text style={[styles.title, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-          {selected ? selected.title : sessions.length === 0 ? "No sessions" : "Choose a tab"}
+          {selected
+            ? sessionTitle(selected, t)
+            : sessions.length === 0
+              ? t("workspace.tabs.none")
+              : t("workspace.tabs.choose")}
         </Text>
         {selected ? (
-          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{KIND_LABELS[selected.kind]}</Text>
+          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{kindLabel(selected.kind, t)}</Text>
         ) : null}
         <View style={styles.spacer} />
         {waitingElsewhere > 0 ? (
@@ -57,11 +63,13 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
         <Icon icon={ChevronDown} size="sm" color={tokens.colors.textSecondary} />
       </Pressable>
       <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close" />
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setOpen(false)}
+          accessibilityLabel={t("common.actions.close")}
+        />
         <View style={[styles.menu, border, { top: insets.top + 100 }]}>
-          <Text style={[styles.menuTitle, { color: tokens.colors.textSecondary }]}>
-            Tabs on this phone · long-press to move to the top
-          </Text>
+          <Text style={[styles.menuTitle, { color: tokens.colors.textSecondary }]}>{t("workspace.tabs.hint")}</Text>
           <ScrollView>
             {sessions.map((session) => (
               <Pressable
@@ -79,10 +87,10 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
                 <SessionIcon kind={session.kind} status={session.status} />
                 <View style={styles.itemText}>
                   <Text style={[styles.itemTitle, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-                    {session.title}
+                    {sessionTitle(session, t)}
                   </Text>
                   <Text style={[styles.itemMeta, { color: statusColor(session.status, tokens) }]}>
-                    {KIND_LABELS[session.kind]} · {STATUS_LABELS[session.status]}
+                    {kindLabel(session.kind, t)} · {statusLabel(session.status, t)}
                   </Text>
                 </View>
               </Pressable>

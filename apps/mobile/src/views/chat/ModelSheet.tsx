@@ -1,8 +1,9 @@
+import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
-import { getErrorMessage } from "@yishan-io/core";
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { chooseModel, chooseThinkingLevel } from "@/agentChat/chatActions";
@@ -24,6 +25,7 @@ type Props = {
 /** Picks the session's model and thinking level, as the desktop's model menu and thinking control do. */
 export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, onClose }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const nodeId = useConnectionStore((state) => state.selectedNodeId);
   const isConnected = useConnectionStore((state) => state.connectionState === "connected");
   const models = useQuery({ ...agentModelsQueryOptions(nodeId ?? ""), enabled: isOpen && isConnected && !!nodeId });
@@ -39,7 +41,7 @@ export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, on
       () => setBusy(null),
       (reason: unknown) => {
         setBusy(null);
-        setError(getErrorMessage(reason));
+        setError(errorText(reason, t));
       },
     );
   };
@@ -54,13 +56,13 @@ export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, on
     >
       <View style={[styles.sheet, { backgroundColor: tokens.colors.backgroundApp }]}>
         <SheetHeader onClose={onClose}>
-          <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>Model</Text>
+          <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>{t("agentChat.model.title")}</Text>
         </SheetHeader>
         <ScrollView contentContainerStyle={styles.content}>
           {error ? <Text style={[styles.error, { color: tokens.colors.tag.red }]}>{error}</Text> : null}
           {levels.length > 0 ? (
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, muted]}>Thinking level</Text>
+              <Text style={[styles.sectionTitle, muted]}>{t("agentChat.thinkingLevel.title")}</Text>
               <View style={styles.levels}>
                 {levels.map((level) => {
                   const isSelected = level === thinkingLevel;
@@ -81,7 +83,7 @@ export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, on
                         <ActivityIndicator size="small" />
                       ) : (
                         <Text style={[styles.levelText, { color: tokens.colors.textPrimary }]}>
-                          {thinkingLevelLabel(level)}
+                          {thinkingLevelLabel(level, t)}
                         </Text>
                       )}
                     </Pressable>
@@ -91,7 +93,7 @@ export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, on
             </View>
           ) : null}
           {models.isLoading ? <ActivityIndicator color={tokens.colors.primary} /> : null}
-          {models.error ? <Text style={[styles.error, muted]}>{getErrorMessage(models.error)}</Text> : null}
+          {models.error ? <Text style={[styles.error, muted]}>{errorText(models.error, t)}</Text> : null}
           {groupModelsByProvider(models.data ?? []).map(([provider, entries]) => (
             <View key={provider} style={styles.section}>
               <Text style={[styles.sectionTitle, muted]}>{provider}</Text>

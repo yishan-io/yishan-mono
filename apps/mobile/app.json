@@ -13,6 +13,11 @@
     "android": {
       "package": "io.yishan.mobile"
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-web-browser"]
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-localization"
+    ]
   }
 }

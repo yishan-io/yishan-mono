@@ -1,5 +1,6 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { PanelLeft } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
@@ -24,13 +25,14 @@ type Props = {
 /** The workspace's top row: drawer button, name and project, its changes and branch. */
 export default function WorkspaceHeader({ nodeId, workspace, projectName, hasWaiting, ...actions }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   return (
     <View style={styles.row}>
       <Pressable
         onPress={actions.onOpenDrawer}
         style={styles.drawerButton}
         accessibilityRole="button"
-        accessibilityLabel={hasWaiting ? "Workspaces, sessions are waiting for you" : "Workspaces"}
+        accessibilityLabel={hasWaiting ? t("workspace.openWaiting") : t("workspace.open")}
       >
         <BadgedIcon badgeColor={hasWaiting ? tokens.colors.tag.amber : undefined}>
           <Icon icon={PanelLeft} size="lg" />
@@ -38,7 +40,7 @@ export default function WorkspaceHeader({ nodeId, workspace, projectName, hasWai
       </Pressable>
       <View style={styles.titles}>
         <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-          {workspace ? workspaceLabel(workspace) : "No workspace"}
+          {workspace ? workspaceLabel(workspace) : t("workspace.none")}
         </Text>
         {projectName ? (
           <Text style={[styles.project, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
@@ -56,6 +58,7 @@ type BadgesProps = { nodeId: string; workspace: WorkspaceRecord; onShowSheet: (s
 /** The changes chip and the branch; each opens its sheet. */
 function WorkspaceBadges({ nodeId, workspace, onShowSheet }: BadgesProps) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const { additions, deletions } = useWorkspaceChanges(nodeId, workspace);
   const chipStyle = { borderColor: tokens.colors.borderDefault, backgroundColor: tokens.colors.backgroundSurface };
   const branch = workspace.branch?.trim();
@@ -66,7 +69,7 @@ function WorkspaceBadges({ nodeId, workspace, onShowSheet }: BadgesProps) {
           onPress={() => onShowSheet("changes")}
           style={[styles.chip, chipStyle]}
           accessibilityRole="button"
-          accessibilityLabel={`Changes, ${additions} added, ${deletions} deleted`}
+          accessibilityLabel={t("workspace.changesLabel", { additions, deletions })}
         >
           <ChangeTotalsText additions={additions} deletions={deletions} />
         </Pressable>
@@ -76,7 +79,7 @@ function WorkspaceBadges({ nodeId, workspace, onShowSheet }: BadgesProps) {
           onPress={() => onShowSheet("branch")}
           style={[styles.chip, styles.branch, chipStyle]}
           accessibilityRole="button"
-          accessibilityLabel={`Branch ${branch} and pull request`}
+          accessibilityLabel={t("workspace.branchLabel", { branch })}
         >
           <Text style={[styles.branchText, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
             {branch}

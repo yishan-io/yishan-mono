@@ -1,6 +1,8 @@
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 
+import { i18n } from "@/i18n/i18n";
+
 import {
   groupModelsByProvider,
   isSameModel,
@@ -66,7 +68,8 @@ describe("groupModelsByProvider", () => {
 
 describe("thinkingLevelLabel", () => {
   it("names a known level and keeps an unknown one", () => {
-    expect(thinkingLevelLabel("xhigh")).toBe("Extra high");
-    expect(thinkingLevelLabel("turbo")).toBe("turbo");
+    expect(thinkingLevelLabel("xhigh", i18n.getFixedT("en"))).toBe("Extra high");
+    expect(thinkingLevelLabel("xhigh", i18n.getFixedT("zh"))).toBe("超高");
+    expect(thinkingLevelLabel("turbo", i18n.getFixedT("en"))).toBe("turbo");
   });
 });

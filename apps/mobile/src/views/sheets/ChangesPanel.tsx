@@ -1,6 +1,7 @@
-import { getErrorMessage } from "@yishan-io/core";
+import { errorText } from "@/i18n/errorText";
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import type { DiffSource } from "@yishan-io/core/git";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { type ChangeEntry, type ChangeFilter, splitPath } from "@/changes/changeList";
@@ -22,16 +23,17 @@ type Props = {
 /** The workspace's changed files; tapping one opens its diff in the same sheet. */
 export default function ChangesPanel({ nodeId, workspace, filter, onFilterChange, onOpenFile }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const list = useChangeList(nodeId, workspace, filter);
   const totals = useWorkspaceChanges(nodeId, workspace);
   const muted = { color: tokens.colors.textSecondary };
   const filters: { value: ChangeFilter; label: string }[] = list.targetBranch
     ? [
-        { value: "all", label: "All" },
-        { value: "committed", label: "Committed" },
-        { value: "uncommitted", label: `Uncommitted · ${list.uncommittedCount}` },
+        { value: "all", label: t("changes.filter.all") },
+        { value: "committed", label: t("changes.filter.committed") },
+        { value: "uncommitted", label: t("changes.filter.uncommitted", { count: list.uncommittedCount }) },
       ]
-    : [{ value: "uncommitted", label: `Uncommitted · ${list.uncommittedCount}` }];
+    : [{ value: "uncommitted", label: t("changes.filter.uncommitted", { count: list.uncommittedCount }) }];
 
   return (
     <FlatList
@@ -42,10 +44,10 @@ export default function ChangesPanel({ nodeId, workspace, filter, onFilterChange
         <View style={styles.header}>
           <View style={styles.summary}>
             <Text style={[styles.summaryText, muted]}>
-              {list.targetBranch ? "Against " : ""}
+              {list.targetBranch ? t("changes.against") : ""}
               {list.targetBranch ? <Text style={styles.mono}>{list.targetBranch}</Text> : null}
               {list.targetBranch ? " · " : ""}
-              {totals.files} {totals.files === 1 ? "file" : "files"}
+              {t("changes.files", { count: totals.files })}
             </Text>
             <ChangeTotalsText additions={totals.additions} deletions={totals.deletions} />
           </View>
@@ -81,7 +83,7 @@ export default function ChangesPanel({ nodeId, workspace, filter, onFilterChange
         list.isLoading ? (
           <ActivityIndicator color={tokens.colors.primary} />
         ) : (
-          <Text style={[styles.empty, muted]}>{list.error ? getErrorMessage(list.error) : "No changes."}</Text>
+          <Text style={[styles.empty, muted]}>{list.error ? errorText(list.error, t) : t("changes.empty")}</Text>
         )
       }
     />
@@ -90,6 +92,7 @@ export default function ChangesPanel({ nodeId, workspace, filter, onFilterChange
 
 function ChangeRow({ file, onPress }: { file: ChangeEntry; onPress: () => void }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const { name, folder } = splitPath(file.path);
   const isDeleted = file.kind === "deleted";
   return (
@@ -97,7 +100,7 @@ function ChangeRow({ file, onPress }: { file: ChangeEntry; onPress: () => void }
       onPress={onPress}
       style={[styles.row, { backgroundColor: tokens.colors.backgroundSurface, borderColor: tokens.colors.secondary }]}
       accessibilityRole="button"
-      accessibilityLabel={`${file.path}, ${file.kind}`}
+      accessibilityLabel={t("changes.fileLabel", { path: file.path, kind: t(`changes.kind.${file.kind}`) })}
     >
       <ChangeKindBadge kind={file.kind} />
       <View style={styles.rowText}>

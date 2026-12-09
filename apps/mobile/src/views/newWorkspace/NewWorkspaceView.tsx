@@ -1,7 +1,8 @@
+import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
-import { getErrorMessage } from "@yishan-io/core";
 import { isCompleteBranch, pickSourceBranch, suggestTargetBranch } from "@yishan-io/core/git";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
@@ -19,6 +20,7 @@ type Props = { nodeId: string; isOpen: boolean; onClose: () => void };
 /** Creates a workspace on a new branch and starts the ys agent on what to do; the phone then opens it. */
 export default function NewWorkspaceView({ nodeId, isOpen, onClose }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const isConnected = useConnectionStore((store) => store.connectionState === "connected");
   const projects = useQuery({ ...projectsQueryOptions(nodeId), enabled: isConnected });
   const choices = useMemo(() => creatableProjects(projects.data ?? []), [projects.data]);
@@ -63,7 +65,7 @@ export default function NewWorkspaceView({ nodeId, isOpen, onClose }: Props) {
         setPrompt("");
         setTypedBranch(null);
       },
-      (error: unknown) => setState({ isCreating: false, error: getErrorMessage(error) }),
+      (error: unknown) => setState({ isCreating: false, error: errorText(error, t) }),
     );
   };
 
@@ -77,42 +79,42 @@ export default function NewWorkspaceView({ nodeId, isOpen, onClose }: Props) {
     >
       <View style={[styles.screen, { backgroundColor: tokens.colors.backgroundApp }]}>
         <SheetHeader onClose={onClose}>
-          <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>New workspace</Text>
+          <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>{t("workspace.create.title")}</Text>
         </SheetHeader>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.label, muted]}>Project</Text>
+          <Text style={[styles.label, muted]}>{t("workspace.create.project")}</Text>
           {choices.length === 0 ? (
-            <Text style={[styles.hint, muted]}>No project with a git checkout on this computer.</Text>
+            <Text style={[styles.hint, muted]}>{t("workspace.create.noProject")}</Text>
           ) : (
             <ProjectPicker projects={choices} pickedId={project?.projectId ?? ""} onPick={setPickedId} />
           )}
-          <Text style={[styles.label, muted]}>What to do</Text>
+          <Text style={[styles.label, muted]}>{t("workspace.create.prompt")}</Text>
           <TextInput
             value={prompt}
             onChangeText={setPrompt}
             multiline
-            placeholder="Describe the change; it is the agent's first message."
+            placeholder={t("workspace.create.promptPlaceholder")}
             placeholderTextColor={tokens.colors.textSecondary}
             style={[styles.prompt, fieldStyle]}
           />
-          <Text style={[styles.hint, muted]}>Sent to the ys agent as its first message. No Local Task is created.</Text>
-          <Text style={[styles.label, muted]}>Branch</Text>
+          <Text style={[styles.hint, muted]}>{t("workspace.create.promptHint")}</Text>
+          <Text style={[styles.label, muted]}>{t("workspace.create.branch")}</Text>
           <TextInput
             value={branch}
             onChangeText={setTypedBranch}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="branch-name"
+            placeholder={t("workspace.create.branchPlaceholder")}
             placeholderTextColor={tokens.colors.textSecondary}
             style={[styles.branch, fieldStyle]}
           />
           <Text style={[styles.hint, muted]}>
             {branches.isLoading
-              ? "Reading the branches…"
+              ? t("workspace.create.loadingBranches")
               : sourceBranch
-                ? `From ${sourceBranch}.`
-                : "No branch to start from."}
-            {typedBranch === null ? " Named after what to do; you can change it." : ""}
+                ? t("workspace.create.fromBranch", { branch: sourceBranch })
+                : t("workspace.create.noSourceBranch")}
+            {typedBranch === null ? t("workspace.create.branchAutoNamed") : ""}
           </Text>
           {state.error ? <Text style={[styles.hint, { color: tokens.colors.tag.red }]}>{state.error}</Text> : null}
         </ScrollView>
@@ -129,10 +131,14 @@ export default function NewWorkspaceView({ nodeId, isOpen, onClose }: Props) {
             {state.isCreating ? (
               <View style={styles.creating}>
                 <ActivityIndicator color={tokens.colors.backgroundSurface} />
-                <Text style={[styles.createText, { color: tokens.colors.backgroundSurface }]}>Creating…</Text>
+                <Text style={[styles.createText, { color: tokens.colors.backgroundSurface }]}>
+                  {t("workspace.create.creating")}
+                </Text>
               </View>
             ) : (
-              <Text style={[styles.createText, { color: tokens.colors.backgroundSurface }]}>Create and start</Text>
+              <Text style={[styles.createText, { color: tokens.colors.backgroundSurface }]}>
+                {t("workspace.create.submit")}
+              </Text>
             )}
           </Pressable>
         </View>

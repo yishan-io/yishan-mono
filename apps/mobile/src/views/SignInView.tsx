@@ -1,5 +1,6 @@
-import { getErrorMessage } from "@yishan-io/core";
+import { errorText } from "@/i18n/errorText";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, Text } from "react-native";
 
 import { signIn } from "@/auth/authActions";
@@ -11,34 +12,36 @@ import ScreenContainer from "@/views/ScreenContainer";
 /** Sign-in screen; with `isExpired` it explains that the previous sign-in ran out. */
 export default function SignInView({ isExpired }: { isExpired: boolean }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSignIn = useCallback(async (provider: SignInProvider) => {
-    setIsSigningIn(true);
-    setErrorMessage(null);
-    try {
-      await signIn(provider);
-    } catch (error) {
-      setErrorMessage(getErrorMessage(error));
-    } finally {
-      setIsSigningIn(false);
-    }
-  }, []);
+  const handleSignIn = useCallback(
+    async (provider: SignInProvider) => {
+      setIsSigningIn(true);
+      setErrorMessage(null);
+      try {
+        await signIn(provider);
+      } catch (error) {
+        setErrorMessage(errorText(error, t));
+      } finally {
+        setIsSigningIn(false);
+      }
+    },
+    [t],
+  );
 
   const handleGithub = useCallback(() => handleSignIn("github"), [handleSignIn]);
   const handleGoogle = useCallback(() => handleSignIn("google"), [handleSignIn]);
 
   return (
     <ScreenContainer>
-      <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>Yishan</Text>
+      <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>{t("signIn.title")}</Text>
       <Text style={[styles.message, { color: tokens.colors.textSecondary }]}>
-        {isExpired
-          ? "Your sign-in has expired. Sign in again to see your computers."
-          : "Sign in to see your computers and workspaces."}
+        {isExpired ? t("signIn.expired") : t("signIn.prompt")}
       </Text>
-      <ActionButton label="Sign in with GitHub" onPress={handleGithub} isDisabled={isSigningIn} />
-      <ActionButton label="Sign in with Google" onPress={handleGoogle} isDisabled={isSigningIn} variant="secondary" />
+      <ActionButton label={t("signIn.github")} onPress={handleGithub} isDisabled={isSigningIn} />
+      <ActionButton label={t("signIn.google")} onPress={handleGoogle} isDisabled={isSigningIn} variant="secondary" />
       {isSigningIn ? <ActivityIndicator color={tokens.colors.primary} /> : null}
       {errorMessage ? (
         <Text style={[styles.message, { color: tokens.colors.textSecondary }]}>{errorMessage}</Text>

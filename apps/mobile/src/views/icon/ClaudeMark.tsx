@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
@@ -15,9 +16,10 @@ const CLAUDE_PATH =
 /** Claude Code's mark in its brand color, at an icon size. */
 export default function ClaudeMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const points = tokens.iconSize[size];
   return (
-    <Svg width={points} height={points} viewBox="0 0 24 24" accessibilityLabel="Claude Code">
+    <Svg width={points} height={points} viewBox="0 0 24 24" accessibilityLabel={t("common.agents.claude")}>
       <Path d={CLAUDE_PATH} fill={CLAUDE_COLOR} fillRule="evenodd" />
     </Svg>
   );

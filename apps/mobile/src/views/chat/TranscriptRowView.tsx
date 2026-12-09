@@ -1,4 +1,5 @@
 import type { TranscriptRow } from "@yishan-io/core/agentChat";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
@@ -7,6 +8,7 @@ import AgentTurnView from "@/views/chat/AgentTurnView";
 /** One transcript row: the user's message, an assistant turn, a sub-agent's end, or a result without its call. */
 export default function TranscriptRowView({ row }: { row: TranscriptRow }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const muted = { color: tokens.colors.textSecondary };
   switch (row.kind) {
     case "user":
@@ -22,13 +24,13 @@ export default function TranscriptRowView({ row }: { row: TranscriptRow }) {
     case "completion":
       return (
         <Text style={[styles.note, row.completion.status === "failed" ? { color: tokens.colors.tag.red } : muted]}>
-          {row.completion.agentName} {row.completion.status}
+          {row.completion.agentName} {t(`agentChat.subagentCompletion.${row.completion.status}`)}
         </Text>
       );
     case "toolResult":
       return (
         <Text style={[styles.note, row.isError ? { color: tokens.colors.tag.red } : muted]} numberOfLines={3}>
-          {row.isError ? `${row.toolName} failed` : `${row.toolName}: ${row.text}`}
+          {row.isError ? t("agentChat.toolFailed", { toolName: row.toolName }) : `${row.toolName}: ${row.text}`}
         </Text>
       );
   }

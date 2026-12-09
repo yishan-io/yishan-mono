@@ -1,7 +1,14 @@
 import { getErrorMessage } from "@yishan-io/core";
+import { getLocales } from "expo-localization";
 import { Appearance } from "react-native";
 
-import type { DeviceSettings, ThemeMode } from "@/settings/deviceSettings";
+import { i18n } from "@/i18n/i18n";
+import {
+  type DeviceSettings,
+  type LanguagePreference,
+  type ThemeMode,
+  resolveLanguage,
+} from "@/settings/deviceSettings";
 import { settingsStorage } from "@/settings/settingsStorage";
 import { useSettingsStore } from "@/state/settingsStore";
 
@@ -10,9 +17,19 @@ function applyThemeMode(mode: ThemeMode): void {
   Appearance.setColorScheme(mode === "system" ? "unspecified" : mode);
 }
 
+/** Switches the UI language; the resources are bundled, so this takes effect at once. */
+function applyLanguage(preference: LanguagePreference): void {
+  void i18n.changeLanguage(resolveLanguage(preference, getLocales()[0]?.languageCode));
+}
+
 function currentSettings(): DeviceSettings {
-  const { themeMode } = useSettingsStore.getState();
-  return { themeMode };
+  const { themeMode, language } = useSettingsStore.getState();
+  return { themeMode, language };
+}
+
+/** Shows the phone's language before the stored preference is read, so a Chinese phone does not flash English. */
+export function applyDeviceLanguage(): void {
+  applyLanguage("system");
 }
 
 /** Reads the stored preferences at start and applies them. */
@@ -21,6 +38,7 @@ export async function restoreSettings(): Promise<void> {
     const settings = await settingsStorage.load();
     useSettingsStore.getState().setSettings(settings);
     applyThemeMode(settings.themeMode);
+    applyLanguage(settings.language);
   } catch (error) {
     console.warn(`Reading the stored settings failed: ${getErrorMessage(error)}`);
   }
@@ -31,5 +49,13 @@ export async function chooseThemeMode(themeMode: ThemeMode): Promise<void> {
   const settings = { ...currentSettings(), themeMode };
   useSettingsStore.getState().setSettings(settings);
   applyThemeMode(themeMode);
+  await settingsStorage.save(settings);
+}
+
+/** Uses a language at once and keeps it for the next start. */
+export async function chooseLanguage(language: LanguagePreference): Promise<void> {
+  const settings = { ...currentSettings(), language };
+  useSettingsStore.getState().setSettings(settings);
+  applyLanguage(language);
   await settingsStorage.save(settings);
 }

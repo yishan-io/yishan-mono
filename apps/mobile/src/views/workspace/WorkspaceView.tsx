@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -37,6 +38,7 @@ type Props = {
 /** The phone's main screen: one workspace, its session tabs, and the drawer of all workspaces. */
 export default function WorkspaceView({ nodeId, projects, sessions, banner }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const { workspaceId, hasStarted, isDrawerOpen, sheet, isNewWorkspaceOpen, tabsByWorkspace } = useWorkspaceStore();
   const entry = workspaceId ? indexWorkspaces(projects).get(workspaceId) : undefined;
   const tabs = workspaceId ? tabsByWorkspace[workspaceId] : undefined;
@@ -95,9 +97,9 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
       </View>
       <View style={styles.content}>
         {!entry ? (
-          <Message text={hasStarted ? "This workspace is gone. Open the list to choose another." : ""} />
+          <Message text={hasStarted ? t("workspace.gone") : ""} />
         ) : !selected ? (
-          <Message text="No sessions in this workspace. Start one on the computer." />
+          <Message text={t("workspace.noSessions")} />
         ) : selected.kind === "ys" ? (
           <ConversationView key={selected.sessionId} sessionId={selected.sessionId} />
         ) : (

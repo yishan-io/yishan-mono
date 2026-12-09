@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Plus, Settings } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,7 +10,7 @@ import Icon from "@/views/icon/Icon";
 import ProjectIcon from "@/views/icon/ProjectIcon";
 import DrawerWorkspaceRow from "@/views/workspace/DrawerWorkspaceRow";
 import SessionIcon from "@/views/workspace/SessionIcon";
-import { KIND_LABELS } from "@/views/workspace/sessionStatus";
+import { kindLabel, sessionTitle } from "@/views/workspace/sessionStatus";
 import { type DrawerProject, indexWorkspaces, workspaceLabel } from "@/workspaces/drawerSections";
 import { type WorkspaceSession, waitingSessions } from "@/workspaces/workspaceSessions";
 
@@ -30,6 +31,7 @@ type Props = {
 export default function WorkspaceDrawer(props: Props) {
   const { nodeId, isOpen, projects, sessions, currentWorkspaceId, onClose } = props;
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const waiting = waitingSessions(sessions);
   const workspaces = indexWorkspaces(projects);
@@ -55,15 +57,17 @@ export default function WorkspaceDrawer(props: Props) {
         >
           <Pressable style={styles.computer} onPress={props.onChangeComputer} accessibilityRole="button">
             <Text style={[styles.computerName, { color: tokens.colors.textPrimary }]}>
-              Computer {shortNodeId(nodeId)}
+              {t("nodes.computer", { id: shortNodeId(nodeId) })}
             </Text>
-            <Text style={[styles.computerAction, { color: tokens.colors.textSecondary }]}>Change</Text>
+            <Text style={[styles.computerAction, { color: tokens.colors.textSecondary }]}>
+              {t("workspace.changeComputer")}
+            </Text>
           </Pressable>
           <ScrollView contentContainerStyle={styles.list}>
             {waiting.length > 0 ? (
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: tokens.colors.tag.amber }]}>
-                  Waiting for you · {waiting.length}
+                  {t("workspace.waiting", { count: waiting.length })}
                 </Text>
                 {waiting.map((session) => {
                   const entry = workspaces.get(session.workspaceId);
@@ -77,13 +81,13 @@ export default function WorkspaceDrawer(props: Props) {
                       <SessionIcon kind={session.kind} status={session.status} />
                       <View style={styles.waitingText}>
                         <Text style={[styles.waitingTitle, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-                          {session.title} · {KIND_LABELS[session.kind]}
+                          {sessionTitle(session, t)} · {kindLabel(session.kind, t)}
                         </Text>
                         <Text
                           style={[styles.waitingWorkspace, { color: tokens.colors.textSecondary }]}
                           numberOfLines={1}
                         >
-                          {entry ? workspaceLabel(entry.workspace) : "Unknown workspace"}
+                          {entry ? workspaceLabel(entry.workspace) : t("workspace.unknown")}
                         </Text>
                       </View>
                     </Pressable>
@@ -112,9 +116,7 @@ export default function WorkspaceDrawer(props: Props) {
               </View>
             ))}
             {projects.length === 0 ? (
-              <Text style={[styles.empty, { color: tokens.colors.textSecondary }]}>
-                No workspaces on this computer.
-              </Text>
+              <Text style={[styles.empty, { color: tokens.colors.textSecondary }]}>{t("workspace.empty")}</Text>
             ) : null}
           </ScrollView>
           <View style={styles.footer}>
@@ -124,19 +126,26 @@ export default function WorkspaceDrawer(props: Props) {
               accessibilityRole="button"
             >
               <Icon icon={Plus} size="sm" />
-              <Text style={[styles.newWorkspaceText, { color: tokens.colors.textPrimary }]}>New workspace</Text>
+              <Text style={[styles.newWorkspaceText, { color: tokens.colors.textPrimary }]}>
+                {t("workspace.create.title")}
+              </Text>
             </Pressable>
             <Pressable
               style={[styles.settings, { borderColor: tokens.colors.borderDefault }]}
               onPress={openSettings}
               accessibilityRole="button"
-              accessibilityLabel="Settings"
+              accessibilityLabel={t("settings.title")}
             >
               <Icon icon={Settings} />
             </Pressable>
           </View>
         </View>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+        <Pressable
+          style={styles.scrim}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.actions.close")}
+        />
       </View>
     </Modal>
   );

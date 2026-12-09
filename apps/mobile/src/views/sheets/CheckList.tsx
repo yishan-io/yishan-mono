@@ -2,6 +2,7 @@ import type { GitPullRequestCheck } from "@yishan-io/core/daemon/generated";
 import { type CheckStateKind, checkStateKind } from "@yishan-io/core/git";
 import type { ReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
 import { Check, CircleDashed, CircleSlash, LoaderCircle, type LucideIcon, X } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { checksSummary, sortChecks } from "@/changes/pullRequestView";
@@ -27,7 +28,8 @@ export function checkColor(kind: CheckStateKind, tokens: ReactNativeThemeTokens)
 /** The pull request's CI checks, failed first; a check with a link opens it. */
 export default function CheckList({ checks }: { checks: GitPullRequestCheck[] }) {
   const tokens = useThemeTokens();
-  const summary = checksSummary(checks);
+  const { t } = useTranslation();
+  const summary = checksSummary(checks, t);
   return (
     <View
       style={[
@@ -36,13 +38,13 @@ export default function CheckList({ checks }: { checks: GitPullRequestCheck[] })
       ]}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: tokens.colors.textSecondary }]}>Checks</Text>
+        <Text style={[styles.title, { color: tokens.colors.textSecondary }]}>{t("workspace.pr.checks")}</Text>
         {summary ? (
           <Text style={[styles.summary, { color: checkColor(summary.kind, tokens) }]}>{summary.text}</Text>
         ) : null}
       </View>
       {checks.length === 0 ? (
-        <Text style={[styles.empty, { color: tokens.colors.textSecondary }]}>No checks reported.</Text>
+        <Text style={[styles.empty, { color: tokens.colors.textSecondary }]}>{t("workspace.pr.noChecks")}</Text>
       ) : (
         sortChecks(checks).map((check) => {
           const kind = checkStateKind(check.state);
@@ -53,7 +55,10 @@ export default function CheckList({ checks }: { checks: GitPullRequestCheck[] })
               onPress={url ? () => void Linking.openURL(url) : undefined}
               disabled={!url}
               style={[styles.row, { borderTopColor: tokens.colors.secondary }]}
-              accessibilityLabel={`${check.name}, ${kind}`}
+              accessibilityLabel={t("workspace.pr.checkLabel", {
+                name: check.name,
+                state: t(`workspace.pr.checkState.${kind}`),
+              })}
             >
               <Icon icon={CHECK_ICONS[kind]} size="sm" color={checkColor(kind, tokens)} spin={kind === "running"} />
               <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>

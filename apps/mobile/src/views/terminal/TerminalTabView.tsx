@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
 
 import { useTerminal } from "@/terminal/useTerminal";
@@ -8,13 +9,14 @@ import TerminalScreenView from "@/views/terminal/TerminalScreenView";
 /** A terminal or Claude Code tab: live output, sized to the phone, and input. */
 export default function TerminalTabView({ sessionId }: { sessionId: string }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const terminal = useTerminal(sessionId);
   const notice =
     terminal.error ??
     (terminal.status === "exited"
-      ? "This terminal has ended."
+      ? t("terminal.ended")
       : terminal.status === "connecting"
-        ? "Connecting…"
+        ? t("terminal.connecting")
         : null);
 
   return (

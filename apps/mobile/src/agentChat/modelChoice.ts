@@ -1,20 +1,10 @@
 import { getSupportedThinkingLevels } from "@yishan-io/core/agentChat";
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
+import type { TFunction } from "i18next";
 
-/** Thinking levels in words, as the desktop's `agentChat.thinkingLevel.levels`; an unknown level reads as is. */
-const THINKING_LEVEL_LABELS: Record<string, string> = {
-  off: "Off",
-  minimal: "Minimal",
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  xhigh: "Extra high",
-  max: "Max",
-};
-
-/** A thinking level in words. */
-export function thinkingLevelLabel(level: string): string {
-  return THINKING_LEVEL_LABELS[level] ?? level;
+/** A thinking level in words, as the desktop's `agentChat.thinkingLevel.levels`; an unknown level reads as is. */
+export function thinkingLevelLabel(level: string, t: TFunction): string {
+  return t(`agentChat.thinkingLevel.levels.${level}`, { defaultValue: level });
 }
 
 /** A model as the desktop's menu names it: "provider/name", with a custom endpoint's own name. */

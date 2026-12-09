@@ -1,7 +1,8 @@
-import { getErrorMessage } from "@yishan-io/core";
+import { errorText } from "@/i18n/errorText";
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { ArrowUp, Square } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { sendMessage, stopTurn } from "@/agentChat/chatActions";
@@ -20,6 +21,7 @@ type Props = {
 /** The message field. While the agent works a message steers it, and the button stops it when the field is empty. */
 export default function Composer({ sessionId, isWorking, isEnabled, model, thinkingLevel }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const [isSending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +38,7 @@ export default function Composer({ sessionId, isWorking, isEnabled, model, think
       },
       (reason: unknown) => {
         setSending(false);
-        setError(getErrorMessage(reason));
+        setError(errorText(reason, t));
       },
     );
   };
@@ -65,7 +67,7 @@ export default function Composer({ sessionId, isWorking, isEnabled, model, think
           onChangeText={setText}
           editable={isEnabled}
           multiline
-          placeholder={isWorking ? "Add to what it is doing…" : "Message ys…"}
+          placeholder={isWorking ? t("agentChat.composer.placeholderWorking") : t("agentChat.composer.placeholder")}
           placeholderTextColor={tokens.colors.textSecondary}
           style={[
             styles.input,
@@ -84,7 +86,7 @@ export default function Composer({ sessionId, isWorking, isEnabled, model, think
             { backgroundColor: canPress ? tokens.colors.textPrimary : tokens.colors.borderDefault },
           ]}
           accessibilityRole="button"
-          accessibilityLabel={showsStop ? "Stop" : "Send"}
+          accessibilityLabel={showsStop ? t("agentChat.composer.stop") : t("agentChat.composer.send")}
         >
           {isSending ? (
             <ActivityIndicator color={tokens.colors.backgroundSurface} />

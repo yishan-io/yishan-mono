@@ -1,6 +1,7 @@
 import type { ThinkingDisplay } from "@yishan-io/core/agentChat";
 import { ChevronDown, ChevronRight } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
@@ -9,6 +10,7 @@ import Icon from "@/views/icon/Icon";
 /** One thinking block, closed at first: "Thinking"/"Thought", its summary, and the full text when opened. */
 export default function ThinkingBlock({ block }: { block: ThinkingDisplay }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [isOpen, setOpen] = useState(false);
   const muted = { color: tokens.colors.textSecondary };
   return (
@@ -20,7 +22,9 @@ export default function ThinkingBlock({ block }: { block: ThinkingDisplay }) {
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
       >
-        <Text style={[styles.label, muted]}>{block.isStreaming ? "Thinking" : "Thought"}</Text>
+        <Text style={[styles.label, muted]}>
+          {block.isStreaming ? t("agentChat.thinking.active") : t("agentChat.thinking.done")}
+        </Text>
         {block.summary ? (
           <Text style={[styles.summary, muted]} numberOfLines={1}>
             {block.summary}

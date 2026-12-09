@@ -1,6 +1,7 @@
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { ChevronDown } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text } from "react-native";
 
 import { modelLabel, thinkingLevelChoices, thinkingLevelLabel } from "@/agentChat/modelChoice";
@@ -13,6 +14,7 @@ type Props = { sessionId: string; model: AgentSessionModelInfo | null; thinkingL
 /** The session's model and thinking level above the message field; tapping it opens the picker. */
 export default function ModelChip({ sessionId, model, thinkingLevel, isEnabled }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [isOpen, setOpen] = useState(false);
   const showsLevel = thinkingLevelChoices(model).length > 0;
   const muted = tokens.colors.textSecondary;
@@ -23,13 +25,13 @@ export default function ModelChip({ sessionId, model, thinkingLevel, isEnabled }
         disabled={!isEnabled}
         style={styles.chip}
         accessibilityRole="button"
-        accessibilityLabel="Model and thinking level"
+        accessibilityLabel={t("agentChat.model.chooser")}
       >
         <Text style={[styles.model, { color: muted }]} numberOfLines={1}>
-          {model ? modelLabel(model) : "Choose a model"}
+          {model ? modelLabel(model) : t("agentChat.model.choose")}
         </Text>
         {showsLevel ? (
-          <Text style={[styles.level, { color: muted }]}>· {thinkingLevelLabel(thinkingLevel)}</Text>
+          <Text style={[styles.level, { color: muted }]}>· {thinkingLevelLabel(thinkingLevel, t)}</Text>
         ) : null}
         <Icon icon={ChevronDown} size="sm" color={muted} />
       </Pressable>

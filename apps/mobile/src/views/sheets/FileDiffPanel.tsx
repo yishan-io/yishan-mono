@@ -1,8 +1,9 @@
+import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
-import { getErrorMessage } from "@yishan-io/core";
 import type { DiffSource } from "@yishan-io/core/git";
 import { ArrowLeft, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { type ChangeEntry, splitPath } from "@/changes/changeList";
@@ -33,6 +34,7 @@ type Props = {
 /** One file's unified diff inside the changes sheet, with back, previous and next. */
 export default function FileDiffPanel({ nodeId, workspaceId, files, index, source, ...actions }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const file = files[index];
   const isConnected = useConnectionStore((state) => state.connectionState === "connected");
   const diff = useQuery({
@@ -56,10 +58,10 @@ export default function FileDiffPanel({ nodeId, workspaceId, files, index, sourc
             onPress={actions.onBack}
             style={styles.back}
             accessibilityRole="button"
-            accessibilityLabel="Back to changes"
+            accessibilityLabel={t("changes.backToChanges")}
           >
             <Icon icon={ArrowLeft} size="sm" color={tokens.colors.primary} />
-            <Text style={[styles.backText, { color: tokens.colors.primary }]}>Changes</Text>
+            <Text style={[styles.backText, { color: tokens.colors.primary }]}>{t("changes.back")}</Text>
           </Pressable>
           <View style={styles.titles}>
             <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
@@ -87,7 +89,7 @@ export default function FileDiffPanel({ nodeId, workspaceId, files, index, sourc
             <ActivityIndicator color={tokens.colors.primary} style={styles.status} />
           ) : (
             <Text style={[styles.statusText, muted]}>
-              {diff.error ? getErrorMessage(diff.error) : "No line changes (a binary file, a mode change or a rename)."}
+              {diff.error ? errorText(diff.error, t) : t("changes.noLineChanges")}
             </Text>
           )
         }
@@ -107,7 +109,7 @@ export default function FileDiffPanel({ nodeId, workspaceId, files, index, sourc
       />
       <View style={[styles.footer, { borderTopColor: tokens.colors.secondary }]}>
         <StepButton
-          label="Previous"
+          label={t("changes.previous")}
           icon={ChevronLeft}
           isDisabled={index === 0}
           onPress={() => actions.onIndexChange(index - 1)}
@@ -116,7 +118,7 @@ export default function FileDiffPanel({ nodeId, workspaceId, files, index, sourc
           {index + 1} / {files.length}
         </Text>
         <StepButton
-          label="Next"
+          label={t("changes.next")}
           icon={ChevronRight}
           iconAfter
           isDisabled={index >= files.length - 1}

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { chooseNode } from "@/connection/connectionActions";
@@ -15,14 +16,21 @@ type Props = {
 /** One computer in the picker: id, online status, daemon version; pressing it connects. */
 export default function NodeRow({ node, isLastUsed, now }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
 
   const handlePress = useCallback(() => {
     // fire-and-forget: the connection state drives the next screen.
     void chooseNode(node.nodeId);
   }, [node.nodeId]);
 
-  const status = node.online ? "Online" : `Offline · seen ${formatLastSeen(node.lastSeenAt, now)}`;
-  const details = [status, node.daemonVersion ? `Yishan ${node.daemonVersion}` : null, isLastUsed ? "Last used" : null]
+  const status = node.online
+    ? t("nodes.online")
+    : t("nodes.offlineSeen", { time: formatLastSeen(node.lastSeenAt, now, t) });
+  const details = [
+    status,
+    node.daemonVersion ? t("nodes.version", { version: node.daemonVersion }) : null,
+    isLastUsed ? t("nodes.lastUsed") : null,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -41,7 +49,9 @@ export default function NodeRow({ node, isLastUsed, now }: Props) {
     >
       <StatusDot isActive={node.online} />
       <View style={styles.text}>
-        <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>Computer {shortNodeId(node.nodeId)}</Text>
+        <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>
+          {t("nodes.computer", { id: shortNodeId(node.nodeId) })}
+        </Text>
         <Text style={[styles.details, { color: tokens.colors.textSecondary }]}>{details}</Text>
       </View>
     </Pressable>

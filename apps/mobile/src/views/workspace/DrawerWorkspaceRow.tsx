@@ -1,11 +1,12 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ChangeTotalsText from "@/views/workspace/ChangeTotalsText";
 import WorkspaceRowIcon from "@/views/workspace/WorkspaceRowIcon";
-import { STATUS_LABELS } from "@/views/workspace/sessionStatus";
+import { statusLabel } from "@/views/workspace/sessionStatus";
 import { workspaceLabel } from "@/workspaces/drawerSections";
 import { useWorkspaceChanges } from "@/workspaces/useWorkspaceChanges";
 import { type WorkspaceSession, workspaceStatus } from "@/workspaces/workspaceSessions";
@@ -21,12 +22,13 @@ type Props = {
 /** One workspace in the drawer: its agents' status, name, tab count and changes. */
 export default function DrawerWorkspaceRow({ nodeId, workspace, sessions, isCurrent, onPress }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const { additions, deletions } = useWorkspaceChanges(nodeId, workspace);
   const status = workspaceStatus(sessions);
   const isPrimary = workspace.kind === "primary";
   const details = [
-    sessions.length > 0 ? `${sessions.length} ${sessions.length === 1 ? "tab" : "tabs"}` : null,
-    status !== "idle" ? STATUS_LABELS[status] : null,
+    sessions.length > 0 ? t("sessions.tabs", { count: sessions.length }) : null,
+    status !== "idle" ? statusLabel(status, t) : null,
   ]
     .filter(Boolean)
     .join(" · ");

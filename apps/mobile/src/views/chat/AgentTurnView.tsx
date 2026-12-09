@@ -1,6 +1,8 @@
 import { type TurnRow, formatTurnDuration } from "@yishan-io/core/agentChat";
+import type { TFunction } from "i18next";
 import { ChevronDown, ChevronRight } from "lucide-react-native";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import MarkdownView from "@/markdown/MarkdownView";
@@ -23,13 +25,15 @@ function useLiveNow(isActive: boolean): number {
   return now;
 }
 
-function headerText(turn: TurnRow, now: number): string | null {
+function headerText(turn: TurnRow, now: number, t: TFunction): string | null {
   if (turn.isWorking) {
     return turn.startedAtMs === undefined
-      ? "working…"
-      : `working ${formatTurnDuration(Math.max(0, now - turn.startedAtMs))}`;
+      ? t("agentChat.turn.working")
+      : t("agentChat.turn.workingDuration", { duration: formatTurnDuration(Math.max(0, now - turn.startedAtMs)) });
   }
-  return turn.workedDurationMs === null ? null : `Worked ${formatTurnDuration(turn.workedDurationMs)}`;
+  return turn.workedDurationMs === null
+    ? null
+    : t("agentChat.turn.worked", { duration: formatTurnDuration(turn.workedDurationMs) });
 }
 
 /**
@@ -38,11 +42,12 @@ function headerText(turn: TurnRow, now: number): string | null {
  */
 export default function AgentTurnView({ turn }: { turn: TurnRow }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [isCollapsed, toggleCollapsed] = useRememberedToggle(`turn:${turn.id}`);
   const isExpanded = !isCollapsed || turn.isWorking;
   const now = useLiveNow(turn.isWorking && turn.startedAtMs !== undefined);
   const hasBody = turn.blocks.length > 0;
-  const header = headerText(turn, now);
+  const header = headerText(turn, now, t);
   const summary = turn.summary;
   return (
     <View style={styles.turn}>

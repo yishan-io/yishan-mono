@@ -1,0 +1,19 @@
+import { getErrorMessage } from "@yishan-io/core";
+import type { TFunction } from "i18next";
+
+import { ThinkingLevelUnavailableError } from "@/agentChat/errors";
+import { SessionExpiredError } from "@/auth/errors";
+import { NoNodeChosenError } from "@/connection/errors";
+import { SocketOpenError } from "@/connection/openRelaySocket";
+
+/**
+ * An error as the user reads it: the app's own errors in the chosen language; anything
+ * else (the daemon's or the server's text) as it came.
+ */
+export function errorText(error: unknown, t: TFunction): string {
+  if (error instanceof ThinkingLevelUnavailableError) return t("errors.thinkingLevelUnavailable");
+  if (error instanceof SessionExpiredError) return t("errors.sessionExpired");
+  if (error instanceof NoNodeChosenError) return t("errors.noNodeChosen");
+  if (error instanceof SocketOpenError) return t("errors.relayUnreachable");
+  return getErrorMessage(error);
+}

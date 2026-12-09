@@ -1,5 +1,6 @@
 import type { TranscriptRow } from "@yishan-io/core/agentChat";
 import { useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   FlatList,
@@ -22,6 +23,7 @@ import TranscriptRowView from "@/views/chat/TranscriptRowView";
 /** A ys conversation following new events live, newest at the bottom, with the message field or the pending question. */
 export default function ConversationView({ sessionId }: { sessionId: string }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const { transcript, error, loadEarlier } = useConversation(sessionId);
   const previousRows = useRef<TranscriptRow[]>([]);
   // The list is inverted so it stays at the bottom as messages arrive.
@@ -48,7 +50,11 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
 
   const { pendingRequest } = transcript;
   const turnError = lastTurnError(transcript);
-  const status = transcript.hasEnded ? "This session ended." : pendingRequest ? "Waiting for your answer." : turnError;
+  const status = transcript.hasEnded
+    ? t("agentChat.ended.message")
+    : pendingRequest
+      ? t("agentChat.waitingForAnswer")
+      : turnError;
 
   return (
     <KeyboardAvoidingView
@@ -77,11 +83,11 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
         ListFooterComponent={
           transcript.hasMore ? (
             <Pressable onPress={loadEarlier} style={styles.earlier} accessibilityRole="button">
-              <Text style={[styles.status, { color: tokens.colors.tag.blue }]}>Show earlier messages</Text>
+              <Text style={[styles.status, { color: tokens.colors.tag.blue }]}>{t("agentChat.loadEarlier")}</Text>
             </Pressable>
           ) : undefined
         }
-        ListEmptyComponent={<Text style={[styles.status, muted]}>No messages yet.</Text>}
+        ListEmptyComponent={<Text style={[styles.status, muted]}>{t("agentChat.empty")}</Text>}
       />
       {pendingRequest ? (
         <PendingRequestPanel key={pendingRequest.requestId} sessionId={sessionId} request={pendingRequest} />

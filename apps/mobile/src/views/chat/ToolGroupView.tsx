@@ -1,5 +1,6 @@
 import type { ToolGroup } from "@yishan-io/core/agentChat";
 import { ChevronDown, ChevronRight, Layers } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatToolGroupSummary } from "@/agentChat/toolGroupSummary";
@@ -18,6 +19,7 @@ type Props = {
 /** Tool calls in a row, closed at first under a count of what they did, as on the desktop. */
 export default function ToolGroupView({ group, showsRunning }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [isOpen, toggle] = useRememberedToggle(`tool-run:${group.id}`);
   const shown = isOpen ? group.members : showsRunning ? group.pendingMembers : [];
   const isLive = showsRunning && group.isLive;
@@ -37,7 +39,7 @@ export default function ToolGroupView({ group, showsRunning }: Props) {
           ]}
           numberOfLines={1}
         >
-          {formatToolGroupSummary(group.summaryItems)}
+          {formatToolGroupSummary(group.summaryItems, t)}
         </Text>
         <Icon icon={isOpen ? ChevronDown : ChevronRight} size="sm" color={tokens.colors.textSecondary} />
       </Pressable>

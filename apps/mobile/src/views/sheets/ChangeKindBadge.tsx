@@ -1,4 +1,5 @@
 import type { GitChangeKind } from "@yishan-io/core/git";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
@@ -15,6 +16,7 @@ const LETTERS: Record<GitChangeKind, string> = {
 /** A changed file's kind as one letter: green when added, red when deleted, blue otherwise. */
 export default function ChangeKindBadge({ kind }: { kind: GitChangeKind }) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const { diff, tag } = tokens.colors;
   const colors =
     kind === "added" || kind === "untracked"
@@ -23,7 +25,7 @@ export default function ChangeKindBadge({ kind }: { kind: GitChangeKind }) {
         ? { color: diff.deletedText, backgroundColor: diff.deletedBackground }
         : { color: tag.blue, backgroundColor: tokens.colors.actionSelected };
   return (
-    <Text style={[styles.badge, colors]} accessibilityLabel={kind}>
+    <Text style={[styles.badge, colors]} accessibilityLabel={t(`changes.kind.${kind}`)}>
       {LETTERS[kind]}
     </Text>
   );

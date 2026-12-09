@@ -1,11 +1,11 @@
 import type { GitPullRequestCheck, WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { type CheckStateKind, checkStateKind, livePrStatus } from "@yishan-io/core/git";
 import type { ReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
+import type { TFunction } from "i18next";
 
-/** The pull request's state as one word, the way the desktop labels it. */
-export function pullRequestStateLabel(pr: WorkspacePullRequest): string {
-  const status = livePrStatus(pr);
-  return status.charAt(0).toUpperCase() + status.slice(1);
+/** The pull request's state as one word: open, draft, approved, merged or closed. */
+export function pullRequestStateLabel(pr: WorkspacePullRequest, t: TFunction): string {
+  return t(`workspace.pr.state.${livePrStatus(pr)}`);
 }
 
 /**
@@ -29,26 +29,30 @@ export function sortChecks(checks: GitPullRequestCheck[]): GitPullRequestCheck[]
 }
 
 /** A line summing up the checks, and what it says about them. */
-export function checksSummary(checks: GitPullRequestCheck[]): { text: string; kind: CheckStateKind } | null {
+export function checksSummary(
+  checks: GitPullRequestCheck[],
+  t: TFunction,
+): { text: string; kind: CheckStateKind } | null {
   if (checks.length === 0) return null;
   const kinds = checks.map((check) => checkStateKind(check.state));
   const failed = kinds.filter((kind) => kind === "failure").length;
-  if (failed > 0) return { text: `${failed} failed`, kind: "failure" };
+  if (failed > 0) return { text: t("workspace.pr.checksFailed", { count: failed }), kind: "failure" };
   const pending = kinds.filter((kind) => kind === "running" || kind === "waiting").length;
-  if (pending > 0) return { text: `${pending} running`, kind: "running" };
+  if (pending > 0) return { text: t("workspace.pr.checksRunning", { count: pending }), kind: "running" };
   const passed = kinds.filter((kind) => kind === "success").length;
-  return { text: `${passed} / ${checks.length - kinds.filter((k) => k === "skipped").length} passed`, kind: "success" };
+  const total = checks.length - kinds.filter((k) => k === "skipped").length;
+  return { text: t("workspace.pr.checksPassed", { passed, total }), kind: "success" };
 }
 
 /** What the reviewers said, in a few words. */
-export function reviewSummary(pr: WorkspacePullRequest): string {
+export function reviewSummary(pr: WorkspacePullRequest, t: TFunction): string {
   const decision = (pr.reviewDecision ?? "").toUpperCase();
   const parts: string[] = [];
-  if (decision === "APPROVED") parts.push("Approved");
-  else if (decision === "CHANGES_REQUESTED") parts.push("Changes requested");
-  else if (decision === "REVIEW_REQUIRED") parts.push("Review required");
+  if (decision === "APPROVED") parts.push(t("workspace.pr.approved"));
+  else if (decision === "CHANGES_REQUESTED") parts.push(t("workspace.pr.attention.changes-requested"));
+  else if (decision === "REVIEW_REQUIRED") parts.push(t("workspace.pr.reviewRequired"));
   const threads = pr.unresolvedReviewThreads ?? 0;
-  if (threads > 0) parts.push(`${threads} unresolved ${threads === 1 ? "thread" : "threads"}`);
-  if ((pr.mergeable ?? "").toUpperCase() === "CONFLICTING") parts.push("Has conflicts");
+  if (threads > 0) parts.push(t("workspace.pr.attention.unresolved-threads", { count: threads }));
+  if ((pr.mergeable ?? "").toUpperCase() === "CONFLICTING") parts.push(t("workspace.pr.attention.conflict"));
   return parts.join(" · ");
 }

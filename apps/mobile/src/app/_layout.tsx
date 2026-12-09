@@ -8,9 +8,11 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { restoreSession } from "@/auth/authActions";
 import { probeConnection } from "@/connection/connectionActions";
 import { queryClient } from "@/queryClient";
-import { restoreSettings } from "@/settings/settingsActions";
+import { applyDeviceLanguage, restoreSettings } from "@/settings/settingsActions";
 
 const SCREEN_OPTIONS = { headerShown: false } as const;
+
+applyDeviceLanguage();
 
 /** Root layout: query client, safe area, restoring the stored sign-in, and checking the connection on resume. */
 export default function RootLayout() {
