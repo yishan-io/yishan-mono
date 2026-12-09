@@ -115,3 +115,28 @@ func TestSubmitToTabOnlyPastesOverUnsentText(t *testing.T) {
 		t.Fatalf("outcome = %v, want sent", outcome)
 	}
 }
+
+func TestListSessionsReportsTheAgentsTurn(t *testing.T) {
+	m := NewManager()
+	startTabSession(t, m)
+	statusOf := func() string {
+		sessions := m.ListSessions(ListSessionsRequest{})
+		if len(sessions) != 1 {
+			t.Fatalf("sessions = %+v", sessions)
+		}
+		return sessions[0].AgentStatus
+	}
+
+	if got := statusOf(); got != "" {
+		t.Fatalf("without an agent: status %q, want none", got)
+	}
+	m.SetAgentKindForTab("tab-1", "claude")
+	m.SetAgentTurnForTab("tab-1", AgentWaitingForUser)
+	if got := statusOf(); got != "waiting" {
+		t.Fatalf("waiting agent: status %q", got)
+	}
+	m.SetAgentTurnForTab("tab-1", AgentWorking)
+	if got := statusOf(); got != "working" {
+		t.Fatalf("working agent: status %q", got)
+	}
+}

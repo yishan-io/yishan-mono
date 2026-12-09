@@ -1,5 +1,5 @@
 import { LuMinus, LuPlus } from "react-icons/lu";
-import type { GitChangeFile } from "../../queries/changeSections";
+import type { GitChangeFile } from "@yishan-io/core/git";
 
 /** One group of changed files in the changes list. */
 export type ChangesSection = {

@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./daemon": "./src/daemon/index.ts",
     "./daemon/generated": "./src/daemon/generated.ts",
+    "./git": "./src/git/index.ts",
     "./relay": "./src/relay/index.ts"
   },
   "types": "./src/index.ts",

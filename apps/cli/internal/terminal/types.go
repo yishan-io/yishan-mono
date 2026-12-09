@@ -54,7 +54,10 @@ type SessionSummary struct {
 	PaneID    string `json:"paneId,omitempty"`
 	Title     string `json:"title,omitempty"`
 	AgentKind string `json:"agentKind,omitempty"`
-	PID       int    `json:"pid"`
+	// AgentStatus is where the session's agent is in its turn ("idle",
+	// "working" or "waiting" for the user); empty without an agent.
+	AgentStatus string `json:"agentStatus,omitempty"`
+	PID         int    `json:"pid"`
 	Status    string `json:"status"`
 	StartedAt string `json:"startedAt,omitempty"`
 	ExitedAt  string `json:"exitedAt,omitempty"`

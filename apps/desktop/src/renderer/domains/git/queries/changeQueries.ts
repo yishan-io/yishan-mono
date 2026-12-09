@@ -1,20 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { queryOptions } from "@tanstack/react-query";
-import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
-import { processGitChangeSections } from "./changeSections";
-
-/** True when git can be asked about the workspace: a checkout that is there, not a plain folder. */
-export function hasGit(workspace: WorkspaceRecord | undefined): workspace is WorkspaceRecord {
-  return Boolean(
-    workspace?.localPath && workspace.kind !== "folder" && (!workspace.state || workspace.state === "active"),
-  );
-}
-
-/** A branch as the remote has it; "" stays "". */
-export function toRemoteBranch(branch: string): string {
-  return !branch || branch.includes("/") ? branch : `origin/${branch}`;
-}
+import { processGitChangeSections } from "@yishan-io/core/git";
 
 /**
  * The changes of workspaces; git events mark them outdated. Workspace ids are

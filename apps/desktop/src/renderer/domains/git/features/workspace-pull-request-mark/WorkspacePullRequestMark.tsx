@@ -3,9 +3,9 @@ import { useWorkspace } from "@renderer/domains/workspace";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import { useQuery } from "@tanstack/react-query";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
+import { hasGit } from "@yishan-io/core/git";
 import { useTranslation } from "react-i18next";
 import { LuGitPullRequest } from "react-icons/lu";
-import { hasGit } from "../../queries/changeQueries";
 import { isOpen, needsAction, pullRequestAttention } from "../../queries/pullRequestAttention";
 import { livePrStatus, pullRequestQueries } from "../../queries/pullRequestQueries";
 

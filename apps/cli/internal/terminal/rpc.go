@@ -36,7 +36,7 @@ func (s *Service) Register(router *rpc.Router) {
 		_ context.Context, req ListSessionsRequest,
 	) ([]SessionSummary, error) {
 		return s.deps.Terminals.ListSessions(req), nil
-	})
+	}, rpc.AllowRemote)
 	rpc.RegisterNoParams(router, rpc.MethodTerminalListPorts, func(context.Context) ([]DetectedPort, error) {
 		return s.deps.Terminals.ListDetectedPorts(), nil
 	})

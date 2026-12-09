@@ -108,6 +108,8 @@ export type AgentSessionActive = {
   parentSessionId?: string;
   runId?: string;
   role?: string;
+  name?: string;
+  status: string;
   scheduled?: boolean;
 };
 
@@ -1630,6 +1632,7 @@ export type SessionSummary = {
   paneId?: string;
   title?: string;
   agentKind?: string;
+  agentStatus?: string;
   pid: number;
   status: string;
   startedAt?: string;

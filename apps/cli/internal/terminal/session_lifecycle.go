@@ -117,6 +117,7 @@ func (m *Manager) ListSessions(req ListSessionsRequest) []SessionSummary {
 			PaneID:      s.paneID,
 			Title:       s.title,
 			AgentKind:   s.currentAgentKind(),
+			AgentStatus: s.agentStatus(),
 			PID:         s.cmd.Process.Pid,
 			Status:      status,
 			StartedAt:   s.startedAt.Format(time.RFC3339Nano),
