@@ -89,7 +89,7 @@ func (s *Service) RefreshPullRequest(
 		return workspace.Workspace{}, err
 	}
 
-	if ws.Kind != workspace.KindFolder {
+	if !ws.NonGit {
 		s.deps.PRTracker.EnsureTracked(ws.Path, false)
 		s.deps.PRTracker.RefreshByPath(ws.Path)
 	}

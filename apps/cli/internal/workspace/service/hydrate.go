@@ -37,12 +37,12 @@ func (s *Service) Hydrate(ctx context.Context) error {
 		if storedWorkspace.Status == workspace.StatusProvisioning {
 			continue
 		}
-		if err := s.hydrate(storedWorkspace); err != nil {
+		if err := s.hydrate(ctx, storedWorkspace); err != nil {
 			log.Warn().Err(err).Str("workspaceId", storedWorkspace.ID).Msg("skipping workspace restore")
 			// Any open failure (missing path, path replaced by a file,
 			// permissions, ...) leaves the workspace unusable: register it as
 			// error so the UI offers close-only and it stays closable.
-			s.registerErrorWorkspace(storedWorkspace, workspace.HealthPathMissing)
+			s.registerErrorWorkspace(ctx, storedWorkspace, workspace.HealthPathMissing)
 			continue
 		}
 		if err := s.hydratePullRequest(ctx, storedWorkspace.ID); err != nil {
@@ -55,7 +55,9 @@ func (s *Service) Hydrate(ctx context.Context) error {
 // registerErrorWorkspace registers or updates an in-memory workspace as error
 // with the given health detail. Used when a persisted workspace cannot be
 // opened (missing path).
-func (s *Service) registerErrorWorkspace(storedWorkspace workspace.Record, health workspace.Health) {
+func (s *Service) registerErrorWorkspace(
+	ctx context.Context, storedWorkspace workspace.Record, health workspace.Health,
+) {
 	ws, ok := s.deps.Registry.Get(storedWorkspace.ID)
 	if !ok {
 		ws = workspace.Workspace{
@@ -63,6 +65,7 @@ func (s *Service) registerErrorWorkspace(storedWorkspace workspace.Record, healt
 			Path:      canonicalizeWorkspacePath(storedWorkspace.LocalPath),
 			ProjectID: storedWorkspace.ProjectID,
 			Kind:      storedWorkspace.Kind,
+			NonGit:    !s.isGitProject(ctx, storedWorkspace.ProjectID),
 		}
 	}
 	ws.State = workspace.StateError
@@ -84,12 +87,13 @@ func canonicalizeWorkspacePath(path string) string {
 	return filepath.Clean(absolutePath)
 }
 
-func (s *Service) hydrate(storedWorkspace workspace.Record) error {
+func (s *Service) hydrate(ctx context.Context, storedWorkspace workspace.Record) error {
 	_, err := s.Open(workspace.OpenRequest{
 		ID:        storedWorkspace.ID,
 		Path:      storedWorkspace.LocalPath,
 		ProjectID: storedWorkspace.ProjectID,
 		Kind:      storedWorkspace.Kind,
+		NonGit:    !s.isGitProject(ctx, storedWorkspace.ProjectID),
 	})
 	if err != nil {
 		return fmt.Errorf("restore workspace %q: %w", storedWorkspace.ID, err)
@@ -194,7 +198,7 @@ func (s *Service) registerOpenWorkspaceState(req workspace.OpenRequest, absPath 
 	contextlink.EnsureGitExclude(absPath, workspace.ContextLinkName())
 	return s.deps.Registry.Open(workspace.Workspace{
 		ID: req.ID, Path: absPath, ProjectID: req.ProjectID,
-		Kind: openWorkspaceKind(req.Kind), State: workspace.StateActive,
+		Kind: openWorkspaceKind(req.Kind), NonGit: req.NonGit, State: workspace.StateActive,
 	})
 }
 

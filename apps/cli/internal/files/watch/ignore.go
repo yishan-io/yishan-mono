@@ -31,6 +31,9 @@ func (w *rootWatcher) isGitIgnoredPath(path string) bool {
 // classifyGitIgnoredPaths returns exact matches for root-relative paths.
 // Errors (including invalidation) leave callers free to fail open or retry later.
 func (w *rootWatcher) classifyGitIgnoredPaths(ctx context.Context, paths []string) (map[string]bool, error) {
+	if w.noGit {
+		return map[string]bool{}, nil
+	}
 	ctx, cancel := w.ignoreContext(ctx)
 	defer cancel()
 	ignored, uncached, generation := w.snapshotIgnoredPaths(paths)

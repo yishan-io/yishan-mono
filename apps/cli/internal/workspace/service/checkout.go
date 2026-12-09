@@ -123,6 +123,7 @@ func (s *Service) OpenPrimary(record workspace.Record) {
 func (s *Service) openRecord(record workspace.Record) {
 	opened := s.registerOpenWorkspace(workspace.OpenRequest{
 		ID: record.ID, Path: record.LocalPath, ProjectID: record.ProjectID, Kind: record.Kind,
+		NonGit: !s.isGitProject(s.background, record.ProjectID),
 	}, canonicalizeWorkspacePath(record.LocalPath))
 	if err := s.WatchAndTrack(opened); err != nil {
 		log.Warn().Err(err).Str("workspaceId", opened.ID).Msg("failed to watch opened workspace")

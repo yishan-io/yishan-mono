@@ -12,7 +12,7 @@ import (
 )
 
 func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
-	if ws.Kind == workspace.KindFolder {
+	if ws.NonGit {
 		return false
 	}
 

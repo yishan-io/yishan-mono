@@ -9,6 +9,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/terminal"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
@@ -220,28 +221,32 @@ func TestHydrate_SkipsClosedWorkspaces(t *testing.T) {
 	}
 }
 
-func TestHydrate_OpensFolderWorkspaces(t *testing.T) {
+func TestHydrate_MarksFolderProjectWorkspacesNonGit(t *testing.T) {
 	svc, store := openTestManagerStore(t)
-	folderPath := t.TempDir()
-	folder, err := store.CreateFolder(context.Background(), workspacestore.FolderInput{
-		LocalPath: folderPath, NodeID: "node-1",
-	})
-	if err != nil {
-		t.Fatalf("create folder workspace: %v", err)
+	svc.deps.Project = func(_ context.Context, projectID string) (project.Project, bool, error) {
+		sourceType := project.SourceGitLocal
+		if projectID == "notes" {
+			sourceType = project.SourceFolder
+		}
+		return project.Project{ID: projectID, SourceType: sourceType}, true, nil
+	}
+	for _, record := range []workspace.Record{
+		{ID: "notes-primary", ProjectID: "notes", LocalPath: t.TempDir()},
+		{ID: "repo-primary", ProjectID: "repo", LocalPath: t.TempDir()},
+	} {
+		record.NodeID, record.Kind, record.Status = "node-1", workspace.KindPrimary, workspace.StatusActive
+		if err := store.Create(context.Background(), &record); err != nil {
+			t.Fatalf("create workspace: %v", err)
+		}
 	}
 
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("hydrate manager: %v", err)
 	}
-	// Folders are opened at boot like every other live workspace, so file
-	// and terminal requests work after a daemon restart without the desktop
-	// reopening them.
-	opened, ok := svc.deps.Registry.Get(folder.ID)
-	if !ok {
-		t.Fatal("expected the folder workspace to be opened")
-	}
-	if opened.Kind != workspace.KindFolder || opened.State != workspace.StateActive {
-		t.Fatalf("opened folder = kind %q state %q, want folder/active", opened.Kind, opened.State)
+	notes, _ := svc.deps.Registry.Get("notes-primary")
+	repo, _ := svc.deps.Registry.Get("repo-primary")
+	if !notes.NonGit || notes.State != workspace.StateActive || repo.NonGit {
+		t.Fatalf("notes = %#v, repo = %#v; want only the folder project non-git", notes, repo)
 	}
 }
 

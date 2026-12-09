@@ -47,7 +47,9 @@ type rootWatcher struct {
 	hasOrdinaryOverflow     bool
 	gitContext              context.Context
 	gitClient               Git
-	backend                 *fswatch.Watcher
+	// noGit marks a plain directory: no path is git-ignored there.
+	noGit   bool
+	backend *fswatch.Watcher
 }
 
 func (w *rootWatcher) commandParent() context.Context {

@@ -53,10 +53,13 @@ type Record struct {
 }
 
 type Workspace struct {
-	ID              string       `json:"id"`
-	Path            string       `json:"path"`
-	ProjectID       string       `json:"projectId,omitempty"`
-	Kind            Kind         `json:"kind"`
+	ID        string `json:"id"`
+	Path      string `json:"path"`
+	ProjectID string `json:"projectId,omitempty"`
+	Kind      Kind   `json:"kind"`
+	// NonGit marks the workspace of a folder project: a plain directory
+	// without git, so no worktree checks and no pull request tracking.
+	NonGit          bool         `json:"nonGit,omitempty"`
 	State           State        `json:"state"`
 	Health          Health       `json:"health,omitempty"`
 	SetupHookResult *HookResult  `json:"setupHookResult,omitempty"`
@@ -322,6 +325,7 @@ type OpenRequest struct {
 	ProjectID       string `json:"projectId,omitempty"`
 	PRAlreadyMerged bool   `json:"prAlreadyMerged,omitempty"`
 	Kind            Kind   `json:"kind,omitempty"`
+	NonGit          bool   `json:"nonGit,omitempty"`
 }
 
 // RefreshPullRequestRequest targets a workspace by id or worktree path for a

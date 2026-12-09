@@ -226,12 +226,12 @@ func openLocalWorkspace(t *testing.T, services *Service, id string, path string)
 	}
 }
 
-// openTestWorkspace registers a workspace instance at the given path via the
-// production open path.
-
+// openFolderWorkspace opens the primary workspace of a folder project (a
+// directory without git) at the given path via the production open path.
 func openFolderWorkspace(t *testing.T, services *Service, id string, path string) {
 	t.Helper()
-	if _, err := services.Open(workspace.OpenRequest{ID: id, Path: path, Kind: workspace.KindFolder}); err != nil {
+	request := workspace.OpenRequest{ID: id, Path: path, Kind: workspace.KindPrimary, NonGit: true}
+	if _, err := services.Open(request); err != nil {
 		t.Fatalf("open folder workspace %s: %v", id, err)
 	}
 }

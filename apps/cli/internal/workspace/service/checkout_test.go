@@ -87,9 +87,6 @@ func TestCreateFolder_StoresAndOpensTheFolder(t *testing.T) {
 	if folder.State != workspace.StateActive || collector.recoverySinceByAgent[agentKind] == 0 {
 		t.Fatalf("expected an active folder and a recovery scan, got %#v", folder)
 	}
-	if s.deps.Watchers.IsWatching(opened.Path) {
-		t.Fatal("a folder is not watched")
-	}
 }
 
 func TestCreateFolder_NamesTheFolderAfterItsDirectory(t *testing.T) {

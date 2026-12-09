@@ -173,3 +173,30 @@ func TestWorkspaceWatchers_ReusesSharedContextWatchers(t *testing.T) {
 		t.Fatalf("expected shared context watchers to be cleaned up, got %d", len(watchers.linkTargets))
 	}
 }
+
+func TestRootWatcher_WatchesAPlainDirectory(t *testing.T) {
+	skipDarwinWatcherIntegrationTest(t)
+
+	root := evalSymlinks(t, t.TempDir())
+	hub := newEventHub()
+	watchers := newManagerForEventHub(hub, nil)
+	defer watchers.Close()
+
+	subID, events := hub.Subscribe()
+	defer hub.Unsubscribe(subID)
+
+	if err := watchers.Watch("ws-plain", root); err != nil {
+		t.Fatalf("watch a directory without git: %v", err)
+	}
+	drainEvents(events, 300*time.Millisecond)
+
+	stopWrites := make(chan struct{})
+	go writeUntilEvent(filepath.Join(root, "notes.md"), "hello", 250*time.Millisecond, stopWrites)
+
+	event := expectEventTopic(t, events, "workspace.files.changed")
+	close(stopWrites)
+	paths, _ := event.Payload.(map[string]any)["changedRelativePaths"].([]string)
+	if !containsPath(paths, "notes.md") {
+		t.Fatalf("expected notes.md in changed paths, got %v", paths)
+	}
+}

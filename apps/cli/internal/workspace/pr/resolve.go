@@ -204,8 +204,8 @@ func isTrackedRefreshWorkspace(
 	isTracked, isOpen bool,
 ) bool {
 	return isTracked && isOpen &&
-		tracked.Path == refreshed.Path && tracked.Kind != workspace.KindFolder &&
-		current.Path == refreshed.Path && current.Kind != workspace.KindFolder
+		tracked.Path == refreshed.Path && !tracked.NonGit &&
+		current.Path == refreshed.Path && !current.NonGit
 }
 
 // setWorkspacePullRequest clears state for an ineligible workspace before it

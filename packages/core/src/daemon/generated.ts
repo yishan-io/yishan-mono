@@ -1923,6 +1923,7 @@ export type Workspace = {
   path: string;
   projectId?: string;
   kind: string;
+  nonGit?: boolean;
   state: string;
   health?: string;
   setupHookResult?: HookResult;
