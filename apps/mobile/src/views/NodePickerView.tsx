@@ -1,15 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "@yishan-io/core";
+import { router } from "expo-router";
+import { Settings } from "lucide-react-native";
 import { useCallback } from "react";
-import { ActivityIndicator, FlatList, type ListRenderItem, RefreshControl, StyleSheet, Text } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  type ListRenderItem,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import type { UserNode } from "@/nodes/nodes";
 import { lastNodeQueryOptions, nodesQueryOptions } from "@/nodes/queries";
 import { useThemeTokens } from "@/theme/useThemeTokens";
-import AccountBar from "@/views/AccountBar";
 import ActionButton from "@/views/ActionButton";
 import NodeRow from "@/views/NodeRow";
 import ScreenContainer from "@/views/ScreenContainer";
+import Icon from "@/views/icon/Icon";
 
 const keyOfNode = (node: UserNode) => node.nodeId;
 
@@ -35,8 +46,17 @@ export default function NodePickerView() {
 
   return (
     <ScreenContainer align="top">
-      <AccountBar />
-      <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>Your computers</Text>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>Your computers</Text>
+        <Pressable
+          onPress={() => router.push("/settings")}
+          style={styles.settings}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+        >
+          <Icon icon={Settings} size="lg" />
+        </Pressable>
+      </View>
       {nodes.isPending ? <ActivityIndicator color={tokens.colors.primary} /> : null}
       {nodes.isError && !nodes.data ? (
         <>
@@ -63,6 +83,8 @@ export default function NodePickerView() {
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  settings: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   title: {
     fontSize: 28,
     fontWeight: "700",

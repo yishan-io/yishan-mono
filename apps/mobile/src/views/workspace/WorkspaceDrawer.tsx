@@ -1,4 +1,5 @@
-import { Plus } from "lucide-react-native";
+import { router } from "expo-router";
+import { Plus, Settings } from "lucide-react-native";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -34,6 +35,10 @@ export default function WorkspaceDrawer(props: Props) {
   const workspaces = indexWorkspaces(projects);
   const sessionsOf = (workspaceId: string) => sessions.filter((session) => session.workspaceId === workspaceId);
   const projectName = [styles.projectName, { color: tokens.colors.textSecondary }];
+  const openSettings = () => {
+    onClose();
+    router.push("/settings");
+  };
 
   return (
     <Modal visible={isOpen} transparent animationType="fade" onRequestClose={onClose}>
@@ -112,14 +117,24 @@ export default function WorkspaceDrawer(props: Props) {
               </Text>
             ) : null}
           </ScrollView>
-          <Pressable
-            style={[styles.newWorkspace, { borderColor: tokens.colors.borderDefault }]}
-            onPress={props.onNewWorkspace}
-            accessibilityRole="button"
-          >
-            <Icon icon={Plus} size="sm" />
-            <Text style={[styles.newWorkspaceText, { color: tokens.colors.textPrimary }]}>New workspace</Text>
-          </Pressable>
+          <View style={styles.footer}>
+            <Pressable
+              style={[styles.newWorkspace, { borderColor: tokens.colors.borderDefault }]}
+              onPress={props.onNewWorkspace}
+              accessibilityRole="button"
+            >
+              <Icon icon={Plus} size="sm" />
+              <Text style={[styles.newWorkspaceText, { color: tokens.colors.textPrimary }]}>New workspace</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.settings, { borderColor: tokens.colors.borderDefault }]}
+              onPress={openSettings}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+            >
+              <Icon icon={Settings} />
+            </Pressable>
+          </View>
         </View>
         <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
       </View>
@@ -128,8 +143,9 @@ export default function WorkspaceDrawer(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  footer: { flexDirection: "row", gap: 8, marginHorizontal: 12 },
   newWorkspace: {
-    marginHorizontal: 12,
+    flex: 1,
     minHeight: 44,
     borderWidth: 1,
     borderRadius: 10,
@@ -139,6 +155,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   newWorkspaceText: { fontSize: 15, fontWeight: "600" },
+  settings: { width: 44, height: 44, borderWidth: 1, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   overlay: { flex: 1, flexDirection: "row", backgroundColor: "rgba(19, 35, 34, 0.35)" },
   panel: { width: "86%", maxWidth: 360 },
   scrim: { flex: 1 },

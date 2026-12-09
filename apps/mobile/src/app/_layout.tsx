@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { restoreSession } from "@/auth/authActions";
 import { probeConnection } from "@/connection/connectionActions";
 import { queryClient } from "@/queryClient";
+import { restoreSettings } from "@/settings/settingsActions";
 
 const SCREEN_OPTIONS = { headerShown: false } as const;
 
@@ -16,6 +17,8 @@ export default function RootLayout() {
   useEffect(() => {
     // fire-and-forget: restoreSession reports its outcome through the auth store.
     void restoreSession();
+    // fire-and-forget: restoreSettings logs a failure and keeps the defaults.
+    void restoreSettings();
   }, []);
 
   useEffect(() => {
