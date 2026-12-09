@@ -120,7 +120,9 @@ func build(cfg Config) (*App, error) {
 		lc.Stop()
 		return nil, err
 	}
-	return &App{lc: lc, infra: in, state: s, svc: svc, transport: newTransport(cfg, st, in, svc)}, nil
+	tr := newTransport(cfg, st, in, svc)
+	startPushNotifier(cfg, in, svc, tr.Relay, lc)
+	return &App{lc: lc, infra: in, state: s, svc: svc, transport: tr}, nil
 }
 
 // restore reopens persisted workspaces, registers Local Task contexts with
