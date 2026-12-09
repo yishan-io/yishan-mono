@@ -2197,6 +2197,7 @@ export type DaemonMethods = {
   "project.reorder": { params: ProjectReorderParams; result: OKResult };
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
+  "project.upgradeToGit": { params: ProjectRefParams; result: ProjectWithWorkspaces };
   "scheduledJob.create": { params: ScheduledJobCreateParams; result: Job };
   "scheduledJob.delete": { params: ScheduledJobRefParams; result: OKResult };
   "scheduledJob.list": { params: ScheduledJobListParams; result: Job[] };

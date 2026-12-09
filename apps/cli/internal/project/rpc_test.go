@@ -20,7 +20,7 @@ func TestRegister_RegistersEveryProjectMethod(t *testing.T) {
 	want := []string{
 		rpc.MethodProjectCreate, rpc.MethodProjectDelete, rpc.MethodProjectEnsureTaskPrefix, rpc.MethodProjectList,
 		rpc.MethodProjectListWithWkspaces, rpc.MethodProjectPromoteGit, rpc.MethodProjectReorder,
-		rpc.MethodProjectReorderWkspaces, rpc.MethodProjectUpdate,
+		rpc.MethodProjectReorderWkspaces, rpc.MethodProjectUpdate, rpc.MethodProjectUpgradeToGit,
 	}
 	if len(names) != len(want) {
 		t.Fatalf("registered %v, want %v", names, want)

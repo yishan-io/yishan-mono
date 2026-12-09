@@ -66,6 +66,28 @@ describe("NavigatorView menus", () => {
     });
   });
 
+  it("upgrades a folder project to Git from its row's menu after asking, and shows a refusal", async () => {
+    mocked.upgradeProjectToGit.mockRejectedValueOnce(new Error("/tmp/notes is not a Git repository"));
+    renderFolderProject();
+
+    fireEvent.contextMenu(screen.getByTestId("project-row-notes"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "project.actions.upgradeToGit" }));
+    expect(screen.getByText("project.upgradeToGit.confirm")).toBeTruthy();
+    expect(mocked.upgradeProjectToGit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "project.actions.upgradeToGit" }));
+
+    expect(await screen.findByText("/tmp/notes is not a Git repository")).toBeTruthy();
+    expect(mocked.upgradeProjectToGit).toHaveBeenCalledWith("notes");
+  });
+
+  it("offers no Git upgrade for a Git project", () => {
+    renderRepoList();
+
+    fireEvent.contextMenu(screen.getByText("Repo 1"));
+
+    expect(screen.queryByRole("menuitem", { name: "project.actions.upgradeToGit" })).toBeNull();
+  });
+
   it("deletes a folder project from its row's menu", async () => {
     renderFolderProject();
 

@@ -101,6 +101,29 @@ func TestOpenPrimary_OpensMovesAndReleases(t *testing.T) {
 	s.ReleasePrimary("primary")
 }
 
+func TestOpenPrimary_ReopensAFolderUpgradedToGit(t *testing.T) {
+	s, _ := newCheckoutHandler(t)
+	sourceType := project.SourceFolder
+	s.deps.Project = func(_ context.Context, projectID string) (project.Project, bool, error) {
+		return project.Project{ID: projectID, SourceType: sourceType}, true, nil
+	}
+	path := evalSymlinks(t, t.TempDir())
+	record := workspace.Record{ID: "notes", ProjectID: "notes", Kind: workspace.KindPrimary, LocalPath: path}
+	s.OpenPrimary(record)
+	if opened, _ := s.deps.Registry.Get("notes"); !opened.NonGit {
+		t.Fatalf("expected the folder project's workspace to be non-git, got %#v", opened)
+	}
+
+	runGitCmd(t, path, "init")
+	sourceType = project.SourceGitLocal
+	s.OpenPrimary(record)
+
+	opened, _ := s.deps.Registry.Get("notes")
+	if opened.NonGit || opened.Path != path || !s.deps.Watchers.IsWatching(path) {
+		t.Fatalf("expected the upgraded workspace to be watched as git, got %#v", opened)
+	}
+}
+
 func TestSyncContextLinks_FollowsTheProjectSetting(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("YISHAN_HOME", "")

@@ -234,7 +234,7 @@ type ProjectReorderWorkspacesParams struct {
 	WorkspaceIDs []string `json:"workspaceIds"`
 }
 
-// ProjectRefParams identifies one project (delete, ensureTaskPrefix).
+// ProjectRefParams identifies one project (delete, ensureTaskPrefix, upgradeToGit).
 type ProjectRefParams struct {
 	ProjectID string `json:"projectId"`
 }

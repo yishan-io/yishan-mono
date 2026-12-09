@@ -28,6 +28,7 @@ type MockWorkspace = {
 const mocked = vi.hoisted(() => {
   const closeWorkspace = vi.fn();
   const deleteProject = vi.fn();
+  const upgradeProjectToGit = vi.fn();
   const activateProject = vi.fn();
   const activateWorkspace = vi.fn();
   const openEntryInExternalApp = vi.fn();
@@ -76,6 +77,7 @@ const mocked = vi.hoisted(() => {
   return {
     closeWorkspace,
     deleteProject,
+    upgradeProjectToGit,
     activateProject,
     activateWorkspace,
     openEntryInExternalApp,
@@ -156,6 +158,7 @@ vi.mock("../delete-workspace/closeAndSelectNext", () => ({
 vi.mock("../../mutations/projectMutations", () => ({
   deleteProject: mocked.deleteProject,
   moveProject: mocked.moveProject,
+  upgradeProjectToGit: mocked.upgradeProjectToGit,
   updateProjectConfig: vi.fn(),
 }));
 

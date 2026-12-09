@@ -11,6 +11,7 @@ const apiMocks = vi.hoisted(() => ({
   ensureProjectTaskPrefix: vi.fn(),
   promoteGitLocalProject: vi.fn(),
   updateProject: vi.fn(),
+  upgradeProjectToGit: vi.fn(),
 }));
 
 const rpcMocks = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ vi.mock("@renderer/transport/daemon", () => ({
         "project.ensureTaskPrefix": apiMocks.ensureProjectTaskPrefix,
         "project.promoteGit": apiMocks.promoteGitLocalProject,
         "project.update": apiMocks.updateProject,
+        "project.upgradeToGit": apiMocks.upgradeProjectToGit,
         list: rpcMocks.workspaceList,
       };
       return await handlers[method]?.(params);

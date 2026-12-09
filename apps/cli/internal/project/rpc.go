@@ -12,6 +12,7 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodProjectUpdate, s.Update)
 	rpc.Register(router, rpc.MethodProjectDelete, s.Delete)
 	rpc.Register(router, rpc.MethodProjectPromoteGit, s.PromoteGit)
+	rpc.Register(router, rpc.MethodProjectUpgradeToGit, s.UpgradeToGit)
 	rpc.Register(router, rpc.MethodProjectEnsureTaskPrefix, s.EnsureTaskPrefix)
 	rpc.Register(router, rpc.MethodProjectReorder, s.Reorder)
 	rpc.Register(router, rpc.MethodProjectReorderWkspaces, s.ReorderWorkspaces)

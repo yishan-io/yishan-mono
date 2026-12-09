@@ -34,7 +34,8 @@
       "collapse": "折叠项目",
       "expand": "展开项目",
       "delete": "删除项目",
-      "register": "注册项目"
+      "register": "注册项目",
+      "upgradeToGit": "升级为 Git 项目"
     },
     "notice": {
       "noOrganization": "请先选择组织。"
@@ -117,6 +118,10 @@
       "commandLabel": "命令行",
       "commandPlaceholder": "bun run dev",
       "submit": "添加"
+    },
+    "upgradeToGit": {
+      "confirm": "将「{{name}}」升级为 Git 项目？请先在该文件夹中运行 git init。项目会保留任务、定时任务和记忆，并可以使用工作区、分支和 PR。",
+      "upgrading": "正在升级..."
     }
   }
 }

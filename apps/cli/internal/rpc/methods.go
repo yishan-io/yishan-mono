@@ -24,6 +24,7 @@ const (
 	MethodProjectUpdate           = "project.update"
 	MethodProjectDelete           = "project.delete"
 	MethodProjectPromoteGit       = "project.promoteGit"
+	MethodProjectUpgradeToGit     = "project.upgradeToGit"
 	MethodProjectEnsureTaskPrefix = "project.ensureTaskPrefix"
 	MethodProjectReorder          = "project.reorder"
 	MethodProjectReorderWkspaces  = "project.reorderWorkspaces"

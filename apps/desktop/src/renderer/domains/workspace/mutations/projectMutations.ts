@@ -171,3 +171,21 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
     scope.dispose();
   }
 }
+
+/**
+ * Upgrades a folder project to a Git project in place, once its folder is a Git repository. The daemon keeps the
+ * project's id and workspace and refuses a folder that is not a repository root; the refusal is thrown.
+ */
+export async function upgradeProjectToGit(projectId: string): Promise<void> {
+  const scope = trackQueryScope();
+  try {
+    await daemonClient.call("project.upgradeToGit", { projectId });
+    if (!scope.isCurrent()) return;
+    await refreshProjects();
+  } catch (error) {
+    console.error("Failed to upgrade project to Git", { projectId, error });
+    throw new Error(getErrorMessage(error));
+  } finally {
+    scope.dispose();
+  }
+}

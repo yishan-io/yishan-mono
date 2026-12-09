@@ -7,6 +7,7 @@ import { DeleteProjectDialog } from "../../delete-project/DeleteProjectDialog";
 import { DeleteWorkspaceDialog } from "../../delete-workspace/DeleteWorkspaceDialog";
 import { ProjectConfigDialog } from "../../project-config/ProjectConfigDialog";
 import { RenameWorkspaceDialog } from "../../rename-workspace/RenameWorkspaceDialog";
+import { UpgradeProjectDialog } from "../../upgrade-project/UpgradeProjectDialog";
 import { ProjectMenu } from "./ProjectMenu";
 import { WorkspaceInfoPopper } from "./WorkspaceInfoPopper";
 import { WorkspaceMenu } from "./WorkspaceMenu";
@@ -25,6 +26,7 @@ export type RenderGitInfo = (workspace: WorkspaceRecord) => ReactNode;
 export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
   const configuredProject = useProject(usePopup("projectConfig")?.projectId);
   const deleteProject = usePopup("deleteProject");
+  const upgradeProject = usePopup("upgradeProject");
   const createWorkspace = usePopup("createWorkspace");
   const renamedWorkspace = useWorkspace(usePopup("renameWorkspace")?.workspaceId);
   const deleteWorkspace = usePopup("deleteWorkspace");
@@ -56,6 +58,9 @@ export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInf
           workspaceId={deleteWorkspace.workspaceId}
           onClose={() => closePopup("deleteWorkspace")}
         />
+      ) : null}
+      {upgradeProject ? (
+        <UpgradeProjectDialog projectId={upgradeProject.projectId} onClose={() => closePopup("upgradeProject")} />
       ) : null}
       {deleteProject ? (
         <DeleteProjectDialog projectId={deleteProject.projectId} onClose={() => closePopup("deleteProject")} />

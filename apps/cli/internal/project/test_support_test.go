@@ -45,6 +45,8 @@ type fakeCheckouts struct {
 	isFolder  bool
 	remoteURL string
 	usedPath  string
+	// repositoryRoot, when set, is the root of the repository around every path.
+	repositoryRoot string
 
 	opened   []string
 	released []string
@@ -52,8 +54,12 @@ type fakeCheckouts struct {
 }
 
 func (f *fakeCheckouts) InspectCheckout(_ context.Context, path string) (project.Checkout, error) {
+	root := path
+	if f.repositoryRoot != "" {
+		root = f.repositoryRoot
+	}
 	return project.Checkout{
-		Path: path, IsGitRepository: !f.isFolder, RepositoryRoot: path, RemoteURL: f.remoteURL,
+		Path: path, IsGitRepository: !f.isFolder, RepositoryRoot: root, RemoteURL: f.remoteURL,
 	}, nil
 }
 

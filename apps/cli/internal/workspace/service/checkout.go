@@ -84,21 +84,24 @@ func (s *Service) CheckPathFree(ctx context.Context, path string, workspaceID st
 	return nil
 }
 
-// OpenPrimary opens a primary workspace, or moves the open one to its new path.
+// OpenPrimary opens a primary workspace. An open one is opened again when its
+// path or its git kind changed: a moved project, or a folder project upgraded
+// to git, which needs git ignore rules and pull request tracking.
 func (s *Service) OpenPrimary(record workspace.Record) {
+	nonGit := !s.isGitProject(s.background, record.ProjectID)
 	existing, isOpen := s.deps.Registry.Get(record.ID)
-	if isOpen && existing.Path != canonicalizeWorkspacePath(record.LocalPath) {
+	moved := existing.Path != canonicalizeWorkspacePath(record.LocalPath)
+	if isOpen && (moved || existing.NonGit != nonGit) {
 		s.unwatch(existing.Path)
 		s.stopTracking(existing.ID)
 	}
-	s.openRecord(record)
+	s.openRecord(record, nonGit)
 }
 
 // openRecord registers a stored workspace and starts watching it.
-func (s *Service) openRecord(record workspace.Record) {
+func (s *Service) openRecord(record workspace.Record, nonGit bool) {
 	opened := s.registerOpenWorkspace(workspace.OpenRequest{
-		ID: record.ID, Path: record.LocalPath, ProjectID: record.ProjectID, Kind: record.Kind,
-		NonGit: !s.isGitProject(s.background, record.ProjectID),
+		ID: record.ID, Path: record.LocalPath, ProjectID: record.ProjectID, Kind: record.Kind, NonGit: nonGit,
 	}, canonicalizeWorkspacePath(record.LocalPath))
 	if err := s.WatchAndTrack(opened); err != nil {
 		log.Warn().Err(err).Str("workspaceId", opened.ID).Msg("failed to watch opened workspace")

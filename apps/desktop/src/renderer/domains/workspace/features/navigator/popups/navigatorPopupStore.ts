@@ -12,6 +12,7 @@ export type NavigatorPopup =
   | { kind: "workspaceMenu"; workspaceId: string; anchor: MenuAnchor }
   | { kind: "projectConfig"; projectId: string }
   | { kind: "deleteProject"; projectId: string }
+  | { kind: "upgradeProject"; projectId: string }
   | { kind: "createWorkspace"; projectId: string }
   | { kind: "renameWorkspace"; workspaceId: string }
   | { kind: "deleteWorkspace"; workspaceId: string };
