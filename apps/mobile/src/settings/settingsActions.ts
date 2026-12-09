@@ -3,6 +3,7 @@ import { getLocales } from "expo-localization";
 import { Appearance } from "react-native";
 
 import { i18n } from "@/i18n/i18n";
+import { registerForPush } from "@/push/pushActions";
 import {
   type DeviceSettings,
   type LanguagePreference,
@@ -10,6 +11,7 @@ import {
   resolveLanguage,
 } from "@/settings/deviceSettings";
 import { settingsStorage } from "@/settings/settingsStorage";
+import { useAuthStore } from "@/state/authStore";
 import { useSettingsStore } from "@/state/settingsStore";
 
 /** Lets the phone's native parts (status bar, sheets, keyboard) use the chosen mode too. */
@@ -58,4 +60,6 @@ export async function chooseLanguage(language: LanguagePreference): Promise<void
   useSettingsStore.getState().setSettings(settings);
   applyLanguage(language);
   await settingsStorage.save(settings);
+  // Pushes are written in the language the phone registered with.
+  if (useAuthStore.getState().status === "signedIn") await registerForPush();
 }

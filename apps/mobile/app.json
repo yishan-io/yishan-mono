@@ -17,7 +17,8 @@
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
-      "expo-localization"
+      "expo-localization",
+      "expo-notifications"
     ]
   }
 }
