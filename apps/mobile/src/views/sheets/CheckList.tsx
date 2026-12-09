@@ -1,0 +1,85 @@
+import type { GitPullRequestCheck } from "@yishan-io/core/daemon/generated";
+import { type CheckStateKind, checkStateKind } from "@yishan-io/core/git";
+import type { ReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { checksSummary, sortChecks } from "@/changes/pullRequestView";
+import { useThemeTokens } from "@/theme/useThemeTokens";
+
+const GLYPHS: Record<CheckStateKind, string> = { success: "✓", failure: "✕", running: "●", waiting: "○", skipped: "–" };
+
+export function checkColor(kind: CheckStateKind, tokens: ReactNativeThemeTokens): string {
+  if (kind === "success") return tokens.colors.tag.green;
+  if (kind === "failure") return tokens.colors.tag.red;
+  if (kind === "running") return tokens.colors.tag.amber;
+  return tokens.colors.textSecondary;
+}
+
+/** The pull request's CI checks, failed first; a check with a link opens it. */
+export default function CheckList({ checks }: { checks: GitPullRequestCheck[] }) {
+  const tokens = useThemeTokens();
+  const summary = checksSummary(checks);
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: tokens.colors.backgroundSurface, borderColor: tokens.colors.borderDefault },
+      ]}
+    >
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: tokens.colors.textSecondary }]}>Checks</Text>
+        {summary ? (
+          <Text style={[styles.summary, { color: checkColor(summary.kind, tokens) }]}>{summary.text}</Text>
+        ) : null}
+      </View>
+      {checks.length === 0 ? (
+        <Text style={[styles.empty, { color: tokens.colors.textSecondary }]}>No checks reported.</Text>
+      ) : (
+        sortChecks(checks).map((check) => {
+          const kind = checkStateKind(check.state);
+          const url = check.url;
+          return (
+            <Pressable
+              key={`${check.workflow ?? ""}/${check.name}`}
+              onPress={url ? () => void Linking.openURL(url) : undefined}
+              disabled={!url}
+              style={[styles.row, { borderTopColor: tokens.colors.secondary }]}
+              accessibilityLabel={`${check.name}, ${kind}`}
+            >
+              <Text style={[styles.glyph, { color: checkColor(kind, tokens) }]}>{GLYPHS[kind]}</Text>
+              <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
+                {check.workflow ? `${check.workflow} · ${check.name}` : check.name}
+              </Text>
+              <Text style={[styles.state, { color: tokens.colors.textSecondary }]}>{check.state.toLowerCase()}</Text>
+            </Pressable>
+          );
+        })
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderWidth: 1, borderRadius: 12, overflow: "hidden" },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  title: { fontSize: 13, fontWeight: "600" },
+  summary: { fontSize: 13, fontWeight: "600" },
+  empty: { fontSize: 14, paddingHorizontal: 14, paddingBottom: 12 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    minHeight: 40,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  glyph: { width: 16, textAlign: "center", fontSize: 14, fontWeight: "700" },
+  name: { flex: 1, fontSize: 14 },
+  state: { fontSize: 12 },
+});

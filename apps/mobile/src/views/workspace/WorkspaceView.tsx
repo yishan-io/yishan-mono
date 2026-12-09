@@ -6,6 +6,7 @@ import { leaveNode } from "@/connection/connectionActions";
 import { useWorkspaceStore } from "@/state/workspaceStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ConversationView from "@/views/chat/ConversationView";
+import WorkspaceSheetView from "@/views/sheets/WorkspaceSheetView";
 import TabSwitcher from "@/views/workspace/TabSwitcher";
 import TerminalPlaceholder from "@/views/workspace/TerminalPlaceholder";
 import WorkspaceDrawer from "@/views/workspace/WorkspaceDrawer";
@@ -18,6 +19,7 @@ import {
   rememberTabOrder,
   selectTab,
   setDrawerOpen,
+  showSheet,
   startWorkspace,
 } from "@/workspaces/workspaceActions";
 import { type WorkspaceSession, orderSessions } from "@/workspaces/workspaceSessions";
@@ -33,7 +35,7 @@ type Props = {
 /** The phone's main screen: one workspace, its session tabs, and the drawer of all workspaces. */
 export default function WorkspaceView({ nodeId, projects, sessions, banner }: Props) {
   const tokens = useThemeTokens();
-  const { workspaceId, hasStarted, isDrawerOpen, tabsByWorkspace } = useWorkspaceStore();
+  const { workspaceId, hasStarted, isDrawerOpen, sheet, tabsByWorkspace } = useWorkspaceStore();
   const entry = workspaceId ? indexWorkspaces(projects).get(workspaceId) : undefined;
   const tabs = workspaceId ? tabsByWorkspace[workspaceId] : undefined;
 
@@ -78,6 +80,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
           projectName={entry?.project.name ?? ""}
           hasWaiting={sessions.some((session) => session.status === "waiting")}
           onOpenDrawer={() => setDrawerOpen(true)}
+          onShowSheet={showSheet}
         />
         {entry ? (
           <TabSwitcher
@@ -99,6 +102,9 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
           <TerminalPlaceholder session={selected} />
         )}
       </View>
+      {entry ? (
+        <WorkspaceSheetView nodeId={nodeId} workspace={entry.workspace} sheet={sheet} onShow={showSheet} />
+      ) : null}
       <WorkspaceDrawer
         nodeId={nodeId}
         isOpen={isDrawerOpen}

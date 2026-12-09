@@ -31,6 +31,9 @@ export function startWorkspaceEventSync(
     subscribe("terminal.agent.changed", () => invalidate(workspaceQueryKeys.terminalSessions(nodeId))),
     subscribe("git.changed", (event) => invalidateChanges(event.workspaceId)),
     subscribe("workspace.files.changed", (event) => invalidateChanges(event.workspaceId)),
+    subscribe("workspace.pullRequest.updated", (event) =>
+      invalidate(workspaceQueryKeys.pullRequest(nodeId, event.workspaceId)),
+    ),
   ];
   return () => {
     for (const teardown of teardowns) teardown();

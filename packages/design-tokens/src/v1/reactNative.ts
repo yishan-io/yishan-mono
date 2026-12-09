@@ -26,6 +26,8 @@ export type ReactNativeThemeTokens = {
     codeBackground: string;
     /** Status and git colors: amber waits for the user, blue runs, green adds or passes, red deletes or fails. */
     tag: { amber: string; blue: string; green: string; red: string };
+    /** Added and deleted lines of a diff. */
+    diff: { addedText: string; addedBackground: string; deletedText: string; deletedBackground: string };
   };
   typography: {
     fontFamily: string;
@@ -68,6 +70,12 @@ export function createReactNativeThemeTokens(mode: DesignTokenThemeMode): ReactN
         blue: semantics.tag.blue,
         green: semantics.tag.green,
         red: semantics.tag.red,
+      },
+      diff: {
+        addedText: semantics.gitDiff.inline.added.foreground,
+        addedBackground: semantics.gitDiff.inline.added.background,
+        deletedText: semantics.gitDiff.inline.deleted.foreground,
+        deletedBackground: semantics.gitDiff.inline.deleted.background,
       },
     },
     typography: {

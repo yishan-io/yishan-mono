@@ -1,6 +1,6 @@
 import { getErrorMessage } from "@yishan-io/core";
 
-import { useWorkspaceStore } from "@/state/workspaceStore";
+import { type WorkspaceSheet, useWorkspaceStore } from "@/state/workspaceStore";
 import { type DrawerProject, pickStartWorkspace } from "@/workspaces/drawerSections";
 import { type StoredTabs, workspaceStorage } from "@/workspaces/workspaceStorage";
 
@@ -57,6 +57,11 @@ export async function openSession(nodeId: string, workspaceId: string, sessionKe
 
 export function setDrawerOpen(isDrawerOpen: boolean): void {
   useWorkspaceStore.getState().setDrawerOpen(isDrawerOpen);
+}
+
+/** Shows a sheet over the workspace, or closes it with null. */
+export function showSheet(sheet: WorkspaceSheet | null): void {
+  useWorkspaceStore.getState().setSheet(sheet);
 }
 
 /** Shows a tab and remembers it as the workspace's last one. */
