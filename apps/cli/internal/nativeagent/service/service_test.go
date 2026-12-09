@@ -423,7 +423,8 @@ func TestRespondUIAnswersAPendingQuestion(t *testing.T) {
 	if state.PendingUIRequest == nil || state.PendingUIRequest.Question.Text != "Name?" {
 		t.Fatalf("snapshot = %+v", state)
 	}
-	if active, err := f.service.ListActive(t.Context()); err != nil || active.Sessions[0].Status != ActiveSessionWaiting {
+	active, err := f.service.ListActive(t.Context())
+	if err != nil || active.Sessions[0].Status != ActiveSessionWaiting {
 		t.Fatalf("active while asking = %+v, %v", active, err)
 	}
 	if _, err := f.service.RespondUI(

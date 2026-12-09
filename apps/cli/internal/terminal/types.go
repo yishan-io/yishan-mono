@@ -58,9 +58,9 @@ type SessionSummary struct {
 	// "working" or "waiting" for the user); empty without an agent.
 	AgentStatus string `json:"agentStatus,omitempty"`
 	PID         int    `json:"pid"`
-	Status    string `json:"status"`
-	StartedAt string `json:"startedAt,omitempty"`
-	ExitedAt  string `json:"exitedAt,omitempty"`
+	Status      string `json:"status"`
+	StartedAt   string `json:"startedAt,omitempty"`
+	ExitedAt    string `json:"exitedAt,omitempty"`
 }
 
 type DetectedPort struct {
