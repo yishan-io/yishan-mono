@@ -15,12 +15,11 @@ import (
 
 // taskColumns are the columns a task is read from; the organization_id column
 // of older versions stays NULL.
-const taskColumns = `id, task_key, project_id, project_kind, project_name, title, description, ` +
+const taskColumns = `id, task_key, project_id, title, description, ` +
 	`status, priority, created_at, updated_at, completed_at`
 
 func taskSelectColumns(table string) string {
-	return table + `.id, ` + table + `.task_key, ` + table + `.project_id, ` + table + `.project_kind, ` +
-		table + `.project_name, ` + table + `.title, ` + table +
+	return table + `.id, ` + table + `.task_key, ` + table + `.project_id, ` + table + `.title, ` + table +
 		`.description, ` + table + `.status, ` + table + `.priority, ` + table + `.created_at, ` +
 		table + `.updated_at, ` +
 		table + `.completed_at, EXISTS (SELECT 1 FROM local_task_workspace_links WHERE local_task_id = ` + table +
@@ -68,13 +67,11 @@ func (store *Tasks) insertTask(ctx context.Context, task localtask.Task) (localt
 	if _, err := transaction.ExecContext(
 		ctx,
 		`INSERT INTO local_tasks (`+taskColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(NULLIF(?, ''), datetime('now')), datetime('now'),
+		VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(NULLIF(?, ''), datetime('now')), datetime('now'),
 		CASE WHEN ? = 'done' THEN COALESCE(NULLIF(?, ''), datetime('now')) ELSE NULL END)`,
 		task.ID,
 		task.TaskKey,
 		task.ProjectID,
-		task.ProjectKind,
-		task.ProjectName,
 		task.Title,
 		task.Description,
 		task.Status,

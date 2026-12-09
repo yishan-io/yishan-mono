@@ -250,7 +250,7 @@ func (s *Service) Reorder(ctx context.Context, req rpc.ProjectReorderParams) (rp
 }
 
 // ReorderWorkspaces stores the order of the listed workspaces within their
-// project or folder group.
+// project.
 func (s *Service) ReorderWorkspaces(ctx context.Context, req rpc.ProjectReorderWorkspacesParams) (rpc.OKResult, error) {
 	if s.deps.Store == nil {
 		return rpc.OKResult{}, invalidParams("no local database")

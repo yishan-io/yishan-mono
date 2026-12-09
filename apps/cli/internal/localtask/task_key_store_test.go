@@ -15,23 +15,20 @@ import (
 func TestService_CreateAllocatesProjectAndPersonalKeysFromStores(t *testing.T) {
 	ctx := context.Background()
 	database := openKeyTestDB(t)
-	prefix := "PROJ"
-	if err := projectstore.NewProjects(database).
-		Create(ctx, project.Project{
-			ID:         "project-1",
-			Name:       "Project",
-			SourceType: "unknown",
-			TaskPrefix: &prefix,
-		}, nil); err != nil {
-		t.Fatalf("seed project: %v", err)
+	prefix, folderPrefix := "PROJ", "NOTE"
+	for _, seed := range []project.Project{
+		{ID: "project-1", Name: "Project", SourceType: "unknown", TaskPrefix: &prefix},
+		{ID: "folder-1", Name: "Notes", SourceType: project.SourceFolder, TaskPrefix: &folderPrefix},
+	} {
+		if err := projectstore.NewProjects(database).Create(ctx, seed, nil); err != nil {
+			t.Fatalf("seed project: %v", err)
+		}
 	}
 	projects := project.NewService(project.Deps{Store: projectstore.NewProjects(database)})
 	service := domain.NewService(domain.Deps{
 		TaskStore: localtaskstore.NewTasks(database), ProjectResolver: projects, TaskPrefixes: projects,
 	})
 	projectID, missingID, folderID := "project-1", "deleted-project", "folder-1"
-	folderKind := domain.ProjectKindFolder
-	folderName := "Folder"
 	cases := []struct {
 		request domain.CreateParams
 		want    string
@@ -40,9 +37,8 @@ func TestService_CreateAllocatesProjectAndPersonalKeysFromStores(t *testing.T) {
 		{domain.CreateParams{Title: "b", ProjectID: &projectID}, "PROJ-2"},
 		{domain.CreateParams{Title: "c"}, "PERS-1"},
 		{domain.CreateParams{Title: "d", ProjectID: &missingID}, "PERS-2"},
-		{domain.CreateParams{
-			Title: "e", ProjectID: &folderID, ProjectKind: &folderKind, ProjectName: &folderName,
-		}, "PERS-3"},
+		// A folder project numbers its tasks like any other project.
+		{domain.CreateParams{Title: "e", ProjectID: &folderID}, "NOTE-1"},
 	}
 	for _, testCase := range cases {
 		created, err := service.Create(ctx, testCase.request)

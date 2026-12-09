@@ -26,8 +26,8 @@ the workspace's browser tabs in the desktop app) and the scheduled job tools
 as MCP tools. Tasks belong to YISHAN_PROJECT_ID, else to the project of the
 workspace that holds the working directory, else they are global; memory
 covers the same project and the user's own scope. Scheduled jobs default to
-the same project, else to the local folder workspace; a scheduled run's own
-agent does not get the scheduled job tools.
+the same project; a scheduled run's own agent does not get the scheduled job
+tools.
 
 Requires a running daemon. Start one with:
   yishan daemon start
@@ -63,7 +63,7 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 	workspaceID := currentBrowserWorkspaceID(daemonClient)
 	mcptools.RegisterBrowser(server, daemonClient, workspaceID)
 	mcptools.RegisterPullRequests(server, daemonClient, workspaceID)
-	registerScheduledJobs(server, daemonClient, projectID, workspaceID)
+	registerScheduledJobs(server, daemonClient, projectID)
 	mcptools.RegisterWorkspaces(server, daemonClient, wsURL, projectID, workspaceID)
 
 	mcp.AddTool(

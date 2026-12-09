@@ -18,7 +18,7 @@ var schemas embed.FS
 
 var createGuidelines = []string{
 	"Use scheduled_job_create when the user wants an agent prompt to run on a schedule. Each run is a new, " +
-		"unattended Yishan agent session in the project's primary checkout or the local folder: nobody can " +
+		"unattended Yishan agent session in the project's primary workspace: nobody can " +
 		"answer questions and it does not see this conversation, so write a self-contained prompt that says " +
 		"what to do and what to report.",
 	"cronExpression has five fields: minute hour day-of-month month day-of-week (0-6 or SUN-SAT, Sunday is 0); " +
@@ -79,8 +79,7 @@ func define(
 func Definitions() []extension.ToolDefinition { return tools{}.definitions() }
 
 // Tools are the scheduled job tools over backend, whose projectId defaults to
-// projectID (a project's id, or a local folder workspace's id); with none,
-// they ask for one.
+// projectID; with none, they ask for one.
 func Tools(backend Backend, projectID string) []extension.ToolDefinition {
 	return tools{backend: backend, projectID: projectID, timezone: LocalTimezone}.definitions()
 }

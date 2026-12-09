@@ -9,6 +9,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func evalSymlinks(t *testing.T, path string) string {
@@ -20,21 +21,8 @@ func evalSymlinks(t *testing.T, path string) string {
 	return resolved
 }
 
-func importFolder(t *testing.T, s *Service, name string, path string) workspace.Record {
-	t.Helper()
-	checkout, err := s.InspectCheckout(context.Background(), path)
-	if err != nil {
-		t.Fatalf("inspect: %v", err)
-	}
-	folder, err := s.CreateFolder(context.Background(), name, checkout.Path)
-	if err != nil {
-		t.Fatalf("create folder: %v", err)
-	}
-	return folder
-}
-
 func TestInspectCheckout_RejectsPathsThatAreNotDirectories(t *testing.T) {
-	s, _ := newFolderHandler(t)
+	s, _ := newCheckoutHandler(t)
 	file := filepath.Join(t.TempDir(), "file.txt")
 	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -47,7 +35,7 @@ func TestInspectCheckout_RejectsPathsThatAreNotDirectories(t *testing.T) {
 }
 
 func TestInspectCheckout_ReportsGitState(t *testing.T) {
-	s, _ := newFolderHandler(t)
+	s, _ := newCheckoutHandler(t)
 	dir := t.TempDir()
 	s.deps.InspectLocalPath = func(context.Context, string) (git.InspectResult, error) {
 		return git.InspectResult{
@@ -67,48 +55,8 @@ func TestInspectCheckout_ReportsGitState(t *testing.T) {
 	}
 }
 
-func TestCreateFolder_StoresAndOpensTheFolder(t *testing.T) {
-	s, store := newFolderHandler(t)
-	agentKind, collector := installTokenUsageRecoveryProbe(t, s)
-	dir := t.TempDir()
-	folder := importFolder(t, s, "Marketing Site", dir)
-	stored, err := store.Get(context.Background(), folder.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stored.Kind != workspace.KindFolder || stored.LocalPath != evalSymlinks(t, dir) ||
-		stored.Name != "Marketing Site" {
-		t.Fatalf("stored folder = %#v", stored)
-	}
-	opened, ok := s.deps.Registry.Get(folder.ID)
-	if !ok || opened.Kind != workspace.KindFolder {
-		t.Fatalf("open folder = %#v, %v", opened, ok)
-	}
-	if folder.State != workspace.StateActive || collector.recoverySinceByAgent[agentKind] == 0 {
-		t.Fatalf("expected an active folder and a recovery scan, got %#v", folder)
-	}
-}
-
-func TestCreateFolder_NamesTheFolderAfterItsDirectory(t *testing.T) {
-	s, _ := newFolderHandler(t)
-	if folder := importFolder(t, s, "", t.TempDir()); folder.Name != filepath.Base(folder.LocalPath) {
-		t.Fatalf("name = %q", folder.Name)
-	}
-}
-
-func TestCreateFolder_RejectsAUsedPath(t *testing.T) {
-	s, _ := newFolderHandler(t)
-	folder := importFolder(t, s, "", t.TempDir())
-	if _, err := s.CreateFolder(context.Background(), "", folder.LocalPath); err == nil {
-		t.Fatal("expected a duplicate path to be rejected")
-	}
-	if err := s.CheckPathFree(context.Background(), folder.LocalPath, folder.ID); err != nil {
-		t.Fatalf("the owner keeps its own path: %v", err)
-	}
-}
-
 func TestCheckPathFree_IgnoresClosedWorkspaces(t *testing.T) {
-	s, store := newFolderHandler(t)
+	s, store := newCheckoutHandler(t)
 	path := evalSymlinks(t, t.TempDir())
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "closed", ProjectID: "project-1", NodeID: "node-1",
@@ -122,7 +70,7 @@ func TestCheckPathFree_IgnoresClosedWorkspaces(t *testing.T) {
 }
 
 func TestOpenPrimary_OpensMovesAndReleases(t *testing.T) {
-	s, _ := newFolderHandler(t)
+	s, _ := newCheckoutHandler(t)
 	oldPath, newPath := evalSymlinks(t, t.TempDir()), evalSymlinks(t, t.TempDir())
 	runGitCmd(t, oldPath, "init")
 	runGitCmd(t, newPath, "init")
@@ -171,4 +119,14 @@ func TestSyncContextLinks_FollowsTheProjectSetting(t *testing.T) {
 	if _, err := os.Lstat(link); !os.IsNotExist(err) {
 		t.Fatalf("expected no context link, got %v", err)
 	}
+}
+
+// newCheckoutHandler builds a Service wired to a migrated database so that
+// checkout methods can read and persist rows.
+func newCheckoutHandler(t *testing.T) (*Service, *workspacestore.Workspaces) {
+	t.Helper()
+	s := newTestHandler(t)
+	database := openMigratedTestDB(t)
+	s.setTestDatabase(database)
+	return s, workspacestore.NewWorkspaces(database)
 }

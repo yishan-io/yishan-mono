@@ -23,15 +23,13 @@ type SetTemplatesParams struct {
 // CreateParams contains Local Task creation metadata.
 type CreateParams struct {
 	// ID is a caller-generated idempotency key and the stable local task ID.
-	ID          string       `json:"id,omitempty"`
-	ProjectID   *string      `json:"projectId,omitempty"`
-	ProjectKind *ProjectKind `json:"projectKind,omitempty"`
-	ProjectName *string      `json:"projectName,omitempty"`
-	Title       string       `json:"title"`
-	Description string       `json:"description,omitempty"`
-	Priority    Priority     `json:"priority,omitempty"`
-	Tags        []string     `json:"tags,omitempty"`
-	TagRefs     []TagRef     `json:"tagRefs,omitempty"`
+	ID          string   `json:"id,omitempty"`
+	ProjectID   *string  `json:"projectId,omitempty"`
+	Title       string   `json:"title"`
+	Description string   `json:"description,omitempty"`
+	Priority    Priority `json:"priority,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
+	TagRefs     []TagRef `json:"tagRefs,omitempty"`
 }
 
 // IDParams identifies one Local Task.

@@ -108,8 +108,6 @@ func workspaceDisplayKind(kind string) WorkspaceDisplayKind {
 	switch workspace.Kind(kind) {
 	case workspace.KindPrimary:
 		return WorkspaceDisplayKindLocal
-	case workspace.KindFolder:
-		return WorkspaceDisplayKindFolder
 	default:
 		return WorkspaceDisplayKindManaged
 	}

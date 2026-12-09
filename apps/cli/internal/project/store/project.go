@@ -87,7 +87,7 @@ func (store *Projects) Reorder(ctx context.Context, projectIDs []string) error {
 }
 
 // ReorderWorkspaces stores workspaceIDs, in order, as the position of each
-// workspace within its project or folder group.
+// workspace within its project.
 func (store *Projects) ReorderWorkspaces(ctx context.Context, workspaceIDs []string) error {
 	return store.withTx(ctx, func(tx *sql.Tx) error {
 		for position, workspaceID := range workspaceIDs {

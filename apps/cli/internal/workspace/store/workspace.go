@@ -15,7 +15,7 @@ import (
 // workspaceColumns are the columns a workspace is read from; the
 // organization_id column of older versions is written empty.
 const workspaceColumns = `id, project_id, node_id, kind, status, branch,
-	source_branch, local_path, name, icon, color, created_at, updated_at`
+	source_branch, local_path, name, created_at, updated_at`
 
 // Workspaces provides workspace record persistence.
 type Workspaces struct {
@@ -33,43 +33,14 @@ func (store *Workspaces) Create(ctx context.Context, record *workspace.Record) e
 		record.ID = uuid.NewString()
 	}
 	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces (organization_id, `+workspaceColumns+`)
-		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
+		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
 		record.ID, record.ProjectID, record.NodeID,
 		defaultWorkspaceKind(record.Kind), defaultWorkspaceStatus(record.Status), record.Branch,
-		record.SourceBranch, record.LocalPath, defaultWorkspaceName(record.Name, record.LocalPath),
-		record.Icon, record.Color)
+		record.SourceBranch, record.LocalPath, defaultWorkspaceName(record.Name, record.LocalPath))
 	if err != nil {
 		return fmt.Errorf("create workspace: %w", err)
 	}
 	return nil
-}
-
-// CreateFolder inserts a local-only folder workspace with NULL project_id. It
-// never exists remotely and is keyed purely by its local path and daemon node.
-func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (workspace.Record, error) {
-	id := input.ID
-	if id == "" {
-		id = uuid.NewString()
-	}
-	name := defaultWorkspaceName(input.Name, input.LocalPath)
-	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces
-		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, `+
-		`name, created_at, updated_at)
-		VALUES (?, '', NULL, ?, 'folder', 'active', NULL, NULL, ?, ?, datetime('now'), datetime('now'))`,
-		id, input.NodeID, input.LocalPath, name)
-	if err != nil {
-		return workspace.Record{}, fmt.Errorf("create folder workspace: %w", err)
-	}
-	return workspace.Record{
-		ID: id, ProjectID: "", NodeID: input.NodeID, Kind: "folder",
-		Status: "active", LocalPath: input.LocalPath, Name: name,
-	}, nil
-}
-
-// ListFolders returns all local-only folder workspaces in creation order.
-func (store *Workspaces) ListFolders(ctx context.Context) ([]workspace.Record, error) {
-	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
-		WHERE project_id IS NULL AND kind = 'folder' ORDER BY `+sortOrderClause)
 }
 
 // List returns all local workspaces in creation order.
@@ -150,8 +121,7 @@ func (store *Workspaces) Update(ctx context.Context, workspaceID string, update 
 	return err
 }
 
-// Delete removes a local workspace and its persisted pull requests. A folder's
-// scheduled jobs, which carry the folder's id as their project, go with it.
+// Delete removes a local workspace and its persisted pull requests.
 func (store *Workspaces) Delete(ctx context.Context, workspaceID string) error {
 	tx, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
@@ -172,13 +142,7 @@ func deleteWorkspace(ctx context.Context, tx *sql.Tx, workspaceID string) error 
 	if err != nil {
 		return fmt.Errorf("delete workspace %q: %w", workspaceID, err)
 	}
-	if err := requireWorkspaceUpdated(workspaceID, result); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM scheduled_jobs WHERE project_id = ?`, workspaceID); err != nil {
-		return fmt.Errorf("delete folder scheduled jobs: %w", err)
-	}
-	return nil
+	return requireWorkspaceUpdated(workspaceID, result)
 }
 
 func (store *Workspaces) list(ctx context.Context, query string, arguments ...any) ([]workspace.Record, error) {
@@ -210,7 +174,7 @@ func scanWorkspace(scanner interface{ Scan(...any) error }) (workspace.Record, e
 	var projectID, name sql.NullString
 	err := scanner.Scan(&record.ID, &projectID, &record.NodeID,
 		&record.Kind, &record.Status, &record.Branch, &record.SourceBranch, &record.LocalPath,
-		&name, &record.Icon, &record.Color, &record.CreatedAt, &record.UpdatedAt)
+		&name, &record.CreatedAt, &record.UpdatedAt)
 	if err != nil {
 		return workspace.Record{}, err
 	}
@@ -240,7 +204,7 @@ func buildWorkspaceUpdate(update workspace.RecordUpdate) (string, []any) {
 		value  *string
 	}{
 		{"status", status}, {"local_path", update.LocalPath}, {"branch", update.Branch},
-		{"name", update.Name}, {"icon", update.Icon}, {"color", update.Color},
+		{"name", update.Name},
 	}
 	assignments := make([]string, 0, len(fields))
 	arguments := make([]any, 0, len(fields))
@@ -281,15 +245,6 @@ func defaultWorkspaceStatus(status workspace.Status) workspace.Status {
 		return "active"
 	}
 	return status
-}
-
-// FolderInput defines a local-only folder workspace that exists solely
-// in the daemon DB (project_id NULL).
-type FolderInput struct {
-	ID        string
-	LocalPath string
-	NodeID    string
-	Name      string
 }
 
 // defaultWorkspaceName names a workspace after its directory when the user did

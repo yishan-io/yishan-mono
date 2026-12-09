@@ -202,12 +202,9 @@ func (s *Service) registerOpenWorkspaceState(req workspace.OpenRequest, absPath 
 	})
 }
 
-// openWorkspaceKind preserves the previous behavior for old callers while
-// assigning an explicit non-folder kind to their runtime workspaces.
+// openWorkspaceKind keeps a primary workspace primary; every other workspace
+// is a worktree.
 func openWorkspaceKind(kind workspace.Kind) workspace.Kind {
-	if kind == workspace.KindFolder {
-		return workspace.KindFolder
-	}
 	if kind == workspace.KindPrimary {
 		return workspace.KindPrimary
 	}
