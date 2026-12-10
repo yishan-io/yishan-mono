@@ -1,7 +1,7 @@
 import { Stack } from "@mui/material";
 import { isNotificationSettingId } from "@renderer/domains/notification";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { type ReactNode, Suspense, useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
@@ -32,7 +32,7 @@ import {
   TerminalSettingsView,
   TitleBarSettingsView,
   WorkspaceSettingsView,
-} from "./settingsLazyPages";
+} from "./settingsPages";
 import { type SettingsTab, resolveSettingsTab } from "./settingsSearchCatalog";
 
 /** The settings shell: the sidebar and the page its `tab` param selects. */
@@ -51,14 +51,12 @@ export function SettingsView() {
 
   return (
     <SettingsPageLayout sidebar={<SettingsSidebar selectedTab={selectedTab} onBack={handleNavigateBack} />}>
-      <Suspense fallback={null}>
-        <SettingsPage tab={selectedTab} focus={focusParam} />
-      </Suspense>
+      <SettingsPage tab={selectedTab} focus={focusParam} />
     </SettingsPageLayout>
   );
 }
 
-/** One settings page; the pages of other Domains load lazily, inside the shell's Suspense. */
+/** One settings page, chosen by the `tab` param. */
 function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }): ReactNode {
   const { t } = useTranslation();
   switch (tab) {
