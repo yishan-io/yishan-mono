@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { ResolvedServer } from "@pi-lsp/types";
 import { describe, expect, it } from "vitest";
 import { getLspFixStatusColor, parseLspDiagnosticsSummary, parseLspFixSummary } from "./lsp";
 import { parseWorkspaceListCount } from "./workspace";
@@ -131,38 +130,17 @@ describe("getLspFixStatusColor", () => {
   });
 });
 
-describe("LSP parsers against the real extension formatters", () => {
-  it("parses formatDiagnostics output", async () => {
-    const { formatDiagnostics } = await import("@pi-lsp/tools/result");
-    const server: ResolvedServer = {
-      name: "biome",
-      isDefault: false,
-      command: { command: "biome", args: ["lsp-proxy"] },
-      missingCommandHint: "install biome",
-      extensions: [".ts"],
-      skipDirectories: new Set<string>(),
-      isSupportedFile: () => false,
-      languageIdFor: () => "typescript",
-    };
-    const text = formatDiagnostics(server, [
-      {
-        path: "src/a.ts",
-        uri: "file:///root/src/a.ts",
-        diagnostics: [
-          {
-            range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
-            severity: 1,
-            message: "first",
-          },
-          {
-            range: { start: { line: 1, character: 0 }, end: { line: 1, character: 1 } },
-            severity: 2,
-            message: "second",
-          },
-        ],
-      },
-      { path: "src/b.ts", uri: "file:///root/src/b.ts", diagnostics: [] },
-    ]);
+// Fixtures copy the text that the ys agent's lsp extension writes
+// (apps/cli/internal/nativeagent/ext/lsp/report.go).
+describe("LSP parsers against the agent's result text", () => {
+  it("parses a full diagnostics result", () => {
+    const text = [
+      "biome LSP diagnostics: 2 diagnostic(s) across 2 file(s).",
+      "",
+      "src/a.ts:1:1: error biome: first",
+      "src/a.ts:2:1: warning biome: second",
+      "src/b.ts: no diagnostics",
+    ].join("\n");
 
     expect(parseLspDiagnosticsSummary(text)).toEqual({
       servers: ["biome"],
@@ -171,9 +149,8 @@ describe("LSP parsers against the real extension formatters", () => {
     });
   });
 
-  it("parses formatEditSummary output", async () => {
-    const { formatEditSummary } = await import("@pi-lsp/tools/result");
-    const text = formatEditSummary("biome", "/root", "/root/src/a.ts", true, false, "const a = 1;");
+  it("parses a fix preview that includes the computed text", () => {
+    const text = "biome LSP fix computed changes for src/a.ts.\n\nconst a = 1;";
 
     expect(parseLspFixSummary(text)).toEqual({
       server: "biome",

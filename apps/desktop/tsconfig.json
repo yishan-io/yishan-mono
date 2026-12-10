@@ -4,8 +4,7 @@
     "paths": {
       "@main/*": ["./src/main/*"],
       "@renderer/*": ["./src/renderer/*"],
-      "@shared/*": ["./src/shared/*"],
-      "@pi-lsp/*": ["../../packages/pi-lsp/src/*"]
+      "@shared/*": ["./src/shared/*"]
     },
     "types": ["vite/client", "node"]
   },
