@@ -30,6 +30,8 @@ type agentRuntime interface {
 	setModel(ctx context.Context, ref ModelRef) (ModelInfo, error)
 	// setThinkingLevel returns the level in effect.
 	setThinkingLevel(ctx context.Context, level string) (string, error)
+	// compact runs a manual compaction and waits for it.
+	compact(ctx context.Context, instructions string) (CompactionResult, error)
 }
 
 // runtime returns the session's runtime.
@@ -94,6 +96,14 @@ func (r ysRuntime) setModel(_ context.Context, ref ModelRef) (ModelInfo, error) 
 func (r ysRuntime) setThinkingLevel(_ context.Context, level string) (string, error) {
 	level, err := r.s.SetThinkingLevel(level)
 	return level, toRPCError(err)
+}
+
+func (r ysRuntime) compact(ctx context.Context, instructions string) (CompactionResult, error) {
+	result, err := r.s.Compact(ctx, instructions)
+	if err != nil {
+		return CompactionResult{}, toRPCError(err)
+	}
+	return toCompactionResult(result), nil
 }
 
 func (r ysRuntime) snapshot(id string) SessionSnapshot {

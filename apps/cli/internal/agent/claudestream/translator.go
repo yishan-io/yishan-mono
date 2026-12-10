@@ -27,6 +27,7 @@ type Translator struct {
 
 	message *pendingMessage
 	held    []conversation.Event
+	compact compaction
 
 	// Model is the model of the latest turn.
 	Model string
@@ -90,12 +91,7 @@ func (t *Translator) Handle(raw []byte) []conversation.Event {
 	}
 	switch l.Type {
 	case "system":
-		if l.Subtype == "init" {
-			if l.Model != "" {
-				t.Model = l.Model
-			}
-			return t.startRun()
-		}
+		return t.handleSystem(l)
 	case "stream_event":
 		if l.Event != nil {
 			return t.handleStreamEvent(*l.Event)
@@ -106,6 +102,24 @@ func (t *Translator) Handle(raw []byte) []conversation.Event {
 		return t.handleUser(l)
 	case "result":
 		return t.handleResult(l)
+	}
+	return nil
+}
+
+func (t *Translator) handleSystem(l line) []conversation.Event {
+	switch l.Subtype {
+	case "init":
+		if l.Model != "" {
+			t.Model = l.Model
+		}
+		if t.compact.manual {
+			return nil // the turn of /compact is not a run
+		}
+		return t.startRun()
+	case "status":
+		return t.handleStatus(l)
+	case "compact_boundary":
+		return t.compactionBoundary(l)
 	}
 	return nil
 }
@@ -267,6 +281,9 @@ func (t *Translator) handleUser(l line) []conversation.Event {
 	if l.Message == nil {
 		return nil
 	}
+	if summary, ok := t.compactionSummary(l); ok {
+		return summary
+	}
 	var out []conversation.Event
 	for _, block := range blocks(l.Message.Content) {
 		if block.Type != "tool_result" {
@@ -310,6 +327,9 @@ func (t *Translator) messageEnd() []conversation.Event {
 
 // handleResult ends the turn and settles the run.
 func (t *Translator) handleResult(l line) []conversation.Event {
+	if t.compact.manual && !t.running {
+		return t.finishCompaction(l)
+	}
 	out := t.messageEnd()
 	if !t.running {
 		out = append(out, t.startRun()...)
@@ -331,6 +351,15 @@ func (t *Translator) handleResult(l line) []conversation.Event {
 
 // errorMessage is an assistant message carrying a failed turn's error.
 func errorMessage(l line) conversation.Event {
+	text := errorText(l)
+	return conversation.EventMessageEnd{Message: conversation.Message{
+		Role: conversation.RoleAssistant, MessageID: l.UUID, Provider: Provider,
+		StopReason: "error", ErrorMessage: text,
+	}}
+}
+
+// errorText is a failed result's error.
+func errorText(l line) string {
 	text := strings.Join(l.Errors, "\n")
 	if text == "" && l.Result != nil {
 		text = *l.Result
@@ -338,10 +367,7 @@ func errorMessage(l line) conversation.Event {
 	if text == "" {
 		text = "Claude Code ended the turn with an error (" + l.Subtype + ")"
 	}
-	return conversation.EventMessageEnd{Message: conversation.Message{
-		Role: conversation.RoleAssistant, MessageID: l.UUID, Provider: Provider,
-		StopReason: "error", ErrorMessage: text,
-	}}
+	return text
 }
 
 func (m *pendingMessage) snapshot() conversation.Message {

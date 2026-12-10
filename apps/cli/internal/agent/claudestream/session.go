@@ -83,6 +83,8 @@ type Session struct {
 	asks map[string]context.CancelCauseFunc
 	// models are the models the CLI offers.
 	models []Model
+	// compacted takes the end of the compaction Compact waits for.
+	compacted chan conversation.EventCompactionEnd
 	// chosenModel and chosenEffort are what the user picked in this session;
 	// a new process starts with them.
 	chosenModel, chosenEffort string

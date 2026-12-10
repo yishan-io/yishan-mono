@@ -41,6 +41,12 @@ while IFS= read -r line; do
     *'"type":"control_request"'*)
       id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s"}}\n' "$id";;
+    *'"content":"/compact'*)
+      printf '%s\n' '{"type":"system","subtype":"status","status":"compacting"}' \
+        '{"type":"system","subtype":"init","model":"claude-haiku-5-5"}' \
+        '{"type":"system","subtype":"compact_boundary","compact_metadata":{"trigger":"manual","pre_tokens":900}}' \
+        '{"type":"user","isSynthetic":true,"message":{"role":"user","content":"Summary: hi"}}' \
+        '{"type":"result","subtype":"success","num_turns":0,"total_cost_usd":0.002}';;
     *'"type":"user"'*)
       printf '%s\n' '{"type":"system","subtype":"init","model":"claude-haiku-5-5"}' \
         '{"type":"assistant","message":{"id":"m1","role":"assistant","model":"claude-haiku-5-5",` +
@@ -135,10 +141,6 @@ func TestClaudeSession_refusesYsOnlyCalls(t *testing.T) {
 	})
 	if reasonOf(t, err) != ReasonUnsupported {
 		t.Fatalf("startSubagent err = %v", err)
-	}
-	_, err = f.service.Compact(t.Context(), AgentSessionCompactParams{SessionID: "c1"})
-	if reasonOf(t, err) != ReasonUnsupported {
-		t.Fatalf("compact err = %v", err)
 	}
 }
 
@@ -243,5 +245,20 @@ func TestClaudeSession_switchesModelAndEffort(t *testing.T) {
 	state, _ := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "c1"})
 	if state.Model == nil || state.Model.ID != "opus" || state.ThinkingLevel != "max" {
 		t.Fatalf("state = %+v", state)
+	}
+}
+
+func TestClaudeSession_compactReportsTheCompaction(t *testing.T) {
+	f := newClaudeFixture(t)
+	f.startClaude(t, "c1")
+	sink := &recordingSink{}
+	open, _ := f.service.lookup("c1")
+	open.events.bind(sink, 0)
+	result, err := f.service.Compact(t.Context(), AgentSessionCompactParams{SessionID: "c1"})
+	if err != nil || result.TokensBefore != 900 || result.Summary != "Summary: hi" {
+		t.Fatalf("compact = %+v, %v", result, err)
+	}
+	if _, types := sink.delivered(); !slices.Equal(types, []string{"compaction_start", "compaction_end"}) {
+		t.Fatalf("events %q", types)
 	}
 }

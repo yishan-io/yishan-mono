@@ -16,6 +16,8 @@ type line struct {
 	Message         *apiMessage     `json:"message"`
 	ToolUseResult   json.RawMessage `json:"tool_use_result"`
 	Timestamp       string          `json:"timestamp"`
+	// IsSynthetic marks a user line the CLI wrote, such as a compaction summary.
+	IsSynthetic bool `json:"isSynthetic"`
 	// result
 	IsError        bool     `json:"is_error"`
 	Result         *string  `json:"result"`
@@ -25,6 +27,12 @@ type line struct {
 	Errors         []string `json:"errors"`
 	// ModelUsage is a result's usage per resolved model id.
 	ModelUsage map[string]modelUsage `json:"modelUsage"`
+	// system/status and system/compact_boundary
+	Status          *string          `json:"status"`
+	CompactResult   string           `json:"compact_result"`
+	CompactError    string           `json:"compact_error"`
+	CompactMetadata *compactMetadata `json:"compact_metadata"`
+	NumTurns        *int             `json:"num_turns"`
 	// control
 	RequestID string          `json:"request_id"`
 	Request   json.RawMessage `json:"request"`
@@ -85,6 +93,13 @@ type usage struct {
 	OutputTokens             int `json:"output_tokens"`
 	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
+}
+
+// compactMetadata describes a compaction at its boundary.
+type compactMetadata struct {
+	Trigger    string `json:"trigger"`
+	PreTokens  int    `json:"pre_tokens"`
+	PostTokens int    `json:"post_tokens"`
 }
 
 // modelUsage is one model's share of a result; only its limits are read.

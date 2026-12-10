@@ -35,6 +35,15 @@ func (r claudeRuntime) setThinkingLevel(ctx context.Context, level string) (stri
 	return level, nil
 }
 
+// compact sends /compact; its events come from the CLI's status lines.
+func (r claudeRuntime) compact(ctx context.Context, instructions string) (CompactionResult, error) {
+	result, err := r.s.Compact(ctx, instructions)
+	if err != nil {
+		return CompactionResult{}, claudeRPCError(err)
+	}
+	return toCompactionResult(result), nil
+}
+
 func (r claudeRuntime) snapshot(id string) SessionSnapshot {
 	state := r.s.State()
 	snapshot := SessionSnapshot{
@@ -68,7 +77,7 @@ func claudeControlError(err error) (error, bool) {
 	switch {
 	case errors.Is(err, claudestream.ErrUnknownModel):
 		return NewAgentSessionError(rpc.CodeNotFound, ReasonModelNotFound, err.Error()), true
-	case errors.Is(err, claudestream.ErrUnsupportedEffort):
+	case errors.Is(err, claudestream.ErrUnsupportedEffort), errors.Is(err, claudestream.ErrBusy):
 		return invalidParams(err.Error()), true
 	}
 	return nil, false

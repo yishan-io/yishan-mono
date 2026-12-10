@@ -169,18 +169,7 @@ func (s *Service) Compact(ctx context.Context, req AgentSessionCompactParams) (C
 	if err != nil {
 		return CompactionResult{}, err
 	}
-	if err := requireYs(open, MethodAgentSessionCompact); err != nil {
-		return CompactionResult{}, err
-	}
-	result, err := open.session.Compact(ctx, req.Instructions)
-	if err != nil {
-		return CompactionResult{}, toRPCError(err)
-	}
-	return CompactionResult{
-		Summary:          result.Summary,
-		FirstKeptEntryID: result.FirstKeptEntryID,
-		TokensBefore:     result.TokensBefore,
-	}, nil
+	return open.runtime().compact(ctx, req.Instructions)
 }
 
 // GetState returns the session's snapshot.

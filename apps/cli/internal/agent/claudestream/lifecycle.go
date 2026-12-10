@@ -128,10 +128,11 @@ func (s *Session) handleLine(proc *process, raw []byte) {
 	if l.Type == "system" && (l.Subtype == "init" || l.Subtype == "status") {
 		events = append(events, s.setPermissionModeLocked(l.PermissionMode)...)
 	}
-	s.afterEventsLocked(events)
+	wake := s.afterEventsLocked(events)
 	listeners := s.listenersLocked()
 	s.mu.Unlock()
 	deliver(listeners, events...)
+	wake()
 }
 
 // answerControl asks the user about tool calls and refuses the requests
@@ -148,18 +149,27 @@ func (s *Session) answerControl(proc *process, l line) {
 	logRefusal(s.opts.SessionID, proc.refuse(l.RequestID, "Yishan does not support "+body.Subtype))
 }
 
-// afterEventsLocked wakes Abort and starts the idle clock when a turn settles.
-func (s *Session) afterEventsLocked(events []conversation.Event) {
+// afterEventsLocked wakes Abort, and starts the idle clock when a turn or a
+// compaction ends. The returned wake hands Compact its result once the events
+// are delivered.
+func (s *Session) afterEventsLocked(events []conversation.Event) (wake func()) {
+	wake = func() {}
 	for _, event := range events {
-		switch event.(type) {
+		switch event := event.(type) {
 		case conversation.EventAgentStart:
 			s.stopIdleLocked()
 		case conversation.EventAgentSettled:
 			close(s.settled)
 			s.settled = make(chan struct{})
 			s.startIdleLocked()
+		case conversation.EventCompactionEnd:
+			wake = s.compactionEndedLocked(event)
 		}
 	}
+	if s.compacted == nil && !s.translator.Busy() && s.idle == nil && s.proc != nil {
+		s.startIdleLocked() // a compaction the host asked for ended
+	}
+	return wake
 }
 
 // handleExit ends a turn the process left running. An exit the session
@@ -178,18 +188,20 @@ func (s *Session) handleExit(proc *process, err error, stderr string) {
 	s.releaseAsksLocked()
 	log.Warn().Err(err).Str("sessionId", s.opts.SessionID).Str("stderr", stderr).Msg("claude session: process exited")
 	var events []conversation.Event
-	if s.translator.Running() {
+	wake := func() {}
+	if s.translator.Busy() {
 		message := "Claude Code exited unexpectedly"
 		if tail := strings.TrimSpace(stderr); tail != "" {
 			message += ": " + lastLines(tail, 5)
 		}
 		events = s.translator.Handle(crashResult(message))
-		s.afterEventsLocked(events)
+		wake = s.afterEventsLocked(events)
 		s.stopIdleLocked() // no process to reap
 	}
 	listeners := s.listenersLocked()
 	s.mu.Unlock()
 	deliver(listeners, events...)
+	wake()
 }
 
 func crashResult(message string) []byte {
@@ -223,7 +235,7 @@ func (s *Session) stopIdleLocked() {
 // reap ends an idle process; the session stays open.
 func (s *Session) reap(proc *process) {
 	s.mu.Lock()
-	if s.proc != proc || s.stopped || s.translator.Running() {
+	if s.proc != proc || s.stopped || s.translator.Busy() {
 		s.mu.Unlock()
 		return
 	}
