@@ -8,6 +8,7 @@ import (
 	"yishan/apps/cli/internal/agent/claudestream"
 	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ui"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -19,6 +20,8 @@ type ClaudeLaunch struct {
 	ProjectID   string
 	TabID       string
 	PaneID      string
+	// UI asks the user to approve Claude's tool calls and answer its questions.
+	UI ui.Port
 }
 
 // ClaudeLauncher opens a Claude Code session: it finds the claude binary and
@@ -47,18 +50,20 @@ func (s *Service) startClaude(
 		return SessionSnapshot{}, NewAgentSessionError(rpc.CodeSessionExists, ReasonSessionExists,
 			"agent session is already open: "+req.SessionID)
 	}
+	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
+	port := newUIPort(events)
 	claude, err := s.deps.Claude(ctx, ClaudeLaunch{
 		SessionID: req.SessionID, CWD: req.CWD, WorkspaceID: ws.ID, ProjectID: ws.ProjectID,
-		TabID: req.TabID, PaneID: req.PaneID,
+		TabID: req.TabID, PaneID: req.PaneID, UI: port,
 	})
 	if err != nil {
+		events.close()
 		return SessionSnapshot{}, NewAgentSessionError(rpc.CodeServerError, ReasonAgentUnavailable, err.Error())
 	}
-	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
 	unsubscribe := claude.Subscribe(func(event conversation.Event) { events.append(toWireEvent(event)) })
 	open := &openSession{
 		claude: claude, tabID: req.TabID, paneID: req.PaneID, workspaceID: req.WorkspaceID, cwd: req.CWD,
-		events: events, unsubscribe: unsubscribe,
+		events: events, ui: port, unsubscribe: unsubscribe,
 	}
 	if !s.trackUnlessClosing(req.SessionID, open) {
 		claude.Stop()
@@ -98,7 +103,7 @@ func claudeRPCError(err error) error {
 		return NewAgentSessionError(rpc.CodeSessionInactive, ReasonSessionStopping, err.Error())
 	case errors.Is(err, claudestream.ErrAbortTimeout):
 		return NewAgentSessionError(rpc.CodeServerError, ReasonAbortTimeout, err.Error())
-	case errors.Is(err, claudestream.ErrEntryNotFound):
+	case errors.Is(err, claudestream.ErrEntryNotFound), errors.Is(err, claudestream.ErrUnknownPermissionMode):
 		return invalidParams(err.Error())
 	default:
 		return toRPCError(err)

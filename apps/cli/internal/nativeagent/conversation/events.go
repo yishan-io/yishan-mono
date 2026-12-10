@@ -70,6 +70,8 @@ type (
 	}
 	EventThinkingLevel struct{ Level string }
 	EventSessionInfo   struct{ Name string }
+	// EventPermissionMode reports a Claude Code session's new permission mode.
+	EventPermissionMode struct{ Mode string }
 )
 
 func (EventAgentStart) isEvent()      {}
@@ -88,6 +90,7 @@ func (EventCompactionStart) isEvent() {}
 func (EventCompactionEnd) isEvent()   {}
 func (EventThinkingLevel) isEvent()   {}
 func (EventSessionInfo) isEvent()     {}
+func (EventPermissionMode) isEvent()  {}
 
 // persistGrace is how long a MessageEnd waits for the SDK's next event before
 // it is delivered on its own. The SDK persists a message right after its

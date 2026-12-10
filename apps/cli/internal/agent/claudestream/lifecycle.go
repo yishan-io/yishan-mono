@@ -15,11 +15,10 @@ import (
 )
 
 // baseArgs run Claude Code as a stream-json host; see the design, section 1.
-// Until the chat can ask for permissions, sessions start in "default" and
-// every ask is denied.
+// Every permission ask comes to the session as can_use_tool.
 var baseArgs = []string{
 	"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-	"--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", "default",
+	"--include-partial-messages", "--permission-prompt-tool", "stdio",
 }
 
 // ensureProcessLocked starts the process unless one runs: with --resume once
@@ -33,6 +32,7 @@ func (s *Session) ensureProcessLocked(ctx context.Context) error {
 		return fmt.Errorf("find claude transcript: %w", err)
 	}
 	args := append([]string{}, baseArgs...)
+	args = append(args, "--permission-mode", s.state.PermissionMode)
 	if path != "" {
 		args = append(args, "--resume", s.opts.SessionID)
 	} else {
@@ -97,8 +97,12 @@ func (s *Session) handleLine(proc *process, raw []byte) {
 	if json.Unmarshal(raw, &l) != nil {
 		return
 	}
-	if l.Type == "control_request" {
+	switch l.Type {
+	case "control_request":
 		s.answerControl(proc, l)
+		return
+	case "control_cancel_request":
+		s.withdrawAsk(l.RequestID)
 		return
 	}
 	s.deliverMu.Lock()
@@ -108,25 +112,25 @@ func (s *Session) handleLine(proc *process, raw []byte) {
 		s.mu.Unlock()
 		return
 	}
-	if l.Type == "system" && l.Subtype == "init" && l.PermissionMode != "" {
-		s.state.PermissionMode = l.PermissionMode
-	}
 	events := s.translator.Handle(raw)
+	if l.Type == "system" && (l.Subtype == "init" || l.Subtype == "status") {
+		events = append(events, s.setPermissionModeLocked(l.PermissionMode)...)
+	}
 	s.afterEventsLocked(events)
 	listeners := s.listenersLocked()
 	s.mu.Unlock()
 	deliver(listeners, events...)
 }
 
-// answerControl denies tool permission asks (until the chat can show them)
-// and refuses the requests Yishan does not serve.
+// answerControl asks the user about tool calls and refuses the requests
+// Yishan does not serve.
 func (s *Session) answerControl(proc *process, l line) {
 	var body controlRequestBody
 	_ = json.Unmarshal(l.Request, &body)
 	if body.Subtype == "can_use_tool" {
-		logRefusal(s.opts.SessionID, proc.respond(l.RequestID, map[string]any{
-			"behavior": "deny", "message": permissionDeniedMessage,
-		}))
+		var req canUseTool
+		_ = json.Unmarshal(l.Request, &req)
+		s.startAsk(proc, l.RequestID, req)
 		return
 	}
 	logRefusal(s.opts.SessionID, proc.refuse(l.RequestID, "Yishan does not support "+body.Subtype))
@@ -159,6 +163,7 @@ func (s *Session) handleExit(proc *process, err error, stderr string) {
 	}
 	s.proc = nil
 	s.stopIdleLocked()
+	s.releaseAsksLocked()
 	log.Warn().Err(err).Str("sessionId", s.opts.SessionID).Str("stderr", stderr).Msg("claude session: process exited")
 	var events []conversation.Event
 	if s.translator.Running() {

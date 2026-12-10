@@ -229,6 +229,26 @@ func (s *Service) SetThinkingLevel(
 	return AgentSessionThinkingLevelResult{Level: level}, nil
 }
 
+// SetPermissionMode switches a Claude Code session's permission mode.
+func (s *Service) SetPermissionMode(
+	ctx context.Context,
+	req AgentSessionSetPermissionModeParams,
+) (AgentSessionPermissionModeResult, error) {
+	open, err := s.lookup(req.SessionID)
+	if err != nil {
+		return AgentSessionPermissionModeResult{}, err
+	}
+	if open.claude == nil {
+		return AgentSessionPermissionModeResult{}, NewAgentSessionError(rpc.CodeInvalidRequest, ReasonUnsupported,
+			MethodAgentSessionSetPermissionMode+" is only supported in a Claude Code session")
+	}
+	mode, err := open.claude.SetPermissionMode(ctx, req.Mode)
+	if err != nil {
+		return AgentSessionPermissionModeResult{}, claudeRPCError(err)
+	}
+	return AgentSessionPermissionModeResult{Mode: mode}, nil
+}
+
 // GetStats returns the session's counts.
 func (s *Service) GetStats(_ context.Context, req AgentSessionRef) (SessionStats, error) {
 	open, err := s.lookup(req.SessionID)

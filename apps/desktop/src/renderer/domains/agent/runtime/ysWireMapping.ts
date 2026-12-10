@@ -74,6 +74,8 @@ export function toPendingUiRequest(request: UIRequest): AgentPendingUiRequest {
     title: question.text,
     ...(question.context ? { message: question.context } : {}),
     ...(request.origin ? { originRole: request.origin.role } : {}),
+    // A choice's placeholder hints at the free-form answer.
+    ...(question.placeholder ? { placeholder: question.placeholder } : {}),
   };
 
   if (question.kind === "confirm") {
@@ -81,7 +83,7 @@ export function toPendingUiRequest(request: UIRequest): AgentPendingUiRequest {
   }
 
   if (question.kind === "text") {
-    return { ...base, method: "input", ...(question.placeholder ? { placeholder: question.placeholder } : {}) };
+    return { ...base, method: "input" };
   }
   const options: AgentPendingUiOption[] = (question.options ?? []).map((option, index) => ({
     index: index + 1,

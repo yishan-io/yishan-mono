@@ -65,6 +65,7 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"agentSession.prompt",
 		"agentSession.respondUi",
 		"agentSession.setModel",
+		"agentSession.setPermissionMode",
 		"agentSession.setThinkingLevel",
 		"agentSession.start",
 		"agentSession.stop",

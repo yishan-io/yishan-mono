@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
 const (
@@ -21,10 +22,6 @@ const (
 	stopGrace = 3 * time.Second
 	// handshakeTimeout bounds the initialize request.
 	handshakeTimeout = 30 * time.Second
-	// permissionDeniedMessage answers every tool permission ask until the chat
-	// can show permission prompts.
-	permissionDeniedMessage = "Yishan cannot ask for tool permissions in this chat yet, so this action was " +
-		"denied. Allow the tool in your Claude Code permission settings, or run the session in a terminal."
 )
 
 var (
@@ -47,6 +44,9 @@ type Options struct {
 	Transcript func() (string, error)
 	// IdleTimeout; zero means DefaultIdleTimeout.
 	IdleTimeout time.Duration
+	// UI asks the user to approve tool calls and answers AskUserQuestion; nil
+	// denies every call that needs approval.
+	UI ui.Port
 }
 
 // State is a session's current state.
@@ -76,6 +76,9 @@ type Session struct {
 	idle       *time.Timer
 	// settled is closed when the running turn settles.
 	settled chan struct{}
+	// asks cancels the can_use_tool requests waiting for the user, by
+	// request id.
+	asks map[string]context.CancelCauseFunc
 }
 
 // Open starts the session's process and completes the handshake, so a
@@ -86,7 +89,8 @@ func Open(ctx context.Context, opts Options) (*Session, error) {
 	}
 	s := &Session{
 		opts: opts, translator: NewTranslator(), listeners: map[int]func(conversation.Event){},
-		state: State{CWD: opts.CWD}, settled: make(chan struct{}),
+		state: State{CWD: opts.CWD, PermissionMode: DefaultPermissionMode}, settled: make(chan struct{}),
+		asks: map[string]context.CancelCauseFunc{},
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -189,6 +193,7 @@ func (s *Session) Abort(ctx context.Context) error {
 		return nil
 	}
 	s.translator.MarkAborting()
+	s.releaseAsksLocked()
 	proc, settled := s.proc, s.settled
 	s.mu.Unlock()
 	if _, err := proc.request(ctx, map[string]any{"subtype": "interrupt"}); err != nil {
@@ -215,6 +220,7 @@ func (s *Session) Stop() bool {
 	}
 	s.stopped = true
 	s.stopIdleLocked()
+	s.releaseAsksLocked()
 	proc, running := s.proc, s.translator.Running()
 	s.proc = nil
 	s.mu.Unlock()

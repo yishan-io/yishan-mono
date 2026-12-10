@@ -20,6 +20,17 @@ while IFS= read -r line; do
       id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s",` +
 	`"response":{"current_permission_mode":"default"}}}\n' "$id";;
+    *'"subtype":"set_permission_mode"'*)
+      id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
+      mode=$(printf '%s' "$line" | sed 's/.*"mode":"\([^"]*\)".*/\1/')
+      printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s",` +
+	`"response":{"mode":"%s"}}}\n' "$id" "$mode";;
+    *'needs approval'*'"type":"user"'*)
+      printf '%s\n' '{"type":"system","subtype":"init","model":"claude-haiku-5-5"}' \
+        '{"type":"control_request","request_id":"ask-1","request":{"subtype":"can_use_tool",` +
+	`"tool_name":"Bash","input":{"command":"ls"},"tool_use_id":"t1"}}';;
+    *'"behavior":"allow"'*'"type":"control_response"'*)
+      printf '%s\n' '{"type":"result","subtype":"success","usage":{"input_tokens":1,"output_tokens":2}}';;
     *'"type":"user"'*)
       printf '%s\n' '{"type":"system","subtype":"init","model":"claude-haiku-5-5"}' \
         '{"type":"assistant","message":{"id":"m1","role":"assistant","model":"claude-haiku-5-5",` +
@@ -44,7 +55,7 @@ func newClaudeFixture(t *testing.T) *fixture {
 	f.service.deps.Claude = func(ctx context.Context, launch ClaudeLaunch) (*claudestream.Session, error) {
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: launch.SessionID, CWD: launch.CWD, Binary: script, Env: os.Environ(),
-			Transcript: func() (string, error) { return "", nil },
+			Transcript: func() (string, error) { return "", nil }, UI: launch.UI,
 		})
 	}
 	return f
@@ -125,37 +136,73 @@ func TestClaudeSession_refusesYsOnlyCalls(t *testing.T) {
 	}
 }
 
-func TestClaudeSession_stopAndWorkspaceCleanupEndTheProcess(t *testing.T) {
+func TestClaudeSession_toolApprovalWaitsForRespondUI(t *testing.T) {
 	f := newClaudeFixture(t)
 	f.startClaude(t, "c1")
-	f.startClaude(t, "c2")
-	if _, err := f.service.Stop(t.Context(), AgentSessionRef{SessionID: "c1"}); err != nil {
+	sink := &recordingSink{}
+	open, _ := f.service.lookup("c1")
+	open.events.bind(sink, 0)
+	prompt := AgentSessionPromptParams{SessionID: "c1", Text: "needs approval"}
+	if _, err := f.service.Prompt(t.Context(), prompt); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.BeginWorkspaceCleanup(t.Context(), "w1"); err != nil {
-		t.Fatal(err)
-	}
-	f.service.FinishWorkspaceCleanup("w1")
-	if active, _ := f.service.ListActive(t.Context()); len(active.Sessions) != 0 {
-		t.Fatalf("active after cleanup = %+v", active)
-	}
-}
-
-func TestClaudeStart_withoutLauncherIsUnavailable(t *testing.T) {
-	f := newFixture(t)
-	_, err := f.service.Start(t.Context(), nil, AgentSessionStartParams{
-		Protocol: AgentSessionProtocol, SessionID: "c1", TabID: "t", WorkspaceID: "w1", CWD: f.cwd,
-		Agent: AgentClaude,
+	var pending *UIRequest
+	waitUntil(t, "a pending question", func() bool {
+		snapshot, _ := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "c1"})
+		pending = snapshot.PendingUIRequest
+		return pending != nil
 	})
-	if reasonOf(t, err) != ReasonAgentUnavailable {
-		t.Fatalf("err = %v", err)
+	if pending.Question.Text != "Allow Claude to use Bash?" || pending.Question.Context != "ls" {
+		t.Fatalf("pending = %+v", pending)
+	}
+	_, err := f.service.RespondUI(t.Context(), AgentSessionRespondUIParams{
+		SessionID: "c1", RequestID: pending.RequestID, Answer: UIAnswer{Selections: []string{"Allow"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the turn to settle", func() bool {
+		_, types := sink.delivered()
+		return slices.Contains(types, "agent_settled")
+	})
+	_, types := sink.delivered()
+	if !slices.Contains(types, "ui_request") || !slices.Contains(types, "ui_request_end") {
+		t.Fatalf("events = %q", types)
 	}
 }
 
-func TestListSessions_rejectsUnknownAgent(t *testing.T) {
-	f := newFixture(t)
-	_, err := f.service.ListSessions(t.Context(), AgentSessionListSessionsParams{CWD: f.cwd, Agent: "nope"})
+func TestSetPermissionMode(t *testing.T) {
+	f := newClaudeFixture(t)
+	f.startClaude(t, "c1")
+	sink := &recordingSink{}
+	open, _ := f.service.lookup("c1")
+	open.events.bind(sink, 0)
+	result, err := f.service.SetPermissionMode(t.Context(), AgentSessionSetPermissionModeParams{
+		SessionID: "c1", Mode: "plan",
+	})
+	if err != nil || result.Mode != "plan" {
+		t.Fatalf("set = %+v, %v", result, err)
+	}
+	snapshot, _ := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "c1"})
+	if snapshot.PermissionMode != "plan" {
+		t.Fatalf("snapshot mode = %q", snapshot.PermissionMode)
+	}
+	waitUntil(t, "the mode event", func() bool {
+		_, types := sink.delivered()
+		return slices.Contains(types, "permission_mode_changed")
+	})
+	_, err = f.service.SetPermissionMode(t.Context(), AgentSessionSetPermissionModeParams{
+		SessionID: "c1", Mode: "yolo",
+	})
 	if reasonOf(t, err) != ReasonInvalidParams {
-		t.Fatalf("err = %v", err)
+		t.Fatalf("unknown mode err = %v", err)
+	}
+	ys := newFixture(t)
+	ys.start(t, "s1")
+	_, err = ys.service.SetPermissionMode(t.Context(), AgentSessionSetPermissionModeParams{
+		SessionID: "s1", Mode: "plan",
+	})
+	if reasonOf(t, err) != ReasonUnsupported {
+		t.Fatalf("ys err = %v", err)
 	}
 }

@@ -73,6 +73,8 @@ func toWireLifecycleEvent(event conversation.Event) SessionEvent {
 		return ThinkingLevelChangedEvent{Level: e.Level}
 	case conversation.EventSessionInfo:
 		return SessionInfoEvent{Name: e.Name}
+	case conversation.EventPermissionMode:
+		return PermissionModeChangedEvent{Mode: e.Mode}
 	default:
 		return nil
 	}

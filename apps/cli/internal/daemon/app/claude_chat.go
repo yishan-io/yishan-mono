@@ -33,6 +33,7 @@ func claudeChatLauncher(endpoint string) nativeagentsvc.ClaudeLauncher {
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: sessionID, CWD: cwd, Binary: binary, Env: env, ExtraArgs: contextsDirArgs(),
 			Transcript: func() (string, error) { return transcript.ClaudeSessionPath(cwd, sessionID) },
+			UI:         launch.UI,
 		})
 	}
 }

@@ -104,6 +104,11 @@ type (
 	SessionInfoEvent struct {
 		Name string `json:"name"`
 	}
+	// PermissionModeChangedEvent reports a Claude Code session's new
+	// permission mode.
+	PermissionModeChangedEvent struct {
+		Mode string `json:"mode"`
+	}
 	// SessionEndEvent's Reason is "stopped", "crashed" or "host_error".
 	SessionEndEvent struct {
 		Reason       string `json:"reason"`
@@ -155,9 +160,12 @@ func (UINotifyEvent) SessionEventType() string             { return "ui_notify" 
 func (ModelChangedEvent) SessionEventType() string         { return "model_changed" }
 func (ThinkingLevelChangedEvent) SessionEventType() string { return "thinking_level_changed" }
 func (SessionInfoEvent) SessionEventType() string          { return "session_info" }
-func (SessionEndEvent) SessionEventType() string           { return "session_end" }
-func (SubagentStartedEvent) SessionEventType() string      { return "subagent_started" }
-func (SubagentFinishedEvent) SessionEventType() string     { return "subagent_finished" }
+func (PermissionModeChangedEvent) SessionEventType() string {
+	return "permission_mode_changed"
+}
+func (SessionEndEvent) SessionEventType() string       { return "session_end" }
+func (SubagentStartedEvent) SessionEventType() string  { return "subagent_started" }
+func (SubagentFinishedEvent) SessionEventType() string { return "subagent_finished" }
 
 // MarshalJSON writes the event with its "type" first.
 func (e SessionEventEnvelope) MarshalJSON() ([]byte, error) {

@@ -54,6 +54,8 @@ func eventName(event conversation.Event) string {
 		return fmt.Sprintf("delta %s %s", e.Kind, e.Phase)
 	case conversation.EventMessageEnd:
 		return "message_end " + string(e.Message.Role)
+	case conversation.EventPermissionMode:
+		return "permission_mode " + e.Mode
 	case conversation.EventToolStart:
 		return "tool_start " + e.ToolName
 	case conversation.EventToolEnd:
