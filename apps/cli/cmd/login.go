@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"yishan/apps/cli/internal/account"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -38,7 +39,11 @@ local credential file and the local daemon node is registered with the API.`,
 			return err
 		}
 
-		persistenceResult, err := persistAuthTokensForLogin(cmd.Context(), cloudapi.TokenUpdate{
+		warning, err := account.LoginTokens{
+			Link:         account.LocalDaemonLink(),
+			Config:       &appConfig,
+			PersistLocal: account.New(&appConfig).PersistAuthTokens,
+		}.Persist(cmd.Context(), cloudapi.TokenUpdate{
 			AccessToken:           result.AccessToken,
 			RefreshToken:          result.RefreshToken,
 			AccessTokenExpiresAt:  result.AccessTokenExpiresAt,
@@ -47,13 +52,13 @@ local credential file and the local daemon node is registered with the API.`,
 		if err != nil {
 			return err
 		}
-		if persistenceResult.Warning != nil {
-			log.Warn().Err(persistenceResult.Warning).Msg("failed to sync auth tokens to running daemon after login")
+		if warning != nil {
+			log.Warn().Err(warning).Msg("failed to sync auth tokens to running daemon after login")
 			_, _ = fmt.Fprintf(
 				cmd.ErrOrStderr(),
 				"Warning: running daemon auth session was not refreshed; restart the daemon or login again if daemon "+
 					"requests re-authentication: %v\n",
-				persistenceResult.Warning,
+				warning,
 			)
 		}
 
