@@ -1,0 +1,49 @@
+import { AGENT_SESSION_PROTOCOL } from "@yishan-io/core/daemon";
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
+
+import { getDaemonClient } from "@/connection/connectionActions";
+import { generateId } from "@/ids/generateId";
+import { queryClient } from "@/queryClient";
+import { workspaceQueryKeys } from "@/workspaces/queryKeys";
+import { selectTab } from "@/workspaces/workspaceActions";
+import type { SessionKind } from "@/workspaces/workspaceSessions";
+
+/** Claude Code runs in the tab's shell and ends the tab when it quits, as on the desktop. */
+const CLAUDE_LAUNCH_INPUT = "exec claude\r";
+
+/** Starts a ys chat in the workspace's folder; its key as a tab. */
+async function startChat(workspace: WorkspaceRecord): Promise<string> {
+  const sessionId = generateId();
+  await getDaemonClient().call("agentSession.start", {
+    protocol: AGENT_SESSION_PROTOCOL,
+    sessionId,
+    tabId: sessionId,
+    paneId: `pane-${sessionId}`,
+    workspaceId: workspace.id,
+    cwd: workspace.localPath,
+  });
+  return `ys:${sessionId}`;
+}
+
+/** Starts the user's shell in the workspace, running Claude Code in it for a Claude tab; its key as a tab. */
+async function startTerminal(workspace: WorkspaceRecord, isClaude: boolean): Promise<string> {
+  const client = getDaemonClient();
+  const tabId = generateId();
+  const { sessionId } = await client.call("terminal.start", {
+    workspaceId: workspace.id,
+    command: "",
+    tabId,
+    paneId: `pane-${tabId}`,
+    ...(isClaude ? { agentKind: "claude" } : {}),
+  });
+  if (isClaude) await client.call("terminal.send", { sessionId, input: CLAUDE_LAUNCH_INPUT });
+  return `terminal:${sessionId}`;
+}
+
+/** Opens a new tab of the kind in the workspace, on this computer and the desktop, and shows it. */
+export async function openNewTab(nodeId: string, workspace: WorkspaceRecord, kind: SessionKind): Promise<void> {
+  const key = kind === "ys" ? await startChat(workspace) : await startTerminal(workspace, kind === "claude");
+  const sessions = kind === "ys" ? workspaceQueryKeys.ysSessions(nodeId) : workspaceQueryKeys.terminalSessions(nodeId);
+  await queryClient.invalidateQueries({ queryKey: sessions });
+  selectTab(nodeId, workspace.id, key);
+}

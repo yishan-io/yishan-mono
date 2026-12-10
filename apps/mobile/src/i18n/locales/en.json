@@ -134,7 +134,10 @@
       "switch": "Switch tab",
       "none": "No sessions",
       "choose": "Choose a tab",
-      "hint": "Tabs on this phone · long-press to move to the top"
+      "hint": "Tabs on this phone · long-press to move to the top",
+      "new": "New tab",
+      "newLabel": "New {{kind}} tab",
+      "waiting": "{{count}} waiting"
     },
     "create": {
       "title": "New workspace",

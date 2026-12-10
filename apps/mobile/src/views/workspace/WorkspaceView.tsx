@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { leaveNode } from "@/connection/connectionActions";
 import { showNewWorkspace } from "@/newWorkspace/newWorkspaceActions";
+import { useConnectionStore } from "@/state/connectionStore";
 import { useWorkspaceStore } from "@/state/workspaceStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ConversationView from "@/views/chat/ConversationView";
@@ -15,6 +16,7 @@ import TabSwitcher from "@/views/workspace/TabSwitcher";
 import WorkspaceDrawer from "@/views/workspace/WorkspaceDrawer";
 import WorkspaceHeader from "@/views/workspace/WorkspaceHeader";
 import { type DrawerProject, indexWorkspaces } from "@/workspaces/drawerSections";
+import { openNewTab } from "@/workspaces/newTabActions";
 import {
   moveTabToFront,
   openSession,
@@ -40,6 +42,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const { workspaceId, hasStarted, isDrawerOpen, sheet, isNewWorkspaceOpen, tabsByWorkspace } = useWorkspaceStore();
+  const isConnected = useConnectionStore((state) => state.connectionState === "connected");
   const entry = workspaceId ? indexWorkspaces(projects).get(workspaceId) : undefined;
   const tabs = workspaceId ? tabsByWorkspace[workspaceId] : undefined;
 
@@ -92,6 +95,8 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
             selected={selected}
             onSelect={handleSelect}
             onMoveToFront={(session) => moveTabToFront(nodeId, session.workspaceId, session.key)}
+            canOpenTabs={isConnected}
+            onNewTab={(kind) => openNewTab(nodeId, entry.workspace, kind)}
           />
         ) : null}
       </View>

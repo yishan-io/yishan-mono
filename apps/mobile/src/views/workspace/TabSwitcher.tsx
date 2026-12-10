@@ -6,19 +6,23 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import Icon from "@/views/icon/Icon";
+import NewTabButtons from "@/views/workspace/NewTabButtons";
 import SessionIcon from "@/views/workspace/SessionIcon";
 import { kindLabel, sessionTitle, statusColor, statusLabel } from "@/views/workspace/sessionStatus";
-import type { WorkspaceSession } from "@/workspaces/workspaceSessions";
+import type { SessionKind, WorkspaceSession } from "@/workspaces/workspaceSessions";
 
 type Props = {
   sessions: WorkspaceSession[];
   selected: WorkspaceSession | null;
   onSelect: (session: WorkspaceSession) => void;
   onMoveToFront: (session: WorkspaceSession) => void;
+  /** New tabs need the connection. */
+  canOpenTabs: boolean;
+  onNewTab: (kind: SessionKind) => Promise<void>;
 };
 
-/** The current tab; opening it lists the workspace's sessions in the phone's order. */
-export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFront }: Props) {
+/** The current tab; opening it lists the workspace's sessions in the phone's order, and opens new ones. */
+export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFront, canOpenTabs, onNewTab }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -30,13 +34,16 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
     setOpen(false);
     onSelect(session);
   };
+  const handleNewTab = async (kind: SessionKind) => {
+    await onNewTab(kind);
+    setOpen(false);
+  };
 
   return (
     <>
       <Pressable
         style={[styles.button, border]}
         onPress={() => setOpen(true)}
-        disabled={sessions.length === 0}
         accessibilityRole="button"
         accessibilityLabel={t("workspace.tabs.switch")}
       >
@@ -54,11 +61,13 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
         <View style={styles.spacer} />
         {waitingElsewhere > 0 ? (
           <Text style={[styles.waiting, { color: tokens.colors.tag.amber, borderColor: tokens.colors.tag.amber }]}>
-            {waitingElsewhere} waiting
+            {t("workspace.tabs.waiting", { count: waitingElsewhere })}
           </Text>
         ) : null}
         {sessions.length > 1 ? (
-          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{sessions.length} tabs</Text>
+          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>
+            {t("sessions.tabs", { count: sessions.length })}
+          </Text>
         ) : null}
         <Icon icon={ChevronDown} size="sm" color={tokens.colors.textSecondary} />
       </Pressable>
@@ -96,6 +105,7 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
               </Pressable>
             ))}
           </ScrollView>
+          <NewTabButtons isEnabled={canOpenTabs} onNewTab={handleNewTab} />
         </View>
       </Modal>
     </>
