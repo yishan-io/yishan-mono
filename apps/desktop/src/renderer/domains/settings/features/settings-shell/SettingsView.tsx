@@ -30,6 +30,7 @@ import {
   TaskTagsSettingsView,
   TaskTemplatesSettingsView,
   TerminalSettingsView,
+  TitleBarSettingsView,
   WorkspaceSettingsView,
 } from "./settingsLazyPages";
 import { type SettingsTab, resolveSettingsTab } from "./settingsSearchCatalog";
@@ -66,6 +67,7 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
         <Stack spacing={2}>
           <ThemePreferencePicker />
           <AgentChatWidthSettingsView />
+          <TitleBarSettingsView />
         </Stack>
       );
     case "language":

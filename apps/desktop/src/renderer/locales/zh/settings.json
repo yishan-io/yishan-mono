@@ -270,6 +270,18 @@
           }
         }
       },
+      "titleBar": {
+        "title": "标题栏",
+        "description": "选择标题栏显示哪些组件。关闭的组件也会停止其后台检查。",
+        "usageMonitor": {
+          "label": "订阅用量",
+          "description": "显示 Claude、Codex 和 DeepSeek 套餐的用量。关闭后停止用量检查。"
+        },
+        "ports": {
+          "label": "端口",
+          "description": "显示终端中程序监听的端口。关闭后停止端口扫描。"
+        }
+      },
       "editor": {
         "title": "编辑器",
         "description": "配置代码编辑器外观。",

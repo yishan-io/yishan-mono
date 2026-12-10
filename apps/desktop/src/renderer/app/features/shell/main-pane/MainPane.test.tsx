@@ -136,6 +136,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.write": vi.fn(),
+    // No stored widget switches: the title-bar widgets are on.
+    "preferences.get": vi.fn().mockResolvedValue({ found: false }),
     "terminal.listDetectedPorts": (...args: unknown[]) => {
       const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
       return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);

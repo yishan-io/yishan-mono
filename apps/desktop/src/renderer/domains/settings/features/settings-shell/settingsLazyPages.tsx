@@ -18,6 +18,9 @@ export { LanguageSettingsView } from "../language/LanguageSettingsView";
 export const LinkSettingsView = lazy(() =>
   import("@renderer/domains/browser").then((m) => ({ default: m.LinkSettingsView })),
 );
+export const TitleBarSettingsView = lazy(() =>
+  import("../title-bar/TitleBarSettingsView").then((m) => ({ default: m.TitleBarSettingsView })),
+);
 export const TaskTagsSettingsView = lazy(() =>
   import("@renderer/domains/local-task").then((m) => ({ default: m.TaskTagsSettingsView })),
 );
