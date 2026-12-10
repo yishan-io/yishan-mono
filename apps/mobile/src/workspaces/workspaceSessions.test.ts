@@ -44,7 +44,7 @@ describe("toYsSessions", () => {
     ]);
     expect(sessions.map(({ key, title, status }) => ({ key, title, status }))).toEqual([
       { key: "ys:s1", title: "List page", status: "waiting" },
-      { key: "ys:s2", title: "New chat", status: "working" },
+      { key: "ys:s2", title: "", status: "working" },
     ]);
   });
 });

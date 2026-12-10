@@ -6,14 +6,14 @@ import { buildSignInUrl, parseSignInCallback } from "@/auth/signInUrl";
 describe("buildSignInUrl", () => {
   it("asks api-service for a mobile sign-in with the app link and an S256 challenge", () => {
     const url = new URL(
-      buildSignInUrl("https://api.yishan.test/", "github", {
+      buildSignInUrl("https://api.yishan.test/", "google", {
         redirectUri: "yishan://auth/callback",
         state: "s1",
         codeChallenge: "c1",
       }),
     );
 
-    expect(`${url.origin}${url.pathname}`).toBe("https://api.yishan.test/auth/github");
+    expect(`${url.origin}${url.pathname}`).toBe("https://api.yishan.test/auth/google");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       mode: "mobile",
       redirect_uri: "yishan://auth/callback",

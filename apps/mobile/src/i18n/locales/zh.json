@@ -1,0 +1,312 @@
+{
+  "common": {
+    "actions": {
+      "back": "返回",
+      "cancel": "取消",
+      "close": "关闭",
+      "confirm": "确认",
+      "confirmCount": "确认（{{count}}）",
+      "refresh": "刷新",
+      "tryAgain": "重试"
+    },
+    "agents": {
+      "claude": "Claude Code"
+    },
+    "time": {
+      "justNow": "刚刚",
+      "minutesAgo": "{{value}} 分钟前",
+      "hoursAgo": "{{value}} 小时前",
+      "daysAgo": "{{value}} 天前",
+      "unknown": "未知"
+    }
+  },
+  "signIn": {
+    "title": "Yishan",
+    "prompt": "登录后查看你的电脑和工作区。",
+    "expired": "登录已过期。请重新登录以查看你的电脑。",
+    "google": "使用 Google 登录"
+  },
+  "nodes": {
+    "title": "你的电脑",
+    "empty": "还没有电脑。在开启远程访问的电脑上登录 Yishan 后，它会出现在这里。",
+    "computer": "电脑 {{id}}",
+    "online": "在线",
+    "offlineSeen": "离线 · {{time}}在线",
+    "version": "Yishan {{version}}",
+    "lastUsed": "上次使用",
+    "change": "切换电脑"
+  },
+  "connection": {
+    "state": {
+      "connecting": "正在连接…",
+      "connected": "已连接",
+      "offline": "电脑离线",
+      "signInAgain": "重新登录"
+    },
+    "message": {
+      "connecting": "正在通过中继连接你的电脑。网络恢复后会自动继续。",
+      "connected": "正在读取工作区…",
+      "offline": "这台电脑上的 Yishan 没有运行，或者没有网络。恢复后应用会自动重连。",
+      "signInAgain": "你的登录已过期。"
+    },
+    "banner": {
+      "connecting": "正在重连… 当前内容可能不是最新",
+      "offline": "电脑离线 · 当前内容可能不是最新"
+    }
+  },
+  "settings": {
+    "title": "设置",
+    "items": {
+      "appearance": "外观",
+      "language": "语言",
+      "about": "关于"
+    },
+    "sections": {
+      "account": "账号"
+    },
+    "appearance": {
+      "theme": {
+        "title": "主题",
+        "followSystem": "跟随系统",
+        "options": {
+          "light": "浅色",
+          "dark": "深色"
+        }
+      }
+    },
+    "language": {
+      "followSystem": "跟随系统",
+      "options": {
+        "en": "English",
+        "zh": "中文"
+      }
+    },
+    "account": {
+      "signedInAs": "登录账号",
+      "computer": "电脑",
+      "noComputer": "未选择",
+      "switchComputer": "切换电脑",
+      "signOutHint": "在这台手机上退出 Yishan",
+      "signOut": "退出登录"
+    },
+    "daemon": {
+      "rows": {
+        "version": "版本"
+      }
+    }
+  },
+  "sessions": {
+    "status": {
+      "waiting": "等你处理",
+      "working": "工作中",
+      "idle": "空闲",
+      "exited": "已退出"
+    },
+    "kind": {
+      "ys": "ys"
+    },
+    "newChat": "新对话",
+    "tabs": "{{count}} 个标签页"
+  },
+  "terminal": {
+    "title": "终端",
+    "ended": "这个终端已结束。",
+    "connecting": "正在连接…",
+    "control": "Control",
+    "ctrlPlaceholder": "输入一个键发送 ctrl+键",
+    "placeholder": "输入，回车发送",
+    "shift": "Shift",
+    "backspace": "删除"
+  },
+  "workspace": {
+    "open": "工作区",
+    "openWaiting": "工作区，有会话在等你",
+    "none": "没有工作区",
+    "unknown": "未知工作区",
+    "empty": "这台电脑上没有工作区。",
+    "gone": "这个工作区已不存在。打开列表选择其他工作区。",
+    "noSessions": "这个工作区没有会话。请在电脑上开始一个。",
+    "waiting": "等你处理 · {{count}}",
+    "changeComputer": "切换",
+    "changesLabel": "变更，新增 {{additions}} 行，删除 {{deletions}} 行",
+    "branchLabel": "分支 {{branch}} 和 PR",
+    "tabs": {
+      "switch": "切换标签页",
+      "none": "没有会话",
+      "choose": "选择标签页",
+      "hint": "这台手机上的标签页 · 长按移到顶部",
+      "new": "新标签页",
+      "newLabel": "新建{{kind}}标签页",
+      "waiting": "{{count}} 个等你处理",
+      "closeTitle": "关闭「{{title}}」？",
+      "closeChat": "电脑上的对话会停止。桌面上它会保留为已结束的对话，可以继续。",
+      "closeTerminal": "终端和里面运行的程序都会结束，桌面上也一样。",
+      "closeFailed": "无法关闭「{{title}}」",
+      "closeLabel": "关闭 {{title}}"
+    },
+    "create": {
+      "title": "新建工作区",
+      "project": "项目",
+      "noProject": "这台电脑上没有带 git 检出的项目。",
+      "prompt": "要做什么",
+      "promptPlaceholder": "描述要做的改动，它会作为 agent 的第一条消息。",
+      "promptHint": "作为第一条消息发给 ys agent，不会创建 Local Task。",
+      "branch": "分支",
+      "loadingBranches": "正在加载分支…",
+      "fromBranch": "基于 {{branch}}。",
+      "noSourceBranch": "没有可用的源分支。",
+      "creating": "创建中…",
+      "submit": "创建并开始",
+      "branchAutoNamed": " 按要做的事自动命名，可以修改。",
+      "branchPlaceholder": "分支名"
+    },
+    "sheet": {
+      "changes": "变更",
+      "branch": "分支与 PR"
+    },
+    "branch": {
+      "commitsAhead": "领先提交",
+      "notPublished": "未发布",
+      "notPushed": "未推送",
+      "uncommitted": "未提交",
+      "noPullRequest": "这个分支还没有 PR。",
+      "pullRequest": "PR",
+      "openOnGitHub": "在 GitHub 打开"
+    },
+    "pr": {
+      "refresh": "刷新",
+      "checks": "检查",
+      "noChecks": "暂无检查信息。",
+      "approved": "已批准",
+      "state": {
+        "open": "打开",
+        "draft": "草稿",
+        "approved": "已批准",
+        "merged": "已合并",
+        "closed": "已关闭"
+      },
+      "attention": {
+        "changes-requested": "要求修改",
+        "conflict": "有冲突",
+        "unresolved-threads": "{{count}} 个未解决讨论"
+      },
+      "reviewRequired": "需要评审",
+      "checksFailed": "{{count}} 个失败",
+      "checksRunning": "{{count}} 个运行中",
+      "checksPassed": "{{passed}} / {{total}} 通过",
+      "checkLabel": "{{name}}，{{state}}",
+      "checkState": {
+        "success": "通过",
+        "failure": "失败",
+        "running": "运行中",
+        "waiting": "等待中",
+        "skipped": "已跳过"
+      }
+    },
+    "close": {
+      "title": "关闭工作区「{{name}}」？",
+      "message": "它的文件夹会被删除，没有提交的改动也会一起删除。",
+      "removeBranch": "关闭并删除分支",
+      "keepBranch": "关闭，保留分支",
+      "failed": "无法关闭「{{name}}」"
+    }
+  },
+  "changes": {
+    "filter": {
+      "all": "全部",
+      "committed": "已提交",
+      "uncommitted": "未提交 · {{count}}"
+    },
+    "against": "对比 ",
+    "files": "{{count}} 个文件",
+    "empty": "没有变更。",
+    "fileLabel": "{{path}}，{{kind}}",
+    "kind": {
+      "added": "新增",
+      "untracked": "未跟踪",
+      "modified": "修改",
+      "deleted": "删除",
+      "renamed": "重命名"
+    },
+    "totalsLabel": "新增 {{additions}} 行，删除 {{deletions}} 行",
+    "backToChanges": "返回变更",
+    "back": "变更",
+    "noLineChanges": "没有行级变更（二进制文件、权限变更或重命名）。",
+    "previous": "上一个",
+    "next": "下一个"
+  },
+  "agentChat": {
+    "turn": {
+      "working": "工作中…",
+      "workingDuration": "工作中 {{duration}}",
+      "worked": "耗时 {{duration}}"
+    },
+    "toolGroup": {
+      "read": "读取 {{count}} 个文件",
+      "bash": "运行 {{count}} 条命令",
+      "edited": "编辑 {{count}} 个文件",
+      "searched": "搜索 {{count}} 个文件",
+      "listed": "浏览 {{count}} 个目录",
+      "used": "调用 {{toolName}} {{count}} 次",
+      "tool": "工具"
+    },
+    "thinking": {
+      "active": "思考中",
+      "done": "已思考"
+    },
+    "thinkingLevel": {
+      "title": "思考级别",
+      "levels": {
+        "off": "关闭",
+        "minimal": "极低",
+        "low": "低",
+        "medium": "中",
+        "high": "高",
+        "xhigh": "超高",
+        "max": "最高"
+      }
+    },
+    "model": {
+      "title": "模型",
+      "chooser": "模型和思考级别",
+      "choose": "选择模型",
+      "searchLabel": "搜索模型",
+      "searchPlaceholder": "搜索 {{count}} 个模型",
+      "noMatches": "没有匹配的模型",
+      "count": "{{count}} 个模型"
+    },
+    "subagentCompletion": {
+      "completed": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "toolFailed": "{{toolName}} 失败",
+    "ended": {
+      "message": "这个会话已结束。"
+    },
+    "waitingForAnswer": "等待你的回答。",
+    "loadEarlier": "显示更早的消息",
+    "empty": "还没有消息。",
+    "composer": {
+      "placeholder": "给 ys 发消息…",
+      "placeholderWorking": "补充给正在进行的工作…",
+      "send": "发送",
+      "stop": "停止"
+    },
+    "askUser": {
+      "confirmTitle": "agent 请求继续",
+      "questionTitle": "agent 向你提问",
+      "customResponse": "或者写下你自己的回答…",
+      "prompt": {
+        "allow": "允许",
+        "decline": "拒绝"
+      }
+    }
+  },
+  "errors": {
+    "sessionExpired": "登录已过期，请重新登录。",
+    "noNodeChosen": "还没有选择电脑",
+    "relayUnreachable": "无法打开中继连接",
+    "thinkingLevelUnavailable": "请先更新电脑上的 Yishan，才能在手机上切换思考级别。"
+  }
+}

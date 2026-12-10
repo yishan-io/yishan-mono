@@ -1,32 +1,38 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ChangeTotalsText from "@/views/workspace/ChangeTotalsText";
-import SessionDot from "@/views/workspace/SessionDot";
-import { STATUS_LABELS } from "@/views/workspace/sessionStatus";
-import { workspaceLabel } from "@/workspaces/drawerSections";
+import WorkspaceRowIcon from "@/views/workspace/WorkspaceRowIcon";
+import { statusLabel } from "@/views/workspace/sessionStatus";
+import { type DrawerProject, workspaceLabel } from "@/workspaces/drawerSections";
 import { useWorkspaceChanges } from "@/workspaces/useWorkspaceChanges";
 import { type WorkspaceSession, workspaceStatus } from "@/workspaces/workspaceSessions";
 
 type Props = {
   nodeId: string;
   workspace: WorkspaceRecord;
+  project: DrawerProject;
   sessions: WorkspaceSession[];
   isCurrent: boolean;
   onPress: (workspaceId: string) => void;
+  /** Asks to close the workspace; left out for one that cannot be closed. */
+  onLongPress?: () => void;
 };
 
-/** One workspace in the drawer: its agents' status, name, tab count and changes. */
-export default function DrawerWorkspaceRow({ nodeId, workspace, sessions, isCurrent, onPress }: Props) {
+/** One workspace in the drawer, or a folder project with its one workspace: agents' status, name, tabs and changes. */
+export default function DrawerWorkspaceRow(props: Props) {
+  const { nodeId, workspace, project, sessions, isCurrent, onPress, onLongPress } = props;
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const { additions, deletions } = useWorkspaceChanges(nodeId, workspace);
   const status = workspaceStatus(sessions);
-  const isPrimary = workspace.kind === "primary";
+  const isBranchName = workspace.kind === "primary" && !project.isFolder;
   const details = [
-    sessions.length > 0 ? `${sessions.length} ${sessions.length === 1 ? "tab" : "tabs"}` : null,
-    status !== "idle" ? STATUS_LABELS[status] : null,
+    sessions.length > 0 ? t("sessions.tabs", { count: sessions.length }) : null,
+    status !== "idle" ? statusLabel(status, t) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -35,16 +41,17 @@ export default function DrawerWorkspaceRow({ nodeId, workspace, sessions, isCurr
     <Pressable
       style={[styles.row, isCurrent ? { backgroundColor: tokens.colors.actionSelected } : null]}
       onPress={() => onPress(workspace.id)}
+      onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityState={{ selected: isCurrent }}
     >
-      <SessionDot status={status} />
+      <WorkspaceRowIcon workspace={workspace} project={project} status={status} />
       <View style={styles.text}>
         <Text
-          style={[isPrimary ? styles.primaryName : styles.name, { color: tokens.colors.textPrimary }]}
+          style={[isBranchName ? styles.primaryName : styles.name, { color: tokens.colors.textPrimary }]}
           numberOfLines={1}
         >
-          {workspaceLabel(workspace)}
+          {workspaceLabel(workspace, project)}
         </Text>
         {details ? (
           <Text style={[styles.details, { color: tokens.colors.textSecondary }]} numberOfLines={1}>

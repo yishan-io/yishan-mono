@@ -1,5 +1,5 @@
 import type { ToolBadge } from "@renderer/ui/agent/tool-cards/types";
-import type { ResultDisplay } from "../../../chat/transcript/types";
+import type { ResultDisplay } from "@yishan-io/core/agentChat";
 import { getString } from "./toolCall";
 
 type Args = Readonly<Record<string, unknown>>;

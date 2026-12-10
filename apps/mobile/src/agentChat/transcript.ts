@@ -1,5 +1,5 @@
 import type { AgentSessionEventEnvelope, AgentSessionMessage } from "@yishan-io/core/daemon";
-import type { SessionSnapshot, UIRequest } from "@yishan-io/core/daemon/generated";
+import type { AgentSessionModelInfo, SessionSnapshot, UIRequest } from "@yishan-io/core/daemon/generated";
 
 /** A ys conversation as the phone shows it, kept up to date from session events. */
 export type Transcript = {
@@ -12,6 +12,9 @@ export type Transcript = {
   hasEnded: boolean;
   /** Older messages exist before the first one. */
   hasMore: boolean;
+  /** The session's model and thinking level; either app can change them. */
+  model: AgentSessionModelInfo | null;
+  thinkingLevel: string;
 };
 
 type AssistantContent = Extract<AgentSessionMessage, { role: "assistant" }>["content"];
@@ -29,6 +32,8 @@ export function createTranscript(
     pendingRequest: snapshot.pendingUiRequest ?? null,
     hasEnded: false,
     hasMore,
+    model: snapshot.model ?? null,
+    thinkingLevel: snapshot.thinkingLevel,
   };
 }
 
@@ -72,6 +77,10 @@ export function applySessionEvent(transcript: Transcript, envelope: AgentSession
     case "ui_request_end":
       // Answered here, on the desktop or by a timeout: it is gone everywhere.
       return next.pendingRequest?.requestId === event.requestId ? { ...next, pendingRequest: null } : next;
+    case "model_changed":
+      return { ...next, model: event.model };
+    case "thinking_level_changed":
+      return { ...next, thinkingLevel: event.level };
     case "session_end":
       return { ...next, isStreaming: false, pendingRequest: null, hasEnded: true };
     default:

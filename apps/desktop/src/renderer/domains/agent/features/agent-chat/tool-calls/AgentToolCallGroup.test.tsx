@@ -2,8 +2,8 @@ import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
+import type { ToolCardModel, ToolGroup } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { ToolCardModel, ToolGroup } from "../../../chat/transcript/types";
 import { AgentToolCallGroup, buildLiveHeaderGradient } from "./AgentToolCallGroup";
 
 beforeAll(async () => {

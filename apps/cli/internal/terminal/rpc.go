@@ -16,7 +16,7 @@ const (
 
 // Register binds the terminal RPC methods to their typed implementations.
 func (s *Service) Register(router *rpc.Router) {
-	rpc.RegisterConn(router, rpc.MethodTerminalStart, s.Start)
+	rpc.RegisterConn(router, rpc.MethodTerminalStart, s.Start, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodTerminalSend, func(
 		_ context.Context, req SendRequest,
 	) (SendResponse, error) {
@@ -26,7 +26,7 @@ func (s *Service) Register(router *rpc.Router) {
 		_ context.Context, req StopRequest,
 	) (StopResponse, error) {
 		return s.deps.Terminals.Stop(req)
-	})
+	}, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodTerminalKillProcess, func(
 		_ context.Context, req KillProcessRequest,
 	) (KillProcessResponse, error) {
@@ -51,9 +51,15 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterConn(router, rpc.MethodTerminalUnsubscribe, s.Unsubscribe, rpc.AllowRemote)
 }
 
+// Start opens a terminal session. A client over the relay (the phone) gets the
+// user's shell only: it types into it like any tab, but may not name the
+// command, its arguments or its environment.
 func (s *Service) Start(
 	ctx context.Context, connection *rpc.Connection, req StartRequest,
 ) (StartResponse, error) {
+	if connection.Remote() && (req.Command != "" || len(req.Args) > 0 || len(req.Env) > 0) {
+		return StartResponse{}, rpc.NewError(rpc.CodeForbidden, "a remote client may only start the user's shell")
+	}
 	path, projectID, err := s.deps.Workspace(req.WorkspaceID)
 	if err != nil {
 		return StartResponse{}, err

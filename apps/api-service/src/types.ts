@@ -27,4 +27,6 @@ export type ServiceConfig = {
   resendApiKey: string;
   resendFromEmail: string;
   openrouterApiKey: string;
+  /** Expo access token, needed only when Expo push security is turned on for the project. */
+  expoAccessToken?: string;
 };

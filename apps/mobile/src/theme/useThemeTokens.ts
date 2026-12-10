@@ -2,9 +2,13 @@ import { type ReactNativeThemeTokens, createReactNativeThemeTokens } from "@yish
 import { useMemo } from "react";
 import { useColorScheme } from "react-native";
 
-/** Design tokens for the system light/dark mode. */
+import { resolveColorScheme } from "@/settings/deviceSettings";
+import { useSettingsStore } from "@/state/settingsStore";
+
+/** Design tokens for the chosen theme mode: the phone's light/dark mode, or the one picked in settings. */
 export function useThemeTokens(): ReactNativeThemeTokens {
   const scheme = useColorScheme();
-  const mode = scheme === "dark" ? "dark" : "light";
+  const themeMode = useSettingsStore((state) => state.themeMode);
+  const mode = resolveColorScheme(themeMode, scheme);
   return useMemo(() => createReactNativeThemeTokens(mode), [mode]);
 }

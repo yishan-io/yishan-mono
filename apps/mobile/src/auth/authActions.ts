@@ -7,6 +7,7 @@ import { runSignIn } from "@/auth/signIn";
 import type { SignInProvider } from "@/auth/signInUrl";
 import type { CurrentUser } from "@/auth/tokens";
 import { forgetNode, restoreLastNode } from "@/connection/connectionActions";
+import { registerForPush, unregisterFromPush } from "@/push/pushActions";
 import { queryClient } from "@/queryClient";
 import { type AuthStatus, useAuthStore } from "@/state/authStore";
 
@@ -21,6 +22,8 @@ export async function restoreSession(): Promise<void> {
     if (state === "signedIn") {
       // Before the status, so the app opens on the last computer instead of flashing the picker.
       await restoreLastNode();
+      // fire-and-forget: keeps the push token and language current; it logs its own failures.
+      void registerForPush();
     }
     setStatus(state);
   } catch (error) {
@@ -38,11 +41,14 @@ export async function signIn(provider: SignInProvider): Promise<boolean> {
   await tokenManager.saveTokens(tokens);
   await restoreLastNode();
   setStatus("signedIn");
+  // fire-and-forget: asks for notification permission after sign-in; it logs its own failures.
+  void registerForPush();
   return true;
 }
 
 /** Forgets the tokens (and revokes them when the server is reachable). */
 export async function signOut(): Promise<void> {
+  await unregisterFromPush();
   await forgetNode();
   await tokenManager.signOut();
   queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });

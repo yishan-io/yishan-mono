@@ -5,6 +5,7 @@
     "scheme": "yishan",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "io.yishan.mobile",
@@ -13,6 +14,12 @@
     "android": {
       "package": "io.yishan.mobile"
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-web-browser"]
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-localization",
+      "expo-notifications"
+    ]
   }
 }

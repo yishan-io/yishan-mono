@@ -1,4 +1,4 @@
-import type { ToolCardModel } from "../../../chat/transcript/types";
+import type { ToolCardModel } from "@yishan-io/core/agentChat";
 
 /** Target of one completed subagent open action. */
 export type CompletedSubagentOpenTarget = {

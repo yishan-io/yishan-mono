@@ -24,8 +24,11 @@ export type ReactNativeThemeTokens = {
     actionSelected: string;
     /** Background of inline code and code blocks. */
     codeBackground: string;
-    /** Status and git colors: amber waits for the user, blue runs, green adds or passes, red deletes or fails. */
-    tag: { amber: string; blue: string; green: string; red: string };
+    /**
+     * Status and git colors: amber waits for the user, blue runs, green adds or passes, red deletes or fails,
+     * purple is merged, teal is approved.
+     */
+    tag: { amber: string; blue: string; green: string; purple: string; red: string; teal: string };
     /** Added and deleted lines of a diff. */
     diff: { addedText: string; addedBackground: string; deletedText: string; deletedBackground: string };
   };
@@ -38,11 +41,16 @@ export type ReactNativeThemeTokens = {
     borderRadiusSm: number;
     borderRadiusMd: number;
   };
+  /** Icon sizes for touch screens: small marks in text, the default in buttons and rows, large in headers. */
+  iconSize: { sm: number; md: number; lg: number };
   elevation: {
     buttonShadow: string;
     buttonHoverShadow: string;
   };
 };
+
+/** Icon sizes in points; a step above the desktop's 12/14/16 px, for touch. */
+const REACT_NATIVE_ICON_SIZES = { sm: 14, md: 18, lg: 22 } as const;
 
 /**
  * Creates one React Native adapter payload for use with `StyleSheet.create` and custom theming layers.
@@ -69,7 +77,9 @@ export function createReactNativeThemeTokens(mode: DesignTokenThemeMode): ReactN
         amber: semantics.tag.amber,
         blue: semantics.tag.blue,
         green: semantics.tag.green,
+        purple: semantics.tag.purple,
         red: semantics.tag.red,
+        teal: semantics.tag.teal,
       },
       diff: {
         addedText: semantics.gitDiff.inline.added.foreground,
@@ -87,6 +97,7 @@ export function createReactNativeThemeTokens(mode: DesignTokenThemeMode): ReactN
       borderRadiusSm: SHAPE_TOKENS.borderRadiusSm,
       borderRadiusMd: SHAPE_TOKENS.borderRadiusMd,
     },
+    iconSize: REACT_NATIVE_ICON_SIZES,
     elevation: {
       buttonShadow: elevation.button,
       buttonHoverShadow: elevation.buttonHover,

@@ -1,15 +1,27 @@
-import { getErrorMessage } from "@yishan-io/core";
+import { errorText } from "@/i18n/errorText";
+import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
+import { ArrowUp, Square } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { sendMessage, stopTurn } from "@/agentChat/chatActions";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import ModelChip from "@/views/chat/ModelChip";
+import Icon from "@/views/icon/Icon";
 
-type Props = { sessionId: string; isWorking: boolean; isEnabled: boolean };
+type Props = {
+  sessionId: string;
+  isWorking: boolean;
+  isEnabled: boolean;
+  model: AgentSessionModelInfo | null;
+  thinkingLevel: string;
+};
 
 /** The message field. While the agent works a message steers it, and the button stops it when the field is empty. */
-export default function Composer({ sessionId, isWorking, isEnabled }: Props) {
+export default function Composer({ sessionId, isWorking, isEnabled, model, thinkingLevel }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const [isSending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +38,7 @@ export default function Composer({ sessionId, isWorking, isEnabled }: Props) {
       },
       (reason: unknown) => {
         setSending(false);
-        setError(getErrorMessage(reason));
+        setError(errorText(reason, t));
       },
     );
   };
@@ -48,13 +60,14 @@ export default function Composer({ sessionId, isWorking, isEnabled }: Props) {
       ]}
     >
       {error ? <Text style={[styles.error, { color: tokens.colors.tag.red }]}>{error}</Text> : null}
+      <ModelChip sessionId={sessionId} model={model} thinkingLevel={thinkingLevel} isEnabled={isEnabled} />
       <View style={styles.row}>
         <TextInput
           value={text}
           onChangeText={setText}
           editable={isEnabled}
           multiline
-          placeholder={isWorking ? "Add to what it is doing…" : "Message ys…"}
+          placeholder={isWorking ? t("agentChat.composer.placeholderWorking") : t("agentChat.composer.placeholder")}
           placeholderTextColor={tokens.colors.textSecondary}
           style={[
             styles.input,
@@ -73,14 +86,14 @@ export default function Composer({ sessionId, isWorking, isEnabled }: Props) {
             { backgroundColor: canPress ? tokens.colors.textPrimary : tokens.colors.borderDefault },
           ]}
           accessibilityRole="button"
-          accessibilityLabel={showsStop ? "Stop" : "Send"}
+          accessibilityLabel={showsStop ? t("agentChat.composer.stop") : t("agentChat.composer.send")}
         >
           {isSending ? (
             <ActivityIndicator color={tokens.colors.backgroundSurface} />
           ) : showsStop ? (
-            <View style={[styles.stop, { backgroundColor: tokens.colors.backgroundSurface }]} />
+            <Icon icon={Square} size="sm" color={tokens.colors.backgroundSurface} fillOpacity={1} />
           ) : (
-            <Text style={[styles.arrow, { color: tokens.colors.backgroundSurface }]}>↑</Text>
+            <Icon icon={ArrowUp} color={tokens.colors.backgroundSurface} />
           )}
         </Pressable>
       </View>
@@ -103,7 +116,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   button: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  stop: { width: 14, height: 14, borderRadius: 3 },
-  arrow: { fontSize: 20, fontWeight: "700" },
   error: { fontSize: 13 },
 });

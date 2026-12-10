@@ -1,8 +1,8 @@
 import { Box, Button, Menu, MenuItem } from "@mui/material";
 import { MenuCheck } from "@renderer/ui/common/MenuCheck";
+import { THINKING_LEVELS, type ThinkingLevel } from "@yishan-io/core/agentChat";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { THINKING_LEVELS, type ThinkingLevel } from "./thinkingLevels";
 
 type ThinkingLevelControlProps = {
   thinkingLevel: string;

@@ -13,6 +13,7 @@ export type WorkspaceSession = {
   kind: SessionKind;
   sessionId: string;
   workspaceId: string;
+  /** The session's own name; empty when it has none (the view shows a default). */
   title: string;
   status: SessionStatus;
 };
@@ -29,7 +30,7 @@ export function toYsSessions(active: AgentSessionActive[]): WorkspaceSession[] {
       kind: "ys",
       sessionId: session.sessionId,
       workspaceId: session.workspaceId,
-      title: session.name?.trim() || "New chat",
+      title: session.name?.trim() ?? "",
       status: YS_STATUSES[session.status] ?? "idle",
     }));
 }
@@ -44,7 +45,7 @@ export function toTerminalSessions(summaries: SessionSummary[]): WorkspaceSessio
       kind: agentKind === "claude" ? "claude" : "terminal",
       sessionId: summary.sessionId,
       workspaceId: summary.workspaceId,
-      title: summary.title?.trim() || agentKind || "Terminal",
+      title: summary.title?.trim() || agentKind,
       status: exited ? "exited" : (TERMINAL_AGENT_STATUSES[summary.agentStatus ?? ""] ?? "idle"),
     };
   });

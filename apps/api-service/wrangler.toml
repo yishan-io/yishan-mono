@@ -33,6 +33,7 @@ migrations_dir = "migrations"
 #   GITHUB_CLIENT_SECRET
 #   RESEND_API_KEY
 #   OPENROUTER_API_KEY
+#   EXPO_ACCESS_TOKEN   (optional: only when Expo push security is on)
 #
 # Non-secret environment variables are set in [vars] below.
 

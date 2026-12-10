@@ -5,6 +5,7 @@ import { BlobOrganizationStore, type OrganizationStore } from "@/store/organizat
 import { SqlAuthTokenStore } from "@/store/sql/auth-token-store";
 import { SqlIdentityIndexStore } from "@/store/sql/identity-index-store";
 import { SqlOrganizationStore } from "@/store/sql/organization-store";
+import { type PushDeviceStore, SqlPushDeviceStore } from "@/store/sql/push-device-store";
 import type { SqlDatabase } from "@/store/sql/types";
 import { SqlUserStore } from "@/store/sql/user-store";
 import { SqlVoiceQuotaStore } from "@/store/sql/voice-quota-store";
@@ -20,9 +21,13 @@ export type Stores = {
   voiceQuota: VoiceQuotaStore;
 };
 
+/** The stores the services use, on D1: the shared ones plus those that exist only in SQL. */
+export type SqlStores = Stores & { pushDevices: PushDeviceStore };
+
 /** The stores the services use, on D1 (or any SqlDatabase). */
-export function createSqlStores(db: SqlDatabase, options: { now?: () => Date } = {}): Stores {
+export function createSqlStores(db: SqlDatabase, options: { now?: () => Date } = {}): SqlStores {
   return {
+    pushDevices: new SqlPushDeviceStore(db),
     users: new SqlUserStore(db),
     identities: new SqlIdentityIndexStore(db),
     authTokens: new SqlAuthTokenStore(db, options.now),
@@ -51,5 +56,6 @@ export { MemoryBlobBucket } from "@/store/blob/memory-bucket";
 export { R2BlobBucket } from "@/store/blob/r2-bucket";
 export { D1SqlDatabase } from "@/store/sql/d1-database";
 export type { SqlDatabase } from "@/store/sql/types";
+export type { PushDeviceStore } from "@/store/sql/push-device-store";
 export type { BlobBucket } from "@/store/blob/types";
 export * from "@/store/types";

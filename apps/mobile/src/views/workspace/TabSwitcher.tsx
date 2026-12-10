@@ -1,22 +1,34 @@
+import { ChevronDown, X } from "lucide-react-native";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { errorText } from "@/i18n/errorText";
 import { useThemeTokens } from "@/theme/useThemeTokens";
-import SessionDot from "@/views/workspace/SessionDot";
-import { KIND_LABELS, STATUS_LABELS, statusColor } from "@/views/workspace/sessionStatus";
-import type { WorkspaceSession } from "@/workspaces/workspaceSessions";
+import Icon from "@/views/icon/Icon";
+import NewTabButtons from "@/views/workspace/NewTabButtons";
+import SessionIcon from "@/views/workspace/SessionIcon";
+import { kindLabel, sessionTitle, statusColor, statusLabel } from "@/views/workspace/sessionStatus";
+import type { SessionKind, WorkspaceSession } from "@/workspaces/workspaceSessions";
 
 type Props = {
   sessions: WorkspaceSession[];
   selected: WorkspaceSession | null;
   onSelect: (session: WorkspaceSession) => void;
   onMoveToFront: (session: WorkspaceSession) => void;
+  /** New tabs need the connection. */
+  canOpenTabs: boolean;
+  onNewTab: (kind: SessionKind) => Promise<void>;
+  /** Ends the tab's session on the computer. */
+  onCloseTab: (session: WorkspaceSession) => Promise<void>;
 };
 
-/** The current tab; opening it lists the workspace's sessions in the phone's order. */
-export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFront }: Props) {
+/** The current tab; opening it lists the workspace's sessions in the phone's order, and opens new ones. */
+export default function TabSwitcher(props: Props) {
+  const { sessions, selected, onSelect, onMoveToFront, canOpenTabs, onNewTab, onCloseTab } = props;
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [isOpen, setOpen] = useState(false);
   const waitingElsewhere = sessions.filter((session) => session.status === "waiting" && session !== selected).length;
@@ -26,40 +38,69 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
     setOpen(false);
     onSelect(session);
   };
+  const handleNewTab = async (kind: SessionKind) => {
+    await onNewTab(kind);
+    setOpen(false);
+  };
+  const handleClose = (session: WorkspaceSession) => {
+    const title = sessionTitle(session, t);
+    Alert.alert(
+      t("workspace.tabs.closeTitle", { title }),
+      session.kind === "ys" ? t("workspace.tabs.closeChat") : t("workspace.tabs.closeTerminal"),
+      [
+        { text: t("common.actions.cancel"), style: "cancel" },
+        {
+          text: t("common.actions.close"),
+          style: "destructive",
+          onPress: () =>
+            void onCloseTab(session).catch((error) =>
+              Alert.alert(t("workspace.tabs.closeFailed", { title }), errorText(error, t)),
+            ),
+        },
+      ],
+    );
+  };
 
   return (
     <>
       <Pressable
         style={[styles.button, border]}
         onPress={() => setOpen(true)}
-        disabled={sessions.length === 0}
         accessibilityRole="button"
-        accessibilityLabel="Switch tab"
+        accessibilityLabel={t("workspace.tabs.switch")}
       >
-        {selected ? <SessionDot status={selected.status} /> : null}
+        {selected ? <SessionIcon kind={selected.kind} status={selected.status} /> : null}
         <Text style={[styles.title, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-          {selected ? selected.title : sessions.length === 0 ? "No sessions" : "Choose a tab"}
+          {selected
+            ? sessionTitle(selected, t)
+            : sessions.length === 0
+              ? t("workspace.tabs.none")
+              : t("workspace.tabs.choose")}
         </Text>
         {selected ? (
-          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{KIND_LABELS[selected.kind]}</Text>
+          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{kindLabel(selected.kind, t)}</Text>
         ) : null}
         <View style={styles.spacer} />
         {waitingElsewhere > 0 ? (
           <Text style={[styles.waiting, { color: tokens.colors.tag.amber, borderColor: tokens.colors.tag.amber }]}>
-            {waitingElsewhere} waiting
+            {t("workspace.tabs.waiting", { count: waitingElsewhere })}
           </Text>
         ) : null}
         {sessions.length > 1 ? (
-          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>{sessions.length} tabs</Text>
+          <Text style={[styles.meta, { color: tokens.colors.textSecondary }]}>
+            {t("sessions.tabs", { count: sessions.length })}
+          </Text>
         ) : null}
-        <Text style={[styles.chevron, { color: tokens.colors.textSecondary }]}>▾</Text>
+        <Icon icon={ChevronDown} size="sm" color={tokens.colors.textSecondary} />
       </Pressable>
       <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close" />
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setOpen(false)}
+          accessibilityLabel={t("common.actions.close")}
+        />
         <View style={[styles.menu, border, { top: insets.top + 100 }]}>
-          <Text style={[styles.menuTitle, { color: tokens.colors.textSecondary }]}>
-            Tabs on this phone · long-press to move to the top
-          </Text>
+          <Text style={[styles.menuTitle, { color: tokens.colors.textSecondary }]}>{t("workspace.tabs.hint")}</Text>
           <ScrollView>
             {sessions.map((session) => (
               <Pressable
@@ -74,18 +115,29 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
                 accessibilityRole="button"
                 accessibilityState={{ selected: session === selected }}
               >
-                <SessionDot status={session.status} />
+                <SessionIcon kind={session.kind} status={session.status} />
                 <View style={styles.itemText}>
                   <Text style={[styles.itemTitle, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-                    {session.title}
+                    {sessionTitle(session, t)}
                   </Text>
                   <Text style={[styles.itemMeta, { color: statusColor(session.status, tokens) }]}>
-                    {KIND_LABELS[session.kind]} · {STATUS_LABELS[session.status]}
+                    {kindLabel(session.kind, t)} · {statusLabel(session.status, t)}
                   </Text>
                 </View>
+                <Pressable
+                  style={styles.close}
+                  onPress={() => handleClose(session)}
+                  disabled={!canOpenTabs}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("workspace.tabs.closeLabel", { title: sessionTitle(session, t) })}
+                >
+                  <Icon icon={X} size="sm" color={tokens.colors.textSecondary} />
+                </Pressable>
               </Pressable>
             ))}
           </ScrollView>
+          <NewTabButtons isEnabled={canOpenTabs} onNewTab={handleNewTab} />
         </View>
       </Modal>
     </>
@@ -113,7 +165,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 1,
   },
-  chevron: { fontSize: 14 },
   backdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(19, 35, 34, 0.35)" },
   menu: {
     position: "absolute",
@@ -135,6 +186,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   itemText: { flex: 1, minWidth: 0, gap: 2 },
+  close: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   itemTitle: { fontSize: 15, fontWeight: "600" },
   itemMeta: { fontSize: 12 },
 });

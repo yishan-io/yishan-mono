@@ -31,7 +31,7 @@ describe("runSignIn", () => {
     });
     const openSpy = vi.spyOn(deps, "openAuthSession");
 
-    expect(await runSignIn("github", deps)).toBe(tokens);
+    expect(await runSignIn("google", deps)).toBe(tokens);
 
     const signInUrl = new URL(openSpy.mock.calls[0]?.[0] ?? "");
     const [exchange] = exchangeCode.mock.calls[0] ?? [];
@@ -54,7 +54,7 @@ describe("runSignIn", () => {
       openAuthSession: async () => ({ type: "success", url: `${REDIRECT_URI}?code=x&state=forged` }),
     });
 
-    await expect(runSignIn("github", deps)).rejects.toBeInstanceOf(SignInError);
+    await expect(runSignIn("google", deps)).rejects.toBeInstanceOf(SignInError);
     expect(exchangeCode).not.toHaveBeenCalled();
   });
 });

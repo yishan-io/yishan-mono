@@ -1,5 +1,5 @@
 import type { BrowserAction, BrowserBadge } from "@renderer/ui/agent/tool-cards/BrowserToolCard";
-import type { ResultDisplay } from "../../../chat/transcript/types";
+import type { ResultDisplay } from "@yishan-io/core/agentChat";
 import { argumentEntries, truncate } from "./mcp";
 
 /** A browser_* call as its card shows it. */

@@ -26,7 +26,7 @@ bunx biome check .
 ## Sign-in
 
 1. The app creates a PKCE verifier and `state`, then opens
-   `{api}/auth/{github|google}?mode=mobile&redirect_uri=yishan://auth/callback&state=…&code_challenge=…&code_challenge_method=S256`
+   `{api}/auth/google?mode=mobile&redirect_uri=yishan://auth/callback&state=…&code_challenge=…&code_challenge_method=S256`
    in the system auth browser.
 2. api-service sends a short-lived code (never tokens) back to `yishan://auth/callback`.
 3. The app checks `state` and trades the code plus its verifier at `POST {api}/auth/mobile/token`.

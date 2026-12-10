@@ -103,6 +103,16 @@ func (m *Manager) SetAgentKindForTab(tabID, agentKind string) {
 	}
 }
 
+// SessionIDForTab returns the id of a running session in the tab, so a
+// notification about the tab's agent can open that session on the phone.
+func (m *Manager) SessionIDForTab(tabID string) (string, bool) {
+	sessions := m.tabSessions("", tabID)
+	if tabID == "" || len(sessions) == 0 {
+		return "", false
+	}
+	return sessions[0].id, true
+}
+
 func NewManager() *Manager {
 	return &Manager{
 		sessions:        make(map[string]*session),

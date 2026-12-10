@@ -1,6 +1,7 @@
-import { getErrorMessage } from "@yishan-io/core";
+import { errorText } from "@/i18n/errorText";
 import type { UIAnswer, UIRequest } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { answerRequest } from "@/agentChat/chatActions";
@@ -13,6 +14,7 @@ type Props = { sessionId: string; request: UIRequest };
 /** The agent's question or approval at the bottom of the conversation, answered like on the desktop. */
 export default function PendingRequestPanel({ sessionId, request }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const form = requestForm(request);
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -23,7 +25,7 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
     setState({ isSending: true, error: "" });
     // On success the request's end event removes this panel.
     answerRequest(sessionId, request.requestId, value).catch((reason: unknown) =>
-      setState({ isSending: false, error: getErrorMessage(reason) }),
+      setState({ isSending: false, error: errorText(reason, t) }),
     );
   };
   const disabled = state.isSending;
@@ -34,7 +36,7 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
     <View style={[styles.panel, { borderTopColor: accent, backgroundColor: tokens.colors.backgroundApp }]}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={[styles.label, { color: accent }]}>
-          {form.kind === "confirm" ? "The agent asks to go ahead" : "The agent asks you"}
+          {form.kind === "confirm" ? t("agentChat.askUser.confirmTitle") : t("agentChat.askUser.questionTitle")}
           {request.origin?.role ? ` · ${request.origin.role}` : ""}
         </Text>
         <Text style={[styles.question, { color: tokens.colors.textPrimary }]}>{question.text}</Text>
@@ -60,7 +62,9 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
             onChangeText={setText}
             editable={!disabled}
             multiline
-            placeholder={form.kind === "text" && form.placeholder ? form.placeholder : "Or write your own answer…"}
+            placeholder={
+              form.kind === "text" && form.placeholder ? form.placeholder : t("agentChat.askUser.customResponse")
+            }
             placeholderTextColor={tokens.colors.textSecondary}
             style={[
               styles.input,
@@ -75,27 +79,34 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
         {state.error ? <Text style={[styles.context, { color: tokens.colors.tag.red }]}>{state.error}</Text> : null}
       </ScrollView>
       <View style={styles.actions}>
-        <ActionButton label="Cancel" onPress={() => answer(cancelAnswer)} disabled={disabled} />
+        <ActionButton label={t("common.actions.cancel")} onPress={() => answer(cancelAnswer)} disabled={disabled} />
         {form.kind === "confirm" ? (
           <>
             <ActionButton
-              label="Decline"
+              label={t("agentChat.askUser.prompt.decline")}
               onPress={() => answer(confirmAnswer(false))}
               disabled={disabled}
               tone="danger"
             />
             <ActionButton
-              label="Allow"
+              label={t("agentChat.askUser.prompt.allow")}
               onPress={() => answer(confirmAnswer(true))}
               disabled={disabled}
               tone="primary"
             />
           </>
         ) : typed ? (
-          <ActionButton label="Send" onPress={() => answer(textAnswer(typed))} disabled={disabled} tone="primary" />
+          <ActionButton
+            label={t("agentChat.composer.send")}
+            onPress={() => answer(textAnswer(typed))}
+            disabled={disabled}
+            tone="primary"
+          />
         ) : form.kind === "choice" && form.isMultiple ? (
           <ActionButton
-            label={`Confirm${picked.length ? ` (${picked.length})` : ""}`}
+            label={
+              picked.length ? t("common.actions.confirmCount", { count: picked.length }) : t("common.actions.confirm")
+            }
             onPress={() => answer(selectionAnswer(form.options.map((o) => o.title).filter((t) => picked.includes(t))))}
             disabled={disabled || picked.length === 0}
             tone="primary"

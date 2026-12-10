@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import type { VirtualItem } from "@tanstack/react-virtual";
+import type { TranscriptRow } from "@yishan-io/core/agentChat";
 import { memo } from "react";
-import type { TranscriptRow } from "../../../chat/transcript/types";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentTurn } from "./AgentTurn";
 import { SubagentCompletionRow } from "./SubagentCompletionRow";

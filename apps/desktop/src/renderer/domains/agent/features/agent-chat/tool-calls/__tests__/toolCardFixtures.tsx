@@ -1,5 +1,5 @@
-import { buildToolCard } from "@renderer/domains/agent/chat/transcript/toolCard";
-import type { ToolCardModel } from "@renderer/domains/agent/chat/transcript/types";
+import { buildToolCard } from "@yishan-io/core/agentChat";
+import type { ToolCardModel } from "@yishan-io/core/agentChat";
 
 // Test-only fixtures. Do not import from production code or export from an index.
 import type { AgentContentBlock, AgentMessage } from "@renderer/domains/agent/chat/types";

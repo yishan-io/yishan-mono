@@ -567,3 +567,12 @@ export class StoreConflictError extends AppError {
     this.name = "StoreConflictError";
   }
 }
+
+export class PushDeliveryFailedError extends AppError {
+  constructor(providerStatus: number) {
+    super("The push service did not accept the notification", StatusCodes.BAD_GATEWAY, "PUSH_DELIVERY_FAILED", {
+      providerStatus,
+    });
+    this.name = "PushDeliveryFailedError";
+  }
+}

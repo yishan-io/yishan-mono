@@ -1,7 +1,7 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 
-import { pickStartWorkspace, toDrawerProjects } from "@/workspaces/drawerSections";
+import { pickStartWorkspace, toDrawerProjects, workspaceLabel } from "@/workspaces/drawerSections";
 
 const workspace = (id: string, overrides: Partial<WorkspaceRecord> = {}): WorkspaceRecord => ({
   id,
@@ -17,8 +17,8 @@ const workspace = (id: string, overrides: Partial<WorkspaceRecord> = {}): Worksp
   ...overrides,
 });
 
-const project = (id: string, workspaces: WorkspaceRecord[], hidden = false) =>
-  ({ id, name: id, hidden, workspaces }) as unknown as ProjectWithWorkspaces;
+const project = (id: string, workspaces: WorkspaceRecord[], hidden = false, sourceType = "git") =>
+  ({ id, name: id, hidden, sourceType, workspaces }) as unknown as ProjectWithWorkspaces;
 
 describe("toDrawerProjects", () => {
   it("lists visible projects with their open workspaces, the primary checkout first", () => {
@@ -47,5 +47,21 @@ describe("pickStartWorkspace", () => {
   it("opens the first one with the drawer when there is no usable last one", () => {
     expect(pickStartWorkspace(projects, "gone")).toEqual({ workspaceId: "a", openDrawer: true });
     expect(pickStartWorkspace([], null)).toEqual({ workspaceId: null, openDrawer: true });
+  });
+});
+
+describe("workspaceLabel", () => {
+  const main = workspace("main", { kind: "primary", branch: "main" });
+
+  it("names a folder's workspace after its project, as the desktop's one folder row", () => {
+    const [notes] = toDrawerProjects([project("notes", [main], false, "folder")]);
+    expect(notes?.isFolder).toBe(true);
+    expect(notes && workspaceLabel(main, notes)).toBe("notes");
+  });
+
+  it("names a git project's own checkout by its branch and other workspaces by name", () => {
+    const [app] = toDrawerProjects([project("app", [main, workspace("feature")])]);
+    expect(app?.isFolder).toBe(false);
+    expect(app?.workspaces.map((item) => workspaceLabel(item, app))).toEqual(["main", "feature"]);
   });
 });

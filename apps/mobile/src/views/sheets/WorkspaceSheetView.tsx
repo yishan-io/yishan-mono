@@ -1,6 +1,7 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import type { DiffSource } from "@yishan-io/core/git";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal, StyleSheet, View } from "react-native";
 
 import type { ChangeEntry, ChangeFilter } from "@/changes/changeList";
@@ -20,16 +21,15 @@ type Props = {
 
 type OpenFile = { files: ChangeEntry[]; index: number; source: DiffSource };
 
-const TABS: { value: WorkspaceSheet; label: string }[] = [
-  { value: "changes", label: "Changes" },
-  { value: "branch", label: "Branch & PR" },
-];
+const SHEETS: readonly WorkspaceSheet[] = ["changes", "branch"];
 
 /** The sheet over the workspace: changes with file diffs, or the branch and pull request. Swipe down closes it. */
 export default function WorkspaceSheetView({ nodeId, workspace, sheet, onShow }: Props) {
   const tokens = useThemeTokens();
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<ChangeFilter>("all");
   const [openFile, setOpenFile] = useState<OpenFile | null>(null);
+  const tabs = SHEETS.map((value) => ({ value, label: t(`workspace.sheet.${value}`) }));
   const close = () => {
     setOpenFile(null);
     onShow(null);
@@ -56,7 +56,7 @@ export default function WorkspaceSheetView({ nodeId, workspace, sheet, onShow }:
         ) : (
           <>
             <SheetHeader onClose={close}>
-              <Segments options={TABS} value={sheet ?? "changes"} onChange={onShow} />
+              <Segments options={tabs} value={sheet ?? "changes"} onChange={onShow} />
             </SheetHeader>
             {sheet === "branch" ? (
               <BranchPanel nodeId={nodeId} workspace={workspace} />

@@ -1,0 +1,323 @@
+{
+  "common": {
+    "actions": {
+      "back": "Back",
+      "cancel": "Cancel",
+      "close": "Close",
+      "confirm": "Confirm",
+      "confirmCount": "Confirm ({{count}})",
+      "refresh": "Refresh",
+      "tryAgain": "Try again"
+    },
+    "agents": {
+      "claude": "Claude Code"
+    },
+    "time": {
+      "justNow": "just now",
+      "minutesAgo": "{{value}}m ago",
+      "hoursAgo": "{{value}}h ago",
+      "daysAgo": "{{value}}d ago",
+      "unknown": "unknown"
+    }
+  },
+  "signIn": {
+    "title": "Yishan",
+    "prompt": "Sign in to see your computers and workspaces.",
+    "expired": "Your sign-in has expired. Sign in again to see your computers.",
+    "google": "Sign in with Google"
+  },
+  "nodes": {
+    "title": "Your computers",
+    "empty": "No computers yet. Sign in to Yishan on a computer with remote access turned on, and it shows up here.",
+    "computer": "Computer {{id}}",
+    "online": "Online",
+    "offlineSeen": "Offline · seen {{time}}",
+    "version": "Yishan {{version}}",
+    "lastUsed": "Last used",
+    "change": "Change computer"
+  },
+  "connection": {
+    "state": {
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "offline": "Computer offline",
+      "signInAgain": "Sign in again"
+    },
+    "message": {
+      "connecting": "Reaching your computer through the relay. This continues by itself when the network is back.",
+      "connected": "Reading the workspaces…",
+      "offline": "Yishan is not running on this computer, or it has no network. The app reconnects when it is back.",
+      "signInAgain": "Your sign-in has expired."
+    },
+    "banner": {
+      "connecting": "Reconnecting… what you see may be out of date",
+      "offline": "Computer offline · what you see may be out of date"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "items": {
+      "appearance": "Appearance",
+      "language": "Language",
+      "about": "About"
+    },
+    "sections": {
+      "account": "Account"
+    },
+    "appearance": {
+      "theme": {
+        "title": "Theme",
+        "followSystem": "System",
+        "options": {
+          "light": "Light",
+          "dark": "Dark"
+        }
+      }
+    },
+    "language": {
+      "followSystem": "System",
+      "options": {
+        "en": "English",
+        "zh": "中文"
+      }
+    },
+    "account": {
+      "signedInAs": "Signed in as",
+      "computer": "Computer",
+      "noComputer": "None chosen",
+      "switchComputer": "Switch computer",
+      "signOutHint": "Sign out of Yishan on this phone",
+      "signOut": "Sign out"
+    },
+    "daemon": {
+      "rows": {
+        "version": "Version"
+      }
+    }
+  },
+  "sessions": {
+    "status": {
+      "waiting": "Waiting for you",
+      "working": "Working",
+      "idle": "Idle",
+      "exited": "Exited"
+    },
+    "kind": {
+      "ys": "ys"
+    },
+    "newChat": "New chat",
+    "tabs_one": "{{count}} tab",
+    "tabs_other": "{{count}} tabs"
+  },
+  "terminal": {
+    "title": "Terminal",
+    "ended": "This terminal has ended.",
+    "connecting": "Connecting…",
+    "control": "Control",
+    "ctrlPlaceholder": "Type a key for ctrl+key",
+    "placeholder": "Type, enter sends",
+    "shift": "Shift",
+    "backspace": "Delete"
+  },
+  "workspace": {
+    "open": "Workspaces",
+    "openWaiting": "Workspaces, sessions are waiting for you",
+    "none": "No workspace",
+    "unknown": "Unknown workspace",
+    "empty": "No workspaces on this computer.",
+    "gone": "This workspace is gone. Open the list to choose another.",
+    "noSessions": "No sessions in this workspace. Start one on the computer.",
+    "waiting": "Waiting for you · {{count}}",
+    "changeComputer": "Change",
+    "changesLabel": "Changes, {{additions}} added, {{deletions}} deleted",
+    "branchLabel": "Branch {{branch}} and pull request",
+    "tabs": {
+      "switch": "Switch tab",
+      "none": "No sessions",
+      "choose": "Choose a tab",
+      "hint": "Tabs on this phone · long-press to move to the top",
+      "new": "New tab",
+      "newLabel": "New {{kind}} tab",
+      "waiting": "{{count}} waiting",
+      "closeTitle": "Close {{title}}?",
+      "closeChat": "The chat stops on the computer. On the desktop it stays as an ended chat you can continue.",
+      "closeTerminal": "The terminal and what runs in it end, on the desktop too.",
+      "closeFailed": "Could not close {{title}}",
+      "closeLabel": "Close {{title}}"
+    },
+    "create": {
+      "title": "New workspace",
+      "project": "Project",
+      "noProject": "No project with a git checkout on this computer.",
+      "prompt": "What to do",
+      "promptPlaceholder": "Describe the change; it is the agent's first message.",
+      "promptHint": "Sent to the ys agent as its first message. No Local Task is created.",
+      "branch": "Branch",
+      "loadingBranches": "Reading the branches…",
+      "fromBranch": "From {{branch}}.",
+      "noSourceBranch": "No branch to start from.",
+      "creating": "Creating…",
+      "submit": "Create and start",
+      "branchAutoNamed": " Named after what to do; you can change it.",
+      "branchPlaceholder": "branch-name"
+    },
+    "sheet": {
+      "changes": "Changes",
+      "branch": "Branch & PR"
+    },
+    "branch": {
+      "commitsAhead": "Commits ahead",
+      "notPublished": "Not published",
+      "notPushed": "Not pushed",
+      "uncommitted": "Uncommitted",
+      "noPullRequest": "No pull request for this branch yet.",
+      "pullRequest": "Pull request",
+      "openOnGitHub": "Open on GitHub"
+    },
+    "pr": {
+      "refresh": "Refresh",
+      "checks": "Checks",
+      "noChecks": "No checks reported.",
+      "approved": "Approved",
+      "state": {
+        "open": "Open",
+        "draft": "Draft",
+        "approved": "Approved",
+        "merged": "Merged",
+        "closed": "Closed"
+      },
+      "attention": {
+        "changes-requested": "Changes requested",
+        "conflict": "Has conflicts",
+        "unresolved-threads_one": "{{count}} unresolved thread",
+        "unresolved-threads_other": "{{count}} unresolved threads"
+      },
+      "reviewRequired": "Review required",
+      "checksFailed": "{{count}} failed",
+      "checksRunning": "{{count}} running",
+      "checksPassed": "{{passed}} / {{total}} passed",
+      "checkLabel": "{{name}}, {{state}}",
+      "checkState": {
+        "success": "Passed",
+        "failure": "Failed",
+        "running": "Running",
+        "waiting": "Waiting",
+        "skipped": "Skipped"
+      }
+    },
+    "close": {
+      "title": "Close workspace {{name}}?",
+      "message": "Its folder is removed, with any changes not committed.",
+      "removeBranch": "Close and remove branch",
+      "keepBranch": "Close, keep branch",
+      "failed": "Could not close {{name}}"
+    }
+  },
+  "changes": {
+    "filter": {
+      "all": "All",
+      "committed": "Committed",
+      "uncommitted": "Uncommitted · {{count}}"
+    },
+    "against": "Against ",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "empty": "No changes.",
+    "fileLabel": "{{path}}, {{kind}}",
+    "kind": {
+      "added": "added",
+      "untracked": "untracked",
+      "modified": "modified",
+      "deleted": "deleted",
+      "renamed": "renamed"
+    },
+    "totalsLabel": "{{additions}} lines added, {{deletions}} deleted",
+    "backToChanges": "Back to changes",
+    "back": "Changes",
+    "noLineChanges": "No line changes (a binary file, a mode change or a rename).",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "agentChat": {
+    "turn": {
+      "working": "working…",
+      "workingDuration": "working {{duration}}",
+      "worked": "Worked {{duration}}"
+    },
+    "toolGroup": {
+      "read_one": "{{count}} file read",
+      "read_other": "{{count}} files read",
+      "bash_one": "{{count}} command ran",
+      "bash_other": "{{count}} commands ran",
+      "edited_one": "{{count}} file edited",
+      "edited_other": "{{count}} files edited",
+      "searched_one": "{{count}} file searched",
+      "searched_other": "{{count}} files searched",
+      "listed_one": "{{count}} directory listed",
+      "listed_other": "{{count}} directories listed",
+      "used_one": "{{count}} {{toolName}} call",
+      "used_other": "{{count}} {{toolName}} calls",
+      "tool": "tool"
+    },
+    "thinking": {
+      "active": "Thinking",
+      "done": "Thought"
+    },
+    "thinkingLevel": {
+      "title": "Thinking level",
+      "levels": {
+        "off": "Off",
+        "minimal": "Minimal",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high",
+        "max": "Max"
+      }
+    },
+    "model": {
+      "title": "Model",
+      "chooser": "Model and thinking level",
+      "choose": "Choose a model",
+      "searchLabel": "Search models",
+      "searchPlaceholder_one": "Search {{count}} model",
+      "searchPlaceholder_other": "Search {{count}} models",
+      "noMatches": "No matching models",
+      "count_one": "{{count}} model",
+      "count_other": "{{count}} models"
+    },
+    "subagentCompletion": {
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "toolFailed": "{{toolName}} failed",
+    "ended": {
+      "message": "This session ended."
+    },
+    "waitingForAnswer": "Waiting for your answer.",
+    "loadEarlier": "Show earlier messages",
+    "empty": "No messages yet.",
+    "composer": {
+      "placeholder": "Message ys…",
+      "placeholderWorking": "Add to what it is doing…",
+      "send": "Send",
+      "stop": "Stop"
+    },
+    "askUser": {
+      "confirmTitle": "The agent asks to go ahead",
+      "questionTitle": "The agent asks you",
+      "customResponse": "Or write your own answer…",
+      "prompt": {
+        "allow": "Allow",
+        "decline": "Decline"
+      }
+    }
+  },
+  "errors": {
+    "sessionExpired": "Your sign-in has expired. Sign in again.",
+    "noNodeChosen": "No computer is chosen",
+    "relayUnreachable": "The relay connection could not be opened",
+    "thinkingLevelUnavailable": "Update Yishan on the computer to change the thinking level from the phone."
+  }
+}
