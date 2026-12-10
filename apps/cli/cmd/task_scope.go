@@ -18,7 +18,7 @@ var newTaskDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	return daemonctl.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
+	return daemonclient.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
 }
 
 // resolveTaskScope reads the explicit project scope of a command:

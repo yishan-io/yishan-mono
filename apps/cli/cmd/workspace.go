@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/workspace/daemonrpc"
 
 	"yishan/apps/cli/cmd/output"
@@ -85,7 +84,7 @@ the worktree in the background.`,
 		if _, err := findLocalWorkspace(cmd.Context(), projectID, workspaceID); err != nil {
 			return err
 		}
-		client, err := daemonctl.LocateClient()
+		client, err := resolveDaemonClient()
 		if err != nil {
 			return err
 		}

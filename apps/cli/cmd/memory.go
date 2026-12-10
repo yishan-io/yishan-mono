@@ -37,7 +37,7 @@ var newMemoryDaemonClient = func(ctx context.Context) (daemonclient.Conn, error)
 	if err != nil {
 		return nil, err
 	}
-	return daemonctl.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
+	return daemonclient.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
 }
 
 // callMemory makes one memory RPC call.

@@ -5,14 +5,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
 
 // loadLocalProjectWorkspaces reads this machine's projects and workspaces
 // from the running daemon.
 func loadLocalProjectWorkspaces(ctx context.Context) ([]daemonrpc.ProjectWorkspaces, error) {
-	client, err := daemonctl.LocateClient()
+	client, err := resolveDaemonClient()
 	if err != nil {
 		return nil, err
 	}
@@ -21,7 +20,7 @@ func loadLocalProjectWorkspaces(ctx context.Context) ([]daemonrpc.ProjectWorkspa
 
 // findLocalWorkspace looks up one workspace of a project on the running daemon.
 func findLocalWorkspace(ctx context.Context, projectID, workspaceID string) (daemonrpc.LocalWorkspace, error) {
-	client, err := daemonctl.LocateClient()
+	client, err := resolveDaemonClient()
 	if err != nil {
 		return daemonrpc.LocalWorkspace{}, err
 	}

@@ -7,7 +7,6 @@ import (
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/account"
-	"yishan/apps/cli/internal/daemonctl"
 )
 
 // localAccessToken refreshes the local credentials when no daemon runs.
@@ -21,7 +20,7 @@ var authTokenCmd = &cobra.Command{
 	Short: "Print the current access token, refreshed when needed (for local relay testing)",
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		var daemon account.DaemonCaller
-		client, locateErr := daemonctl.LocateClient()
+		client, locateErr := resolveDaemonClient()
 		if locateErr == nil {
 			daemon = client
 		}

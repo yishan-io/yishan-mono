@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"time"
+	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -128,7 +129,7 @@ func startHomeDaemon() (daemonruntime.State, string, error) {
 	if err != nil {
 		return daemonruntime.State{}, "", err
 	}
-	state, err := daemonctl.Start(daemonctl.StartConfigFrom(appConfig, logFile, hasCustomLogFile), statePath)
+	state, err := daemonctl.Start(daemonStartConfig(logFile, hasCustomLogFile), statePath)
 	return state, logFile, err
 }
 
@@ -163,7 +164,7 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 	}
 
 	state, err := daemonctl.Restart(
-		daemonctl.StartConfigFrom(appConfig, logFile, hasCustomLogFile),
+		daemonStartConfig(logFile, hasCustomLogFile),
 		statePath,
 		10*time.Second,
 		daemonctl.DefaultReadyTimeout,
@@ -285,4 +286,29 @@ func init() {
 	cobra.CheckErr(viper.BindPFlag("daemon_relay_url", daemonCmd.PersistentFlags().Lookup("relay-url")))
 	cobra.CheckErr(viper.BindPFlag("daemon_relay_token", daemonCmd.PersistentFlags().Lookup("relay-token")))
 	cobra.CheckErr(viper.BindPFlag("daemon_log_file", daemonCmd.PersistentFlags().Lookup("log-file")))
+}
+
+// daemonStartConfig builds the detached daemon's start settings from the CLI
+// config and the resolved log file.
+func daemonStartConfig(logFile string, hasCustomLogFile bool) daemonctl.StartConfig {
+	return daemonctl.StartConfig{
+		Host:             appConfig.Daemon.Host,
+		Port:             appConfig.Daemon.Port,
+		RelayEnabled:     appConfig.Daemon.RelayEnabled,
+		RelayURL:         appConfig.Daemon.RelayURL,
+		ConfigPath:       appConfig.ConfigPath,
+		LogLevel:         appConfig.LogLevel,
+		LogFile:          logFile,
+		HasCustomLogFile: hasCustomLogFile,
+	}
+}
+
+// resolveDaemonClient finds the running local daemon for a single RPC call.
+// It skips the health probe so a busy daemon still serves the call.
+func resolveDaemonClient() (*daemonclient.Client, error) {
+	wsURL, err := daemonctl.Locate()
+	if err != nil {
+		return nil, err
+	}
+	return daemonclient.New(wsURL), nil
 }

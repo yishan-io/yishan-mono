@@ -83,8 +83,8 @@ func TestResolveSessionUsesTheDaemonWorkspacesOfTheCWD(t *testing.T) {
 	t.Setenv(ProjectIDEnvKey, "p-env")
 	t.Setenv(WorkspaceIDEnvKey, "w-env")
 	caller.calls = 0
-	if got := ResolveSession(context.Background(), caller); got != (Session{ProjectID: "p-env", WorkspaceID: "w-env"}) ||
-		caller.calls != 0 {
+	got := ResolveSession(context.Background(), caller)
+	if got != (Session{ProjectID: "p-env", WorkspaceID: "w-env"}) || caller.calls != 0 {
 		t.Fatalf("ResolveSession with env = %+v, %d daemon calls", got, caller.calls)
 	}
 }

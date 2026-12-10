@@ -39,27 +39,8 @@ local credential file and the local daemon node is registered with the API.`,
 			return err
 		}
 
-		warning, err := account.LoginTokens{
-			Link:         account.LocalDaemonLink(),
-			Config:       &appConfig,
-			PersistLocal: account.New(&appConfig).PersistAuthTokens,
-		}.Persist(cmd.Context(), cloudapi.TokenUpdate{
-			AccessToken:           result.AccessToken,
-			RefreshToken:          result.RefreshToken,
-			AccessTokenExpiresAt:  result.AccessTokenExpiresAt,
-			RefreshTokenExpiresAt: result.RefreshTokenExpiresAt,
-		})
-		if err != nil {
+		if err := persistLoginTokens(cmd, result); err != nil {
 			return err
-		}
-		if warning != nil {
-			log.Warn().Err(warning).Msg("failed to sync auth tokens to running daemon after login")
-			_, _ = fmt.Fprintf(
-				cmd.ErrOrStderr(),
-				"Warning: running daemon auth session was not refreshed; restart the daemon or login again if daemon "+
-					"requests re-authentication: %v\n",
-				warning,
-			)
 		}
 
 		return output.PrintAny(map[string]string{"status": "ok", "message": "login successful"})
@@ -69,4 +50,32 @@ local credential file and the local daemon node is registered with the API.`,
 func init() {
 	rootCmd.AddCommand(loginCmd)
 	loginCmd.Flags().String("provider", "google", "oauth provider (google|github)")
+}
+
+// persistLoginTokens stores the tokens of a new login and warns when the
+// running daemon could not take them.
+func persistLoginTokens(cmd *cobra.Command, result login.FlowResult) error {
+	warning, err := account.LoginTokens{
+		Link:         account.LocalDaemonLink(),
+		Config:       &appConfig,
+		PersistLocal: account.New(&appConfig).PersistAuthTokens,
+	}.Persist(cmd.Context(), cloudapi.TokenUpdate{
+		AccessToken:           result.AccessToken,
+		RefreshToken:          result.RefreshToken,
+		AccessTokenExpiresAt:  result.AccessTokenExpiresAt,
+		RefreshTokenExpiresAt: result.RefreshTokenExpiresAt,
+	})
+	if err != nil {
+		return err
+	}
+	if warning != nil {
+		log.Warn().Err(warning).Msg("failed to sync auth tokens to running daemon after login")
+		_, _ = fmt.Fprintf(
+			cmd.ErrOrStderr(),
+			"Warning: running daemon auth session was not refreshed; restart the daemon or login again if daemon "+
+				"requests re-authentication: %v\n",
+			warning,
+		)
+	}
+	return nil
 }

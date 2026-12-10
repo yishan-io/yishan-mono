@@ -15,7 +15,7 @@ import (
 
 // newPersistentDaemonRPCClient opens the daemon connection of workspace
 // creation and the task commands.
-var newPersistentDaemonRPCClient daemonctl.Dialer = daemonctl.DialPersistent
+var newPersistentDaemonRPCClient daemonclient.Dialer = daemonclient.DialPersistent
 
 func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 	request, err := buildWorkspaceCreateRPCRequest(cmd)
@@ -27,7 +27,7 @@ func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 	if err != nil {
 		return err
 	}
-	client, err := daemonctl.Connect(cmd.Context(), newPersistentDaemonRPCClient, wsURL)
+	client, err := daemonclient.Connect(cmd.Context(), newPersistentDaemonRPCClient, wsURL)
 	if err != nil {
 		return err
 	}

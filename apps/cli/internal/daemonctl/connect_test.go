@@ -1,15 +1,12 @@
 package daemonctl
 
 import (
-	"context"
 	"errors"
 	"os"
 	"strings"
 	"testing"
 
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/daemonclient"
-	"yishan/apps/cli/internal/platform/config"
 )
 
 func TestLocateOrStartStartsWhenNoDaemonRuns(t *testing.T) {
@@ -54,29 +51,5 @@ func TestFindForStreamingAddsStartHint(t *testing.T) {
 	_, err := FindForStreaming()
 	if !errors.Is(err, ErrNotRunning) || !strings.HasSuffix(err.Error(), "Start the daemon with: yishan daemon start") {
 		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestConnectNamesAddressOnFailure(t *testing.T) {
-	dialErr := errors.New("refused")
-	dial := func(context.Context, string) (daemonclient.Conn, error) { return nil, dialErr }
-	_, err := Connect(context.Background(), dial, "ws://127.0.0.1:9/ws")
-	if !errors.Is(err, dialErr) || err.Error() != "connect to daemon at ws://127.0.0.1:9/ws: refused" {
-		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestStartConfigFrom(t *testing.T) {
-	var cfg config.Config
-	cfg.Daemon.Host, cfg.Daemon.Port = "127.0.0.1", 7
-	cfg.Daemon.RelayEnabled, cfg.Daemon.RelayURL = true, "https://relay"
-	cfg.ConfigPath, cfg.LogLevel = "/cfg.yaml", "debug"
-	got := StartConfigFrom(cfg, "/log", true)
-	want := StartConfig{
-		Host: "127.0.0.1", Port: 7, RelayEnabled: true, RelayURL: "https://relay",
-		ConfigPath: "/cfg.yaml", LogLevel: "debug", LogFile: "/log", HasCustomLogFile: true,
-	}
-	if got != want {
-		t.Fatalf("StartConfigFrom = %+v, want %+v", got, want)
 	}
 }
