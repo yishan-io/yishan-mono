@@ -12,6 +12,7 @@ import { uncommittedFiles } from "@/changes/changeList";
 import { pullRequestStateColor, pullRequestStateLabel, reviewSummary } from "@/changes/pullRequestView";
 import { branchStatusQueryOptions, commitsQueryOptions, pullRequestQueryOptions } from "@/changes/queries";
 import { MONO_FONT } from "@/markdown/markdownStyles";
+import { branchListQueryOptions } from "@/newWorkspace/queries";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import Icon from "@/views/icon/Icon";
@@ -33,12 +34,16 @@ export default function BranchPanel({ nodeId, workspace }: Props) {
   const status = useQuery({ ...branchStatusQueryOptions(nodeId, workspace.id), enabled });
   const changes = useQuery({ ...changeListQueryOptions(nodeId, workspace.id), enabled });
   const pullRequest = useQuery({ ...pullRequestQueryOptions(nodeId, workspace.id), enabled });
+  // The project's own checkout does not record its branch; ask git which one is checked out.
+  const recordedBranch = workspace.branch?.trim() ?? "";
+  const branches = useQuery({ ...branchListQueryOptions(nodeId, workspace.id), enabled: enabled && !recordedBranch });
+  const branch = recordedBranch || branches.data?.currentBranch || "—";
 
   const unpushed = status.data ? (status.data.hasUpstream ? String(status.data.aheadCount) : "—") : "…";
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Card>
-        <BranchLine branch={workspace.branch?.trim() || "—"} target={targetBranch} />
+        <BranchLine branch={branch} target={targetBranch} />
         <View style={styles.stats}>
           <Stat
             value={commits.data ? String(commits.data.commits.length) : "…"}

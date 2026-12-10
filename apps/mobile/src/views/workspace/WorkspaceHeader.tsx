@@ -1,5 +1,5 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
-import { PanelLeft } from "lucide-react-native";
+import { GitBranch, PanelLeft } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -49,20 +49,37 @@ export default function WorkspaceHeader({ nodeId, workspace, project, hasWaiting
           </Text>
         ) : null}
       </View>
-      {workspace ? <WorkspaceBadges nodeId={nodeId} workspace={workspace} onShowSheet={actions.onShowSheet} /> : null}
+      {workspace && project ? (
+        <WorkspaceBadges
+          nodeId={nodeId}
+          workspace={workspace}
+          hasBranch={!project.isFolder}
+          onShowSheet={actions.onShowSheet}
+        />
+      ) : null}
     </View>
   );
 }
 
-type BadgesProps = { nodeId: string; workspace: WorkspaceRecord; onShowSheet: (sheet: WorkspaceSheet) => void };
+type BadgesProps = {
+  nodeId: string;
+  workspace: WorkspaceRecord;
+  /** A git project's workspace; a folder has no branch. */
+  hasBranch: boolean;
+  onShowSheet: (sheet: WorkspaceSheet) => void;
+};
 
-/** The changes chip and the branch; each opens its sheet. */
-function WorkspaceBadges({ nodeId, workspace, onShowSheet }: BadgesProps) {
+/**
+ * The changes chip and the branch; each opens its sheet.
+ */
+function WorkspaceBadges({ nodeId, workspace, hasBranch, onShowSheet }: BadgesProps) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const { additions, deletions } = useWorkspaceChanges(nodeId, workspace);
   const chipStyle = { borderColor: tokens.colors.borderDefault, backgroundColor: tokens.colors.backgroundSurface };
   const branch = workspace.branch?.trim();
+  // The project's own checkout records no branch; it is titled by its name and shows the branch icon alone.
+  const isPrimary = workspace.kind === "primary";
   return (
     <>
       {additions > 0 || deletions > 0 ? (
@@ -75,16 +92,20 @@ function WorkspaceBadges({ nodeId, workspace, onShowSheet }: BadgesProps) {
           <ChangeTotalsText additions={additions} deletions={deletions} />
         </Pressable>
       ) : null}
-      {branch && workspace.kind !== "primary" ? (
+      {hasBranch && (branch || isPrimary) ? (
         <Pressable
           onPress={() => onShowSheet("branch")}
           style={[styles.chip, styles.branch, chipStyle]}
           accessibilityRole="button"
-          accessibilityLabel={t("workspace.branchLabel", { branch })}
+          accessibilityLabel={t("workspace.branchLabel", { branch: branch || workspace.name })}
         >
-          <Text style={[styles.branchText, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
-            {branch}
-          </Text>
+          {isPrimary ? (
+            <Icon icon={GitBranch} size="sm" />
+          ) : (
+            <Text style={[styles.branchText, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
+              {branch}
+            </Text>
+          )}
         </Pressable>
       ) : null}
     </>
