@@ -114,7 +114,9 @@
     "connecting": "正在连接…",
     "control": "Control",
     "ctrlPlaceholder": "输入一个键发送 ctrl+键",
-    "placeholder": "输入，回车发送"
+    "placeholder": "输入，回车发送",
+    "shift": "Shift",
+    "backspace": "删除"
   },
   "workspace": {
     "open": "工作区",

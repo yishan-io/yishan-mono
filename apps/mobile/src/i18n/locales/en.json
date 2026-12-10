@@ -115,7 +115,9 @@
     "connecting": "Connecting…",
     "control": "Control",
     "ctrlPlaceholder": "Type a key for ctrl+key",
-    "placeholder": "Type, enter sends"
+    "placeholder": "Type, enter sends",
+    "shift": "Shift",
+    "backspace": "Delete"
   },
   "workspace": {
     "open": "Workspaces",

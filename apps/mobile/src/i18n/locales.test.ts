@@ -25,9 +25,6 @@ const HARDCODED = [
   /\b(label|title|text|placeholder|accessibilityLabel)="[^"]*[A-Za-z]{2,}[^"]*"/,
 ];
 
-/** Terminal key caps, the same in every language. */
-const ALLOWED = [">ctrl<"];
-
 describe("locales", () => {
   it("gives Chinese every English key and nothing more", () => {
     expect([...new Set(keysOf(zh))].sort()).toEqual([...new Set(keysOf(en))].sort());
@@ -42,7 +39,6 @@ describe("locales", () => {
         .filter(({ line }) => !line.startsWith("//") && !line.startsWith("*") && !line.startsWith("/**"))
         .filter(({ line }) => !line.startsWith("import ") && !/^[A-Z][A-Za-z]+,$/.test(line))
         .filter(({ line }) => HARDCODED.some((pattern) => pattern.test(line)))
-        .filter(({ line }) => !ALLOWED.some((allowed) => line.includes(allowed)))
         .map(({ line, where }) => `${where} ${line}`),
     );
     expect(offenders).toEqual([]);

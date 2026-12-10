@@ -1,13 +1,28 @@
-/** The keys of the key row and what each sends to the shell. */
-export const KEY_ROW = [
+/** The modifier keys' caps; like the other keys' labels, they read the same in every language. */
+export const MODIFIER_LABELS = { ctrl: "ctrl", shift: "shift" } as const;
+
+/** What a terminal sends for backspace: DEL. */
+export const BACKSPACE = "\u007f";
+
+/** A key of the key row: what it sends to the shell, and with shift held, where shift changes it. */
+export type TerminalKey = { label: string; data: string; shifted?: string };
+
+/** The keys of the key row, as xterm sends them. Shift turns tab into back-tab and adds itself to the arrows. */
+export const KEY_ROW: readonly TerminalKey[] = [
   { label: "esc", data: "\u001b" },
-  { label: "tab", data: "\t" },
-  { label: "↑", data: "\u001b[A" },
-  { label: "↓", data: "\u001b[B" },
-  { label: "←", data: "\u001b[D" },
-  { label: "→", data: "\u001b[C" },
+  { label: "tab", data: "\t", shifted: "\u001b[Z" },
+  { label: "↑", data: "\u001b[A", shifted: "\u001b[1;2A" },
+  { label: "↓", data: "\u001b[B", shifted: "\u001b[1;2B" },
+  { label: "←", data: "\u001b[D", shifted: "\u001b[1;2D" },
+  { label: "→", data: "\u001b[C", shifted: "\u001b[1;2C" },
+  { label: "⌫", data: BACKSPACE },
   { label: "⏎", data: "\r" },
-] as const;
+];
+
+/** What a key of the row sends, with shift held or not. */
+export function keyData(key: TerminalKey, isShift: boolean): string {
+  return isShift && key.shifted ? key.shifted : key.data;
+}
 
 /** Ctrl with a letter or one of @[\]^_ as the control character it types; null for other keys. */
 export function controlCharacter(key: string): string | null {
