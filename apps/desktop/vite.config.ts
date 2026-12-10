@@ -90,7 +90,6 @@ export default defineConfig(() => ({
     alias: [
       { find: /^@renderer(\/.*)?$/, replacement: `${path.resolve(appRoot, "src/renderer")}$1` },
       { find: /^@shared(\/.*)?$/, replacement: `${path.resolve(appRoot, "src/shared")}$1` },
-      { find: /^@pi-lsp(\/.*)?$/, replacement: `${path.resolve(appRoot, "../../packages/pi-lsp/src")}$1` },
       // monaco-editor's main entry is ESM-only with worker entry points and
       // cannot be loaded in vitest; stub only the bare package (vitest sets
       // process.env.VITEST). Its `esm/...` subpaths (language definitions,

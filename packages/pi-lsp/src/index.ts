@@ -1,1 +1,0 @@
-export { createPiLspExtension } from "./extension";

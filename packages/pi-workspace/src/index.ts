@@ -1,1 +1,0 @@
-export { createPiWorkspaceExtension } from "./extension";
