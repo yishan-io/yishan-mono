@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { shortNodeId } from "@/nodes/nodes";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import ComputerIcon from "@/views/icon/ComputerIcon";
 import Icon from "@/views/icon/Icon";
 import ProjectIcon from "@/views/icon/ProjectIcon";
 import DrawerWorkspaceRow from "@/views/workspace/DrawerWorkspaceRow";
@@ -65,6 +66,7 @@ export default function WorkspaceDrawer(props: Props) {
           ]}
         >
           <Pressable style={styles.computer} onPress={props.onChangeComputer} accessibilityRole="button">
+            <ComputerIcon />
             <Text style={[styles.computerName, { color: tokens.colors.textPrimary }]}>
               {t("nodes.computer", { id: shortNodeId(nodeId) })}
             </Text>

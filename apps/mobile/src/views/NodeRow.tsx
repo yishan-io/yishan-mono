@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { chooseNode } from "@/connection/connectionActions";
 import { type UserNode, formatLastSeen, shortNodeId } from "@/nodes/nodes";
 import { useThemeTokens } from "@/theme/useThemeTokens";
-import StatusDot from "@/views/StatusDot";
+import ComputerIcon from "@/views/icon/ComputerIcon";
 
 type Props = {
   node: UserNode;
@@ -13,7 +13,7 @@ type Props = {
   now: number;
 };
 
-/** One computer in the picker: id, online status, daemon version; pressing it connects. */
+/** One computer in the picker: its icon marked when online, id, status, daemon version; pressing it connects. */
 export default function NodeRow({ node, isLastUsed, now }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
@@ -47,7 +47,7 @@ export default function NodeRow({ node, isLastUsed, now }: Props) {
         },
       ]}
     >
-      <StatusDot isActive={node.online} />
+      <ComputerIcon isOnline={node.online} size="lg" />
       <View style={styles.text}>
         <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>
           {t("nodes.computer", { id: shortNodeId(node.nodeId) })}
