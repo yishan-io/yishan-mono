@@ -100,6 +100,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `agent/catalog` | Agent model lists |
 | `agent/command`, `agent/env`, `agent/kind` | Agent command construction, managed child environments, and shared agent kind constants |
 | `agent/run`, `agent/transcript` | Single-prompt execution and local transcript readers |
+| `agent/claudestream` | Claude Code stream-json protocol for Claude mode B. Holds recorded fixtures only for now |
 | `agent/setup`, `agent/setup/hooks`, `agent/hook` | Managed integrations, hook rules, and daemon HTTP hook ingress |
 | `files`, `git`, `git/exec` | Local file operations. `git.Client` runs Git commands without caches; `git.Layout` resolves GitDir and CommonDir and classifies metadata paths |
 | `github` | `github.Client`: pull requests through the gh CLI, with a short lookup cache |
