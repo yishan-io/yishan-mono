@@ -75,9 +75,12 @@ function WorkspaceTitle({ nodeId, workspace, project, onShowSheet }: TitleProps)
           {name}
         </Text>
         {branch && branch !== name ? (
-          <Text style={[styles.branch, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
-            {branch}
-          </Text>
+          <View style={styles.branchRow}>
+            <Icon icon={GitBranch} size="sm" color={tokens.colors.textSecondary} />
+            <Text style={[styles.branch, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
+              {branch}
+            </Text>
+          </View>
         ) : null}
       </View>
       {project.isFolder ? null : (
@@ -107,7 +110,8 @@ const styles = StyleSheet.create({
   drawerButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   titles: { flex: 1, minWidth: 0, gap: 1 },
   name: { fontSize: 17, fontWeight: "600" },
-  branch: { fontFamily: MONO_FONT, fontSize: 12 },
+  branchRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  branch: { flexShrink: 1, fontFamily: MONO_FONT, fontSize: 12 },
   chip: {
     height: 30,
     paddingHorizontal: 8,
