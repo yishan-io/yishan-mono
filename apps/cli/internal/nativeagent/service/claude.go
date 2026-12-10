@@ -96,6 +96,9 @@ func listClaudeSessions(cwd string) (AgentSessionListSessionsResult, error) {
 
 // claudeRPCError maps a Claude session error to an agentSession error.
 func claudeRPCError(err error) error {
+	if mapped, ok := claudeControlError(err); ok {
+		return mapped
+	}
 	switch {
 	case err == nil:
 		return nil

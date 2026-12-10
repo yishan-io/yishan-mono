@@ -30,6 +30,8 @@ type Translator struct {
 
 	// Model is the model of the latest turn.
 	Model string
+	// ContextWindows are the context sizes results reported, by resolved model id.
+	ContextWindows map[string]int
 	// Stats counts what this translator saw.
 	Stats Stats
 	// processCost is the cost the current process reported so far: a
@@ -63,7 +65,7 @@ type pendingMessage struct {
 
 // NewTranslator creates a translator for one session.
 func NewTranslator() *Translator {
-	return &Translator{toolNames: map[string]string{}}
+	return &Translator{toolNames: map[string]string{}, ContextWindows: map[string]int{}}
 }
 
 // Running says a turn is in progress.
@@ -357,8 +359,13 @@ func (t *Translator) countMessage(message conversation.Message) {
 	}
 }
 
-// countResult adds a turn's usage and cost.
+// countResult adds a turn's usage and cost, and keeps the context sizes it reports.
 func (t *Translator) countResult(l line) {
+	for model, used := range l.ModelUsage {
+		if used.ContextWindow > 0 {
+			t.ContextWindows[model] = used.ContextWindow
+		}
+	}
 	if u := toUsage(l.Usage); u != nil {
 		total := &t.Stats.Usage
 		total.Input += u.Input

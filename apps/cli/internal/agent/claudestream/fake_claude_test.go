@@ -85,14 +85,20 @@ func runFakeClaude(fixture string) int {
 			fmt.Fprintln(os.Stderr, "fake claude: boom")
 			return 3
 		}
-		for next < len(segments) && segments[next].send != marker {
-			next++ // skip inputs the session does not send
+		found := next
+		for found < len(segments) && segments[found].send != marker {
+			found++ // skip inputs the session does not send, such as permission answers
 		}
-		if next == len(segments) {
+		if found == len(segments) {
+			if msg.Type == "control_request" {
+				// A request the fixture did not record, such as get_settings: answer it empty.
+				fmt.Printf(`{"type":"control_response","response":{"subtype":"success","request_id":%q}}`+"\n",
+					input.RequestID)
+			}
 			continue
 		}
-		replay(segments[next].recv, input.RequestID)
-		next++
+		replay(segments[found].recv, input.RequestID)
+		next = found + 1
 	}
 	return 0
 }

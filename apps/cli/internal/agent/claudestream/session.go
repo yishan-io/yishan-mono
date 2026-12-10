@@ -54,7 +54,9 @@ type State struct {
 	CWD            string
 	Model          string
 	PermissionMode string
-	IsStreaming    bool
+	// Effort is the effort level in effect; empty when the CLI did not say.
+	Effort      string
+	IsStreaming bool
 }
 
 // Session is one Claude Code chat driven through stream-json. Its process
@@ -79,6 +81,11 @@ type Session struct {
 	// asks cancels the can_use_tool requests waiting for the user, by
 	// request id.
 	asks map[string]context.CancelCauseFunc
+	// models are the models the CLI offers.
+	models []Model
+	// chosenModel and chosenEffort are what the user picked in this session;
+	// a new process starts with them.
+	chosenModel, chosenEffort string
 }
 
 // Open starts the session's process and completes the handshake, so a
@@ -109,9 +116,7 @@ func (s *Session) State() State {
 	defer s.mu.Unlock()
 	state := s.state
 	state.IsStreaming = s.translator.Running()
-	if s.translator.Model != "" {
-		state.Model = s.translator.Model
-	}
+	state.Model = s.translator.Model
 	return state
 }
 

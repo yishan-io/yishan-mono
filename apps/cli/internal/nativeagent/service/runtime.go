@@ -26,12 +26,16 @@ type agentRuntime interface {
 	// stop ends the session; it reports whether it had to force it.
 	stop() bool
 	snapshot(id string) SessionSnapshot
+	// setModel switches the model and reports it with model_changed.
+	setModel(ctx context.Context, ref ModelRef) (ModelInfo, error)
+	// setThinkingLevel returns the level in effect.
+	setThinkingLevel(ctx context.Context, level string) (string, error)
 }
 
 // runtime returns the session's runtime.
 func (o *openSession) runtime() agentRuntime {
 	if o.claude != nil {
-		return claudeRuntime{o.claude}
+		return claudeRuntime{s: o.claude, events: o.events}
 	}
 	return ysRuntime{o.session}
 }
@@ -79,13 +83,31 @@ func (r ysRuntime) stats() SessionStats { return toStats(r.s.Stats()) }
 
 func (r ysRuntime) stop() bool { return r.s.Stop().Forced }
 
+func (r ysRuntime) setModel(_ context.Context, ref ModelRef) (ModelInfo, error) {
+	model, err := r.s.SetModel(session.ModelRef{Provider: ref.Provider, ID: ref.ID})
+	if err != nil {
+		return ModelInfo{}, toRPCError(err)
+	}
+	return toModelInfo(model), nil
+}
+
+func (r ysRuntime) setThinkingLevel(_ context.Context, level string) (string, error) {
+	level, err := r.s.SetThinkingLevel(level)
+	return level, toRPCError(err)
+}
+
 func (r ysRuntime) snapshot(id string) SessionSnapshot {
 	snapshot := toSnapshot(id, r.s.State())
 	snapshot.Agent = AgentYs
 	return snapshot
 }
 
-type claudeRuntime struct{ s *claudestream.Session }
+// claudeRuntime serves a Claude Code session. Its control calls announce
+// their changes on events, which the CLI does not report itself.
+type claudeRuntime struct {
+	s      *claudestream.Session
+	events *eventLog
+}
 
 // prompt sends input; Claude Code queues a prompt sent during a turn itself,
 // so every delivery is accepted.
@@ -120,16 +142,3 @@ func (r claudeRuntime) stats() SessionStats {
 }
 
 func (r claudeRuntime) stop() bool { return r.s.Stop() }
-
-func (r claudeRuntime) snapshot(id string) SessionSnapshot {
-	state := r.s.State()
-	snapshot := SessionSnapshot{
-		Protocol: AgentSessionProtocol, SessionID: id, Agent: AgentClaude, CWD: state.CWD,
-		IsStreaming: state.IsStreaming, PermissionMode: state.PermissionMode,
-		Queue: PromptQueue{Steering: []string{}, FollowUp: []string{}},
-	}
-	if state.Model != "" {
-		snapshot.Model = &ModelInfo{Provider: claudestream.Provider, ID: state.Model, Name: state.Model}
-	}
-	return snapshot
-}

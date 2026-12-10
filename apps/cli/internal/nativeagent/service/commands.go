@@ -193,38 +193,31 @@ func (s *Service) GetState(_ context.Context, req AgentSessionRef) (SessionSnaps
 }
 
 // SetModel switches the session's model.
-func (s *Service) SetModel(_ context.Context, req AgentSessionSetModelParams) (AgentSessionSetModelResult, error) {
+func (s *Service) SetModel(ctx context.Context, req AgentSessionSetModelParams) (AgentSessionSetModelResult, error) {
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
 		return AgentSessionSetModelResult{}, err
 	}
-	if err := requireYs(open, MethodAgentSessionSetModel); err != nil {
+	info, err := open.runtime().setModel(ctx, req.Model)
+	if err != nil {
 		return AgentSessionSetModelResult{}, err
 	}
-	model, err := open.session.SetModel(session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID})
-	if err != nil {
-		return AgentSessionSetModelResult{}, toRPCError(err)
-	}
-	info := toModelInfo(model)
-	open.events.append(ModelChangedEvent{Model: info}) // the SDK reports no model change of its own
+	open.events.append(ModelChangedEvent{Model: info}) // neither agent reports a model change of its own
 	return AgentSessionSetModelResult{Model: info}, nil
 }
 
 // SetThinkingLevel sets the reasoning effort and returns the level in effect.
 func (s *Service) SetThinkingLevel(
-	_ context.Context,
+	ctx context.Context,
 	req AgentSessionSetThinkingLevelParams,
 ) (AgentSessionThinkingLevelResult, error) {
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
 		return AgentSessionThinkingLevelResult{}, err
 	}
-	if err := requireYs(open, MethodAgentSessionSetThinkingLevel); err != nil {
-		return AgentSessionThinkingLevelResult{}, err
-	}
-	level, err := open.session.SetThinkingLevel(req.Level)
+	level, err := open.runtime().setThinkingLevel(ctx, req.Level)
 	if err != nil {
-		return AgentSessionThinkingLevelResult{}, toRPCError(err)
+		return AgentSessionThinkingLevelResult{}, err
 	}
 	return AgentSessionThinkingLevelResult{Level: level}, nil
 }

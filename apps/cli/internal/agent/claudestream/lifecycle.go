@@ -38,6 +38,7 @@ func (s *Session) ensureProcessLocked(ctx context.Context) error {
 	} else {
 		args = append(args, "--session-id", s.opts.SessionID)
 	}
+	args = append(args, s.controlArgsLocked()...)
 	args = append(args, s.opts.ExtraArgs...)
 	proc, err := startProcess(spawn{Binary: s.opts.Binary, Args: args, Env: sessionEnv(s.opts.Env), CWD: s.opts.CWD})
 	if err != nil {
@@ -70,8 +71,9 @@ func sessionEnv(env []string) []string {
 	return shellenv.Upsert(out, "CLAUDE_CODE_ENTRYPOINT", transcript.ClaudeYishanEntrypoint)
 }
 
-// handshakeLocked sends initialize. Its reply holds the account; only the
-// permission mode is read from it.
+// handshakeLocked sends initialize, then reads the model and effort in
+// effect. The initialize reply holds the account; only the permission mode
+// and the models are read from it.
 func (s *Session) handshakeLocked(ctx context.Context, proc *process) error {
 	ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancel()
@@ -82,11 +84,21 @@ func (s *Session) handshakeLocked(ctx context.Context, proc *process) error {
 		}
 		return fmt.Errorf("start claude session: %w", err)
 	}
-	var init struct {
-		PermissionMode string `json:"current_permission_mode"`
+	var init initReply
+	if json.Unmarshal(reply, &init) == nil {
+		if init.PermissionMode != "" {
+			s.state.PermissionMode = init.PermissionMode
+		}
+		if models := init.models(); len(models) > 0 {
+			s.models = models
+		}
 	}
-	if json.Unmarshal(reply, &init) == nil && init.PermissionMode != "" {
-		s.state.PermissionMode = init.PermissionMode
+	applied := s.readApplied(ctx, proc)
+	if applied.Applied.Model != "" {
+		s.translator.Model = applied.Applied.Model
+	}
+	if applied.Applied.Effort != "" {
+		s.state.Effort = applied.Applied.Effort
 	}
 	return nil
 }

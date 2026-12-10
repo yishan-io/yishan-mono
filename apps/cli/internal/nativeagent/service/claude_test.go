@@ -19,7 +19,10 @@ while IFS= read -r line; do
     *'"subtype":"initialize"'*)
       id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s",` +
-	`"response":{"current_permission_mode":"default"}}}\n' "$id";;
+	`"response":{"current_permission_mode":"default","models":[{"value":"default","resolvedModel":` +
+	`"claude-haiku-5-5","displayName":"Default","supportsEffort":true,"supportedEffortLevels":["low","high"]},` +
+	`{"value":"opus","resolvedModel":"claude-opus-5-5","displayName":"Opus","supportsEffort":true,` +
+	`"supportedEffortLevels":["low","high","max"]}]}}}\n' "$id";;
     *'"subtype":"set_permission_mode"'*)
       id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       mode=$(printf '%s' "$line" | sed 's/.*"mode":"\([^"]*\)".*/\1/')
@@ -31,6 +34,13 @@ while IFS= read -r line; do
 	`"tool_name":"Bash","input":{"command":"ls"},"tool_use_id":"t1"}}';;
     *'"behavior":"allow"'*'"type":"control_response"'*)
       printf '%s\n' '{"type":"result","subtype":"success","usage":{"input_tokens":1,"output_tokens":2}}';;
+    *'"subtype":"set_model"'*)
+      id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
+      printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s",` +
+	`"response":{"model":"claude-opus-5-5"}}}\n' "$id";;
+    *'"type":"control_request"'*)
+      id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
+      printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s"}}\n' "$id";;
     *'"type":"user"'*)
       printf '%s\n' '{"type":"system","subtype":"init","model":"claude-haiku-5-5"}' \
         '{"type":"assistant","message":{"id":"m1","role":"assistant","model":"claude-haiku-5-5",` +
@@ -120,11 +130,7 @@ func TestClaudeSession_listedActiveAsClaude(t *testing.T) {
 func TestClaudeSession_refusesYsOnlyCalls(t *testing.T) {
 	f := newClaudeFixture(t)
 	f.startClaude(t, "c1")
-	_, err := f.service.SetModel(t.Context(), AgentSessionSetModelParams{SessionID: "c1"})
-	if reasonOf(t, err) != ReasonUnsupported {
-		t.Fatalf("setModel err = %v", err)
-	}
-	_, err = f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{
+	_, err := f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{
 		SessionID: "c1", Role: "r", Prompt: "p",
 	})
 	if reasonOf(t, err) != ReasonUnsupported {
@@ -204,5 +210,38 @@ func TestSetPermissionMode(t *testing.T) {
 	})
 	if reasonOf(t, err) != ReasonUnsupported {
 		t.Fatalf("ys err = %v", err)
+	}
+}
+
+func TestClaudeSession_switchesModelAndEffort(t *testing.T) {
+	f := newClaudeFixture(t)
+	snapshot := f.startClaude(t, "c1")
+	if len(snapshot.Models) != 2 || snapshot.Model == nil || snapshot.Model.ID != "default" ||
+		!slices.Equal(snapshot.Unsupported, claudeUnsupported) {
+		t.Fatalf("snapshot = %+v", snapshot)
+	}
+	sink := &recordingSink{}
+	open, _ := f.service.lookup("c1")
+	open.events.bind(sink, 0)
+	result, err := f.service.SetModel(t.Context(), AgentSessionSetModelParams{
+		SessionID: "c1", Model: ModelRef{Provider: claudestream.Provider, ID: "opus"},
+	})
+	if err != nil || result.Model.ID != "opus" || !slices.Equal(result.Model.ThinkingLevels, []string{"low", "high", "max"}) {
+		t.Fatalf("setModel = %+v, %v", result, err)
+	}
+	level, err := f.service.SetThinkingLevel(t.Context(), AgentSessionSetThinkingLevelParams{SessionID: "c1", Level: "max"})
+	if err != nil || level.Level != "max" {
+		t.Fatalf("setThinkingLevel = %+v, %v", level, err)
+	}
+	_, err = f.service.SetThinkingLevel(t.Context(), AgentSessionSetThinkingLevelParams{SessionID: "c1", Level: "minimal"})
+	if reasonOf(t, err) != ReasonInvalidParams {
+		t.Fatalf("setThinkingLevel minimal err = %v", err)
+	}
+	if _, types := sink.delivered(); !slices.Equal(types, []string{"model_changed", "thinking_level_changed"}) {
+		t.Fatalf("events %q", types)
+	}
+	state, _ := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "c1"})
+	if state.Model == nil || state.Model.ID != "opus" || state.ThinkingLevel != "max" {
+		t.Fatalf("state = %+v", state)
 	}
 }

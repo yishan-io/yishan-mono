@@ -23,6 +23,8 @@ type line struct {
 	TotalCostUSD   float64  `json:"total_cost_usd"`
 	Usage          *usage   `json:"usage"`
 	Errors         []string `json:"errors"`
+	// ModelUsage is a result's usage per resolved model id.
+	ModelUsage map[string]modelUsage `json:"modelUsage"`
 	// control
 	RequestID string          `json:"request_id"`
 	Request   json.RawMessage `json:"request"`
@@ -83,6 +85,11 @@ type usage struct {
 	OutputTokens             int `json:"output_tokens"`
 	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
+}
+
+// modelUsage is one model's share of a result; only its limits are read.
+type modelUsage struct {
+	ContextWindow int `json:"contextWindow"`
 }
 
 type controlReply struct {
