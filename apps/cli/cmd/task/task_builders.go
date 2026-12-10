@@ -122,7 +122,7 @@ func buildTaskListRequest(command *cobra.Command, scope taskclient.Scope) (taskc
 func buildTaskUpdateRequest(command *cobra.Command) (localtask.UpdateParams, error) {
 	update := localtask.UpdateParams{}
 	hasChange := false
-	for _, apply := range taskUpdateApplyFunctions {
+	for _, apply := range taskUpdateApplyFunctions() {
 		changed, err := apply(command, &update)
 		if err != nil {
 			return update, err
@@ -138,9 +138,11 @@ func buildTaskUpdateRequest(command *cobra.Command) (localtask.UpdateParams, err
 }
 
 // taskUpdateApplyFunctions lists the field appliers in flag order.
-var taskUpdateApplyFunctions = []func(*cobra.Command, *localtask.UpdateParams) (bool, error){
-	applyTaskTitleUpdate, applyTaskDescriptionUpdate, applyTaskStatusUpdate,
-	applyTaskPriorityUpdate, applyTaskTagsUpdate,
+func taskUpdateApplyFunctions() []func(*cobra.Command, *localtask.UpdateParams) (bool, error) {
+	return []func(*cobra.Command, *localtask.UpdateParams) (bool, error){
+		applyTaskTitleUpdate, applyTaskDescriptionUpdate, applyTaskStatusUpdate,
+		applyTaskPriorityUpdate, applyTaskTagsUpdate,
+	}
 }
 
 func applyTaskTitleUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {

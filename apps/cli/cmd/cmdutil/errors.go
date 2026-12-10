@@ -18,7 +18,7 @@ func ClassifyError(err error) string {
 	if errors.Is(err, daemonctl.ErrNotRunning) {
 		return "daemon_not_running"
 	}
-	for _, classify := range errorClassifiers {
+	for _, classify := range errorClassifiers() {
 		if code := classify(err); code != "" {
 			return code
 		}
@@ -27,11 +27,13 @@ func ClassifyError(err error) string {
 }
 
 // errorClassifiers lists the classifier chain in priority order.
-var errorClassifiers = []func(error) string{
-	classifyRPCError,
-	classifyMemoryError,
-	classifyUsageError,
-	classifyAPIError,
+func errorClassifiers() []func(error) string {
+	return []func(error) string{
+		classifyRPCError,
+		classifyMemoryError,
+		classifyUsageError,
+		classifyAPIError,
+	}
 }
 
 // usageError marks a command-argument failure so it maps to the usage exit code.

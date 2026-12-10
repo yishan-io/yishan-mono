@@ -27,9 +27,8 @@ func newTokenCommand(deps *cmdutil.Deps) *cobra.Command {
 			if locateErr == nil {
 				daemon = client
 			}
-			result, err := account.CurrentAccessToken(cmd.Context(), daemon, locateErr, func() (account.AccessTokenResult, error) {
-				return localAccessToken(&deps.Config)
-			})
+			local := func() (account.AccessTokenResult, error) { return localAccessToken(&deps.Config) }
+			result, err := account.CurrentAccessToken(cmd.Context(), daemon, locateErr, local)
 			if err != nil {
 				return err
 			}

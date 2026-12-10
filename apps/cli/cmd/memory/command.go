@@ -100,7 +100,9 @@ func memoryTarget(command *cobra.Command) (memory.TargetParams, error) {
 		return memory.TargetParams{Scope: scope}, nil
 	case memory.ScopeProject:
 		if projectID == "" {
-			return memory.TargetParams{}, cmdutil.NewUsageError("the project scope needs --project-id or $%s", cmdutil.ProjectIDEnvKey)
+			return memory.TargetParams{}, cmdutil.NewUsageError(
+				"the project scope needs --project-id or $%s", cmdutil.ProjectIDEnvKey,
+			)
 		}
 	default:
 		return memory.TargetParams{}, cmdutil.NewUsageError("--scope must be user or project")
