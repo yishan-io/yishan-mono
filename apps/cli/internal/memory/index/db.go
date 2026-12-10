@@ -162,9 +162,18 @@ func (db *DB) GetByPath(path string) (memoryFile, bool, error) {
 }
 
 func (db *DB) AllPaths() ([]string, error) {
+	return db.paths(`SELECT path FROM memory_files`)
+}
+
+// pathsOutside lists the indexed paths of every source but source.
+func (db *DB) pathsOutside(source string) ([]string, error) {
+	return db.paths(`SELECT path FROM memory_files WHERE source != ?`, source)
+}
+
+func (db *DB) paths(query string, args ...any) ([]string, error) {
 	db.mu.RLock()
 	defer db.mu.RUnlock()
-	rows, err := db.conn.Query(`SELECT path FROM memory_files`)
+	rows, err := db.conn.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}

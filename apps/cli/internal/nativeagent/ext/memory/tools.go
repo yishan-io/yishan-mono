@@ -43,10 +43,12 @@ func (o *operations) tools() []extension.ToolDefinition {
 			"documents of this session's scopes.",
 			"Use memory_search to find past decisions, conventions and preferences before reopening them.",
 			[]string{"Search memory before you change structure, reopen a past decision or ask the user to " +
-				"repeat history. Read an entry with memory_read and a document with read before relying on a " +
-				"snippet."}, o.runSearch),
-		define("memory_read", "Read Memory", "Read one memory entry in full.",
-			"Use memory_read to read a memory entry the memory section or a search names.", nil, o.runRead),
+				"repeat history. Read an entry or a document with memory_read before relying on a snippet."},
+			o.runSearch),
+		define("memory_read", "Read Memory", "Read one memory entry, by slug, or one document a search "+
+			"found, by path, in full.",
+			"Use memory_read to read a memory entry or document the memory section or a search names.", nil,
+			o.runRead),
 		define("memory_save", "Save Memory", "Save one durable fact as a memory entry.",
 			"Use memory_save to record a lasting decision, discovery, convention or user preference.",
 			saveGuidelines, o.runSave),
@@ -100,12 +102,22 @@ func (o *operations) runSearch(ctx context.Context, raw json.RawMessage) (string
 type readInput struct {
 	Slug  string       `json:"slug"`
 	Scope memory.Scope `json:"scope"`
+	Path  string       `json:"path"`
 }
+
+// errReadWhat answers a read that names neither or both of slug and path.
+var errReadWhat = errors.New("name either an entry's slug or a document's path")
 
 func (o *operations) runRead(ctx context.Context, raw json.RawMessage) (string, any, error) {
 	in, err := decode[readInput](raw)
 	if err != nil {
 		return "", nil, err
+	}
+	if (in.Slug == "") == (in.Path == "") {
+		return "", nil, errReadWhat
+	}
+	if in.Path != "" {
+		return o.readDocument(ctx, in.Path)
 	}
 	target, err := o.target(in.Scope)
 	if err != nil {
@@ -116,6 +128,16 @@ func (o *operations) runRead(ctx context.Context, raw json.RawMessage) (string, 
 		return "", nil, err
 	}
 	return entryText(found), entryDetails(target.Scope, found), nil
+}
+
+func (o *operations) readDocument(ctx context.Context, path string) (string, any, error) {
+	doc, err := o.backend.ReadDocument(ctx, memory.ReadDocumentRequest{
+		Path: path, ProjectID: o.scope.ProjectID, RemoteHost: o.scope.RemoteHost,
+	})
+	if err != nil {
+		return "", nil, err
+	}
+	return documentText(doc), map[string]any{"path": doc.Path, "source": doc.Source, "folder": doc.Folder}, nil
 }
 
 type saveInput struct {

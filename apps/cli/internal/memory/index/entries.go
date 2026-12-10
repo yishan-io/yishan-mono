@@ -133,21 +133,5 @@ func (db *DB) ReconcileEntryDir(dir EntryDir) (ReconcileResult, error) {
 
 // pathsUnder lists the indexed paths of one source found under projectPath.
 func (db *DB) pathsUnder(projectPath string, source string) ([]string, error) {
-	db.mu.RLock()
-	defer db.mu.RUnlock()
-	rows, err := db.conn.Query(`SELECT path FROM memory_files WHERE project_path = ? AND source = ?`,
-		projectPath, source)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var paths []string
-	for rows.Next() {
-		var path string
-		if err := rows.Scan(&path); err != nil {
-			return nil, err
-		}
-		paths = append(paths, path)
-	}
-	return paths, rows.Err()
+	return db.paths(`SELECT path FROM memory_files WHERE project_path = ? AND source = ?`, projectPath, source)
 }

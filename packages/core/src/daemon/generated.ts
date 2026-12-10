@@ -561,6 +561,13 @@ export type DetectedPort = {
   processName: string;
 };
 
+export type DocumentView = {
+  path: string;
+  source: string;
+  folder?: string;
+  body: string;
+};
+
 export type FailedCheck = {
   name: string;
   workflow?: string;
@@ -654,6 +661,18 @@ export type FileWriteParams = {
   content: string;
   mode?: number;
   isNew?: boolean;
+};
+
+export type FolderView = {
+  scope: string;
+  projectId?: string;
+  path: string;
+  files: number;
+  problem?: string;
+};
+
+export type FoldersResult = {
+  folders: FolderView[];
 };
 
 export type FrontendEventsStreamResult = {
@@ -1175,6 +1194,7 @@ export type MemorySearchResult = {
   taskId?: string;
   taskTitle?: string;
   documentType?: string;
+  folder?: string;
 };
 
 export type MemorySupersedeParams = {
@@ -1466,6 +1486,12 @@ export type PullRequestReview = {
   submittedAt?: string;
 };
 
+export type ReadDocumentParams = {
+  path: string;
+  projectId?: string;
+  remoteHost?: boolean;
+};
+
 export type RecentSession = {
   agentKind: string;
   sessionId: string;
@@ -1660,6 +1686,12 @@ export type SetActiveWorkspaceResponse = {
 
 export type SetEnabledParams = {
   enabled: boolean;
+};
+
+export type SetFoldersParams = {
+  scope: string;
+  projectId?: string;
+  paths: string[];
 };
 
 export type SetRemoteAccessParams = {
@@ -2192,10 +2224,13 @@ export type DaemonMethods = {
   "memory.getConfig": { params: undefined; result: MemoryConfigResult };
   "memory.history": { params: MemoryHistoryParams; result: MemoryChangeView[] };
   "memory.list": { params: MemoryListParams; result: MemoryEntryView[] };
+  "memory.listFolders": { params: undefined; result: FoldersResult };
+  "memory.readDocument": { params: ReadDocumentParams; result: DocumentView };
   "memory.reconcile": { params: undefined; result: MemoryReconcileResult };
   "memory.render": { params: MemoryRenderParams; result: MemoryRenderResult };
   "memory.save": { params: MemorySaveParams; result: MemoryEntryView };
   "memory.search": { params: MemorySearchParams; result: MemorySearchResult[] };
+  "memory.setFolders": { params: SetFoldersParams; result: FoldersResult };
   "memory.supersede": { params: MemorySupersedeParams; result: MemoryEntryView };
   "memory.undo": { params: MemoryUndoParams; result: MemoryUndoResult };
   "memory.updateConfig": { params: MemoryUpdateConfigParams; result: OKResult };

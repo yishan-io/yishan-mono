@@ -1,15 +1,12 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "slug"
-  ],
   "properties": {
     "slug": {
       "type": "string",
       "minLength": 1,
       "maxLength": 200,
-      "description": "The entry's slug, as the memory section or a search names it."
+      "description": "The entry's slug, as the memory section or a search names it. Give slug or path."
     },
     "scope": {
       "type": "string",
@@ -17,7 +14,13 @@
         "project",
         "user"
       ],
-      "description": "The entry's scope; project by default."
+      "description": "The entry's scope; project by default. Only with slug."
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "A document's path, as a search names it. Give slug or path."
     }
   }
 }

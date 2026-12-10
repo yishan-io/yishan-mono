@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/platform/config"
@@ -81,7 +82,7 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service := &Service{db: db, now: time.Now, taskContexts: make(map[string]index.TaskContextRef)}
 	service.registerTaskContexts(
 		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-1", ProjectID: "project-1"}},
 	)
@@ -122,7 +123,7 @@ func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
-	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service := &Service{db: db, now: time.Now, taskContexts: make(map[string]index.TaskContextRef)}
 	for _, path := range append(paths, nestedPath) {
 		if err := service.OnFileChanged(path, worktree, "project-1"); err != nil {
 			t.Fatal(err)
@@ -150,7 +151,7 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 		t.Fatal(err)
 	}
 	symlinkPlan := filepath.Join(worktree, config.ContextDirName(), "task-context", "task-delete", "plan.md")
-	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service := &Service{db: db, now: time.Now, taskContexts: make(map[string]index.TaskContextRef)}
 	service.registerTaskContexts(
 		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-delete", ProjectID: "project-1"}},
 	)
@@ -204,7 +205,7 @@ func TestService_ReconcileAndIncrementalIndexAgreeOnSymlinkedTaskContextPath(t *
 	if err := os.WriteFile(linkedPlan, []byte("symlinked plan phrase"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service := &Service{db: db, now: time.Now, taskContexts: make(map[string]index.TaskContextRef)}
 	refs := []index.TaskContextRef{{Directory: taskRoot, TaskID: "task-1", ProjectID: "project-1"}}
 
 	if _, err := service.Reconcile(nil, refs); err != nil {
