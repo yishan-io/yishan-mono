@@ -58,6 +58,9 @@ type Deps struct {
 
 	// CreateFollowUp is attached after the agent service is composed.
 	CreateFollowUp CreateFollowUp
+	// ClaudeOpensInTerminal reports whether the user runs Claude Code in a
+	// terminal (mode A) instead of a chat; nil means a chat.
+	ClaudeOpensInTerminal func(context.Context) bool
 
 	// WorkspaceAvailabilityChanged refreshes consumers whose roots depend on
 	// the set of resolvable local workspaces.

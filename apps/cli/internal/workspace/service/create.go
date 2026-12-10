@@ -74,6 +74,7 @@ func (s *Service) publishCreateCompleted(plan workspace.CreatePlan, created work
 	if result.SessionID != "" {
 		payload["taskRunSessionId"] = result.SessionID
 		payload["taskRunTitle"] = result.Title
+		payload["taskRunAgent"] = result.Agent
 	}
 	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateCompleted, Payload: payload})
 }

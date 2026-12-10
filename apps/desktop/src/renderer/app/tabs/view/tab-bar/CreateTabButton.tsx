@@ -1,5 +1,5 @@
 import { Box, IconButton, Menu, MenuItem } from "@mui/material";
-import { agentSessionStore } from "@renderer/domains/agent";
+import { agentSessionStore, openClaudeCode } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { createNewWhiteboard } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
@@ -28,10 +28,10 @@ export function CreateTabButton({ workspaceId }: { workspaceId: string }) {
     },
     {
       shortcutId: "open-claude-chat",
-      label: t("tabs.createMenu.claudeChat"),
-      icon: <AgentIcon agentKind="claude" context="tabMenu" decorative />,
-      open: () =>
-        agentSessionStore.getState().open({ workspaceId, title: t("agentChat.claude.title"), cwd, agent: "claude" }),
+      label: t("tabs.createMenu.claudeCode"),
+      icon: <AgentIcon agentKind="claude" context="tabMenu" decorative mono />,
+      // A chat or a terminal, as the user set in Settings → Agent CLIs.
+      open: () => void openClaudeCode({ workspaceId, title: t("agentChat.claude.title"), cwd }),
     },
     {
       shortcutId: "open-whiteboard",

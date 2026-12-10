@@ -3,7 +3,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { RecentAgentSessions } from "./RecentAgentSessions";
@@ -20,6 +20,7 @@ vi.mock("@renderer/domains/terminal", () => ({
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "agent.listRecentSessions": mocks.fetchRecentSessions,
+    "preferences.get": async () => ({ found: false }),
   })),
 );
 
@@ -73,7 +74,7 @@ describe("RecentAgentSessions", () => {
     expect(agentSessionStore.getState().sessions["history-1"]?.fresh).toBeUndefined();
   });
 
-  it("resumes a Claude Code session in a terminal", async () => {
+  const claudeSession = () =>
     mocks.fetchRecentSessions.mockResolvedValueOnce({
       sessions: [
         {
@@ -85,14 +86,35 @@ describe("RecentAgentSessions", () => {
         },
       ],
     });
+
+  it("opens a Claude Code session as a Claude chat by default", async () => {
+    claudeSession();
     renderWithQueryClient(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
     fireEvent.click(await screen.findByRole("button", { name: /Fix the build/ }));
 
-    expect(mocks.openTerminal).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      title: "Fix the build",
-      launchCommand: "claude --resume claude-1",
-      agentKind: "claude",
-    });
+    await waitFor(() =>
+      expect(agentSessionStore.getState().sessions["claude-1"]).toMatchObject({
+        agent: "claude",
+        workspaceId: "workspace-1",
+        title: "Fix the build",
+      }),
+    );
+    expect(mocks.openTerminal).not.toHaveBeenCalled();
+  });
+
+  it("resumes a Claude Code session in a terminal from the row's other button", async () => {
+    claudeSession();
+    renderWithQueryClient(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
+    fireEvent.click(await screen.findByRole("button", { name: "agentChat.claude.openInTerminal" }));
+
+    await waitFor(() =>
+      expect(mocks.openTerminal).toHaveBeenCalledWith({
+        workspaceId: "workspace-1",
+        title: "Fix the build",
+        launchCommand: "claude --resume claude-1",
+        agentKind: "claude",
+      }),
+    );
+    expect(agentSessionStore.getState().sessions["claude-1"]).toBeUndefined();
   });
 });

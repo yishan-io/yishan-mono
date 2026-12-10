@@ -312,7 +312,9 @@
       "notInWorkspace": "此工作区中不存在 {{path}}。"
     },
     "claude": {
-      "title": "Claude Code"
+      "title": "Claude Code",
+      "openInTerminal": "在终端中打开",
+      "openAsChat": "以聊天打开"
     },
     "permissionMode": {
       "current": "权限模式：{{mode}}",

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   closeTab: vi.fn(),
   reloadWebview: vi.fn(),
   openAgentChat: vi.fn(),
+  openClaudeCode: vi.fn(),
   selectTab: vi.fn(),
   selectPaneTab: vi.fn(),
 }));
@@ -27,6 +28,7 @@ vi.mock("@renderer/domains/files", () => ({ createNewWhiteboard: vi.fn() }));
 vi.mock("@renderer/domains/terminal", () => ({ terminalSessionStore: { getState: () => ({ open: vi.fn() }) } }));
 vi.mock("@renderer/domains/agent", () => ({
   agentSessionStore: { getState: () => ({ open: mocks.openAgentChat }) },
+  openClaudeCode: mocks.openClaudeCode,
 }));
 vi.mock("@renderer/domains/workspace", () => ({
   getWorkspaces: () => [{ id: "w1", localPath: "/repo" }],
@@ -135,5 +137,17 @@ describe("useTabShortcuts", () => {
     press("a", { shift: true });
 
     expect(mocks.openAgentChat).toHaveBeenCalledWith({ workspaceId: "w1", cwd: "/repo" });
+  });
+
+  it("opens Claude Code in the active workspace", () => {
+    renderShortcuts();
+
+    press("c", { shift: true });
+
+    expect(mocks.openClaudeCode).toHaveBeenCalledWith({
+      workspaceId: "w1",
+      cwd: "/repo",
+      title: "agentChat.claude.title",
+    });
   });
 });

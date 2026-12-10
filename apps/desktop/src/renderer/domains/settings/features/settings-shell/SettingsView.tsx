@@ -15,6 +15,7 @@ import {
   AgentCliSettingsView,
   AgentProviderSettingsView,
   CLISettingsView,
+  ClaudeOpenInSettingsView,
   ComputerUseSettingsView,
   DaemonSettingsView,
   EditorSettingsView,
@@ -100,7 +101,12 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
     case "memory":
       return <MemorySettingsView />;
     case "agentCli":
-      return <AgentCliSettingsView />;
+      return (
+        <Stack spacing={2}>
+          <ClaudeOpenInSettingsView />
+          <AgentCliSettingsView />
+        </Stack>
+      );
     case "workspace":
       return <WorkspaceSettingsView />;
     case "localTags":

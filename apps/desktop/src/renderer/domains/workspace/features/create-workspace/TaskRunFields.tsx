@@ -19,7 +19,7 @@ type Props = {
 
 /**
  * The optional task run in the new workspace: what to do, which agent does it, and with which of that agent's
- * models (none picked means the agent's default). The Yishan agent runs it in a chat, Claude Code in a terminal.
+ * models (none picked means the agent's default). Both run it in a chat; Claude Code runs in a terminal instead when the user set it so.
  */
 export function TaskRunFields({
   prompt,

@@ -16,18 +16,33 @@ import (
 // prompt never passes through shell quoting.
 const taskPromptEnv = "YISHAN_TASK_PROMPT"
 
-// runTaskRun starts the task run a new workspace was created for. A CLI
-// agent's run opens in a terminal of the workspace; any other run goes to the
-// create follow-up (the Yishan agent).
+// runTaskRun starts the task run a new workspace was created for. The create
+// follow-up (the agent service) runs it as a chat: the Yishan agent's, or a
+// Claude Code chat (mode B). A Claude run opens in a terminal instead when
+// the user chose that, or when its chat fails to start.
 func (s *Service) runTaskRun(plan workspace.CreatePlan, created workspace.Workspace) workspace.TaskRunResult {
-	if plan.LocalCreate != nil && plan.LocalCreate.TaskRun != nil &&
-		plan.LocalCreate.TaskRun.AgentKind == agentkind.Claude {
-		return s.startTerminalTaskRun(created, *plan.LocalCreate.TaskRun)
+	if plan.LocalCreate == nil || plan.LocalCreate.TaskRun == nil ||
+		plan.LocalCreate.TaskRun.AgentKind != agentkind.Claude {
+		if s.deps.CreateFollowUp == nil {
+			return workspace.TaskRunResult{}
+		}
+		return s.deps.CreateFollowUp.AfterCreate(plan, created)
 	}
-	if s.deps.CreateFollowUp == nil {
-		return workspace.TaskRunResult{}
+	taskRun := *plan.LocalCreate.TaskRun
+	if s.claudeOpensInTerminal() || s.deps.CreateFollowUp == nil {
+		return s.startTerminalTaskRun(created, taskRun)
 	}
-	return s.deps.CreateFollowUp.AfterCreate(plan, created)
+	if result := s.deps.CreateFollowUp.AfterCreate(plan, created); result.Status != "failed" {
+		return result
+	}
+	log.Warn().Str("workspaceId", created.ID).Msg("task run: the Claude Code chat failed; opening a terminal")
+	return s.startTerminalTaskRun(created, taskRun)
+}
+
+// claudeOpensInTerminal reports whether the user chose to run Claude Code in
+// a terminal (mode A) rather than as a chat.
+func (s *Service) claudeOpensInTerminal() bool {
+	return s.deps.ClaudeOpensInTerminal != nil && s.deps.ClaudeOpensInTerminal(context.Background())
 }
 
 // startTerminalTaskRun opens a terminal in the workspace and types the agent

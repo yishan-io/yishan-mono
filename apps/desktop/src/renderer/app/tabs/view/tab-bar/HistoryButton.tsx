@@ -26,8 +26,8 @@ export function HistoryButton({ workspaceId }: { workspaceId: string }) {
           cwd={cwd}
           anchorEl={anchorEl}
           onClose={() => setAnchorEl(null)}
-          onSelectSession={(session, title) =>
-            openRecentAgentChat({ chat: session, workspaceId, cwd: session.cwd?.trim() || cwd, title })
+          onSelectSession={(session, title, openIn) =>
+            openRecentAgentChat({ chat: session, workspaceId, cwd: session.cwd?.trim() || cwd, title, openIn })
           }
         />
       ) : null}

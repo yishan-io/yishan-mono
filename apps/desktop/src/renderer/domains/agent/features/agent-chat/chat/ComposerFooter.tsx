@@ -6,6 +6,7 @@ import { isAgentSessionBusy } from "../../../chat/types";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";
+import { OpenInTerminalButton } from "./OpenInTerminalButton";
 import { PermissionModeControl } from "./PermissionModeControl";
 import { RoundButton } from "./RoundButton";
 import { SessionModelSelector } from "./SessionModelSelector";
@@ -19,7 +20,7 @@ type Props = {
   onSubmit: () => void;
 };
 
-/** The composer action bar: model selector, Claude's permission mode, usage details, stop/submit. */
+/** The composer action bar: model selector, Claude's permission mode and terminal hand-off, usage, stop/submit. */
 export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCompact, onSubmit }: Props) {
   const { t } = useTranslation();
   const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
@@ -47,6 +48,7 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
       />
       <Box sx={{ flex: 1 }} />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, overflow: "visible" }}>
+        <OpenInTerminalButton tabId={tabId} />
         {isAgentSessionBusy(sessionState) ? (
           <RoundButton label={t("agentChat.composer.stop")} tone="error" size={34} onClick={() => void handleAbort()}>
             <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: "currentColor" }} />

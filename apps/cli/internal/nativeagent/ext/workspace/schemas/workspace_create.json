@@ -30,12 +30,12 @@
     },
     "taskRunModel": {
       "type": "string",
-      "description": "Optional model override for the launched agent."
+      "description": "Optional model override for the launched agent: provider/id for the Yishan agent, a Claude Code model alias such as opus for Claude Code."
     },
     "taskRunAgent": {
       "type": "string",
       "enum": ["yishan", "claude"],
-      "description": "Agent for the task run: yishan (the Yishan agent, default) or claude (Claude Code)."
+      "description": "Agent for the task run: yishan (the Yishan agent, default) or claude (Claude Code, opened as a chat, or in a terminal when the user set Claude Code to open there)."
     }
   }
 }

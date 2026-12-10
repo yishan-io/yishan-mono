@@ -110,7 +110,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
           <Message text={hasStarted ? t("workspace.gone") : ""} />
         ) : !selected ? (
           <Message text={t("workspace.noSessions")} />
-        ) : selected.kind === "ys" ? (
+        ) : selected.surface === "chat" ? (
           <ConversationView key={selected.sessionId} sessionId={selected.sessionId} />
         ) : (
           <TerminalTabView key={selected.sessionId} sessionId={selected.sessionId} />

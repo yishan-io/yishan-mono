@@ -1,4 +1,4 @@
-import { agentSessionStore } from "@renderer/domains/agent";
+import { agentSessionStore, openClaudeCode } from "@renderer/domains/agent";
 import { openBrowser, reloadWebview } from "@renderer/domains/browser";
 import { createNewWhiteboard } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
@@ -65,6 +65,15 @@ export function useTabShortcuts(): void {
     const cwd = getWorkspaces().find((workspace) => workspace.id === workspaceId)?.localPath;
     if (workspaceId && cwd) {
       agentSessionStore.getState().open({ workspaceId, cwd });
+    }
+  });
+
+  useHotkey(appHotkeys["open-claude-chat"], () => {
+    const workspaceId = getActiveWorkspaceId();
+    const cwd = getWorkspaces().find((workspace) => workspace.id === workspaceId)?.localPath;
+    if (workspaceId && cwd) {
+      // A chat or a terminal, as the user set in Settings → Agent CLIs.
+      void openClaudeCode({ workspaceId, cwd, title: t("agentChat.claude.title") });
     }
   });
 

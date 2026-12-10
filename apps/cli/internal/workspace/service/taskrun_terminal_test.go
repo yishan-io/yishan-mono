@@ -15,33 +15,42 @@ func claudeTaskRunPlan(prompt, model string) workspace.CreatePlan {
 	}}
 }
 
-// followUpSpy records whether a task run reached the create follow-up.
-type followUpSpy struct{ called bool }
+// followUpSpy records whether a task run reached the create follow-up, and
+// answers with result (a started ys chat when unset).
+type followUpSpy struct {
+	called bool
+	result workspace.TaskRunResult
+}
 
 func (s *followUpSpy) AfterCreate(workspace.CreatePlan, workspace.Workspace) workspace.TaskRunResult {
 	s.called = true
-	return workspace.TaskRunResult{Status: "started", SessionID: "ys-session"}
+	if s.result.Status != "" {
+		return s.result
+	}
+	return workspace.TaskRunResult{Status: "started", SessionID: "ys-session", Agent: "ys"}
 }
 
-func TestRunTaskRun_ClaudeOpensATerminalInTheWorkspace(t *testing.T) {
+func opensInTerminal(context.Context) bool { return true }
+
+// terminalTaskRunService runs task runs with real terminals whose shell is
+// cat, so nothing runs the typed line.
+func terminalTaskRunService(t *testing.T, deps Deps) (*Service, *terminal.Manager) {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("needs a POSIX pty")
 	}
-	// The terminal starts $SHELL; cat stands in for it, so nothing runs the typed line.
 	t.Setenv("SHELL", "/bin/cat")
 	terminals := terminal.NewManager()
-	followUp := &followUpSpy{}
-	svc := New(Deps{Terminals: terminals, CreateFollowUp: followUp})
-	created := workspace.Workspace{ID: "ws-1", Path: t.TempDir()}
-	t.Cleanup(func() { terminals.StopAllForWorkspace(context.Background(), created.ID) })
+	deps.Terminals = terminals
+	t.Cleanup(func() { terminals.StopAllForWorkspace(context.Background(), "ws-1") })
+	return New(deps), terminals
+}
 
-	result := svc.runTaskRun(claudeTaskRunPlan("fix the build", ""), created)
-
+// assertClaudeTerminal checks the one terminal a Claude task run opened.
+func assertClaudeTerminal(t *testing.T, terminals *terminal.Manager, result workspace.TaskRunResult) {
+	t.Helper()
 	if result != (workspace.TaskRunResult{Status: "started"}) {
 		t.Fatalf("result = %+v, want started without a chat session", result)
-	}
-	if followUp.called {
-		t.Fatal("a Claude task run reached the Yishan agent")
 	}
 	sessions := terminals.ListSessions(terminal.ListSessionsRequest{})
 	if len(sessions) != 1 {
@@ -54,9 +63,48 @@ func TestRunTaskRun_ClaudeOpensATerminalInTheWorkspace(t *testing.T) {
 	}
 }
 
+func TestRunTaskRun_ClaudeOpensAChatByDefault(t *testing.T) {
+	chat := workspace.TaskRunResult{Status: "started", SessionID: "claude-1", Title: "Task: x", Agent: "claude"}
+	followUp := &followUpSpy{result: chat}
+	svc, terminals := terminalTaskRunService(t, Deps{CreateFollowUp: followUp})
+
+	result := svc.runTaskRun(claudeTaskRunPlan("x", ""), workspace.Workspace{ID: "ws-1", Path: t.TempDir()})
+
+	if result != chat || !followUp.called {
+		t.Fatalf("result = %+v, follow-up called = %v", result, followUp.called)
+	}
+	if sessions := terminals.ListSessions(terminal.ListSessionsRequest{}); len(sessions) != 0 {
+		t.Fatalf("a chat run opened terminals: %+v", sessions)
+	}
+}
+
+func TestRunTaskRun_ClaudeOpensATerminalWhenTheUserChoseIt(t *testing.T) {
+	followUp := &followUpSpy{}
+	svc, terminals := terminalTaskRunService(t, Deps{CreateFollowUp: followUp, ClaudeOpensInTerminal: opensInTerminal})
+
+	result := svc.runTaskRun(claudeTaskRunPlan("fix the build", ""), workspace.Workspace{ID: "ws-1", Path: t.TempDir()})
+
+	if followUp.called {
+		t.Fatal("a terminal Claude task run reached the agent service")
+	}
+	assertClaudeTerminal(t, terminals, result)
+}
+
+func TestRunTaskRun_ClaudeFallsBackToATerminalWhenTheChatFails(t *testing.T) {
+	followUp := &followUpSpy{result: workspace.TaskRunResult{Status: "failed"}}
+	svc, terminals := terminalTaskRunService(t, Deps{CreateFollowUp: followUp})
+
+	result := svc.runTaskRun(claudeTaskRunPlan("fix the build", ""), workspace.Workspace{ID: "ws-1", Path: t.TempDir()})
+
+	if !followUp.called {
+		t.Fatal("the chat was not tried first")
+	}
+	assertClaudeTerminal(t, terminals, result)
+}
+
 func TestRunTaskRun_ClaudeFailsWithoutTerminals(t *testing.T) {
 	followUp := &followUpSpy{}
-	svc := New(Deps{CreateFollowUp: followUp})
+	svc := New(Deps{CreateFollowUp: followUp, ClaudeOpensInTerminal: opensInTerminal})
 
 	result := svc.runTaskRun(claudeTaskRunPlan("x", ""), workspace.Workspace{ID: "ws"})
 

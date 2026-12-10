@@ -107,6 +107,9 @@ func renderWorkspaceCreateCompletion(out io.Writer, workspaceID string, complete
 		fmt.Fprintln(out, "Task run:", status)
 		if sessionID := completed.TaskRunSessionID; sessionID != "" {
 			fmt.Fprintln(out, "Task run session:", sessionID)
+			if agent := completed.TaskRunAgent; agent != "" {
+				fmt.Fprintln(out, "Task run agent:", agent)
+			}
 		}
 		if title := completed.TaskRunTitle; title != "" {
 			fmt.Fprintln(out, "Task run title:", strings.Join(strings.Fields(title), " "))

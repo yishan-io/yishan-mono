@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
 import { sessionQueries } from "../../../queries/sessionQueries";
 import { formatAgentSessionTitle } from "../skillText";
+import { ClaudeOpenOtherWayButton } from "./ClaudeOpenOtherWayButton";
 import { RecentAgentChatIcon } from "./RecentAgentChatIcon";
 import { openRecentAgentChat } from "./openRecentAgentChat";
 
@@ -68,30 +69,36 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                 session.sessionName,
               ) || t("launch.recent.defaultTitle");
             return (
-              <Button
-                key={`${session.agentKind}:${session.sessionId}`}
-                variant="text"
-                color="inherit"
-                onClick={() => openRecentAgentChat({ chat: session, workspaceId, cwd, title })}
-                sx={{ justifyContent: "space-between", textAlign: "left", gap: 1 }}
-              >
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                  <RecentAgentChatIcon agentKind={session.agentKind} />
-                  <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {title}
-                  </Box>
-                </Box>
-                <Typography
-                  component="span"
-                  variant="caption"
-                  sx={{
-                    color: "text.secondary",
-                    flexShrink: 0,
-                  }}
+              <Box key={`${session.agentKind}:${session.sessionId}`} sx={{ display: "flex", alignItems: "center" }}>
+                <Button
+                  variant="text"
+                  color="inherit"
+                  onClick={() => openRecentAgentChat({ chat: session, workspaceId, cwd, title })}
+                  sx={{ flex: 1, minWidth: 0, justifyContent: "space-between", textAlign: "left", gap: 1 }}
                 >
-                  {formatTimeAgo(session.timestamp, t)}
-                </Typography>
-              </Button>
+                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                    <RecentAgentChatIcon agentKind={session.agentKind} />
+                    <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {title}
+                    </Box>
+                  </Box>
+                  <Typography
+                    component="span"
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {formatTimeAgo(session.timestamp, t)}
+                  </Typography>
+                </Button>
+                {session.agentKind === "claude" ? (
+                  <ClaudeOpenOtherWayButton
+                    onOpen={(openIn) => openRecentAgentChat({ chat: session, workspaceId, cwd, title, openIn })}
+                  />
+                ) : null}
+              </Box>
             );
           })}
         </Box>
