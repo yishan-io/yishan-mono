@@ -13,6 +13,7 @@ import (
 const (
 	widgetPreferenceScope = "user"
 	usageWidgetKey        = "subscriptionUsage.settings"
+	portsWidgetKey        = "terminal.ports.settings"
 )
 
 // widgetSwitches hands each widget switch, by its preference key, to the

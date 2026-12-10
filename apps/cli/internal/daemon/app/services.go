@@ -102,6 +102,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Recent = newRecentSessions(agent)
 	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
+	switches[portsWidgetKey] = in.Terminals.SetPortScanEnabled
 	startPullRequestAutoFix(s, in, st, svc.NativeAgent)
 	switches.loadStored(context.Background(), st.Preferences)
 	indexFileChanges(in, s, svc.Memory, lc)
