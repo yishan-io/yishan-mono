@@ -72,25 +72,38 @@ type (
 	EventSessionInfo   struct{ Name string }
 	// EventPermissionMode reports a Claude Code session's new permission mode.
 	EventPermissionMode struct{ Mode string }
+	// EventSubagentStarted and EventSubagentFinished report a sub-agent the
+	// agent started on its own, such as a Claude Code Agent tool run.
+	EventSubagentStarted struct {
+		RunID, ChildSessionID, Role, Prompt, ToolCallID string
+		Background                                      bool
+	}
+	EventSubagentFinished struct {
+		// Status is "completed", "failed" or "cancelled".
+		RunID, ChildSessionID, Role, Status, Summary string
+		TotalTokens                                  int
+	}
 )
 
-func (EventAgentStart) isEvent()      {}
-func (EventAgentEnd) isEvent()        {}
-func (EventAgentSettled) isEvent()    {}
-func (EventTurnStart) isEvent()       {}
-func (EventTurnEnd) isEvent()         {}
-func (EventMessageStart) isEvent()    {}
-func (EventMessageDelta) isEvent()    {}
-func (EventMessageEnd) isEvent()      {}
-func (EventToolStart) isEvent()       {}
-func (EventToolUpdate) isEvent()      {}
-func (EventToolEnd) isEvent()         {}
-func (EventQueue) isEvent()           {}
-func (EventCompactionStart) isEvent() {}
-func (EventCompactionEnd) isEvent()   {}
-func (EventThinkingLevel) isEvent()   {}
-func (EventSessionInfo) isEvent()     {}
-func (EventPermissionMode) isEvent()  {}
+func (EventAgentStart) isEvent()       {}
+func (EventAgentEnd) isEvent()         {}
+func (EventAgentSettled) isEvent()     {}
+func (EventTurnStart) isEvent()        {}
+func (EventTurnEnd) isEvent()          {}
+func (EventMessageStart) isEvent()     {}
+func (EventMessageDelta) isEvent()     {}
+func (EventMessageEnd) isEvent()       {}
+func (EventToolStart) isEvent()        {}
+func (EventToolUpdate) isEvent()       {}
+func (EventToolEnd) isEvent()          {}
+func (EventQueue) isEvent()            {}
+func (EventCompactionStart) isEvent()  {}
+func (EventCompactionEnd) isEvent()    {}
+func (EventThinkingLevel) isEvent()    {}
+func (EventSessionInfo) isEvent()      {}
+func (EventPermissionMode) isEvent()   {}
+func (EventSubagentStarted) isEvent()  {}
+func (EventSubagentFinished) isEvent() {}
 
 // persistGrace is how long a MessageEnd waits for the SDK's next event before
 // it is delivered on its own. The SDK persists a message right after its

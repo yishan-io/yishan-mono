@@ -108,6 +108,8 @@ func claudeRPCError(err error) error {
 		return NewAgentSessionError(rpc.CodeServerError, ReasonAbortTimeout, err.Error())
 	case errors.Is(err, claudestream.ErrEntryNotFound), errors.Is(err, claudestream.ErrUnknownPermissionMode):
 		return invalidParams(err.Error())
+	case isSubagentNotFound(err):
+		return NewAgentSessionError(rpc.CodeNotFound, ReasonSubagentNotFound, err.Error())
 	default:
 		return toRPCError(err)
 	}

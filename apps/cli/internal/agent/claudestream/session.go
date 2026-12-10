@@ -72,10 +72,12 @@ type Session struct {
 	proc       *process
 	translator *Translator
 	listeners  map[int]func(conversation.Event)
-	nextID     int
-	state      State
-	stopped    bool
-	idle       *time.Timer
+	// childListeners take sub-agent stream events, by sub-agent id.
+	childListeners map[string]map[int]func(conversation.Event)
+	nextID         int
+	state          State
+	stopped        bool
+	idle           *time.Timer
 	// settled is closed when the running turn settles.
 	settled chan struct{}
 	// asks cancels the can_use_tool requests waiting for the user, by
@@ -99,7 +101,8 @@ func Open(ctx context.Context, opts Options) (*Session, error) {
 	s := &Session{
 		opts: opts, translator: NewTranslator(), listeners: map[int]func(conversation.Event){},
 		state: State{CWD: opts.CWD, PermissionMode: DefaultPermissionMode}, settled: make(chan struct{}),
-		asks: map[string]context.CancelCauseFunc{},
+		asks:           map[string]context.CancelCauseFunc{},
+		childListeners: map[string]map[int]func(conversation.Event){},
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

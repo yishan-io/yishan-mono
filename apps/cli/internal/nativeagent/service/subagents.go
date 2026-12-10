@@ -75,7 +75,7 @@ func (s *Service) closeReadingChild(id string) {
 	}
 	s.mu.Unlock()
 	if reading {
-		open.session.Stop()
+		open.runtime().stop()
 		open.close("stopped")
 	}
 }

@@ -57,7 +57,9 @@ func Unavailable(reason error) *Service { return &Service{off: reason} }
 type openSession struct {
 	session *session.Session // nil for a Claude Code session
 	// claude is set for a Claude Code session.
-	claude      *claudestream.Session
+	claude *claudestream.Session
+	// claudeChild is set for a Claude Code sub-agent opened for reading.
+	claudeChild *claudeChildView
 	tabID       string
 	paneID      string
 	workspaceID string

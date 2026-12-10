@@ -28,6 +28,9 @@ type Translator struct {
 	message *pendingMessage
 	held    []conversation.Event
 	compact compaction
+	subs    subagents
+	// isChild marks a sub-agent's translator, which takes its own lines.
+	isChild bool
 
 	// Model is the model of the latest turn.
 	Model string
@@ -66,7 +69,7 @@ type pendingMessage struct {
 
 // NewTranslator creates a translator for one session.
 func NewTranslator() *Translator {
-	return &Translator{toolNames: map[string]string{}, ContextWindows: map[string]int{}}
+	return &Translator{toolNames: map[string]string{}, ContextWindows: map[string]int{}, subs: newSubagents()}
 }
 
 // Running says a turn is in progress.
@@ -79,14 +82,16 @@ func (t *Translator) MarkAborting() {
 	}
 }
 
-// Handle maps one stdout line. Lines it does not translate (control traffic,
-// status, rate limits, sub-agent streams) map to nothing.
+// Handle maps one stdout line. A sub-agent's lines go to its own translator
+// (see TakeChildEvents); lines it does not translate (control traffic, rate
+// limits) map to nothing.
 func (t *Translator) Handle(raw []byte) []conversation.Event {
 	var l line
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return nil
 	}
-	if l.isSubagent() {
+	if l.isSubagent() && !t.isChild {
+		t.handleChild(raw, l)
 		return nil
 	}
 	switch l.Type {
@@ -120,6 +125,12 @@ func (t *Translator) handleSystem(l line) []conversation.Event {
 		return t.handleStatus(l)
 	case "compact_boundary":
 		return t.compactionBoundary(l)
+	case "task_started":
+		return t.taskStarted(l)
+	case "task_notification":
+		return t.taskNotification(l)
+	case "background_tasks_changed":
+		t.subs.background = len(l.Tasks)
 	}
 	return nil
 }

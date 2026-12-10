@@ -36,15 +36,18 @@ type agentRuntime interface {
 
 // runtime returns the session's runtime.
 func (o *openSession) runtime() agentRuntime {
-	if o.claude != nil {
+	switch {
+	case o.claude != nil:
 		return claudeRuntime{s: o.claude, events: o.events}
+	case o.claudeChild != nil:
+		return claudeChildRuntime{o.claudeChild}
 	}
 	return ysRuntime{o.session}
 }
 
 // agent names the session's agent.
 func (o *openSession) agent() string {
-	if o.claude != nil {
+	if o.claude != nil || o.claudeChild != nil {
 		return AgentClaude
 	}
 	return AgentYs
@@ -52,7 +55,7 @@ func (o *openSession) agent() string {
 
 // requireYs refuses a call the session's agent does not support.
 func requireYs(open *openSession, method string) error {
-	if open.claude == nil {
+	if open.session != nil {
 		return nil
 	}
 	return NewAgentSessionError(rpc.CodeInvalidRequest, ReasonUnsupported,

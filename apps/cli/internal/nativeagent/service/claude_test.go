@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -58,7 +59,10 @@ while IFS= read -r line; do
 done
 `
 
-func newClaudeFixture(t *testing.T) *fixture {
+func newClaudeFixture(t *testing.T) *fixture { t.Helper(); return newClaudeFixtureAt(t, "") }
+
+// newClaudeFixtureAt runs Claude sessions whose transcript is at transcript.
+func newClaudeFixtureAt(t *testing.T, transcript string) *fixture {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake claude is a shell script")
@@ -71,7 +75,7 @@ func newClaudeFixture(t *testing.T) *fixture {
 	f.service.deps.Claude = func(ctx context.Context, launch ClaudeLaunch) (*claudestream.Session, error) {
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: launch.SessionID, CWD: launch.CWD, Binary: script, Env: os.Environ(),
-			Transcript: func() (string, error) { return "", nil }, UI: launch.UI,
+			Transcript: func() (string, error) { return transcript, nil }, UI: launch.UI,
 		})
 	}
 	return f
@@ -260,5 +264,56 @@ func TestClaudeSession_compactReportsTheCompaction(t *testing.T) {
 	}
 	if _, types := sink.delivered(); !slices.Equal(types, []string{"compaction_start", "compaction_end"}) {
 		t.Fatalf("events %q", types)
+	}
+}
+
+func TestClaudeSession_showsItsSubagentsReadOnly(t *testing.T) {
+	dir := t.TempDir()
+	sub := filepath.Join(dir, "c1", "subagents")
+	if err := os.MkdirAll(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		"agent-abc.meta.json": `{"agentType":"Explore","toolUseId":"toolu_1","finished":true}`,
+		"agent-abc.jsonl": `{"type":"user","isSidechain":true,"uuid":"u1","timestamp":"2026-12-10T07:32:16.000Z",` +
+			`"message":{"role":"user","content":"Look"}}` + "\n",
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(sub, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := newClaudeFixtureAt(t, filepath.Join(dir, "c1.jsonl"))
+	f.startClaude(t, "c1")
+	page, err := f.service.GetMessages(t.Context(), AgentSessionGetMessagesParams{SessionID: "c1"})
+	if err != nil || len(page.Subagents) != 1 || page.Subagents[0].ToolCallID != "toolu_1" ||
+		page.Subagents[0].Status != "completed" {
+		t.Fatalf("getMessages = %+v, %v", page, err)
+	}
+	opened, err := f.service.OpenSubagent(t.Context(), nil, AgentSessionOpenSubagentParams{
+		Protocol: AgentSessionProtocol, SessionID: "c1", ChildSessionID: "abc",
+	})
+	if err != nil || opened.Snapshot.ParentSessionID != "c1" || opened.Snapshot.Agent != AgentClaude ||
+		!slices.Contains(opened.Snapshot.Unsupported, MethodAgentSessionPrompt) {
+		t.Fatalf("openSubagent = %+v, %v", opened, err)
+	}
+	child, err := f.service.GetMessages(t.Context(), AgentSessionGetMessagesParams{SessionID: "abc"})
+	if err != nil || len(child.Messages) != 1 {
+		t.Fatalf("child messages = %+v, %v", child, err)
+	}
+	if _, err := f.service.Prompt(t.Context(), AgentSessionPromptParams{SessionID: "abc", Text: "x"}); err == nil {
+		t.Fatal("prompt to a Claude sub-agent was accepted")
+	}
+	_, err = f.service.OpenSubagent(t.Context(), nil, AgentSessionOpenSubagentParams{
+		Protocol: AgentSessionProtocol, SessionID: "c1", ChildSessionID: "nope",
+	})
+	if reasonOf(t, err) != ReasonSubagentNotFound {
+		t.Fatalf("unknown sub-agent err = %v", err)
+	}
+	if _, err := f.service.Stop(t.Context(), AgentSessionRef{SessionID: "c1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.lookup("abc"); err == nil || !strings.Contains(err.Error(), "abc") {
+		t.Fatalf("sub-agent view still open after its parent stopped: %v", err)
 	}
 }

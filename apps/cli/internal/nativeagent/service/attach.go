@@ -65,7 +65,13 @@ func (s *Service) GetMessages(
 		messages = append(messages, toWireMessage(message))
 	}
 	result := AgentSessionGetMessagesResult{Messages: messages, HasMore: page.HasMore}
-	if req.BeforeEntryID == "" && open.child == nil && open.claude == nil {
+	switch {
+	case req.BeforeEntryID != "" || open.child != nil:
+	case open.claude != nil:
+		if result.Subagents, err = claudeSubagentRuns(open.claude); err != nil {
+			return AgentSessionGetMessagesResult{}, err
+		}
+	default:
 		if result.Subagents, err = s.subagentRuns(ctx, open); err != nil {
 			return AgentSessionGetMessagesResult{}, toRPCError(err)
 		}

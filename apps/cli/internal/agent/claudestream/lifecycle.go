@@ -130,8 +130,10 @@ func (s *Session) handleLine(proc *process, raw []byte) {
 	}
 	wake := s.afterEventsLocked(events)
 	listeners := s.listenersLocked()
+	deliverChildren := s.childDeliveryLocked()
 	s.mu.Unlock()
 	deliver(listeners, events...)
+	deliverChildren()
 	wake()
 }
 

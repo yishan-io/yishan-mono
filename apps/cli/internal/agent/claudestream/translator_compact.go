@@ -23,8 +23,9 @@ func (t *Translator) MarkCompacting() { t.compact = compaction{manual: true} }
 // Compacting says a compaction the host asked for has not ended.
 func (t *Translator) Compacting() bool { return t.compact.manual }
 
-// Busy says a turn or a requested compaction is in progress.
-func (t *Translator) Busy() bool { return t.running || t.compact.manual }
+// Busy says a turn, a requested compaction or a background task is in
+// progress; the process must not be reaped.
+func (t *Translator) Busy() bool { return t.running || t.compact.manual || t.subs.background > 0 }
 
 func (t *Translator) handleStatus(l line) []conversation.Event {
 	switch {
