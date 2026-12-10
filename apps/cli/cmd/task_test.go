@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"yishan/apps/cli/internal/localtask/taskclient"
 
 	"github.com/spf13/cobra"
 
@@ -73,12 +74,12 @@ func TestResolveTaskScope_PrefersExplicitFlagAndFallsBackToEnvironment(t *testin
 	t.Setenv("YISHAN_PROJECT_ID", "env-project")
 
 	scope, err := resolveTaskScope("flag-project", false)
-	if err != nil || scope.projectID == nil || *scope.projectID != "flag-project" {
+	if err != nil || scope.ProjectID == nil || *scope.ProjectID != "flag-project" {
 		t.Fatalf("explicit scope = %#v, %v", scope, err)
 	}
 
 	scope, err = resolveTaskScope("", false)
-	if err != nil || scope.projectID == nil || *scope.projectID != "env-project" {
+	if err != nil || scope.ProjectID == nil || *scope.ProjectID != "env-project" {
 		t.Fatalf("environment scope = %#v, %v", scope, err)
 	}
 }
@@ -92,12 +93,12 @@ func TestResolveTaskScope_RequiresExplicitGlobalOrProject(t *testing.T) {
 		t.Fatal("expected --global conflict error")
 	}
 	scope, err := resolveTaskScope("", true)
-	if err != nil || scope.projectID != nil {
+	if err != nil || scope.ProjectID != nil {
 		t.Fatalf("global scope = %#v, %v", scope, err)
 	}
 	t.Setenv("YISHAN_PROJECT_ID", "env-project")
 	scope, err = resolveTaskScope("", true)
-	if err != nil || scope.projectID != nil {
+	if err != nil || scope.ProjectID != nil {
 		t.Fatalf("global scope with environment project = %#v, %v", scope, err)
 	}
 }
@@ -195,7 +196,7 @@ func TestRunTaskList_FiltersTasksOutsideScope(t *testing.T) {
 	if !strings.Contains(printed, "task-1") || strings.Contains(printed, "project-1") {
 		t.Fatalf("global list output = %q", printed)
 	}
-	request := client.calls[0].params.(taskListRequest)
+	request := client.calls[0].params.(taskclient.ListRequest)
 	if request.ProjectID != nil {
 		t.Fatalf("global request project = %v", *request.ProjectID)
 	}
@@ -351,7 +352,7 @@ func TestRunTaskRead_RejectsCrossScopeTaskAndUnknownID(t *testing.T) {
 		return nil
 	}
 	err := runTaskRead(command, []string{"missing"})
-	if !isRPCCode(err, rpc.CodeNotFound) {
+	if !daemonclient.IsRPCCode(err, rpc.CodeNotFound) {
 		t.Fatalf("unknown task error = %v", err)
 	}
 	if code := ClassifyError(err); code != "not_found" {
@@ -379,7 +380,7 @@ func TestLoadScopedTask_FallsBackToStableKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	task, err := loadScopedTask(client, scope, "YISHAN-12")
+	task, err := loadScopedTask(taskclient.Client{Conn: client, Scope: scope}, "YISHAN-12")
 	if err != nil || task.ID != "task-1" {
 		t.Fatalf("loadScopedTask = %#v, %v", task, err)
 	}

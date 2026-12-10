@@ -1,15 +1,13 @@
 package cmd
 
 import (
-	"fmt"
 	"strings"
-	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/localtask/taskclient"
 )
 
 var taskStartCmd = &cobra.Command{
@@ -96,24 +94,10 @@ func runTaskStart(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		var task localtask.Task
-		if err := client.Call(rpc.MethodLocalTaskCreate, input.create, &task); err != nil {
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, err := client.Start(input.create, input.workspaceID)
+		if err != nil {
 			return err
-		}
-		if input.workspaceID == "" {
-			return output.PrintAny(task)
-		}
-		var link localtask.WorkspaceLink
-		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LinkWorkspaceParams{
-			TaskID: task.ID, WorkspaceID: input.workspaceID,
-		}, &link); err != nil {
-			return fmt.Errorf(
-				"task %s was created but could not be linked to workspace %s: %w",
-				task.ID,
-				input.workspaceID,
-				err,
-			)
 		}
 		return output.PrintAny(task)
 	})
@@ -128,12 +112,12 @@ func runTaskList(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		var tasks []localtask.Task
-		if err := client.Call(rpc.MethodLocalTaskList, request, &tasks); err != nil {
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		tasks, err := client.List(request)
+		if err != nil {
 			return err
 		}
-		return output.PrintAny(filterScopedTasks(tasks, scope))
+		return output.PrintAny(tasks)
 	})
 }
 
@@ -146,20 +130,16 @@ func runTaskSearch(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		var results []localtask.SearchResult
-		search := taskSearchRequest{taskListRequest: request, Query: strings.TrimSpace(args[0])}
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		search := taskclient.SearchRequest{ListRequest: request, Query: strings.TrimSpace(args[0])}
 		if search.Query == "" {
 			return newUsageError("search query must not be empty")
 		}
-		if err := client.Call(rpc.MethodLocalTaskSearch, search, &results); err != nil {
+		tasks, err := client.Search(search)
+		if err != nil {
 			return err
 		}
-		tasks := make([]localtask.Task, 0, len(results))
-		for _, result := range results {
-			tasks = append(tasks, result.Task)
-		}
-		return output.PrintAny(filterScopedTasks(tasks, scope))
+		return output.PrintAny(tasks)
 	})
 }
 
@@ -172,18 +152,16 @@ func runTaskRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		task, resolveErr := loadScopedTask(client, scope, args[0])
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
 		}
 		if document == "task" {
-			return printTaskDocument(task.ID, "task", formatTaskBrief(task))
+			return printTaskDocument(task.ID, "task", localtask.FormatBrief(task))
 		}
-		var result localtask.DocumentResult
-		if err := client.Call(rpc.MethodLocalTaskReadDocument, localtask.ReadDocumentParams{
-			ID: task.ID, Document: document,
-		}, &result); err != nil {
+		result, err := client.ReadDocument(task.ID, document)
+		if err != nil {
 			return err
 		}
 		return printTaskDocument(result.ID, result.Document, result.Content)
@@ -199,14 +177,14 @@ func runTaskUpdate(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		task, resolveErr := loadScopedTask(client, scope, args[0])
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
 		}
 		update.ID = task.ID
-		var updated localtask.Task
-		if err := client.Call(rpc.MethodLocalTaskUpdate, update, &updated); err != nil {
+		updated, err := client.Update(update)
+		if err != nil {
 			return err
 		}
 		return output.PrintAny(updated)
@@ -225,15 +203,13 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 	if workspaceID == "" {
 		return newUsageError("--workspace-id is required")
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		task, resolveErr := loadScopedTask(client, scope, args[0])
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var link localtask.WorkspaceLink
-		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LinkWorkspaceParams{
-			TaskID: task.ID, WorkspaceID: workspaceID,
-		}, &link); err != nil {
+		link, err := client.LinkWorkspace(task.ID, workspaceID)
+		if err != nil {
 			return err
 		}
 		return output.PrintAny(link)
@@ -241,12 +217,11 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 }
 
 func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		var templates localtask.TemplatesResult
-		if err := client.Call(rpc.MethodLocalTaskGetTemplates, map[string]any{}, &templates); err != nil {
+	return withTaskDaemon(taskclient.Scope{}, func(client taskclient.Client) error {
+		templates, template, ok, err := client.AgentTemplate()
+		if err != nil {
 			return err
 		}
-		template, ok := selectAgentTemplate(templates)
 		if !ok {
 			return newUsageError("no task templates available (agentDefaultId %q)", templates.AgentDefaultID)
 		}
@@ -255,18 +230,6 @@ func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
 			"template":       template,
 		})
 	})
-}
-
-func selectAgentTemplate(templates localtask.TemplatesResult) (localtask.Template, bool) {
-	for _, template := range templates.Templates {
-		if template.ID == templates.AgentDefaultID {
-			return template, true
-		}
-	}
-	if len(templates.Templates) == 0 {
-		return localtask.Template{}, false
-	}
-	return templates.Templates[0], true
 }
 
 // registerTaskStartFlags registers the task creation flags.
@@ -313,14 +276,14 @@ func registerTaskLinkWorkspaceFlags(command *cobra.Command) {
 	command.Flags().String("workspace-id", "", "workspace ID to link (required)")
 }
 
-func readTaskScopeFlags(command *cobra.Command) (taskScope, error) {
+func readTaskScopeFlags(command *cobra.Command) (taskclient.Scope, error) {
 	projectID, err := flagString(command, "project-id")
 	if err != nil {
-		return taskScope{}, err
+		return taskclient.Scope{}, err
 	}
 	global, err := command.Flags().GetBool("global")
 	if err != nil {
-		return taskScope{}, err
+		return taskclient.Scope{}, err
 	}
 	return resolveTaskScope(projectID, global)
 }

@@ -2,11 +2,9 @@ package cmd
 
 import (
 	"github.com/spf13/cobra"
-	"yishan/apps/cli/internal/daemonclient"
+	"yishan/apps/cli/internal/localtask/taskclient"
 
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
 )
 
 var taskWriteCmd = &cobra.Command{
@@ -61,15 +59,13 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		task, resolveErr := loadScopedTask(client, scope, args[0])
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result localtask.DocumentWriteResult
-		if err := client.Call(rpc.MethodLocalTaskWriteDocument, localtask.WriteDocumentParams{
-			ID: task.ID, Document: document, Content: content,
-		}, &result); err != nil {
+		result, err := client.WriteDocument(task.ID, document, content)
+		if err != nil {
 			return err
 		}
 		return output.PrintAny(result)
@@ -85,15 +81,13 @@ func runTaskAppendNote(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		task, resolveErr := loadScopedTask(client, scope, args[0])
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result localtask.DocumentWriteResult
-		if err := client.Call(rpc.MethodLocalTaskAppendNote, localtask.AppendNoteParams{
-			ID: task.ID, Content: content,
-		}, &result); err != nil {
+		result, err := client.AppendNote(task.ID, content)
+		if err != nil {
 			return err
 		}
 		return output.PrintAny(result)
@@ -109,15 +103,13 @@ func runTaskFinish(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client daemonclient.Conn) error {
-		task, resolveErr := loadScopedTask(client, scope, args[0])
+	return withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result localtask.FinishResult
-		if err := client.Call(rpc.MethodLocalTaskFinish, localtask.FinishParams{
-			ID: task.ID, Outcome: outcome,
-		}, &result); err != nil {
+		result, err := client.Finish(task.ID, outcome)
+		if err != nil {
 			return err
 		}
 		return output.PrintAny(result)
