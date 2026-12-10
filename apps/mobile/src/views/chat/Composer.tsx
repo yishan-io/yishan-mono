@@ -16,12 +16,22 @@ type Props = {
   isEnabled: boolean;
   model: AgentSessionModelInfo | null;
   thinkingLevel: string;
-  /** False for a chat whose agent keeps its model itself (Claude Code). */
+  /** False for a chat whose agent keeps its model itself (Claude Code on an older computer). */
   canChangeModel: boolean;
+  /** A Claude Code chat's own models; null to list the computer's. */
+  sessionModels: AgentSessionModelInfo[] | null;
 };
 
 /** The message field. While the agent works a message steers it, and the button stops it when the field is empty. */
-export default function Composer({ sessionId, isWorking, isEnabled, model, thinkingLevel, canChangeModel }: Props) {
+export default function Composer({
+  sessionId,
+  isWorking,
+  isEnabled,
+  model,
+  thinkingLevel,
+  canChangeModel,
+  sessionModels,
+}: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -63,7 +73,13 @@ export default function Composer({ sessionId, isWorking, isEnabled, model, think
     >
       {error ? <Text style={[styles.error, { color: tokens.colors.tag.red }]}>{error}</Text> : null}
       {canChangeModel ? (
-        <ModelChip sessionId={sessionId} model={model} thinkingLevel={thinkingLevel} isEnabled={isEnabled} />
+        <ModelChip
+          sessionId={sessionId}
+          model={model}
+          thinkingLevel={thinkingLevel}
+          isEnabled={isEnabled}
+          sessionModels={sessionModels}
+        />
       ) : null}
       <View style={styles.row}>
         <TextInput

@@ -23,15 +23,19 @@ type AgentChatViewProps = {
 
 function AgentChatViewComponent({ sessionId: tabId, isActive = true }: AgentChatViewProps) {
   const chat = agentSessionStore((state) => state.sessions[tabId]);
+  // A Claude Code sub-agent's view takes no input: Claude starts and ends its sub-agents itself.
+  const takesNoPrompt = agentChatStore(
+    (state) => state.sessionsByTabId[tabId]?.unsupportedMethods.includes("agentSession.prompt") ?? false,
+  );
   if (!chat) return null;
   return (
     <AgentChatBody
       tabId={tabId}
       workspaceId={chat.workspaceId}
       cwd={chat.cwd}
-      // A subagent's view takes input: it steers the run, or gives the subagent more work.
+      // A Yishan subagent's view takes input: it steers the run, or gives the subagent more work.
       // A scheduled job's run takes none.
-      isReadOnly={chat.view === "scheduled"}
+      isReadOnly={chat.view === "scheduled" || takesNoPrompt}
       isEnded={chat.status === "ended"}
       isFresh={Boolean(chat.fresh)}
       isActive={isActive}

@@ -47,6 +47,10 @@ describe("thinkingLevelChoices", () => {
   it("offers none for a model that does not reason", () => {
     expect(thinkingLevelChoices(model({ reasoning: false }))).toEqual([]);
   });
+
+  it("offers a Claude Code model's own effort levels", () => {
+    expect(thinkingLevelChoices(model({ thinkingLevels: ["low", "high", "max"] }))).toEqual(["low", "high", "max"]);
+  });
 });
 
 describe("groupModelsByProvider", () => {

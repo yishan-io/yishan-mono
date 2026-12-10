@@ -15,8 +15,9 @@ export type Transcript = {
   /** The session's model and thinking level; either app can change them. */
   model: AgentSessionModelInfo | null;
   thinkingLevel: string;
-  /** A Claude Code chat keeps its model itself: the phone does not change it. */
   isClaude: boolean;
+  /** The models a Claude Code chat can switch to; null when the computer lists them (ys), or cannot say. */
+  sessionModels: AgentSessionModelInfo[] | null;
 };
 
 type AssistantContent = Extract<AgentSessionMessage, { role: "assistant" }>["content"];
@@ -37,6 +38,7 @@ export function createTranscript(
     model: snapshot.model ?? null,
     thinkingLevel: snapshot.thinkingLevel,
     isClaude: snapshot.agent === "claude",
+    sessionModels: snapshot.models ?? null,
   };
 }
 

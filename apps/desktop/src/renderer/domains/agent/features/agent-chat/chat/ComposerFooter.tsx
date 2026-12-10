@@ -24,6 +24,9 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
   const { t } = useTranslation();
   const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
+  const canCompact = agentChatStore(
+    (state) => !state.sessionsByTabId[tabId]?.unsupportedMethods.includes("agentSession.compact"),
+  );
   const handleAbort = async () => {
     if (!sessionId) return;
     try {
@@ -40,7 +43,7 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
       <UsageSummary
         tabId={tabId}
         compactDisabled={sessionState !== "idle" || !sessionId || isManualCompactPending}
-        onCompact={onCompact}
+        {...(canCompact ? { onCompact } : {})}
       />
       <Box sx={{ flex: 1 }} />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, overflow: "visible" }}>

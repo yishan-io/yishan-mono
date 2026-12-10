@@ -37,6 +37,8 @@ export type AgentChatSessionData = {
   messages: AgentMessage[];
   streamingMessage: AgentMessage | null;
   availableModels: AgentModel[];
+  /** The agentSession methods the session's agent does not serve; their controls are hidden. */
+  unsupportedMethods: readonly string[];
   currentModel: AgentModel | null;
   thinkingLevel: string | null;
   /** A Claude Code chat's permission mode; null for the Yishan agent, which has none. */
@@ -74,6 +76,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     messages: [],
     streamingMessage: null,
     availableModels: [],
+    unsupportedMethods: [],
     currentModel: null,
     thinkingLevel: null,
     permissionMode: null,

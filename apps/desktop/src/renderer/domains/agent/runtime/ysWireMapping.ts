@@ -1,3 +1,4 @@
+import { THINKING_LEVELS } from "@yishan-io/core/agentChat";
 import type { AgentSessionEvent, AgentSessionMessage } from "@yishan-io/core/daemon";
 import type {
   AgentSessionModelInfo,
@@ -151,8 +152,14 @@ export function toAgentModel(model: AgentSessionModelInfo): AgentModel {
     provider: model.provider,
     ...(model.contextWindow ? { contextWindow: model.contextWindow } : {}),
     ...(model.custom ? { custom: true, providerName: model.providerName } : {}),
+    ...(model.thinkingLevels ? { thinkingLevelMap: toThinkingLevelMap(model.thinkingLevels) } : {}),
     reasoning: model.reasoning,
   };
+}
+
+/** A Claude Code model names the levels it takes; every other level is unsupported. */
+function toThinkingLevelMap(levels: readonly string[]): Record<string, string | null> {
+  return Object.fromEntries(THINKING_LEVELS.map((level) => [level, levels.includes(level) ? level : null]));
 }
 
 /** Maps session counts to the store's stats; context usage needs the model's window. */

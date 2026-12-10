@@ -26,17 +26,23 @@ type Props = {
   sessionId: string;
   model: AgentSessionModelInfo | null;
   thinkingLevel: string;
+  /** A Claude Code chat's own models; null to list the computer's. */
+  sessionModels: AgentSessionModelInfo[] | null;
   isOpen: boolean;
   onClose: () => void;
 };
 
 /** Picks the session's model and thinking level, as the desktop's model menu and thinking control do. */
-export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, onClose }: Props) {
+export default function ModelSheet({ sessionId, model, thinkingLevel, sessionModels, isOpen, onClose }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const nodeId = useConnectionStore((state) => state.selectedNodeId);
   const isConnected = useConnectionStore((state) => state.connectionState === "connected");
-  const models = useQuery({ ...agentModelsQueryOptions(nodeId ?? ""), enabled: isOpen && isConnected && !!nodeId });
+  const computerModels = useQuery({
+    ...agentModelsQueryOptions(nodeId ?? ""),
+    enabled: isOpen && isConnected && !!nodeId && !sessionModels,
+  });
+  const models = sessionModels ? { data: sessionModels, isLoading: false, error: null } : computerModels;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");

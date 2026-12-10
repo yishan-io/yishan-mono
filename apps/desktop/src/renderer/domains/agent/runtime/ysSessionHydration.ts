@@ -20,9 +20,16 @@ const MAX_MESSAGE_PAGES = 4;
 
 const statsSequenceBySessionId = new Map<string, number>();
 
-/** Applies a start or attach snapshot: model, thinking level, run state, queue and any pending question. */
+/**
+ * Applies a start or attach snapshot: model, thinking level, run state, queue, any pending question, and what
+ * the session's agent supports. A Claude Code session also brings the models it can switch to.
+ */
 export function applyYsSnapshot(sessionId: string, snapshot: SessionSnapshot): void {
   const store = agentChatStore.getState();
+  store.setUnsupportedMethods(sessionId, snapshot.unsupported ?? []);
+  if (snapshot.models) {
+    store.setAvailableModels(sessionId, snapshot.models.map(toAgentModel));
+  }
   if (snapshot.model) {
     store.setCurrentModel(sessionId, toAgentModel(snapshot.model));
   }
