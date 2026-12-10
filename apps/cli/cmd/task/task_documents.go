@@ -1,4 +1,4 @@
-package cmd
+package task
 
 import (
 	"yishan/apps/cli/internal/localtask/taskclient"
@@ -9,43 +9,55 @@ import (
 	"yishan/apps/cli/cmd/output"
 )
 
-var taskWriteCmd = &cobra.Command{
-	Use:   "write <id>",
-	Short: "Replace a Task Context document",
-	Long: `Replace one Task Context document with content from --content, --file, or stdin.
+func (r *runner) newWriteCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "write <id>",
+		Short: "Replace a Task Context document",
+		Long: `Replace one Task Context document with content from --content, --file, or stdin.
 
 Content sources are exclusive: pass either --content or --file (use "--file -" to
 read stdin), not both. Requires a running daemon.`,
-	Example: `  yishan task write <task-id> --document plan --file plan.md
+		Example: `  yishan task write <task-id> --document plan --file plan.md
   cat notes.md | yishan task write <task-id> --document notes --file -`,
-	Args: cobra.ExactArgs(1),
-	RunE: runTaskWrite,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskWrite,
+	}
+	registerTaskWriteFlags(command)
+	return command
 }
 
-var taskAppendNoteCmd = &cobra.Command{
-	Use:   "append-note <id>",
-	Short: "Append content to the task notes",
-	Long:  `Append content to the notes document. Requires a running daemon.`,
-	Example: `  yishan task append-note <task-id> --content "Found the root cause."
+func (r *runner) newAppendNoteCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "append-note <id>",
+		Short: "Append content to the task notes",
+		Long:  `Append content to the notes document. Requires a running daemon.`,
+		Example: `  yishan task append-note <task-id> --content "Found the root cause."
   yishan task append-note <task-id> --file -`,
-	Args: cobra.ExactArgs(1),
-	RunE: runTaskAppendNote,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskAppendNote,
+	}
+	registerTaskAppendNoteFlags(command)
+	return command
 }
 
-var taskFinishCmd = &cobra.Command{
-	Use:   "finish <id>",
-	Short: "Write the outcome, then mark the task done",
-	Long: `Store the outcome document first, then mark the task done.
+func (r *runner) newFinishCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "finish <id>",
+		Short: "Write the outcome, then mark the task done",
+		Long: `Store the outcome document first, then mark the task done.
 
 If the status update fails the outcome is already saved; run the same command
 again to mark the task done without losing content.`,
-	Example: `  yishan task finish <task-id> --outcome "Done; tests pass."
+		Example: `  yishan task finish <task-id> --outcome "Done; tests pass."
   yishan task finish <task-id> --file outcome.md`,
-	Args: cobra.ExactArgs(1),
-	RunE: runTaskFinish,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskFinish,
+	}
+	registerTaskFinishFlags(command)
+	return command
 }
 
-func runTaskWrite(command *cobra.Command, args []string) error {
+func (r *runner) runTaskWrite(command *cobra.Command, args []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -61,7 +73,7 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -74,7 +86,7 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 	})
 }
 
-func runTaskAppendNote(command *cobra.Command, args []string) error {
+func (r *runner) runTaskAppendNote(command *cobra.Command, args []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -83,7 +95,7 @@ func runTaskAppendNote(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -96,7 +108,7 @@ func runTaskAppendNote(command *cobra.Command, args []string) error {
 	})
 }
 
-func runTaskFinish(command *cobra.Command, args []string) error {
+func (r *runner) runTaskFinish(command *cobra.Command, args []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -105,7 +117,7 @@ func runTaskFinish(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -138,20 +150,4 @@ func registerTaskFinishFlags(command *cobra.Command) {
 	addTaskScopeFlags(command)
 	command.Flags().String("outcome", "", "task outcome content")
 	command.Flags().String("file", "", "read the outcome from a file, or - for stdin")
-}
-
-func init() {
-	taskCmd.AddCommand(taskStartCmd, taskListCmd, taskSearchCmd, taskReadCmd, taskUpdateCmd)
-	taskCmd.AddCommand(taskLinkWorkspaceCmd, taskTemplateReadCmd)
-	taskCmd.AddCommand(taskWriteCmd, taskAppendNoteCmd, taskFinishCmd)
-
-	registerTaskStartFlags(taskStartCmd)
-	registerTaskListFlags(taskListCmd)
-	registerTaskListFlags(taskSearchCmd)
-	registerTaskReadFlags(taskReadCmd)
-	registerTaskUpdateFlags(taskUpdateCmd)
-	registerTaskLinkWorkspaceFlags(taskLinkWorkspaceCmd)
-	registerTaskWriteFlags(taskWriteCmd)
-	registerTaskAppendNoteFlags(taskAppendNoteCmd)
-	registerTaskFinishFlags(taskFinishCmd)
 }

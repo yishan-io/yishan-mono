@@ -1,4 +1,4 @@
-package cmd
+package task
 
 import (
 	"context"
@@ -7,15 +7,9 @@ import (
 	"strings"
 
 	"yishan/apps/cli/cmd/cmdutil"
-	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/localtask/taskclient"
 )
-
-// newTaskDaemonClient connects to the daemon; tests replace it with a fake.
-var newTaskDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
-	return deps.ConnectStreaming(ctx)
-}
 
 // resolveTaskScope reads the explicit project scope of a command:
 // --project-id wins, then YISHAN_PROJECT_ID. --global selects the global scope
@@ -42,8 +36,8 @@ func resolveTaskScope(projectFlag string, globalFlag bool) (taskclient.Scope, er
 }
 
 // withTaskDaemon runs one command body against a connected daemon client.
-func withTaskDaemon(scope taskclient.Scope, run func(client taskclient.Client) error) error {
-	conn, err := newTaskDaemonClient(context.Background())
+func (r *runner) withTaskDaemon(scope taskclient.Scope, run func(client taskclient.Client) error) error {
+	conn, err := r.connect(context.Background())
 	if err != nil {
 		return err
 	}

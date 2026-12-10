@@ -1,4 +1,4 @@
-package cmd
+package task
 
 import (
 	"strings"
@@ -11,82 +11,109 @@ import (
 	"yishan/apps/cli/internal/localtask/taskclient"
 )
 
-var taskStartCmd = &cobra.Command{
-	Use:   "start",
-	Short: "Create a Local Task",
-	Long: `Create a Local Task in an explicit project scope.
+func (r *runner) newStartCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "start",
+		Short: "Create a Local Task",
+		Long: `Create a Local Task in an explicit project scope.
 
 The project scope comes from --project-id or YISHAN_PROJECT_ID. Pass --global to
 create a task that belongs to no project. Requires a running daemon.`,
-	Example: `  yishan task start --project-id <id> --title "Fix login" --goal "Repair login" --acceptance-criterion ` +
-		`"Login works"
+		Example: `  yishan task start --project-id <id> --title "Fix login" --goal "Repair login" --acceptance-criterion ` +
+			`"Login works"
   yishan task start --global --title "Read the release notes" --output json`,
-	Args: cobra.NoArgs,
-	RunE: runTaskStart,
+		Args: cobra.NoArgs,
+		RunE: r.runTaskStart,
+	}
+	registerTaskStartFlags(command)
+	return command
 }
 
-var taskListCmd = &cobra.Command{
-	Use:   "list",
-	Short: "List Local Tasks in the resolved scope",
-	Long:  `List Local Tasks. The project scope comes from --project-id, YISHAN_PROJECT_ID, or --global.`,
-	Example: `  yishan task list --project-id <id> --status progressing
+func (r *runner) newListCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "list",
+		Short: "List Local Tasks in the resolved scope",
+		Long:  `List Local Tasks. The project scope comes from --project-id, YISHAN_PROJECT_ID, or --global.`,
+		Example: `  yishan task list --project-id <id> --status progressing
   yishan task list --global --output json`,
-	Args: cobra.NoArgs,
-	RunE: runTaskList,
+		Args: cobra.NoArgs,
+		RunE: r.runTaskList,
+	}
+	registerTaskListFlags(command)
+	return command
 }
 
-var taskSearchCmd = &cobra.Command{
-	Use:   "search <query>",
-	Short: "Search Local Task metadata",
-	Long:  `Search Local Task titles and descriptions within the resolved scope.`,
-	Example: `  yishan task search --project-id <id> "login"
+func (r *runner) newSearchCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "search <query>",
+		Short: "Search Local Task metadata",
+		Long:  `Search Local Task titles and descriptions within the resolved scope.`,
+		Example: `  yishan task search --project-id <id> "login"
   yishan task search --global --output json "release"`,
-	Args: cobra.ExactArgs(1),
-	RunE: runTaskSearch,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskSearch,
+	}
+	registerTaskListFlags(command)
+	return command
 }
 
-var taskReadCmd = &cobra.Command{
-	Use:   "read <id>",
-	Short: "Read a Local Task brief or context document",
-	Long: `Read one Local Task.
+func (r *runner) newReadCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "read <id>",
+		Short: "Read a Local Task brief or context document",
+		Long: `Read one Local Task.
 
 Without --document it prints the synthetic task brief. With --document it prints
 the notes, plan, or outcome document from the daemon-derived context directory.`,
-	Example: `  yishan task read <task-id>
+		Example: `  yishan task read <task-id>
   yishan task read <task-id> --document plan --output json`,
-	Args: cobra.ExactArgs(1),
-	RunE: runTaskRead,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskRead,
+	}
+	registerTaskReadFlags(command)
+	return command
 }
 
-var taskUpdateCmd = &cobra.Command{
-	Use:   "update <id>",
-	Short: "Update Local Task metadata",
-	Long: `Update task metadata and set new, progressing, or cancelled status.
+func (r *runner) newUpdateCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "update <id>",
+		Short: "Update Local Task metadata",
+		Long: `Update task metadata and set new, progressing, or cancelled status.
 Use "yishan task finish" to mark a task done.`,
-	Example: `  yishan task update <task-id> --status progressing
+		Example: `  yishan task update <task-id> --status progressing
   yishan task update <task-id> --title "Repair login" --priority high`,
-	Args: cobra.ExactArgs(1),
-	RunE: runTaskUpdate,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskUpdate,
+	}
+	registerTaskUpdateFlags(command)
+	return command
 }
 
-var taskLinkWorkspaceCmd = &cobra.Command{
-	Use:     "link-workspace <id>",
-	Short:   "Link a Local Task to a workspace",
-	Long:    `Associate an existing Local Task with a workspace without starting a run.`,
-	Example: `  yishan task link-workspace <task-id> --workspace-id <workspace-id>`,
-	Args:    cobra.ExactArgs(1),
-	RunE:    runTaskLinkWorkspace,
+func (r *runner) newLinkWorkspaceCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:     "link-workspace <id>",
+		Short:   "Link a Local Task to a workspace",
+		Long:    `Associate an existing Local Task with a workspace without starting a run.`,
+		Example: `  yishan task link-workspace <task-id> --workspace-id <workspace-id>`,
+		Args:    cobra.ExactArgs(1),
+		RunE:    r.runTaskLinkWorkspace,
+	}
+	registerTaskLinkWorkspaceFlags(command)
+	return command
 }
 
-var taskTemplateReadCmd = &cobra.Command{
-	Use:   "template-read",
-	Short: "Read the Agent default task description template",
-	Long:  `Print the Agent default task description template structure.`,
-	Args:  cobra.NoArgs,
-	RunE:  runTaskTemplateRead,
+func (r *runner) newTemplateReadCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "template-read",
+		Short: "Read the Agent default task description template",
+		Long:  `Print the Agent default task description template structure.`,
+		Args:  cobra.NoArgs,
+		RunE:  r.runTaskTemplateRead,
+	}
+	return command
 }
 
-func runTaskStart(command *cobra.Command, _ []string) error {
+func (r *runner) runTaskStart(command *cobra.Command, _ []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -95,7 +122,7 @@ func runTaskStart(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, err := client.Start(input.create, input.workspaceID)
 		if err != nil {
 			return err
@@ -104,7 +131,7 @@ func runTaskStart(command *cobra.Command, _ []string) error {
 	})
 }
 
-func runTaskList(command *cobra.Command, _ []string) error {
+func (r *runner) runTaskList(command *cobra.Command, _ []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -113,7 +140,7 @@ func runTaskList(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		tasks, err := client.List(request)
 		if err != nil {
 			return err
@@ -122,7 +149,7 @@ func runTaskList(command *cobra.Command, _ []string) error {
 	})
 }
 
-func runTaskSearch(command *cobra.Command, args []string) error {
+func (r *runner) runTaskSearch(command *cobra.Command, args []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -131,7 +158,7 @@ func runTaskSearch(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		search := taskclient.SearchRequest{ListRequest: request, Query: strings.TrimSpace(args[0])}
 		if search.Query == "" {
 			return cmdutil.NewUsageError("search query must not be empty")
@@ -144,7 +171,7 @@ func runTaskSearch(command *cobra.Command, args []string) error {
 	})
 }
 
-func runTaskRead(command *cobra.Command, args []string) error {
+func (r *runner) runTaskRead(command *cobra.Command, args []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -153,7 +180,7 @@ func runTaskRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -169,7 +196,7 @@ func runTaskRead(command *cobra.Command, args []string) error {
 	})
 }
 
-func runTaskUpdate(command *cobra.Command, args []string) error {
+func (r *runner) runTaskUpdate(command *cobra.Command, args []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -178,7 +205,7 @@ func runTaskUpdate(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -192,7 +219,7 @@ func runTaskUpdate(command *cobra.Command, args []string) error {
 	})
 }
 
-func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
+func (r *runner) runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 	scope, err := readTaskScopeFlags(command)
 	if err != nil {
 		return err
@@ -204,7 +231,7 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 	if workspaceID == "" {
 		return cmdutil.NewUsageError("--workspace-id is required")
 	}
-	return withTaskDaemon(scope, func(client taskclient.Client) error {
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, resolveErr := loadScopedTask(client, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -217,8 +244,8 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 	})
 }
 
-func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
-	return withTaskDaemon(taskclient.Scope{}, func(client taskclient.Client) error {
+func (r *runner) runTaskTemplateRead(_ *cobra.Command, _ []string) error {
+	return r.withTaskDaemon(taskclient.Scope{}, func(client taskclient.Client) error {
 		templates, template, ok, err := client.AgentTemplate()
 		if err != nil {
 			return err
