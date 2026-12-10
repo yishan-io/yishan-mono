@@ -4,6 +4,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLISettingsView } from "./CLISettingsView";
 
@@ -28,6 +29,14 @@ function tool(toolId: string, installed: boolean) {
   return { toolId, category: "tool", label: toolId, installed, managedInstall: true, resolvedPath: `/bin/${toolId}` };
 }
 
+function renderView() {
+  return renderWithQueryClient(
+    <MemoryRouter>
+      <CLISettingsView />
+    </MemoryRouter>,
+  );
+}
+
 describe("CLISettingsView", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -43,7 +52,7 @@ describe("CLISettingsView", () => {
   it("shows the new status after an install and an uninstall", async () => {
     mocked.install.mockResolvedValue({ status: tool("yishan", true) });
     mocked.uninstall.mockResolvedValue({ status: tool("yishan", false) });
-    renderWithQueryClient(<CLISettingsView />);
+    renderView();
 
     fireEvent.click(await screen.findByText("settings.daemon.cli.install.action"));
     expect(await screen.findByText("/bin/yishan")).toBeTruthy();
@@ -55,14 +64,14 @@ describe("CLISettingsView", () => {
 
   it("shows why an install failed", async () => {
     mocked.install.mockRejectedValue(new Error("npm failed"));
-    renderWithQueryClient(<CLISettingsView />);
+    renderView();
 
     fireEvent.click(await screen.findByText("settings.daemon.cli.install.action"));
     expect(await screen.findByText("npm failed")).toBeTruthy();
   });
 
   it("rechecks with a forced refresh and replaces the statuses", async () => {
-    renderWithQueryClient(<CLISettingsView />);
+    renderView();
     await screen.findByText("settings.daemon.cli.install.action");
     mocked.listStatuses.mockResolvedValue([tool("yishan", true)]);
 
@@ -74,7 +83,7 @@ describe("CLISettingsView", () => {
 
   it("reports a failed load and recovers on recheck", async () => {
     mocked.listStatuses.mockRejectedValueOnce(new Error("down"));
-    renderWithQueryClient(<CLISettingsView />);
+    renderView();
     expect((await screen.findAllByText("settings.cli.loadError")).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText("settings.cli.actions.recheckAll"));

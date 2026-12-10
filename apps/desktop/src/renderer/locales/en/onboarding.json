@@ -4,6 +4,45 @@
       "title": "Create your first project",
       "description": "There are no projects yet. Add a local folder or remote Git repository to start working.",
       "submit": "Create first project"
+    },
+    "toolSetup": {
+      "title": "Set up your tools",
+      "description": "Yishan works through the tools on this machine. Install and sign in to what is missing; this page checks again when you come back.",
+      "required": "Required",
+      "optional": "Optional",
+      "account": "Signed in as {{account}}",
+      "state": {
+        "ready": "Ready",
+        "missing": "Not installed",
+        "loggedOut": "Not logged in",
+        "unknown": "Unknown",
+        "checking": "Checking…"
+      },
+      "tools": {
+        "git": {
+          "name": "Git",
+          "description": "Projects, worktrees and diffs.",
+          "install": "Install it in a terminal:"
+        },
+        "github": {
+          "name": "GitHub CLI (gh)",
+          "description": "Pull requests, checks and review comments.",
+          "install": "Install it in a terminal:",
+          "login": "Then sign in to GitHub:"
+        },
+        "claude": {
+          "name": "Claude Code",
+          "description": "Lets you run Claude Code in a workspace. Sign in by running claude once.",
+          "install": "Install it in a terminal:",
+          "login": "Then run it once and sign in:"
+        }
+      },
+      "copy": "Copy command",
+      "copied": "Copied",
+      "checkAgain": "Check again",
+      "skip": "Skip for now",
+      "continue": "Continue",
+      "loadError": "Could not check the tools. Make sure the Yishan service is running, then check again."
     }
   }
 }

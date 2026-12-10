@@ -81,8 +81,8 @@ vi.mock("./main-pane/MainPane", () => ({
   },
 }));
 
-vi.mock("../onboarding/OnboardingView", () => ({
-  OnboardingView: () => <div data-testid="onboarding-view" />,
+vi.mock("../onboarding/FirstRunView", () => ({
+  FirstRunView: () => <div data-testid="onboarding-view" />,
 }));
 
 const loadTerminalSessions = vi.hoisted(() => vi.fn(async () => undefined));

@@ -19,8 +19,9 @@ const (
 )
 
 // detectors lists the detectors whose statuses are merged for the status RPC.
-var detectors = []func(forceRefresh bool) []clidetector.Status{
+var detectors = []func(ctx context.Context, forceRefresh bool) []clidetector.Status{
 	detectAgents,
+	detectGit,
 	detectGitHub,
 	detectYishan,
 }
@@ -35,11 +36,11 @@ var statusAfterInstall = findStatus
 
 // listStatuses runs every detector concurrently and returns the
 // merged statuses ordered by category, then tool ID.
-func listStatuses(forceRefresh bool) []clidetector.Status {
+func listStatuses(ctx context.Context, forceRefresh bool) []clidetector.Status {
 	results := make([][]clidetector.Status, len(detectors))
 	var waitGroup sync.WaitGroup
 	for index, detect := range detectors {
-		waitGroup.Go(func() { results[index] = detect(forceRefresh) })
+		waitGroup.Go(func() { results[index] = detect(ctx, forceRefresh) })
 	}
 	waitGroup.Wait()
 
@@ -50,7 +51,7 @@ func listStatuses(forceRefresh bool) []clidetector.Status {
 	return statuses
 }
 
-func detectAgents(forceRefresh bool) []clidetector.Status {
+func detectAgents(_ context.Context, forceRefresh bool) []clidetector.Status {
 	statuses := clidetector.Agents(forceRefresh)
 	results := make([]clidetector.Status, 0, len(statuses))
 	for _, status := range statuses {
@@ -75,7 +76,7 @@ func detectAgents(forceRefresh bool) []clidetector.Status {
 	return results
 }
 
-func detectGitHub(forceRefresh bool) []clidetector.Status {
+func detectGitHub(_ context.Context, forceRefresh bool) []clidetector.Status {
 	githubStatus := clidetector.GitHub(forceRefresh)
 	authenticated := githubStatus.LoggedIn
 	return []clidetector.Status{{
@@ -91,8 +92,21 @@ func detectGitHub(forceRefresh bool) []clidetector.Status {
 	}}
 }
 
+// detectGit reports whether a working git is installed. Git is always detected afresh, so forceRefresh is unused.
+func detectGit(ctx context.Context, _ bool) []clidetector.Status {
+	gitStatus := clidetector.Git(ctx)
+	return []clidetector.Status{{
+		ToolID:       "git",
+		Category:     CategoryIntegration,
+		Label:        "Git",
+		Installed:    gitStatus.Installed,
+		Version:      gitStatus.Version,
+		StatusDetail: gitStatus.StatusDetail,
+	}}
+}
+
 // detectYishan reports the managed yishan CLI availability on this node.
-func detectYishan(_ bool) []clidetector.Status {
+func detectYishan(_ context.Context, _ bool) []clidetector.Status {
 	status := clitoolinstall.CurrentYishan()
 	statusDetail := "Not detected"
 	if status.IsAvailableInPath {
@@ -118,7 +132,7 @@ func install(ctx context.Context, toolID string) (clidetector.Status, error) {
 	if err := installer.Install(ctx); err != nil {
 		return clidetector.Status{}, err
 	}
-	return statusAfterInstall(toolID)
+	return statusAfterInstall(ctx, toolID)
 }
 
 // uninstall uninstalls one registered CLI tool and returns its fresh status.
@@ -136,12 +150,12 @@ func uninstall(ctx context.Context, toolID string) (clidetector.Status, error) {
 	if err := installer.Uninstall(ctx); err != nil {
 		return clidetector.Status{}, err
 	}
-	return findStatus(toolID)
+	return findStatus(ctx, toolID)
 }
 
 // findStatus returns one tool's status with a force-refreshed detection.
-func findStatus(toolID string) (clidetector.Status, error) {
-	for _, status := range listStatuses(true) {
+func findStatus(ctx context.Context, toolID string) (clidetector.Status, error) {
+	for _, status := range listStatuses(ctx, true) {
 		if status.ToolID == toolID {
 			return status, nil
 		}

@@ -2,6 +2,7 @@ import { CLI_STATUS_TIMEOUT_MS, cliToolQueries } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 /** A recheck shows as running at least this long, so a click is visibly answered. */
 const RECHECK_MIN_DURATION_MS = 500;
@@ -27,11 +28,15 @@ export function useCliStatuses() {
     },
   });
 
+  const { mutate } = recheck;
+  const runRecheck = useCallback(() => mutate(), [mutate]);
+
   return {
     statuses: query.data ?? [],
     isLoading: query.isLoading,
     isRefreshing: recheck.isPending,
     hasLoadError: !recheck.isPending && (recheck.isError || query.isError),
-    recheck: () => recheck.mutate(),
+    /** Stable across renders, so it can be an effect's dependency. */
+    recheck: runRecheck,
   };
 }

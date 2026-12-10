@@ -19,7 +19,8 @@
         "lightAria": "Use light theme",
         "darkAria": "Use dark theme"
       },
-      "logout": "Sign out"
+      "logout": "Sign out",
+      "toolSetup": "Tool setup"
     },
     "settings": {
       "title": "Organization settings",
