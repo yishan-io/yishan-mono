@@ -48,6 +48,7 @@ func (s *Session) ensureProcessLocked(ctx context.Context) error {
 		exited: func(err error, stderr string) { s.handleExit(proc, err, stderr) },
 	})
 	s.proc = proc
+	s.translator.ProcessRestarted()
 	if err := s.handshakeLocked(ctx, proc); err != nil {
 		s.proc = nil
 		proc.close(0)

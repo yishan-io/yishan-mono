@@ -189,3 +189,20 @@ func TestTranslator_errorResultAddsErrorMessage(t *testing.T) {
 		t.Fatalf("last event = %+v", events[len(events)-1])
 	}
 }
+
+func TestTranslator_statsAddTurnsAndProcessCost(t *testing.T) {
+	tr := NewTranslator()
+	f := loadFixture(t, "two_turns")
+	for _, l := range f.lines {
+		if l.Dir == "recv" {
+			tr.Handle(l.Msg)
+		}
+	}
+	stats := tr.Stats
+	if stats.AssistantMessages != 2 || stats.Usage.Output != 6 || stats.ContextTokens == nil {
+		t.Fatalf("stats = %+v", stats)
+	}
+	if cost := stats.Usage.CostUSD; cost < 0.0027 || cost > 0.0029 {
+		t.Fatalf("cost = %v, want the second turn's cumulative total", cost)
+	}
+}

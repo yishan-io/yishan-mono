@@ -20,6 +20,13 @@ func (s *Service) ListSessions(
 	if strings.TrimSpace(req.CWD) == "" {
 		return AgentSessionListSessionsResult{}, invalidParams("cwd is required")
 	}
+	switch req.Agent {
+	case "", AgentYs:
+	case AgentClaude:
+		return listClaudeSessions(req.CWD)
+	default:
+		return AgentSessionListSessionsResult{}, invalidParams("unknown agent: " + req.Agent)
+	}
 	summaries, err := s.deps.Agent.ListSessions(req.CWD)
 	if err != nil {
 		return AgentSessionListSessionsResult{}, toRPCError(err)
@@ -38,7 +45,7 @@ func (s *Service) ListActive(context.Context) (AgentSessionListActiveResult, err
 	for id, entry := range open {
 		snapshot := entry.snapshot(id, 0)
 		active := AgentSessionActive{
-			SessionID: id, TabID: entry.tabID, WorkspaceID: entry.workspaceID, CWD: entry.cwd,
+			SessionID: id, Agent: entry.agent(), TabID: entry.tabID, WorkspaceID: entry.workspaceID, CWD: entry.cwd,
 			Name: snapshot.Name, Status: activeStatusOf(snapshot), Scheduled: entry.scheduled != notScheduled,
 		}
 		if child := entry.child; child != nil {

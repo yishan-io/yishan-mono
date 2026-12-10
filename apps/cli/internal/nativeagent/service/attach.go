@@ -56,16 +56,16 @@ func (s *Service) GetMessages(
 	if err != nil {
 		return AgentSessionGetMessagesResult{}, err
 	}
-	page, err := open.session.Messages(ctx, req.BeforeEntryID, req.Limit)
+	page, err := open.runtime().messages(ctx, req.BeforeEntryID, req.Limit)
 	if err != nil {
-		return AgentSessionGetMessagesResult{}, toRPCError(err)
+		return AgentSessionGetMessagesResult{}, err
 	}
 	messages := make([]SessionMessage, 0, len(page.Messages))
 	for _, message := range page.Messages {
 		messages = append(messages, toWireMessage(message))
 	}
 	result := AgentSessionGetMessagesResult{Messages: messages, HasMore: page.HasMore}
-	if req.BeforeEntryID == "" && open.child == nil {
+	if req.BeforeEntryID == "" && open.child == nil && open.claude == nil {
 		if result.Subagents, err = s.subagentRuns(ctx, open); err != nil {
 			return AgentSessionGetMessagesResult{}, toRPCError(err)
 		}

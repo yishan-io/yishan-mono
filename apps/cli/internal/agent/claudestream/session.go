@@ -111,6 +111,13 @@ func (s *Session) State() State {
 	return state
 }
 
+// Stats returns the session's counts.
+func (s *Session) Stats() Stats {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.translator.Stats
+}
+
 // Subscribe registers listener for the session's events.
 func (s *Session) Subscribe(listener func(conversation.Event)) func() {
 	s.mu.Lock()
@@ -145,6 +152,7 @@ func (s *Session) Prompt(ctx context.Context, text string, images []Image) (stri
 		s.mu.Unlock()
 		return "", err
 	}
+	s.translator.Stats.UserMessages++
 	disposition := "started"
 	if s.translator.Running() {
 		disposition = "queued"

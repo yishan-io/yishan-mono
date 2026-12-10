@@ -21,6 +21,9 @@ func (s *Service) Start(
 	if err := validateStart(req); err != nil {
 		return SessionSnapshot{}, err
 	}
+	if req.Agent == AgentClaude {
+		return s.startClaude(ctx, connection, req)
+	}
 	ws, err := s.deps.Workspaces.GetWorkspace(req.WorkspaceID)
 	if err != nil {
 		return SessionSnapshot{}, invalidParams(fmt.Sprintf("unknown workspace %s: %v", req.WorkspaceID, err))
@@ -93,6 +96,9 @@ func validateStart(req AgentSessionStartParams) error {
 	if err := checkProtocol(req.Protocol); err != nil {
 		return err
 	}
+	if req.Agent != "" && req.Agent != AgentYs && req.Agent != AgentClaude {
+		return invalidParams("unknown agent: " + req.Agent)
+	}
 	required := []struct{ field, value string }{
 		{"sessionId", req.SessionID}, {"tabId", req.TabID}, {"workspaceId", req.WorkspaceID}, {"cwd", req.CWD},
 	}
@@ -121,10 +127,10 @@ func (s *Service) Stop(_ context.Context, req AgentSessionRef) (AgentSessionStop
 	}
 	s.runner.StopParent(req.SessionID, delegation.CauseParentClosed)
 	s.stopIdleChildren(req.SessionID)
-	result := open.session.Stop()
+	forced := open.runtime().stop()
 	s.untrack(req.SessionID, open)
 	open.close("stopped")
-	return AgentSessionStopResult{Forced: result.Forced}, nil
+	return AgentSessionStopResult{Forced: forced}, nil
 }
 
 // Prompt submits input and returns once it was accepted.
@@ -139,19 +145,11 @@ func (s *Service) Prompt(ctx context.Context, req AgentSessionPromptParams) (Age
 	if open.scheduled != notScheduled {
 		return AgentSessionPromptResult{}, invalidParams("a scheduled job's session is read-only")
 	}
-	delivery, ok := toDelivery(req.Delivery)
-	if !ok {
-		return AgentSessionPromptResult{}, invalidParams("unknown delivery: " + req.Delivery)
-	}
-	images := make([]session.Image, 0, len(req.Images))
-	for _, image := range req.Images {
-		images = append(images, session.Image{Data: image.Data, MimeType: image.MimeType})
-	}
-	disposition, err := open.session.Prompt(ctx, req.Text, session.PromptOptions{Delivery: delivery, Images: images})
+	disposition, err := open.runtime().prompt(ctx, req)
 	if err != nil {
-		return AgentSessionPromptResult{}, toRPCError(err)
+		return AgentSessionPromptResult{}, err
 	}
-	return AgentSessionPromptResult{Disposition: string(disposition)}, nil
+	return AgentSessionPromptResult{Disposition: disposition}, nil
 }
 
 // Abort interrupts the running turn; the session stays open.
@@ -162,13 +160,16 @@ func (s *Service) Abort(ctx context.Context, req AgentSessionRef) (AgentSessionE
 	}
 	ctx, cancel := context.WithTimeout(ctx, abortTimeout)
 	defer cancel()
-	return AgentSessionEmptyResult{}, toRPCError(open.session.Abort(ctx))
+	return AgentSessionEmptyResult{}, open.runtime().abort(ctx)
 }
 
 // Compact runs manual compaction.
 func (s *Service) Compact(ctx context.Context, req AgentSessionCompactParams) (CompactionResult, error) {
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
+		return CompactionResult{}, err
+	}
+	if err := requireYs(open, MethodAgentSessionCompact); err != nil {
 		return CompactionResult{}, err
 	}
 	result, err := open.session.Compact(ctx, req.Instructions)
@@ -197,6 +198,9 @@ func (s *Service) SetModel(_ context.Context, req AgentSessionSetModelParams) (A
 	if err != nil {
 		return AgentSessionSetModelResult{}, err
 	}
+	if err := requireYs(open, MethodAgentSessionSetModel); err != nil {
+		return AgentSessionSetModelResult{}, err
+	}
 	model, err := open.session.SetModel(session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID})
 	if err != nil {
 		return AgentSessionSetModelResult{}, toRPCError(err)
@@ -215,6 +219,9 @@ func (s *Service) SetThinkingLevel(
 	if err != nil {
 		return AgentSessionThinkingLevelResult{}, err
 	}
+	if err := requireYs(open, MethodAgentSessionSetThinkingLevel); err != nil {
+		return AgentSessionThinkingLevelResult{}, err
+	}
 	level, err := open.session.SetThinkingLevel(req.Level)
 	if err != nil {
 		return AgentSessionThinkingLevelResult{}, toRPCError(err)
@@ -228,7 +235,7 @@ func (s *Service) GetStats(_ context.Context, req AgentSessionRef) (SessionStats
 	if err != nil {
 		return SessionStats{}, err
 	}
-	return toStats(open.session.Stats()), nil
+	return open.runtime().stats(), nil
 }
 
 // RespondUI answers a pending question.
@@ -236,6 +243,10 @@ func (s *Service) RespondUI(_ context.Context, req AgentSessionRespondUIParams) 
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
 		return AgentSessionEmptyResult{}, err
+	}
+	if open.ui == nil {
+		return AgentSessionEmptyResult{}, NewAgentSessionError(rpc.CodeNotFound, ReasonUIRequestExpired,
+			"no question is waiting: "+req.RequestID)
 	}
 	if err := open.ui.respond(req.RequestID, toUIAnswer(req.Answer)); err != nil {
 		return AgentSessionEmptyResult{}, NewAgentSessionError(
@@ -251,6 +262,9 @@ func (s *Service) RespondUI(_ context.Context, req AgentSessionRespondUIParams) 
 func (s *Service) Rename(_ context.Context, req AgentSessionRenameParams) (AgentSessionEmptyResult, error) {
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
+		return AgentSessionEmptyResult{}, err
+	}
+	if err := requireYs(open, MethodAgentSessionRename); err != nil {
 		return AgentSessionEmptyResult{}, err
 	}
 	return AgentSessionEmptyResult{}, toRPCError(open.session.Rename(req.Title))

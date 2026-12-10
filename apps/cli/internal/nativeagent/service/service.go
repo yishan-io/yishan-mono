@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"yishan/apps/cli/internal/agent/claudestream"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/delegation"
 	"yishan/apps/cli/internal/nativeagent/session"
@@ -28,6 +29,8 @@ type Deps struct {
 	Workspaces WorkspaceResolver
 	// Activity receives the sessions' run state changes; nil for none.
 	Activity Activity
+	// Claude opens Claude Code sessions; nil leaves them unavailable.
+	Claude ClaudeLauncher
 }
 
 // Service serves the agentSession.* methods (Register).
@@ -52,7 +55,9 @@ func Unavailable(reason error) *Service { return &Service{off: reason} }
 
 // openSession is one session and who owns it.
 type openSession struct {
-	session     *session.Session
+	session *session.Session // nil for a Claude Code session
+	// claude is set for a Claude Code session.
+	claude      *claudestream.Session
 	tabID       string
 	paneID      string
 	workspaceID string
@@ -81,7 +86,7 @@ const (
 // snapshot is the session's state with the last event seq and any question
 // still waiting for an answer.
 func (o *openSession) snapshot(id string, lastSeq uint64) SessionSnapshot {
-	snapshot := toSnapshot(id, o.session.State())
+	snapshot := o.runtime().snapshot(id)
 	snapshot.Seq = lastSeq
 	if o.ui != nil {
 		snapshot.PendingUIRequest = o.ui.oldestPending()
@@ -124,7 +129,7 @@ func (s *Service) Shutdown() {
 	var wg sync.WaitGroup
 	for _, session := range open {
 		wg.Go(func() {
-			session.session.Stop()
+			session.runtime().stop()
 			session.close("stopped")
 		})
 	}

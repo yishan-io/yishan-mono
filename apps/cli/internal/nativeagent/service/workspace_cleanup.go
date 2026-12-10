@@ -32,7 +32,7 @@ func (s *Service) BeginWorkspaceCleanup(_ context.Context, workspaceID string) e
 	var wg sync.WaitGroup
 	for _, open := range stopping {
 		wg.Go(func() {
-			open.session.Stop()
+			open.runtime().stop()
 			open.close("stopped")
 		})
 	}

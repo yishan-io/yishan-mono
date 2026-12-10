@@ -30,7 +30,24 @@ type Translator struct {
 
 	// Model is the model of the latest turn.
 	Model string
+	// Stats counts what this translator saw.
+	Stats Stats
+	// processCost is the cost the current process reported so far: a
+	// result's total_cost_usd counts from its process's start.
+	processCost float64
 }
+
+// Stats are a session's counts since it opened; turns from before (in the
+// transcript) are not counted.
+type Stats struct {
+	UserMessages, AssistantMessages, ToolCalls int
+	Usage                                      conversation.Usage
+	// ContextTokens is the context the latest message used; nil before one.
+	ContextTokens *int
+}
+
+// ProcessRestarted resets the per-process cost baseline.
+func (t *Translator) ProcessRestarted() { t.processCost = 0 }
 
 // pendingMessage is the assistant message being streamed.
 type pendingMessage struct {
@@ -174,7 +191,9 @@ func (t *Translator) blockDelta(event streamEvent) []conversation.Event {
 	case "text_delta":
 		return []conversation.Event{t.delta(event.Index, conversation.BlockText, conversation.PhaseDelta, d.Text)}
 	case "thinking_delta":
-		return []conversation.Event{t.delta(event.Index, conversation.BlockThinking, conversation.PhaseDelta, d.Thinking)}
+		return []conversation.Event{
+			t.delta(event.Index, conversation.BlockThinking, conversation.PhaseDelta, d.Thinking),
+		}
 	case "input_json_delta":
 		if d.PartialJSON == "" {
 			return nil
@@ -231,6 +250,7 @@ func (t *Translator) collect(message *apiMessage) []conversation.Event {
 		t.message.content = append(t.message.content, mapped)
 		if block.Type == "tool_use" {
 			t.toolNames[block.ID] = block.Name
+			t.Stats.ToolCalls++
 			out = append(out, conversation.EventToolStart{
 				ToolCallID: block.ID, ToolName: block.Name, Args: objectOrEmpty(block.Input),
 			})
@@ -255,7 +275,8 @@ func (t *Translator) handleUser(l line) []conversation.Event {
 		out = append(out,
 			conversation.EventToolEnd{
 				ToolCallID: block.ToolUseID, ToolName: message.ToolName,
-				Result: conversation.ToolResult{Content: message.Content, Details: message.Details}, IsError: block.IsError,
+				Result:  conversation.ToolResult{Content: message.Content, Details: message.Details},
+				IsError: block.IsError,
 			},
 			conversation.EventMessageStart{Message: message},
 			conversation.EventMessageEnd{Message: message},
@@ -275,6 +296,7 @@ func (t *Translator) messageEnd() []conversation.Event {
 	}
 	message := t.message.snapshot()
 	message.StopReason = toStopReason(t.message.stopReason)
+	t.countMessage(message)
 	if t.aborting && t.message.stopReason == "" {
 		message.StopReason = "aborted"
 	}
@@ -290,6 +312,7 @@ func (t *Translator) handleResult(l line) []conversation.Event {
 	if !t.running {
 		out = append(out, t.startRun()...)
 	}
+	t.countResult(l)
 	aborted := t.aborting || l.TerminalReason == "aborted_streaming"
 	if l.IsError && !aborted {
 		out = append(out, errorMessage(l))
@@ -323,5 +346,29 @@ func (m *pendingMessage) snapshot() conversation.Message {
 	return conversation.Message{
 		Role: conversation.RoleAssistant, MessageID: m.id, Timestamp: m.started, Provider: Provider, Model: m.model,
 		Usage: m.usage, Content: append([]conversation.Block(nil), m.content...),
+	}
+}
+
+func (t *Translator) countMessage(message conversation.Message) {
+	t.Stats.AssistantMessages++
+	if u := message.Usage; u != nil {
+		context := u.Input + u.CacheRead + u.CacheWrite + u.Output
+		t.Stats.ContextTokens = &context
+	}
+}
+
+// countResult adds a turn's usage and cost.
+func (t *Translator) countResult(l line) {
+	if u := toUsage(l.Usage); u != nil {
+		total := &t.Stats.Usage
+		total.Input += u.Input
+		total.Output += u.Output
+		total.CacheRead += u.CacheRead
+		total.CacheWrite += u.CacheWrite
+		total.TotalTokens += u.TotalTokens
+	}
+	if l.TotalCostUSD > t.processCost {
+		t.Stats.Usage.CostUSD += l.TotalCostUSD - t.processCost
+		t.processCost = l.TotalCostUSD
 	}
 }
