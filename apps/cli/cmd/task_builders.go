@@ -2,13 +2,12 @@ package cmd
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/localtask/taskclient"
 )
 
 // taskStartInput is the validated create request plus an optional workspace link.
@@ -23,7 +22,7 @@ func addTaskScopeFlags(command *cobra.Command) {
 	command.Flags().Bool("global", false, "use the global scope instead of a project")
 }
 
-func buildTaskStartInput(command *cobra.Command, scope taskScope) (taskStartInput, error) {
+func buildTaskStartInput(command *cobra.Command, scope taskclient.Scope) (taskStartInput, error) {
 	title, err := flagString(command, "title")
 	if err != nil {
 		return taskStartInput{}, err
@@ -49,7 +48,7 @@ func buildTaskStartInput(command *cobra.Command, scope taskScope) (taskStartInpu
 	}
 	return taskStartInput{
 		create: localtask.CreateParams{
-			ProjectID:   scope.projectID,
+			ProjectID:   scope.ProjectID,
 			Title:       title,
 			Description: description,
 			Priority:    priority,
@@ -87,49 +86,31 @@ func buildTaskDescription(command *cobra.Command) (string, error) {
 	if description != "" {
 		return description, nil
 	}
-	return joinTaskDescriptionSections(goal, contextText, criteria), nil
+	return taskclient.DescriptionSections(goal, contextText, criteria), nil
 }
 
-func joinTaskDescriptionSections(goal string, contextText string, criteria []string) string {
-	sections := make([]string, 0, 3)
-	if goal != "" {
-		sections = append(sections, "## Goal\n\n"+goal)
-	}
-	if contextText != "" {
-		sections = append(sections, "## Context\n\n"+contextText)
-	}
-	if len(criteria) > 0 {
-		bullets := make([]string, 0, len(criteria))
-		for _, criterion := range criteria {
-			bullets = append(bullets, "- "+criterion)
-		}
-		sections = append(sections, "## Acceptance Criteria\n\n"+strings.Join(bullets, "\n"))
-	}
-	return strings.Join(sections, "\n\n")
-}
-
-func buildTaskListRequest(command *cobra.Command, scope taskScope) (taskListRequest, error) {
+func buildTaskListRequest(command *cobra.Command, scope taskclient.Scope) (taskclient.ListRequest, error) {
 	statuses, err := flagStringArray(command, "status")
 	if err != nil {
-		return taskListRequest{}, err
+		return taskclient.ListRequest{}, err
 	}
 	if err := validateTaskStatuses(statuses); err != nil {
-		return taskListRequest{}, err
+		return taskclient.ListRequest{}, err
 	}
 	priority, err := readTaskPriority(command)
 	if err != nil {
-		return taskListRequest{}, err
+		return taskclient.ListRequest{}, err
 	}
 	workspaceID, err := flagString(command, "workspace-id")
 	if err != nil {
-		return taskListRequest{}, err
+		return taskclient.ListRequest{}, err
 	}
 	tags, err := flagStringArray(command, "tag")
 	if err != nil {
-		return taskListRequest{}, err
+		return taskclient.ListRequest{}, err
 	}
-	return taskListRequest{
-		ProjectID:   scope.projectID,
+	return taskclient.ListRequest{
+		ProjectID:   scope.ProjectID,
 		Status:      statuses,
 		Priority:    string(priority),
 		WorkspaceID: workspaceID,
@@ -269,104 +250,6 @@ func validateTaskStatuses(statuses []string) error {
 		}
 	}
 	return nil
-}
-
-// loadScopedTask resolves one task by opaque ID or stable key and rejects tasks
-// outside the command's explicit scope.
-func loadScopedTask(client persistentDaemonRPCClient, scope taskScope, identifier string) (localtask.Task, error) {
-	taskIdentifier := strings.TrimSpace(identifier)
-	if taskIdentifier == "" {
-		return localtask.Task{}, newUsageError("task id must not be empty")
-	}
-	var task localtask.Task
-	err := client.Call(rpc.MethodLocalTaskGet, localtask.IDParams{ID: taskIdentifier}, &task)
-	if err == nil {
-		return assertTaskScope(task, scope)
-	}
-	if !isRPCCode(err, rpc.CodeNotFound) {
-		return localtask.Task{}, err
-	}
-	keyedTask, keyErr := findTaskByKey(client, scope, taskIdentifier)
-	if keyErr != nil {
-		return localtask.Task{}, keyErr
-	}
-	if keyedTask != nil {
-		return *keyedTask, nil
-	}
-	return localtask.Task{}, err
-}
-
-func findTaskByKey(client persistentDaemonRPCClient, scope taskScope, key string) (*localtask.Task, error) {
-	var results []localtask.SearchResult
-	request := taskSearchRequest{
-		taskListRequest: taskListRequest{ProjectID: scope.projectID},
-		Query:           key,
-	}
-	if err := client.Call(rpc.MethodLocalTaskSearch, request, &results); err != nil {
-		return nil, err
-	}
-	for index := range results {
-		if results[index].TaskKey != nil && *results[index].TaskKey == key && taskInScope(results[index].Task, scope) {
-			return &results[index].Task, nil
-		}
-	}
-	return nil, nil
-}
-
-func assertTaskScope(task localtask.Task, scope taskScope) (localtask.Task, error) {
-	if !taskInScope(task, scope) {
-		return localtask.Task{}, newUsageError("task %s does not belong to scope %s", task.ID, scope.describe())
-	}
-	return task, nil
-}
-
-// filterScopedTasks drops tasks outside the command scope. The daemon list and
-// search filters tolerate a missing project ID (all projects), so a global
-// scope must still be enforced here instead of trusting the wire filter.
-func filterScopedTasks(tasks []localtask.Task, scope taskScope) []localtask.Task {
-	scoped := make([]localtask.Task, 0, len(tasks))
-	for _, task := range tasks {
-		if taskInScope(task, scope) {
-			scoped = append(scoped, task)
-		}
-	}
-	return scoped
-}
-
-func taskInScope(task localtask.Task, scope taskScope) bool {
-	if scope.projectID == nil {
-		return task.ProjectID == nil
-	}
-	return task.ProjectID != nil && *task.ProjectID == *scope.projectID
-}
-
-// formatTaskBrief renders the read-only synthetic task brief, matching the Pi
-// task_read brief so both clients show the same document.
-func formatTaskBrief(task localtask.Task) string {
-	tags := "none"
-	if len(task.Tags) > 0 {
-		tags = strings.Join(task.Tags, ", ")
-	}
-	project := "global"
-	if task.ProjectID != nil {
-		project = *task.ProjectID
-	}
-	description := task.Description
-	if description == "" {
-		description = "No description provided."
-	}
-	lines := []string{
-		"# " + task.Title, "",
-		"**ID:** " + task.ID,
-		"**Project:** " + project,
-		"**Created:** " + task.CreatedAt,
-		"**Updated:** " + task.UpdatedAt,
-		"**Status:** " + string(task.Status),
-		"**Priority:** " + string(task.Priority),
-		"**Tags:** " + tags,
-		"", "## Description", "", description, "",
-	}
-	return strings.Join(lines, "\n")
 }
 
 // printTaskDocument prints document text for humans and a JSON envelope for agents.

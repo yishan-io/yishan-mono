@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/workspace"
@@ -28,7 +29,7 @@ var workspaceListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		response, projectNames := flattenLocalWorkspaces(projects, projectID)
+		response, projectNames := daemonrpc.FlattenWorkspaces(projects, projectID)
 		return output.PrintRenderData(
 			renderWorkspacesList(response, verbose, projectID == "", projectNames),
 		)

@@ -24,7 +24,7 @@ func (o operations) runRead(ctx context.Context, raw json.RawMessage) (string, a
 	}
 	details := map[string]any{"id": in.ID, "document": document}
 	if document == "task" {
-		return brief(found), details, nil
+		return localtask.FormatBrief(found), details, nil
 	}
 	read, err := o.backend.ReadDocument(ctx, localtask.ReadDocumentParams{ID: found.ID, Document: document})
 	return read.Content, details, err
@@ -90,29 +90,6 @@ func (o operations) runTemplate(ctx context.Context, _ json.RawMessage) (string,
 	}
 	details["template"] = template
 	return "Agent default template: " + template.Name + "\n\n" + template.Content, details, nil
-}
-
-// brief is task_read's synthetic task document, as pi-task formats it.
-func brief(task localtask.Task) string {
-	project := "global"
-	if task.ProjectID != nil {
-		project = *task.ProjectID
-	}
-	tags := "none"
-	if len(task.Tags) > 0 {
-		tags = strings.Join(task.Tags, ", ")
-	}
-	description := task.Description
-	if description == "" {
-		description = "No description provided."
-	}
-	return strings.Join([]string{
-		"# " + task.Title, "",
-		"**ID:** " + task.ID, "**Project:** " + project, "**Created:** " + task.CreatedAt,
-		"**Updated:** " + task.UpdatedAt, "**Status:** " + string(task.Status),
-		"**Priority:** " + string(task.Priority), "**Tags:** " + tags, "",
-		"## Description", "", description, "",
-	}, "\n")
 }
 
 func taskLines(tasks []localtask.Task) string {

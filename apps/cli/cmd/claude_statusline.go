@@ -10,9 +10,6 @@ import (
 	"yishan/apps/cli/internal/subscriptionusage/claude"
 )
 
-// claudeConfigDirEnvKey moves Claude Code's user config directory.
-const claudeConfigDirEnvKey = "CLAUDE_CONFIG_DIR"
-
 // claudeStatusLineCmd is the status line the claude wrapper gives Claude
 // Code: it leaves the rate limits for the daemon and prints the user's own
 // status line. It never fails, so the status line never breaks.
@@ -28,23 +25,11 @@ var claudeStatusLineCmd = &cobra.Command{
 		}
 		statusLine := claude.StatusLine{
 			FeedPath:        filepath.Join(runDir, claude.StatusLineFileName),
-			ClaudeConfigDir: claudeConfigDir(),
+			ClaudeConfigDir: claude.ConfigDir(),
 		}
 		statusLine.Run(cmd.Context(), os.Stdin, os.Stdout)
 		return nil
 	},
-}
-
-// claudeConfigDir is Claude Code's user config directory.
-func claudeConfigDir() string {
-	if dir := os.Getenv(claudeConfigDirEnvKey); dir != "" {
-		return dir
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(home, ".claude")
 }
 
 func init() {

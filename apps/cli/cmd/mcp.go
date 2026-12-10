@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"yishan/apps/cli/internal/daemonctl"
 
 	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/nativeagent/mcptools"
@@ -42,7 +42,7 @@ All logs and diagnostics go to stderr.`,
 func runMCPServer(_ *cobra.Command, _ []string) error {
 	log.Logger = zerolog.Nop()
 
-	wsURL, err := findDaemonForStreaming()
+	wsURL, err := daemonctl.FindForStreaming()
 	if err != nil {
 		return err
 	}
@@ -53,58 +53,8 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 	}
 	defer daemonClient.Close()
 
-	server := mcp.NewServer(
-		&mcp.Implementation{Name: "yishan", Version: "0.1.0"},
-		&mcp.ServerOptions{Instructions: mcptools.Instructions(mcptools.OffersScheduledJobs())},
-	)
-	projectID := currentTaskProjectID(daemonClient)
-	mcptools.RegisterTasks(server, daemonClient, projectID)
-	mcptools.RegisterMemory(server, daemonClient, projectID)
-	workspaceID := currentBrowserWorkspaceID(daemonClient)
-	mcptools.RegisterBrowser(server, daemonClient, workspaceID)
-	mcptools.RegisterPullRequests(server, daemonClient, workspaceID)
-	registerScheduledJobs(server, daemonClient, projectID)
-	mcptools.RegisterWorkspaces(server, daemonClient, wsURL, projectID, workspaceID)
-
-	mcp.AddTool(
-		server,
-		&mcp.Tool{
-			Name: "project_list",
-			Description: "List all projects. Returns project id, name, repo URL, repo " +
-				"key, and related metadata for each project.",
-		},
-		func(_ context.Context, _ *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, any, error) {
-			var projects []map[string]any
-			if err := daemonClient.Call("project.list", nil, &projects); err != nil {
-				return textErrorResult(fmt.Sprintf("failed to list projects: %v", err)), nil, nil
-			}
-
-			if len(projects) == 0 {
-				return textResult("No projects found."), nil, nil
-			}
-
-			encoded, err := json.MarshalIndent(projects, "", "  ")
-			if err != nil {
-				return textErrorResult(fmt.Sprintf("failed to encode projects: %v", err)), nil, nil
-			}
-			return textResult(string(encoded)), nil, nil
-		},
-	)
-
+	server := mcptools.NewServer(context.Background(), daemonClient, wsURL)
 	return server.Run(context.Background(), &mcp.StdioTransport{})
-}
-
-func textResult(text string) *mcp.CallToolResult {
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: text}},
-	}
-}
-
-func textErrorResult(text string) *mcp.CallToolResult {
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: text}},
-		IsError: true,
-	}
 }
 
 func init() {

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"time"
+	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -16,7 +17,6 @@ import (
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/daemon"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
 )
 
@@ -99,7 +99,7 @@ func runDaemon(_ *cobra.Command, _ []string) error {
 
 	log.Info().Str("log_file", logFile).Msg("daemon log file configured")
 
-	return daemon.Run(buildRunConfig(logFile), statePath, account.New(&appConfig))
+	return daemon.Run(daemon.RunConfigFrom(appConfig, logFile), statePath, account.New(&appConfig))
 }
 
 func startDaemon(_ *cobra.Command, _ []string) error {
@@ -129,16 +129,7 @@ func startHomeDaemon() (daemonruntime.State, string, error) {
 	if err != nil {
 		return daemonruntime.State{}, "", err
 	}
-	state, err := daemonctl.Start(daemonctl.StartConfig{
-		Host:             appConfig.Daemon.Host,
-		Port:             appConfig.Daemon.Port,
-		RelayEnabled:     appConfig.Daemon.RelayEnabled,
-		RelayURL:         appConfig.Daemon.RelayURL,
-		ConfigPath:       appConfig.ConfigPath,
-		LogLevel:         appConfig.LogLevel,
-		LogFile:          logFile,
-		HasCustomLogFile: hasCustomLogFile,
-	}, statePath)
+	state, err := daemonctl.Start(daemonStartConfig(logFile, hasCustomLogFile), statePath)
 	return state, logFile, err
 }
 
@@ -173,16 +164,7 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 	}
 
 	state, err := daemonctl.Restart(
-		daemonctl.StartConfig{
-			Host:             appConfig.Daemon.Host,
-			Port:             appConfig.Daemon.Port,
-			RelayEnabled:     appConfig.Daemon.RelayEnabled,
-			RelayURL:         appConfig.Daemon.RelayURL,
-			ConfigPath:       appConfig.ConfigPath,
-			LogLevel:         appConfig.LogLevel,
-			LogFile:          logFile,
-			HasCustomLogFile: hasCustomLogFile,
-		},
+		daemonStartConfig(logFile, hasCustomLogFile),
 		statePath,
 		10*time.Second,
 		daemonctl.DefaultReadyTimeout,
@@ -197,19 +179,6 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 		Msg("daemon restarted")
 	return nil
 
-}
-
-// buildRunConfig assembles a daemon.RunConfig from the current appConfig.
-// It is used by the foreground daemon run command.
-func buildRunConfig(logFilePath string) daemon.RunConfig {
-	return daemon.RunConfig{
-		Host:         appConfig.Daemon.Host,
-		Port:         appConfig.Daemon.Port,
-		RelayEnabled: appConfig.Daemon.RelayEnabled,
-		RelayURL:     appConfig.Daemon.RelayURL,
-		RelayToken:   appConfig.Daemon.RelayToken,
-		LogFilePath:  logFilePath,
-	}
 }
 
 // resolveLogFilePath returns the daemon log file path from the --log-file flag
@@ -319,6 +288,21 @@ func init() {
 	cobra.CheckErr(viper.BindPFlag("daemon_log_file", daemonCmd.PersistentFlags().Lookup("log-file")))
 }
 
+// daemonStartConfig builds the detached daemon's start settings from the CLI
+// config and the resolved log file.
+func daemonStartConfig(logFile string, hasCustomLogFile bool) daemonctl.StartConfig {
+	return daemonctl.StartConfig{
+		Host:             appConfig.Daemon.Host,
+		Port:             appConfig.Daemon.Port,
+		RelayEnabled:     appConfig.Daemon.RelayEnabled,
+		RelayURL:         appConfig.Daemon.RelayURL,
+		ConfigPath:       appConfig.ConfigPath,
+		LogLevel:         appConfig.LogLevel,
+		LogFile:          logFile,
+		HasCustomLogFile: hasCustomLogFile,
+	}
+}
+
 // resolveDaemonClient finds the running local daemon for a single RPC call.
 // It skips the health probe so a busy daemon still serves the call.
 func resolveDaemonClient() (*daemonclient.Client, error) {
@@ -327,13 +311,4 @@ func resolveDaemonClient() (*daemonclient.Client, error) {
 		return nil, err
 	}
 	return daemonclient.New(wsURL), nil
-}
-
-// findDaemonForStreaming adds recovery hints for MCP and workspace creation.
-func findDaemonForStreaming() (string, error) {
-	wsURL, err := daemonctl.Find()
-	if errors.Is(err, daemonctl.ErrNotRunning) {
-		return "", fmt.Errorf("%w\n\nStart the daemon with: yishan daemon start", err)
-	}
-	return wsURL, err
 }

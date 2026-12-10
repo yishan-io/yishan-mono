@@ -149,24 +149,12 @@ func printUpgradePlan(plan upgrade.Plan) error {
 	return nil
 }
 
-// layoutCheck is what yishan upgrade --check prints.
-type layoutCheck struct {
-	Layout        int  `json:"layout"`
-	CurrentLayout int  `json:"currentLayout"`
-	NeedsUpgrade  bool `json:"needsUpgrade"`
-}
-
-// checkLayout compares the layout of the home with the one this build
-// reads. It only reads the marker, so a caller can run it before every
-// daemon start.
+// checkLayout prints how the layout of the home compares with the one this
+// build reads.
 func checkLayout(home string) error {
-	marker, _, err := upgrade.ReadMarker(home)
+	check, err := upgrade.CheckLayout(home)
 	if err != nil {
 		return err
-	}
-	check := layoutCheck{
-		Layout: marker.Layout, CurrentLayout: upgrade.CurrentLayout,
-		NeedsUpgrade: marker.Layout < upgrade.CurrentLayout,
 	}
 	if output.IsJSON() {
 		return output.PrintAny(check)

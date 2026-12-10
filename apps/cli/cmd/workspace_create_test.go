@@ -4,100 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
-	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/workspace"
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 
-	"github.com/gorilla/websocket"
 	"github.com/spf13/cobra"
 )
-
-func TestDaemonClientSharedTransport(t *testing.T) {
-	url := serveTestDaemonRPC(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-
-	var result string
-	if err := daemonclient.New(url).Call(ctx, "test.result", nil, &result); err != nil || result != "done" {
-		t.Fatalf("single call = %q, %v", result, err)
-	}
-
-	client, err := daemonclient.NewPersistent(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer client.Close()
-	notifications := make(chan string, 1)
-	client.SetNotificationHandler(func(method string, _ json.RawMessage) { notifications <- method })
-	if err := client.CallContext(ctx, "test.result", nil, &result); err != nil || result != "done" {
-		t.Fatalf("persistent call = %q, %v", result, err)
-	}
-	select {
-	case got := <-notifications:
-		if got != "test.progress" {
-			t.Fatalf("notification = %q", got)
-		}
-	default:
-		t.Fatal("notification not delivered before response")
-	}
-	var rpcErr *daemonclient.RPCError
-	if err := client.CallContext(ctx, "test.error", nil, nil); !errors.As(err, &rpcErr) || rpcErr.Code != -32000 {
-		t.Fatalf("RPC error = %v", err)
-	}
-}
-
-func TestDaemonClientSingleCallHonorsDeadline(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
-	defer cancel()
-	err := daemonclient.New(serveTestDaemonRPC(t)).Call(ctx, "test.wait", nil, nil)
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("single call = %v, want deadline exceeded", err)
-	}
-}
-
-func serveTestDaemonRPC(t *testing.T) string {
-	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		upgrader := websocket.Upgrader{}
-		conn, err := upgrader.Upgrade(w, r, nil)
-		if err != nil {
-			return
-		}
-		defer conn.Close()
-		for {
-			var req relayprotocol.Request
-			if err := conn.ReadJSON(&req); err != nil {
-				return
-			}
-			response := relayprotocol.Response{JSONRPC: "2.0", ID: req.ID}
-			switch req.Method {
-			case "test.result":
-				notification := relayprotocol.Notification{JSONRPC: "2.0", Method: "test.progress"}
-				if err := conn.WriteJSON(notification); err != nil {
-					return
-				}
-				response.Result = "done"
-			case "test.error":
-				response.Error = &relayprotocol.RPCError{Code: -32000, Message: "test failure"}
-			case "test.wait":
-				continue
-			}
-			if err := conn.WriteJSON(response); err != nil {
-				return
-			}
-		}
-	}))
-	t.Cleanup(server.Close)
-	return "ws://" + strings.TrimPrefix(server.URL, "http://")
-}
 
 func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 	cmd := newWorkspaceCreateTestCommand()
@@ -135,83 +49,6 @@ func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 	}
 }
 
-func TestWorkspaceCreateWatcher_ReplaysBufferedProgressAfterWorkspaceIDKnown(t *testing.T) {
-	var out bytes.Buffer
-	watcher := newWorkspaceCreateWatcher(&out)
-
-	watcher.handleNotification(
-		"events.frontendStream",
-		mustMarshalFrontendEvent(t, "workspace.create.progress", workspace.CreateProgressEvent{
-			WorkspaceID: "ws-1",
-			StepID:      "worktree",
-			Status:      workspace.CreateProgressCompleted,
-			Message:     "/tmp/repo/.worktrees/feature-test",
-		}),
-	)
-	watcher.handleNotification(
-		"events.frontendStream",
-		mustMarshalFrontendEvent(t, "workspace.create.progress", workspace.CreateProgressEvent{
-			WorkspaceID: "ws-2",
-			StepID:      "worktree",
-			Status:      workspace.CreateProgressCompleted,
-			Message:     "ignored",
-		}),
-	)
-
-	watcher.setWorkspaceID("ws-1")
-	watcher.handleNotification(
-		"events.frontendStream",
-		mustMarshalFrontendEvent(t, "workspace.create.completed", workspaceCreateCompletedEvent{
-			WorkspaceID:  "ws-1",
-			WorktreePath: "/tmp/repo/.worktrees/feature-test",
-		}),
-	)
-
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	result, err := watcher.wait(ctx)
-	if err != nil {
-		t.Fatalf("wait: %v", err)
-	}
-	if result.completed == nil {
-		t.Fatal("completed = nil, want completion event")
-	}
-	if result.completed.WorktreePath != "/tmp/repo/.worktrees/feature-test" {
-		t.Fatalf("WorktreePath = %q, want completion path", result.completed.WorktreePath)
-	}
-	if strings.Contains(out.String(), "ignored") {
-		t.Fatalf("output = %q, want ws-2 progress ignored", out.String())
-	}
-	if !strings.Contains(out.String(), "worktree") || !strings.Contains(out.String(), "completed") {
-		t.Fatalf("output = %q, want rendered progress line", out.String())
-	}
-}
-
-func TestWorkspaceCreateWatcher_ReportsFailure(t *testing.T) {
-	watcher := newWorkspaceCreateWatcher(&bytes.Buffer{})
-	watcher.setWorkspaceID("ws-1")
-	watcher.handleNotification(
-		"events.frontendStream",
-		mustMarshalFrontendEvent(t, "workspace.create.failed", workspaceCreateFailedEvent{
-			WorkspaceID: "ws-1",
-			Message:     "branch already exists",
-		}),
-	)
-
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	result, err := watcher.wait(ctx)
-	if err != nil {
-		t.Fatalf("wait: %v", err)
-	}
-	if result.failed == nil {
-		t.Fatal("failed = nil, want failure event")
-	}
-	if result.failed.Message != "branch already exists" {
-		t.Fatalf("Message = %q, want %q", result.failed.Message, "branch already exists")
-	}
-}
-
 func newWorkspaceCreateTestCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "create"}
 	cmd.Flags().String("project-id", "", "")
@@ -231,7 +68,7 @@ func mustMarshalFrontendEvent(t *testing.T, topic string, payload any) json.RawM
 	if err != nil {
 		t.Fatalf("marshal payload: %v", err)
 	}
-	encodedEvent, err := json.Marshal(daemonFrontendEvent{Topic: topic, Payload: encodedPayload})
+	encodedEvent, err := json.Marshal(map[string]any{"topic": topic, "payload": json.RawMessage(encodedPayload)})
 	if err != nil {
 		t.Fatalf("marshal event: %v", err)
 	}
@@ -270,7 +107,7 @@ func TestWorkspaceCreateCompletion_Output(t *testing.T) {
 	for _, status := range []string{"started", "failed", ""} {
 		t.Run("run_"+status, func(t *testing.T) {
 			var out bytes.Buffer
-			var completed workspaceCreateCompletedEvent
+			var completed daemonrpc.CompletedEvent
 			payload := `{"workspaceId":"ws-1","worktreePath":"/tmp/ws-1","taskRunStatus":"` + status + `","taskRunSessionId":"session-1","taskRunTitle":"Task title"}`
 			if err := json.Unmarshal([]byte(payload), &completed); err != nil {
 				t.Fatal(err)
@@ -290,41 +127,6 @@ func TestWorkspaceCreateCompletion_Output(t *testing.T) {
 						t.Errorf("missing %q in %s", line, &out)
 					}
 				}
-			}
-		})
-	}
-}
-
-type workspaceCreateWaitClient struct{ err error }
-
-func (c workspaceCreateWaitClient) CallContext(context.Context, string, any, any) error { return c.err }
-
-func TestWorkspaceCreateWatcher_AcceptedErrorsKeepID(t *testing.T) {
-	for _, scenario := range []string{"cancel", "timeout", "connection"} {
-		t.Run(scenario, func(t *testing.T) {
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			if scenario == "cancel" {
-				cancel()
-			}
-			if scenario == "timeout" {
-				var stop context.CancelFunc
-				ctx, stop = context.WithDeadline(ctx, time.Now().Add(-time.Second))
-				defer stop()
-			}
-			watcher := newWorkspaceCreateWatcher(&bytes.Buffer{})
-			watcher.setWorkspaceID("ws-known")
-			_, err := watcher.waitForCompletion(ctx, workspaceCreateWaitClient{err: io.EOF})
-			if err == nil {
-				t.Fatal("expected error")
-			}
-			for _, text := range []string{"ws-known", "accepted", "inspect", "before retrying"} {
-				if !strings.Contains(err.Error(), text) {
-					t.Errorf("error %q missing %q", err, text)
-				}
-			}
-			if scenario == "connection" && !errors.Is(err, io.EOF) {
-				t.Fatalf("lost cause: %v", err)
 			}
 		})
 	}
@@ -363,7 +165,7 @@ func TestWorkspaceCreateCompletion_CommandKeepsCreatedOnRunFailure(t *testing.T)
 					"workspaceId": "ws-flow", "taskRunStatus": status,
 				}),
 			}
-			if err := createWorkspaceWithDaemonClient(cmd, client, workspaceCreateRPCRequest{}); err != nil {
+			if err := createWorkspaceWithDaemonClient(cmd, client, daemonrpc.CreateRequest{}); err != nil {
 				t.Fatal(err)
 			}
 			if !strings.Contains(out.String(), "Created: ws-flow\n") {

@@ -158,6 +158,8 @@ linters:
             - yishan/apps/cli/internal/daemon/runtime$
             - yishan/apps/cli/internal/events$
             - yishan/apps/cli/internal/localtask$
+            # CLI-side clients of the daemon's Local Task and workspace methods.
+            - yishan/apps/cli/internal/localtask/taskclient$
             - yishan/apps/cli/internal/memory$ # RPC params and results
             - yishan/apps/cli/internal/memory/entry$
             - yishan/apps/cli/internal/memory/extract$
@@ -176,6 +178,7 @@ linters:
             - yishan/apps/cli/internal/terminal$
             - yishan/apps/cli/internal/upgrade$ # runs before the daemon starts
             - yishan/apps/cli/internal/workspace$
+            - yishan/apps/cli/internal/workspace/daemonrpc$
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Prefer daemonctl or daemonclient for new CLI dependencies.

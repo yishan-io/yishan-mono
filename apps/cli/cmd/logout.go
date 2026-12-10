@@ -2,18 +2,14 @@ package cmd
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
+	"yishan/apps/cli/internal/account"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/daemonctl"
-	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/rpc"
 )
 
 var logoutCmd = &cobra.Command{
@@ -57,7 +53,7 @@ func executeLogout(
 		}
 	}
 
-	storedCredentials, err := hasStoredLocalCredentials(appConfig.ConfigPath)
+	storedCredentials, err := account.HasStoredCredentials(appConfig.ConfigPath)
 	if err != nil {
 		return err
 	}
@@ -68,7 +64,7 @@ func executeLogout(
 		return output.PrintAny(map[string]string{"status": "ok", "message": "already logged out"})
 	}
 
-	if err := clearLocalCredentials(); err != nil {
+	if err := account.ClearStoredCredentials(&appConfig); err != nil {
 		return err
 	}
 
@@ -78,55 +74,9 @@ func executeLogout(
 // signOutDaemon tells a running daemon that the user signed out, so it drops
 // the credentials it holds and closes the relay connection.
 func signOutDaemon(ctx context.Context, stderrWriter io.Writer) {
-	wsURL, err := findDaemonForAuthSync()
-	if errors.Is(err, daemonctl.ErrNotRunning) {
-		return
-	}
-	if err == nil {
-		requestContext, cancel := context.WithTimeout(ctx, daemonAuthSyncRequestTimeout)
-		defer cancel()
-		err = newDaemonRPCClientForAuthSync(wsURL).Call(requestContext, rpc.MethodAppLogout, nil, nil)
-	}
-	if err != nil {
+	if err := account.LocalDaemonLink().SignOut(ctx); err != nil {
 		_, _ = fmt.Fprintf(stderrWriter, "Warning: the running daemon is still signed in; restart it: %v\n", err)
 	}
-}
-
-func hasStoredLocalCredentials(configPath string) (bool, error) {
-	v := viper.New()
-	v.SetConfigFile(configPath)
-	if err := v.ReadInConfig(); err != nil {
-		if os.IsNotExist(err) {
-			return false, nil
-		}
-		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
-			return false, nil
-		}
-		return false, err
-	}
-
-	return v.GetString(config.KeyAPIToken) != "" ||
-		v.GetString(config.KeyAPIRefreshToken) != "" ||
-		v.GetString(config.KeyAPIAccessTokenExpiresAt) != "" ||
-		v.GetString(config.KeyAPIRefreshTokenExpiresAt) != "", nil
-}
-
-func clearLocalCredentials() error {
-	if err := config.UpdateFile(appConfig.ConfigPath, func(cfg *viper.Viper) {
-		cfg.Set(config.KeyAPIToken, "")
-		cfg.Set(config.KeyAPIRefreshToken, "")
-		cfg.Set(config.KeyAPIAccessTokenExpiresAt, "")
-		cfg.Set(config.KeyAPIRefreshTokenExpiresAt, "")
-	}); err != nil {
-		return err
-	}
-
-	appConfig.API.Token = ""
-	appConfig.API.RefreshToken = ""
-	appConfig.API.AccessTokenExpiresAt = ""
-	appConfig.API.RefreshTokenExpiresAt = ""
-
-	return nil
 }
 
 func printEnvCredentialNotice(stderrWriter interface{ Write([]byte) (int, error) }) {
