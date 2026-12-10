@@ -53,12 +53,14 @@ export default function SignInView({ isExpired }: { isExpired: boolean }) {
 
 const styles = StyleSheet.create({
   // The app icon with the corners iOS gives it on the home screen.
-  logo: { width: 88, height: 88, borderRadius: 20 },
+  logo: { width: 88, height: 88, borderRadius: 20, alignSelf: "center" },
   title: {
     fontSize: 32,
     fontWeight: "700",
+    textAlign: "center",
   },
   message: {
     fontSize: 16,
+    textAlign: "center",
   },
 });
