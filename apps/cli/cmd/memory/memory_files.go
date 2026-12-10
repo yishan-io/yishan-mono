@@ -1,4 +1,4 @@
-package cmd
+package memory
 
 import (
 	"fmt"
@@ -12,17 +12,21 @@ import (
 	memoryfile "yishan/apps/cli/internal/memory/file"
 )
 
-var memoryReadCmd = &cobra.Command{
-	Use:   "read <path>",
-	Short: "Read one durable memory file",
-	Long: `Read one file under the project's .my-context directory.
+func newReadCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "read <path>",
+		Short: "Read one durable memory file",
+		Long: `Read one file under the project's .my-context directory.
 
 The path is relative to .my-context/ and must stay inside it. The project root
 comes from --project-root or the nearest ancestor of the working directory that
 contains .my-context or .git.`,
-	Example: `  yishan memory read architecture/db.md --project-root ~/code/app --output json`,
-	Args:    cobra.ExactArgs(1),
-	RunE:    runMemoryRead,
+		Example: `  yishan memory read architecture/db.md --project-root ~/code/app --output json`,
+		Args:    cobra.ExactArgs(1),
+		RunE:    runMemoryRead,
+	}
+	registerMemoryReadFlags(command)
+	return command
 }
 
 func runMemoryRead(command *cobra.Command, args []string) error {
@@ -65,9 +69,4 @@ func resolveCommandMemoryRoot(command *cobra.Command) (string, error) {
 // registerMemoryReadFlags registers the memory read flags.
 func registerMemoryReadFlags(command *cobra.Command) {
 	command.Flags().String("project-root", "", "project root containing .my-context")
-}
-
-func init() {
-	memoryCmd.AddCommand(memoryReadCmd)
-	registerMemoryReadFlags(memoryReadCmd)
 }

@@ -1,4 +1,4 @@
-package cmd
+package memory
 
 import (
 	"context"
@@ -15,19 +15,38 @@ import (
 	"yishan/apps/cli/internal/memory"
 )
 
-var memoryCmd = &cobra.Command{
-	Use:   "memory",
-	Short: "Read and write Yishan memory",
-	Long: `Read and write durable memory: one fact per entry, in the user, org or project scope.
+// runner runs the memory commands against the daemon.
+type runner struct {
+	// connect opens the daemon connection; tests replace it with a fake.
+	connect func(ctx context.Context) (daemonclient.Conn, error)
+}
+
+// NewCommand builds the `yishan memory` command group.
+func NewCommand(deps *cmdutil.Deps) *cobra.Command {
+	r := &runner{connect: func(ctx context.Context) (daemonclient.Conn, error) {
+		return connectStartingDaemon(ctx, deps)
+	}}
+	command := &cobra.Command{
+		Use:   "memory",
+		Short: "Read and write Yishan memory",
+		Long: `Read and write durable memory: one fact per entry, in the user, org or project scope.
 
 Every command goes through the daemon, which is the only writer of memory; a
 stopped daemon is started first.`,
+	}
+	command.AddCommand(
+		r.newListCommand(), r.newGetCommand(), r.newSaveCommand(), r.newSupersedeCommand(), r.newDeleteCommand(),
+		r.newExtractCommand(), newReadCommand(),
+		r.newSearchCommand(), r.newRenderCommand(), r.newHistoryCommand(), r.newUndoCommand(),
+		r.newReconcileCommand(),
+	)
+	return command
 }
 
-// newMemoryDaemonClient connects to the daemon, starting it when no daemon
+// connectStartingDaemon connects to the daemon, starting it when no daemon
 // process is running. It skips the health probe, so a busy daemon is used,
-// never replaced. Tests replace it with a fake.
-var newMemoryDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
+// never replaced.
+func connectStartingDaemon(ctx context.Context, deps *cmdutil.Deps) (daemonclient.Conn, error) {
 	wsURL, err := daemonctl.LocateOrStart(func() (daemonruntime.State, error) {
 		state, _, startErr := deps.StartHomeDaemon()
 		if startErr != nil {
@@ -42,8 +61,8 @@ var newMemoryDaemonClient = func(ctx context.Context) (daemonclient.Conn, error)
 }
 
 // callMemory makes one memory RPC call.
-func callMemory(method string, params any, out any) error {
-	client, err := newMemoryDaemonClient(context.Background())
+func (r *runner) callMemory(method string, params any, out any) error {
+	client, err := r.connect(context.Background())
 	if err != nil {
 		return err
 	}
@@ -87,8 +106,4 @@ func memoryTarget(command *cobra.Command) (memory.TargetParams, error) {
 		return memory.TargetParams{}, cmdutil.NewUsageError("--scope must be user or project")
 	}
 	return memory.TargetParams{Scope: scope, ProjectID: projectID}, nil
-}
-
-func init() {
-	rootCmd.AddCommand(memoryCmd)
 }

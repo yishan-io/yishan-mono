@@ -1,4 +1,4 @@
-package cmd
+package memory
 
 import (
 	"encoding/json"
@@ -19,18 +19,23 @@ type claudeHookInput struct {
 	TranscriptPath string `json:"transcript_path"`
 }
 
-var memoryExtractCmd = &cobra.Command{
-	Use:   "extract",
-	Short: "Ask the daemon to read a Claude Code session into memory",
-	Long: `Read a Claude Code hook's JSON input from stdin and ask the daemon to extract
+func (r *runner) newExtractCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "extract",
+		Short: "Ask the daemon to read a Claude Code session into memory",
+		Long: `Read a Claude Code hook's JSON input from stdin and ask the daemon to extract
 memory from that session's transcript once it has been quiet for a while. The
 Stop hook Yishan installs runs it; extraction must be turned on in settings.`,
-	Example: `  echo '{"session_id":"…","transcript_path":"…"}' | yishan memory extract --claude-hook`,
-	Args:    cobra.NoArgs,
-	RunE:    runMemoryExtract,
+		Example: `  echo '{"session_id":"…","transcript_path":"…"}' | yishan memory extract --claude-hook`,
+		Args:    cobra.NoArgs,
+		RunE:    r.runMemoryExtract,
+	}
+	addMemoryProjectFlags(command)
+	command.Flags().Bool("claude-hook", false, "read a Claude Code hook's input from stdin")
+	return command
 }
 
-func runMemoryExtract(command *cobra.Command, _ []string) error {
+func (r *runner) runMemoryExtract(command *cobra.Command, _ []string) error {
 	if hook, _ := command.Flags().GetBool("claude-hook"); !hook {
 		return cmdutil.NewUsageError("pass --claude-hook and the hook input on stdin")
 	}
@@ -46,11 +51,5 @@ func runMemoryExtract(command *cobra.Command, _ []string) error {
 		SessionID: input.SessionID, TranscriptPath: input.TranscriptPath, ProjectID: memoryProject(command),
 	}
 	var result rpc.OKResult
-	return callMemory(rpc.MethodMemoryExtract, params, &result)
-}
-
-func init() {
-	addMemoryProjectFlags(memoryExtractCmd)
-	memoryExtractCmd.Flags().Bool("claude-hook", false, "read a Claude Code hook's input from stdin")
-	memoryCmd.AddCommand(memoryExtractCmd)
+	return r.callMemory(rpc.MethodMemoryExtract, params, &result)
 }

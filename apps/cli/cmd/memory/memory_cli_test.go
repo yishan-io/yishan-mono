@@ -1,4 +1,4 @@
-package cmd
+package memory
 
 import (
 	"context"
@@ -15,15 +15,13 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func useFakeMemoryDaemon(t *testing.T, client *cmdtest.FakeDaemon) {
+func useFakeMemoryDaemon(t *testing.T, client *cmdtest.FakeDaemon) *runner {
 	t.Helper()
-	original := newMemoryDaemonClient
-	newMemoryDaemonClient = func(context.Context) (daemonclient.Conn, error) { return client, nil }
-	t.Cleanup(func() { newMemoryDaemonClient = original })
+	return &runner{connect: func(context.Context) (daemonclient.Conn, error) { return client, nil }}
 }
 
 // runMemoryCommand runs a memory subcommand with args, resetting its flags
-// afterwards since the commands are package globals.
+// afterwards so a test can run one command several times.
 func runMemoryCommand(t *testing.T, command *cobra.Command, args ...string) error {
 	t.Helper()
 	t.Cleanup(func() {
@@ -41,9 +39,9 @@ func runMemoryCommand(t *testing.T, command *cobra.Command, args ...string) erro
 func TestMemorySave_SendsTargetOriginAndBody(t *testing.T) {
 	t.Setenv(cmdutil.ProjectIDEnvKey, "p1")
 	client := &cmdtest.FakeDaemon{}
-	useFakeMemoryDaemon(t, client)
+	r := useFakeMemoryDaemon(t, client)
 
-	err := runMemoryCommand(t, memorySaveCmd, "--type", "decision", "--title", "Squash merge", "--body", "Why.")
+	err := runMemoryCommand(t, r.newSaveCommand(), "--type", "decision", "--title", "Squash merge", "--body", "Why.")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,13 +62,14 @@ func TestMemorySave_SendsTargetOriginAndBody(t *testing.T) {
 func TestMemoryTarget_RequiresWhatEachScopeNeeds(t *testing.T) {
 	t.Setenv(cmdutil.ProjectIDEnvKey, "")
 	client := &cmdtest.FakeDaemon{}
-	useFakeMemoryDaemon(t, client)
+	r := useFakeMemoryDaemon(t, client)
+	command := r.newListCommand()
 	for _, args := range [][]string{{"--scope", "project"}, {"--scope", "org"}, {"--scope", "team"}} {
-		if err := runMemoryCommand(t, memoryListCmd, args...); err == nil {
+		if err := runMemoryCommand(t, command, args...); err == nil {
 			t.Errorf("list %v succeeded, want a usage error", args)
 		}
 	}
-	if err := runMemoryCommand(t, memoryListCmd, "--scope", "user"); err != nil {
+	if err := runMemoryCommand(t, command, "--scope", "user"); err != nil {
 		t.Fatal(err)
 	}
 	if len(client.Calls) != 1 || client.Calls[0].Params.(memory.ListParams).Scope != memory.ScopeUser {
@@ -84,9 +83,9 @@ func TestMemoryRender_PrintsTheBlockAsIs(t *testing.T) {
 		raw, _ := json.Marshal(memory.RenderResult{Text: "<memory>\nx\n</memory>\n"})
 		return json.Unmarshal(raw, out)
 	}}
-	useFakeMemoryDaemon(t, client)
+	r := useFakeMemoryDaemon(t, client)
 	printed := cmdtest.CaptureStdout(t, func() {
-		if err := runMemoryCommand(t, memoryRenderCmd, "--remote-host"); err != nil {
+		if err := runMemoryCommand(t, r.newRenderCommand(), "--remote-host"); err != nil {
 			t.Error(err)
 		}
 	})
