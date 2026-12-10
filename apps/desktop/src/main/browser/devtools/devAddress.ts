@@ -20,6 +20,7 @@ export function isDevAddress(url: string, ownAddresses: readonly string[]): bool
   } catch {
     return false;
   }
+
   if (parsed.protocol === "yishan-file:") return true;
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
   const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");

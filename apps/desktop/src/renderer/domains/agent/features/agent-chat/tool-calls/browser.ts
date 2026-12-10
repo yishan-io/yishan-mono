@@ -89,6 +89,7 @@ function loadBadges(details: Args): BrowserBadge[] {
   if (positive(details.consoleErrors)) {
     badges.push({ key: "consoleErrors", count: details.consoleErrors as number, color: "error.main" });
   }
+
   if (positive(details.failedRequests)) {
     badges.push({ key: "failedRequests", count: details.failedRequests as number, color: "warning.main" });
   }

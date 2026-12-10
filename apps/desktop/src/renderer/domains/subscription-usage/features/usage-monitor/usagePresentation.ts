@@ -130,6 +130,7 @@ export function formatReset(window: SubscriptionUsageWindow, now: number, t: TFu
         : t("subscriptionUsage.duration.minutes", { minutes });
     return t("subscriptionUsage.reset.in", { duration });
   }
+
   // Within a week the weekday is enough ("Mon 3:00 PM"); weekly windows never reach further.
   const options: Intl.DateTimeFormatOptions =
     remaining < WEEK_MS ? { weekday: "short", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" };

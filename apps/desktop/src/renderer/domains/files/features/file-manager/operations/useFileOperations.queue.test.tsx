@@ -124,6 +124,7 @@ function applyLifecycleChange(kind: LifecycleChange, hook: { rerender: () => voi
     hook.unmount();
     return;
   }
+
   if (kind === "switch") mocks.selectedId = "b";
   if (kind === "root") firstWorkspace().localPath = "/new";
   if (kind === "relink") firstWorkspace().nodeId = "other";

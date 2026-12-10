@@ -31,6 +31,7 @@ export function parsePickedElement(message: string | undefined): PickedElement |
   } catch {
     return undefined;
   }
+
   if (!isRecord(data) || data.type !== INSPECT_MESSAGE_TYPE) return undefined;
   if (typeof data.tag !== "string" || !isBox(data.rect) || !isRecord(data.viewport)) return undefined;
   return {

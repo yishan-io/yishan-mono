@@ -16,8 +16,10 @@ type StackTrace = { callFrames?: CallFrame[] };
 
 /** Messages Yishan's own page scripts print (the element picker); they are not the page's. */
 const OWN_MESSAGE_PREFIX = '{"type":"yishan-';
+
 /** Stack frames kept per entry. */
 const MAX_FRAMES = 6;
+
 /** Longest text kept per entry. */
 const MAX_TEXT_LENGTH = 2000;
 

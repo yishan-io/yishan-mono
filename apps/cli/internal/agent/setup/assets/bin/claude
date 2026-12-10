@@ -35,13 +35,15 @@ fi
 
 # In a Yishan terminal, the status line is yishan's: it leaves Claude Code's
 # rate limits for the daemon and prints the user's own status line.
+# YISHAN_CLI_PATH: what a daemon before YISHAN_DAEMON_CLI_PATH exported.
 statusline_args=()
-case "${YISHAN_CLI_PATH:-}" in
+daemon_cli="${YISHAN_DAEMON_CLI_PATH:-${YISHAN_CLI_PATH:-}}"
+case "${daemon_cli}" in
   "" | *\'* | *\"* | *\\*) ;; # unset, or a path that would need escaping in JSON and sh
   *)
-    if [ -x "${YISHAN_CLI_PATH}" ]; then
+    if [ -x "${daemon_cli}" ]; then
       statusline_args+=("--settings"
-        "{\"statusLine\":{\"type\":\"command\",\"command\":\"'${YISHAN_CLI_PATH}' claude-statusline\"}}")
+        "{\"statusLine\":{\"type\":\"command\",\"command\":\"'${daemon_cli}' claude-statusline\"}}")
     fi
     ;;
 esac

@@ -8,10 +8,13 @@ import { agentUrl, pickOpenTab, pickTab, tabsOf } from "./pickTab";
 
 /** How long a new tab may take to create and attach its page. */
 const ATTACH_TIMEOUT_MS = 10_000;
+
 /** How long `open` and `reload` wait for the page to load. */
 const LOAD_TIMEOUT_MS = 20_000;
+
 /** How long a revealed tab gets to lay out before a screenshot or an action. */
 const REVEAL_SETTLE_MS = 400;
+
 /** How long after a click or typing a load may start (a link, a submitted form). */
 const ACTION_LOAD_GRACE_MS = 500;
 

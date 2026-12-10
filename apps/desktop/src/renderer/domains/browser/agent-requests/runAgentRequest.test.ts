@@ -41,6 +41,7 @@ function addTab(id: string, url: string, attachedAs?: number) {
   browserSessionStore.setState((state) => ({
     sessions: { ...state.sessions, [id]: { id, workspaceId: "ws", url, title: id, shouldSelect: false } },
   }));
+
   if (attachedAs !== undefined) mocks.webviews.set(id, webview(attachedAs, url));
 }
 

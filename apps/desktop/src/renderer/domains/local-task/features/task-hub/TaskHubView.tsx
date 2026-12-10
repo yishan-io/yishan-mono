@@ -21,6 +21,7 @@ import { usePagination } from "./usePagination";
 import { useWorkspaceCreation } from "./useWorkspaceCreation";
 
 type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
+
 /** Merges the renderer catalog with all daemon-resolved Hub project displays by stable project ID. */
 export function getTaskHubProjectFilterOptions(
   projects: ProjectWithWorkspaces[],

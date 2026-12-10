@@ -38,8 +38,10 @@ export type PageContents = { debugger: PageDebugger; getURL: () => string; getTi
 export type ScaleDownPng = (data: string, maxWidth: number) => { data: string; width: number; height: number };
 
 const PROTOCOL_VERSION = "1.3";
+
 /** A command that takes longer fails (a hidden page may never paint a screenshot). */
 const COMMAND_TIMEOUT_MS = 15_000;
+
 /** Taller full-page screenshots are cut at this height (CSS pixels). */
 const MAX_FULL_PAGE_HEIGHT = 10_000;
 const DEFAULT_MAX_WIDTH = 1280;
