@@ -487,6 +487,22 @@
           "delete": "Deleted",
           "undo": "Restored"
         }
+      },
+      "folders": {
+        "title": "Linked Folders",
+        "description": "Markdown folders outside Yishan, such as an Obsidian vault, that agents search and read. Yishan never changes them. Hidden folders like .obsidian are skipped.",
+        "scope": "Folder scope",
+        "add": "Link folder",
+        "remove": "Unlink folder",
+        "empty": "No folders linked.",
+        "files_one": "{{count}} note indexed",
+        "files_other": "{{count}} notes indexed",
+        "problems": {
+          "missing": "Not found",
+          "notDirectory": "Not a folder",
+          "unreadable": "Cannot read",
+          "truncated": "Too many notes; only some indexed"
+        }
       }
     },
     "providers": {

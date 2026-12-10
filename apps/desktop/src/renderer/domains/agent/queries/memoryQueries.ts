@@ -28,6 +28,13 @@ export const memoryQueries = {
       },
       networkMode: "always",
     }),
+  /** Every linked folder, of the user and of each project, with what its last sync found. */
+  folders: (scope: QueryScope) =>
+    queryOptions({
+      queryKey: [scope, "memory-folders"],
+      queryFn: async () => (await daemonClient.call("memory.listFolders")).folders,
+      networkMode: "always",
+    }),
   entries: (scope: QueryScope, target: MemoryTarget, includeSuperseded: boolean) =>
     queryOptions({
       queryKey: [...memoryTargetKey(scope, target), "entries", includeSuperseded],
