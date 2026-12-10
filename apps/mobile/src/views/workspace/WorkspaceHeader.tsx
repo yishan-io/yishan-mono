@@ -1,5 +1,5 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
-import { GitBranch, PanelLeft } from "lucide-react-native";
+import { FileDiff, GitBranch, GitPullRequest, PanelLeft } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -58,8 +58,9 @@ type TitleProps = {
 };
 
 /**
- * The workspace's name with its branch below, and one button for its changes and branch: the branch icon with the
- * change totals, opening the changes when there are some, else the branch. A folder has neither.
+ * The workspace's name with its branch below, and one button for its changes and pull request: a diff icon with the
+ * change totals, opening the changes, when there are some, else the pull request icon, opening the branch and its
+ * pull request. A folder has neither.
  */
 function WorkspaceTitle({ nodeId, workspace, project, onShowSheet }: TitleProps) {
   const tokens = useThemeTokens();
@@ -97,7 +98,7 @@ function WorkspaceTitle({ nodeId, workspace, project, onShowSheet }: TitleProps)
               : t("workspace.branchLabel", { branch: branch || name })
           }
         >
-          <Icon icon={GitBranch} size="sm" />
+          <Icon icon={hasChanges ? FileDiff : GitPullRequest} size="sm" />
           {hasChanges ? <ChangeTotalsText additions={additions} deletions={deletions} /> : null}
         </Pressable>
       )}
