@@ -274,7 +274,9 @@
       "searchLabel": "Search models",
       "searchPlaceholder_one": "Search {{count}} model",
       "searchPlaceholder_other": "Search {{count}} models",
-      "noMatches": "No matching models"
+      "noMatches": "No matching models",
+      "count_one": "{{count}} model",
+      "count_other": "{{count}} models"
     },
     "subagentCompletion": {
       "completed": "Completed",

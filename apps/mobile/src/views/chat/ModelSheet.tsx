@@ -17,6 +17,7 @@ import {
 import { agentModelsQueryOptions } from "@/agentChat/modelQueries";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import ProviderSectionHeader from "@/views/chat/ProviderSectionHeader";
 import Icon from "@/views/icon/Icon";
 import SheetHeader from "@/views/sheets/SheetHeader";
 
@@ -40,13 +41,37 @@ export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, on
   const [query, setQuery] = useState("");
   const levels = thinkingLevelChoices(model);
   useEffect(() => {
-    if (!isOpen) setQuery("");
+    if (isOpen) return;
+    setQuery("");
+    setExpanded(null);
   }, [isOpen]);
   const allModels = models.data ?? [];
+  // Only the current model's provider starts open; a search opens every provider with a match.
+  const [expanded, setExpanded] = useState<ReadonlySet<string> | null>(null);
+  const currentProvider = model ? (model.custom && model.providerName) || model.provider : "";
+  const openProviders = useMemo(() => expanded ?? new Set([currentProvider]), [expanded, currentProvider]);
+  const isSearching = query.trim() !== "";
   const sections = useMemo(
-    () => groupModelsByProvider(filterModels(models.data ?? [], query)).map(([title, data]) => ({ title, data })),
-    [models.data, query],
+    () =>
+      groupModelsByProvider(filterModels(models.data ?? [], query)).map(([title, entries]) => {
+        const isExpanded = isSearching || openProviders.has(title);
+        return {
+          title,
+          providerId: entries[0]?.provider ?? "",
+          isCustom: entries[0]?.custom === true,
+          count: entries.length,
+          isExpanded,
+          data: isExpanded ? entries : [],
+        };
+      }),
+    [models.data, query, isSearching, openProviders],
   );
+  const toggleProvider = (title: string) => {
+    const next = new Set(openProviders);
+    if (next.has(title)) next.delete(title);
+    else next.add(title);
+    setExpanded(next);
+  };
   const muted = { color: tokens.colors.textSecondary };
 
   const run = (key: string, action: () => Promise<void>) => {
@@ -140,7 +165,14 @@ export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, on
             ) : undefined
           }
           renderSectionHeader={({ section }) => (
-            <Text style={[styles.sectionTitle, styles.sectionHeader, muted]}>{section.title}</Text>
+            <ProviderSectionHeader
+              name={section.title}
+              providerId={section.providerId}
+              isCustom={section.isCustom}
+              count={section.count}
+              isExpanded={section.isExpanded}
+              onToggle={() => toggleProvider(section.title)}
+            />
           )}
           renderItem={({ item: entry }) => {
             const key = `model:${entry.provider}/${entry.id}`;
@@ -184,7 +216,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 8 },
-  sectionHeader: { paddingTop: 18, paddingBottom: 6 },
   section: { gap: 6 },
   levelsSection: { paddingHorizontal: 16, paddingBottom: 8 },
   sectionTitle: { fontSize: 12, fontWeight: "600" },
@@ -204,6 +235,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     minHeight: 44,
+    // Under the provider's name: past its chevron and mark.
+    paddingLeft: 48,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   modelName: { flex: 1, fontSize: 15 },
