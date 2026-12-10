@@ -45,7 +45,8 @@ func TestTranslator_subagentRunsAsAChildStream(t *testing.T) {
 		}
 		kinds = append(kinds, eventName(event.Event))
 	}
-	if kinds[0] != "agent_start" || !slices.Contains(kinds, "tool_end Read") || kinds[len(kinds)-1] != "settled aborted=false" {
+	if kinds[0] != "agent_start" || !slices.Contains(kinds, "tool_end Read") ||
+		kinds[len(kinds)-1] != "settled aborted=false" {
 		t.Fatalf("child events %q", kinds)
 	}
 	if got := eventKinds(parent); slices.Contains(got, "tool_end Read") || got[len(got)-1] != "settled aborted=false" {
@@ -68,7 +69,10 @@ func TestSession_subagentsComeFromTheTranscriptFolder(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("agent-abc.meta.json", `{"agentType":"Explore","description":"Find it","toolUseId":"toolu_1","finished":true}`)
+	write(
+		"agent-abc.meta.json",
+		`{"agentType":"Explore","description":"Find it","toolUseId":"toolu_1","finished":true}`,
+	)
 	write("agent-abc.jsonl", strings.Join([]string{
 		`{"type":"user","isSidechain":true,"uuid":"u1","timestamp":"2026-12-10T07:32:16.000Z",` +
 			`"message":{"role":"user","content":"Look for notes"}}`,

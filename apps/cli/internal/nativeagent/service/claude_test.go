@@ -232,14 +232,21 @@ func TestClaudeSession_switchesModelAndEffort(t *testing.T) {
 	result, err := f.service.SetModel(t.Context(), AgentSessionSetModelParams{
 		SessionID: "c1", Model: ModelRef{Provider: claudestream.Provider, ID: "opus"},
 	})
-	if err != nil || result.Model.ID != "opus" || !slices.Equal(result.Model.ThinkingLevels, []string{"low", "high", "max"}) {
+	levels := []string{"low", "high", "max"}
+	if err != nil || result.Model.ID != "opus" || !slices.Equal(result.Model.ThinkingLevels, levels) {
 		t.Fatalf("setModel = %+v, %v", result, err)
 	}
-	level, err := f.service.SetThinkingLevel(t.Context(), AgentSessionSetThinkingLevelParams{SessionID: "c1", Level: "max"})
+	level, err := f.service.SetThinkingLevel(
+		t.Context(),
+		AgentSessionSetThinkingLevelParams{SessionID: "c1", Level: "max"},
+	)
 	if err != nil || level.Level != "max" {
 		t.Fatalf("setThinkingLevel = %+v, %v", level, err)
 	}
-	_, err = f.service.SetThinkingLevel(t.Context(), AgentSessionSetThinkingLevelParams{SessionID: "c1", Level: "minimal"})
+	_, err = f.service.SetThinkingLevel(
+		t.Context(),
+		AgentSessionSetThinkingLevelParams{SessionID: "c1", Level: "minimal"},
+	)
 	if reasonOf(t, err) != ReasonInvalidParams {
 		t.Fatalf("setThinkingLevel minimal err = %v", err)
 	}
