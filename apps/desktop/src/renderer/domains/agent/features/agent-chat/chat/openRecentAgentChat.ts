@@ -1,4 +1,5 @@
-import { terminalSessionStore } from "@renderer/domains/terminal";
+import type { ClaudeOpenIn } from "@yishan-io/core";
+import { openClaudeCode } from "../../../openClaudeCode";
 import type { RecentAgentChat } from "../../../queries/sessionQueries";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 
@@ -7,14 +8,14 @@ type OpenRecentAgentChatInput = {
   workspaceId: string;
   cwd: string;
   title: string;
+  /** Where a Claude Code session opens; omitted for the user's setting. */
+  openIn?: ClaudeOpenIn;
 };
 
-/** Reopens a past chat: a Yishan agent chat in a chat tab, a Claude Code session in a terminal. */
-export function openRecentAgentChat({ chat, workspaceId, cwd, title }: OpenRecentAgentChatInput): void {
+/** Reopens a past chat: a Yishan agent chat in a chat tab, a Claude Code session as the user chose (or `openIn`). */
+export function openRecentAgentChat({ chat, workspaceId, cwd, title, openIn }: OpenRecentAgentChatInput): void {
   if (chat.agentKind === "claude") {
-    terminalSessionStore
-      .getState()
-      .open({ workspaceId, title, launchCommand: `claude --resume ${chat.sessionId}`, agentKind: "claude" });
+    void openClaudeCode({ workspaceId, cwd, title, sessionId: chat.sessionId, ...(openIn ? { openIn } : {}) });
     return;
   }
   agentSessionStore.getState().open({ workspaceId, title, cwd, sessionId: chat.sessionId });

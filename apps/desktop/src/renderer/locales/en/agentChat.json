@@ -319,7 +319,9 @@
       "notInWorkspace": "{{path}} does not exist in this workspace."
     },
     "claude": {
-      "title": "Claude Code"
+      "title": "Claude Code",
+      "openInTerminal": "Open in terminal",
+      "openAsChat": "Open as chat"
     },
     "permissionMode": {
       "current": "Permission mode: {{mode}}",

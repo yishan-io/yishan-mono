@@ -6,11 +6,15 @@ export type SessionStatus = "waiting" | "working" | "idle" | "exited";
 /** What runs in a session tab. */
 export type SessionKind = "ys" | "claude" | "terminal";
 
+/** How a tab shows its session: an agent session as a chat (ys, or Claude Code in mode B), or a terminal. */
+export type SessionSurface = "chat" | "terminal";
+
 /** One daemon session shown as a tab on the phone. */
 export type WorkspaceSession = {
-  /** Unique across kinds: `ys:<id>` or `terminal:<id>`. */
+  /** Unique across kinds: `ys:<id>` for an agent session (either agent), `terminal:<id>` for a terminal. */
   key: string;
   kind: SessionKind;
+  surface: SessionSurface;
   sessionId: string;
   workspaceId: string;
   /** The session's own name; empty when it has none (the view shows a default). */
@@ -21,13 +25,17 @@ export type WorkspaceSession = {
 const YS_STATUSES: Record<string, SessionStatus> = { waiting: "waiting", running: "working" };
 const TERMINAL_AGENT_STATUSES: Record<string, SessionStatus> = { waiting: "waiting", working: "working" };
 
-/** The user's own ys chats: subagents show inside their parent, scheduled runs are not chats. */
+/**
+ * The user's own agent chats, of ys and of Claude Code (mode B): subagents show inside their parent, scheduled
+ * runs are not chats.
+ */
 export function toYsSessions(active: AgentSessionActive[]): WorkspaceSession[] {
   return active
     .filter((session) => !session.parentSessionId && !session.scheduled)
     .map((session) => ({
       key: `ys:${session.sessionId}`,
-      kind: "ys",
+      kind: session.agent === "claude" ? "claude" : "ys",
+      surface: "chat",
       sessionId: session.sessionId,
       workspaceId: session.workspaceId,
       title: session.name?.trim() ?? "",
@@ -43,6 +51,7 @@ export function toTerminalSessions(summaries: SessionSummary[]): WorkspaceSessio
     return {
       key: `terminal:${summary.sessionId}`,
       kind: agentKind === "claude" ? "claude" : "terminal",
+      surface: "terminal",
       sessionId: summary.sessionId,
       workspaceId: summary.workspaceId,
       title: summary.title?.trim() || agentKind,

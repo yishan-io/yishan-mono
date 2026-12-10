@@ -39,7 +39,24 @@ describe("openNewTab", () => {
     expect(mocked.selectTab).toHaveBeenCalledWith("node", "ws-1", "terminal:term-1");
   });
 
-  it("runs Claude Code in a new shell for a Claude tab", async () => {
+  it("opens a Claude tab as a Claude Code chat by default", async () => {
+    mocked.call.mockImplementation(async (method: string) =>
+      method === "preferences.get" ? { found: false } : { sessionId: "term-1" },
+    );
+    await openNewTab("node", workspace, "claude");
+    expect(mocked.call).toHaveBeenCalledWith("preferences.get", { scope: "user", key: "claude.settings" });
+    expect(mocked.call).toHaveBeenCalledWith(
+      "agentSession.start",
+      expect.objectContaining({ sessionId: "id-1", workspaceId: "ws-1", agent: "claude" }),
+    );
+    expect(mocked.call).not.toHaveBeenCalledWith("terminal.start", expect.anything());
+    expect(mocked.selectTab).toHaveBeenCalledWith("node", "ws-1", "ys:id-1");
+  });
+
+  it("runs Claude Code in a new shell when the desktop's setting says terminal", async () => {
+    mocked.call.mockImplementation(async (method: string) =>
+      method === "preferences.get" ? { found: true, value: { openIn: "terminal" } } : { sessionId: "term-1" },
+    );
     await openNewTab("node", workspace, "claude");
     expect(mocked.call).toHaveBeenCalledWith(
       "terminal.start",
@@ -51,9 +68,10 @@ describe("openNewTab", () => {
 });
 
 describe("closeTab", () => {
-  const tab = (kind: "ys" | "terminal" | "claude", sessionId: string) => ({
-    key: `${kind === "ys" ? "ys" : "terminal"}:${sessionId}`,
+  const tab = (kind: "ys" | "terminal" | "claude", sessionId: string, surface: "chat" | "terminal" = "terminal") => ({
+    key: `${surface === "chat" ? "ys" : "terminal"}:${sessionId}`,
     kind,
+    surface,
     sessionId,
     workspaceId: "ws-1",
     title: "",
@@ -61,9 +79,15 @@ describe("closeTab", () => {
   });
 
   it("stops a chat's session and forgets its tab", async () => {
-    await closeTab("node", tab("ys", "chat-1"));
+    await closeTab("node", tab("ys", "chat-1", "chat"));
     expect(mocked.call).toHaveBeenCalledWith("agentSession.stop", { sessionId: "chat-1" });
     expect(mocked.forgetTab).toHaveBeenCalledWith("node", "ws-1", "ys:chat-1");
+  });
+
+  it("stops a Claude Code chat's agent session", async () => {
+    await closeTab("node", tab("claude", "claude-1", "chat"));
+    expect(mocked.call).toHaveBeenCalledWith("agentSession.stop", { sessionId: "claude-1" });
+    expect(mocked.forgetTab).toHaveBeenCalledWith("node", "ws-1", "ys:claude-1");
   });
 
   it("stops a terminal's or Claude tab's session", async () => {

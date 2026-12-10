@@ -58,3 +58,36 @@ func TestAfterCreateStartsANamedSessionInTheNewWorkspace(t *testing.T) {
 		t.Fatalf("unknown workspace = %+v", unknown)
 	}
 }
+
+func TestAfterCreateOpensAClaudeChatForAClaudeTaskRun(t *testing.T) {
+	f := newClaudeFixture(t)
+	plan := taskRunPlan("fix the build")
+	plan.LocalCreate.TaskRun.AgentKind = AgentClaude
+	plan.LocalCreate.TaskRun.Model = "opus"
+
+	result := f.service.AfterCreate(plan, workspace.Workspace{ID: "w1", Path: f.cwd})
+
+	if result.Status != "started" || result.SessionID == "" || result.Agent != AgentClaude ||
+		result.Title != "Task: fix the build" {
+		t.Fatalf("result = %+v", result)
+	}
+	t.Cleanup(func() { _, _ = f.service.Stop(t.Context(), AgentSessionRef{SessionID: result.SessionID}) })
+	active, err := f.service.ListActive(t.Context())
+	if err != nil || len(active.Sessions) != 1 || active.Sessions[0].Agent != AgentClaude ||
+		active.Sessions[0].TabID != result.SessionID {
+		t.Fatalf("active = %+v, %v", active, err)
+	}
+	state, err := f.service.GetState(t.Context(), AgentSessionRef{SessionID: result.SessionID})
+	if err != nil || state.Model == nil || state.Model.ID != "opus" {
+		t.Fatalf("state = %+v, %v", state, err)
+	}
+}
+
+func TestAfterCreateFailsAClaudeTaskRunWithoutClaude(t *testing.T) {
+	f := newFixture(t) // no Claude launcher
+	plan := taskRunPlan("x")
+	plan.LocalCreate.TaskRun.AgentKind = AgentClaude
+	if result := f.service.AfterCreate(plan, workspace.Workspace{ID: "w1", Path: f.cwd}); result.Status != "failed" {
+		t.Fatalf("result = %+v", result)
+	}
+}

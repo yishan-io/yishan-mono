@@ -30,6 +30,8 @@ type CompletedEvent struct {
 	TaskRunStatus           string `json:"taskRunStatus,omitempty"`
 	TaskRunSessionID        string `json:"taskRunSessionId,omitempty"`
 	TaskRunTitle            string `json:"taskRunTitle,omitempty"`
+	// TaskRunAgent runs the session: "ys" or "claude" (a Claude Code chat).
+	TaskRunAgent string `json:"taskRunAgent,omitempty"`
 }
 
 // FailedEvent is the workspace.create.failed payload.

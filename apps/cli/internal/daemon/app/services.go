@@ -10,6 +10,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent"
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
+	"yishan/apps/cli/internal/agent/claudesettings"
 	"yishan/apps/cli/internal/agent/recent"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/browser"
@@ -184,6 +185,7 @@ func newWorkspaces(
 			return err
 		},
 		UnlinkLocalTaskWorkspace: svc.LocalTasks.UnlinkWorkspaceAssociations,
+		ClaudeOpensInTerminal:    claudeOpensInTerminal(st),
 	})
 	frontend := workspacesvc.NewWatchEventSink(in.Events)
 	in.Watcher.OnFilesChanged(frontend.FilesChanged)
@@ -191,6 +193,15 @@ func newWorkspaces(
 	lc.OnStart("workspace background", func() error { workspaces.StartBackground(); return nil })
 	lc.OnStop(workspaces.StopBackground)
 	return workspaces
+}
+
+// claudeOpensInTerminal reads the desktop's Claude Code setting at each task
+// run, so a change applies to the next one.
+func claudeOpensInTerminal(st stores) func(context.Context) bool {
+	if st.Preferences == nil { // a nil store must not become a non-nil interface
+		return nil
+	}
+	return func(ctx context.Context) bool { return claudesettings.OpensInTerminal(ctx, st.Preferences) }
 }
 
 // linkWorkspaceAgents closes the one cycle in the service graph: the agent

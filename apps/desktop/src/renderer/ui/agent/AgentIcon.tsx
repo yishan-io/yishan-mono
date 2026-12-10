@@ -7,15 +7,17 @@ export type AgentIconProps = {
   context: AgentIconContext;
   label?: string;
   decorative?: boolean;
+  /** Draws the single-color glyph in the text color, to sit among line icons. */
+  mono?: boolean;
 };
 
 /**
  * Renders one centralized agent icon variant with shared component and sizing
  * rules. Uses the brand-color variant when the brand ships one (both light and
- * dark mode), otherwise the mono glyph — white in dark mode, inherited text
+ * dark mode) unless `mono` is set, otherwise the mono glyph — white in dark mode, inherited text
  * color in light mode. Returns null gracefully when icon config is missing.
  */
-export function AgentIcon({ agentKind, context, label, decorative = false }: AgentIconProps) {
+export function AgentIcon({ agentKind, context, label, decorative = false, mono = false }: AgentIconProps) {
   const theme = useTheme();
   const icon = getAgentIconPresentation(agentKind, context);
 
@@ -24,7 +26,7 @@ export function AgentIcon({ agentKind, context, label, decorative = false }: Age
   }
 
   const isDarkMode = theme.palette.mode === "dark";
-  const Icon = icon.ColorIcon ?? icon.Icon;
+  const Icon = mono ? icon.Icon : (icon.ColorIcon ?? icon.Icon);
   return (
     <Box
       sx={{
@@ -38,7 +40,7 @@ export function AgentIcon({ agentKind, context, label, decorative = false }: Age
     >
       <Icon
         size={icon.slotSize}
-        color={isDarkMode ? theme.palette.common.white : "currentColor"}
+        color={isDarkMode && !mono ? theme.palette.common.white : "currentColor"}
         role={decorative ? undefined : "img"}
         aria-hidden={decorative ? true : undefined}
         aria-label={decorative ? undefined : (label ?? "")}

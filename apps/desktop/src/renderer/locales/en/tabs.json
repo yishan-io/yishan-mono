@@ -13,7 +13,7 @@
       "label": "Create",
       "browser": "Browser",
       "whiteboard": "Whiteboard",
-      "claudeChat": "Claude Code chat"
+      "claudeCode": "Claude Code"
     },
     "renameDialog": {
       "title": "Rename Tab",

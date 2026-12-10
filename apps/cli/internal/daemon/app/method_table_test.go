@@ -78,6 +78,7 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"git.branches",
 		"git.commitsToTarget",
 		"git.listChanges",
+		"preferences.get",
 		"project.list",
 		"project.listWithWorkspaces",
 		"terminal.listSessions",

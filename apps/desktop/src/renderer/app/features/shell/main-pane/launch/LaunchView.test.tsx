@@ -6,7 +6,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 import { agentSessionStore } from "@renderer/domains/agent";
 import { browserSessionStore } from "@renderer/domains/browser/state/browserSessionStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LaunchView } from "./LaunchView";
 
@@ -51,6 +51,7 @@ vi.mock("react-i18next", () => ({
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "agent.listRecentSessions": mocks.fetchSessionHistory,
+    "preferences.get": async () => ({ found: false }),
   })),
 );
 
@@ -116,6 +117,18 @@ describe("LaunchView", () => {
     expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
       { workspaceId: "workspace-1", title: "agentChat.title", cwd: "", view: "full", fresh: true, shouldSelect: true },
     ]);
+  });
+
+  it("opens Claude Code as a chat by default", async () => {
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "launch.actions.openClaudeCode" }));
+
+    await waitFor(() =>
+      expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
+        { workspaceId: "workspace-1", title: "agentChat.claude.title", agent: "claude" },
+      ]),
+    );
   });
 
   it("opens a recent agent session", async () => {

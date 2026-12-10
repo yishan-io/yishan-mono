@@ -2,8 +2,10 @@ import { Box, Menu, MenuItem, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { formatTimeAgo } from "@renderer/ui/common/formatTimeAgo";
 import { useQuery } from "@tanstack/react-query";
+import type { ClaudeOpenIn } from "@yishan-io/core";
 import { useTranslation } from "react-i18next";
 import { type RecentAgentChat, sessionQueries } from "../../../queries/sessionQueries";
+import { ClaudeOpenOtherWayButton } from "../chat/ClaudeOpenOtherWayButton";
 import { RecentAgentChatIcon } from "../chat/RecentAgentChatIcon";
 import { formatAgentSessionTitle } from "../skillText";
 
@@ -11,7 +13,8 @@ type SessionHistoryMenuProps = {
   cwd: string;
   anchorEl: HTMLElement | null;
   onClose: () => void;
-  onSelectSession?: (session: RecentAgentChat, title: string) => void;
+  /** `openIn` is set when the user picked the other way to open a Claude Code session than their setting. */
+  onSelectSession?: (session: RecentAgentChat, title: string, openIn?: ClaudeOpenIn) => void;
 };
 
 /** The most chats the menu lists; the daemon's own cap. */
@@ -89,6 +92,14 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
                   )}
                 </Box>
               </Box>
+              {session.agentKind === "claude" ? (
+                <ClaudeOpenOtherWayButton
+                  onOpen={(openIn) => {
+                    onSelectSession?.(session, formattedTitle, openIn);
+                    onClose();
+                  }}
+                />
+              ) : null}
             </Box>
           </MenuItem>
         );

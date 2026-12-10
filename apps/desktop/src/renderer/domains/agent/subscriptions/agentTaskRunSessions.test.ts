@@ -29,4 +29,22 @@ describe("startAgentTaskRunSessions", () => {
     stop();
     open.mockRestore();
   });
+
+  it("opens a Claude Code task run as a Claude chat", () => {
+    const bus = createDaemonEventTestBus();
+    const open = vi.spyOn(agentSessionStore.getState(), "open");
+    const stop = startAgentTaskRunSessions(bus.subscribe);
+
+    bus.emit("workspace.create.completed", {
+      workspaceId: "ws-1",
+      worktreePath: "/tmp/ws-1",
+      taskRunSessionId: "claude-1",
+      taskRunTitle: "Fix the build",
+      taskRunAgent: "claude",
+    });
+
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "claude-1", agent: "claude" }));
+    stop();
+    open.mockRestore();
+  });
 });

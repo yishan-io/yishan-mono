@@ -16,6 +16,7 @@ export const SHORTCUT_KEYS = {
   "create-workspace": "Mod+N",
   "open-terminal": "Mod+T",
   "open-agent-chat": "Mod+Shift+A",
+  "open-claude-chat": "Mod+Shift+C",
   "open-browser": "Mod+Shift+B",
   "open-whiteboard": "Mod+Shift+T",
   "focus-agent-chat-composer": "Mod+L",

@@ -408,10 +408,13 @@ func TestCreateCompleted_TaskRunFields(t *testing.T) {
 			fields:   map[string]any{"taskRunStatus": "failed"},
 		},
 		{
-			name:     "started",
-			followUp: completedTaskRun{Status: "started", SessionID: "task-ws", Title: "Task: investigate"},
+			name: "started",
+			followUp: completedTaskRun{
+				Status: "started", SessionID: "task-ws", Title: "Task: investigate", Agent: "ys",
+			},
 			fields: map[string]any{
 				"taskRunStatus": "started", "taskRunSessionId": "task-ws", "taskRunTitle": "Task: investigate",
+				"taskRunAgent": "ys",
 			},
 		},
 	}

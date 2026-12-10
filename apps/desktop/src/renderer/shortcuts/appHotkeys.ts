@@ -24,6 +24,7 @@ export const appHotkeys = defineAppHotkeys({
   "create-workspace": shortcut("create-workspace", "keybindings.actions.createWorkspace", "workspace"),
   "open-terminal": shortcut("open-terminal", "keybindings.actions.openTerminal", "workspace"),
   "open-agent-chat": shortcut("open-agent-chat", "keybindings.actions.openAgentChat", "workspace"),
+  "open-claude-chat": shortcut("open-claude-chat", "keybindings.actions.openClaudeCode", "workspace"),
   "open-browser": shortcut("open-browser", "keybindings.actions.openBrowser", "workspace"),
   "open-whiteboard": shortcut("open-whiteboard", "keybindings.actions.openWhiteboard", "workspace"),
   "focus-agent-chat-composer": shortcut(

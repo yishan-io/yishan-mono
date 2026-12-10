@@ -29,6 +29,7 @@ const terminal = (overrides: Partial<Parameters<typeof toTerminalSessions>[0][nu
 const session = (key: string, status: WorkspaceSession["status"] = "idle"): WorkspaceSession => ({
   key,
   kind: "ys",
+  surface: "chat",
   sessionId: key,
   workspaceId: "w1",
   title: key,
@@ -47,6 +48,11 @@ describe("toYsSessions", () => {
       { key: "ys:s1", title: "List page", status: "waiting" },
       { key: "ys:s2", title: "", status: "working" },
     ]);
+  });
+
+  it("makes a Claude Code chat a Claude tab shown as a chat", () => {
+    const [claude] = toYsSessions([active({ sessionId: "c1", agent: "claude" })]);
+    expect(claude).toMatchObject({ key: "ys:c1", kind: "claude", surface: "chat" });
   });
 });
 

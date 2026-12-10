@@ -220,6 +220,9 @@ type TaskRunResult struct {
 	Status    string
 	SessionID string
 	Title     string
+	// Agent runs the chat SessionID names: "ys" or "claude" (mode B). Empty
+	// when the run has no chat (a terminal run).
+	Agent string
 }
 
 // CreateCommand is the decoded workspace.create JSON-RPC request. The source
