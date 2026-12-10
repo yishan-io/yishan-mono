@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, type LayoutChangeEvent, PanResponder, StyleSheet, Text, View } from "react-native";
 
@@ -25,41 +25,66 @@ function levelIndexAt(x: number, width: number, count: number): number {
 }
 
 /**
- * The thinking level as a bar with one stop per level the model supports: drag the thumb or tap a stop. The level
- * changes when the thumb is let go; while dragging, the stop under it is shown.
+ * The thinking level as a bar with one stop per level the model supports. The thumb follows the finger, and the level
+ * under it shows; when it is let go it settles on the nearest stop, and only then does the level change. A tap on a
+ * stop picks it the same way.
  */
 export default function ThinkingLevelSlider({ levels, value, isBusy, isEnabled, onChange }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const [trackWidth, setTrackWidth] = useState(0);
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const selectedIndex = Math.max(0, levels.indexOf(value));
-  const shownIndex = dragIndex ?? selectedIndex;
+  // Where the thumb is while a finger holds it, along the bar; null when let go.
+  const [dragX, setDragX] = useState<number | null>(null);
+  // The level let go on, shown until the computer reports it or the change fails, so the thumb does not jump back.
+  const [pending, setPending] = useState<{ level: string; from: string } | null>(null);
+  const wasBusy = useRef(isBusy);
+  useEffect(() => {
+    if (wasBusy.current && !isBusy) setPending(null);
+    wasBusy.current = isBusy;
+  }, [isBusy]);
+  // Once the reported level moves, it is what shows.
+  const shownValue = pending && pending.from === value ? pending.level : value;
+  const selectedIndex = Math.max(0, levels.indexOf(shownValue));
+  const step = levels.length > 1 ? trackWidth / (levels.length - 1) : 0;
+  const shownIndex = dragX === null ? selectedIndex : levelIndexAt(dragX, trackWidth, levels.length);
   const shownLevel = levels[shownIndex] ?? value;
+  const thumbLeft = dragX ?? selectedIndex * step;
 
-  // The responder lives across renders; it reads the latest props through this ref.
-  const latest = useRef({ levels, selectedIndex, trackWidth, isEnabled, onChange });
-  latest.current = { levels, selectedIndex, trackWidth, isEnabled, onChange };
-  const indexAt = (x: number) => levelIndexAt(x, latest.current.trackWidth, latest.current.levels.length);
-  const commit = (index: number) => {
-    setDragIndex(null);
-    const level = latest.current.levels[index];
-    if (level && index !== latest.current.selectedIndex) latest.current.onChange(level);
-  };
+  // The responder lives across renders; it reads the latest props through this ref. The finger's position is its
+  // start on the bar plus how far it moved, which stays right when the finger leaves the bar.
+  const latest = useRef({ levels, value, selectedIndex, trackWidth, isEnabled, onChange });
+  latest.current = { levels, value, selectedIndex, trackWidth, isEnabled, onChange };
+  const start = useRef(0);
+  const along = (dx: number) => Math.min(latest.current.trackWidth, Math.max(0, start.current + dx));
   const responder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => latest.current.isEnabled,
       onMoveShouldSetPanResponder: () => latest.current.isEnabled,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (event) => setDragIndex(indexAt(event.nativeEvent.locationX - THUMB_SIZE / 2)),
-      onPanResponderMove: (event) => setDragIndex(indexAt(event.nativeEvent.locationX - THUMB_SIZE / 2)),
-      onPanResponderRelease: (event) => commit(indexAt(event.nativeEvent.locationX - THUMB_SIZE / 2)),
-      onPanResponderTerminate: () => setDragIndex(null),
+      onPanResponderGrant: (event) => {
+        start.current = event.nativeEvent.locationX - THUMB_SIZE / 2;
+        setDragX(along(0));
+      },
+      onPanResponderMove: (_event, gesture) => setDragX(along(gesture.dx)),
+      onPanResponderRelease: (_event, gesture) => {
+        setDragX(null);
+        const { levels: choices, selectedIndex: selected, trackWidth: width } = latest.current;
+        const index = levelIndexAt(along(gesture.dx), width, choices.length);
+        const level = choices[index];
+        if (!level || index === selected) return;
+        setPending({ level, from: latest.current.value });
+        latest.current.onChange(level);
+      },
+      onPanResponderTerminate: () => setDragX(null),
     }),
   ).current;
+  const stepBy = (delta: number) => {
+    const level = levels[selectedIndex + delta];
+    if (!isEnabled || !level) return;
+    setPending({ level, from: value });
+    onChange(level);
+  };
 
-  const step = levels.length > 1 ? trackWidth / (levels.length - 1) : 0;
-  const thumbLeft = shownIndex * step;
   const active = isEnabled ? tokens.colors.primary : tokens.colors.textSecondary;
   const handleLayout = (event: LayoutChangeEvent) => setTrackWidth(event.nativeEvent.layout.width - THUMB_SIZE);
 
@@ -79,10 +104,7 @@ export default function ThinkingLevelSlider({ levels, value, isBusy, isEnabled, 
         accessibilityValue={{ text: thinkingLevelLabel(value, t) }}
         accessibilityState={{ disabled: !isEnabled }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-        onAccessibilityAction={(event) => {
-          const next = selectedIndex + (event.nativeEvent.actionName === "increment" ? 1 : -1);
-          if (isEnabled && next >= 0 && next < levels.length) commit(next);
-        }}
+        onAccessibilityAction={(event) => stepBy(event.nativeEvent.actionName === "increment" ? 1 : -1)}
         {...responder.panHandlers}
       >
         {/* Only the bar takes touches, so positions are along it, not inside a stop or the thumb. */}
@@ -107,7 +129,7 @@ export default function ThinkingLevelSlider({ levels, value, isBusy, isEnabled, 
           style={[
             styles.thumb,
             { left: thumbLeft, backgroundColor: tokens.colors.backgroundApp, borderColor: active },
-            dragIndex !== null ? styles.thumbDragging : null,
+            dragX !== null ? styles.thumbDragging : null,
           ]}
         />
       </View>
