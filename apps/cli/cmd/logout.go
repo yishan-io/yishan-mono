@@ -8,8 +8,9 @@ import (
 	"strings"
 	"yishan/apps/cli/internal/account"
 
-	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
+
+	"github.com/spf13/cobra"
 )
 
 var logoutCmd = &cobra.Command{
@@ -24,7 +25,7 @@ sign out of the current shell.`,
 	Example: `  yishan logout`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		err := executeLogout(func(refreshToken string) error {
-			_, err := apiClient.RevokeToken(refreshToken)
+			_, err := deps.APIClient.RevokeToken(refreshToken)
 			return err
 		}, cmd.ErrOrStderr())
 		if err == nil {
@@ -42,7 +43,7 @@ func executeLogout(
 	revokeToken func(refreshToken string) error,
 	stderrWriter interface{ Write([]byte) (int, error) },
 ) error {
-	refreshToken := appConfig.API.RefreshToken
+	refreshToken := deps.Config.API.RefreshToken
 	if refreshToken != "" {
 		if err := revokeToken(refreshToken); err != nil {
 			_, _ = fmt.Fprintf(
@@ -53,7 +54,7 @@ func executeLogout(
 		}
 	}
 
-	storedCredentials, err := account.HasStoredCredentials(appConfig.ConfigPath)
+	storedCredentials, err := account.HasStoredCredentials(deps.Config.ConfigPath)
 	if err != nil {
 		return err
 	}
@@ -64,7 +65,7 @@ func executeLogout(
 		return output.PrintAny(map[string]string{"status": "ok", "message": "already logged out"})
 	}
 
-	if err := account.ClearStoredCredentials(&appConfig); err != nil {
+	if err := account.ClearStoredCredentials(&deps.Config); err != nil {
 		return err
 	}
 

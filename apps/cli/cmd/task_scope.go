@@ -6,19 +6,15 @@ import (
 	"os"
 	"strings"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/internal/daemonclient"
-	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/localtask/taskclient"
 )
 
 // newTaskDaemonClient connects to the daemon; tests replace it with a fake.
 var newTaskDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
-	wsURL, err := daemonctl.FindForStreaming()
-	if err != nil {
-		return nil, err
-	}
-	return daemonclient.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
+	return deps.ConnectStreaming(ctx)
 }
 
 // resolveTaskScope reads the explicit project scope of a command:
@@ -28,17 +24,17 @@ var newTaskDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
 func resolveTaskScope(projectFlag string, globalFlag bool) (taskclient.Scope, error) {
 	explicitProjectID := projectFlag
 	if globalFlag && explicitProjectID != "" {
-		return taskclient.Scope{}, newUsageError("--global and --project-id cannot be combined")
+		return taskclient.Scope{}, cmdutil.NewUsageError("--global and --project-id cannot be combined")
 	}
 	if globalFlag {
 		return taskclient.Scope{}, nil
 	}
 	projectID := explicitProjectID
 	if projectID == "" {
-		projectID = strings.TrimSpace(os.Getenv(projectIDEnvKey))
+		projectID = strings.TrimSpace(os.Getenv(cmdutil.ProjectIDEnvKey))
 	}
 	if projectID == "" {
-		return taskclient.Scope{}, newUsageError(
+		return taskclient.Scope{}, cmdutil.NewUsageError(
 			"no project scope: pass --project-id <id>, set YISHAN_PROJECT_ID, or pass --global",
 		)
 	}
@@ -60,12 +56,12 @@ func withTaskDaemon(scope taskclient.Scope, run func(client taskclient.Client) e
 func loadScopedTask(client taskclient.Client, identifier string) (localtask.Task, error) {
 	taskIdentifier := strings.TrimSpace(identifier)
 	if taskIdentifier == "" {
-		return localtask.Task{}, newUsageError("task id must not be empty")
+		return localtask.Task{}, cmdutil.NewUsageError("task id must not be empty")
 	}
 	task, err := client.Load(taskIdentifier)
 	var outOfScope *taskclient.OutOfScopeError
 	if errors.As(err, &outOfScope) {
-		return localtask.Task{}, newUsageError("%s", outOfScope.Error())
+		return localtask.Task{}, cmdutil.NewUsageError("%s", outOfScope.Error())
 	}
 	return task, err
 }

@@ -51,24 +51,7 @@ func upgradeHome(cmd *cobra.Command, _ []string) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return upgradeYishanHome(ctx)
-}
-
-// upgradeYishanHome upgrades the Yishan home before the daemon starts, and
-// rereads the credential file when it moved.
-func upgradeYishanHome(ctx context.Context) error {
-	home, err := config.HomeDir()
-	if err != nil {
-		return err
-	}
-	report, err := upgrade.Run(ctx, home, upgrade.Options{})
-	if err != nil {
-		return err
-	}
-	if report.Status != upgrade.StatusUpgraded {
-		return nil
-	}
-	return readAppConfig()
+	return deps.UpgradeHome(ctx)
 }
 
 func runUpgrade(cmd *cobra.Command, _ []string) error {
@@ -95,7 +78,7 @@ func runUpgrade(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 	if report.Status == upgrade.StatusUpgraded {
-		if err := readAppConfig(); err != nil {
+		if err := deps.ReadConfig(); err != nil {
 			return err
 		}
 	}

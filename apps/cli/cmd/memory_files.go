@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
 	memoryfile "yishan/apps/cli/internal/memory/file"
 )
@@ -37,12 +38,12 @@ func runMemoryRead(command *cobra.Command, args []string) error {
 	if output.IsJSON() {
 		return output.PrintAny(map[string]any{"path": relativePath, "content": content})
 	}
-	printContent(content)
+	cmdutil.PrintContent(content)
 	return nil
 }
 
 func resolveCommandProjectRoot(command *cobra.Command) (string, error) {
-	projectRoot, err := flagString(command, "project-root")
+	projectRoot, err := cmdutil.FlagString(command, "project-root")
 	if err != nil {
 		return "", err
 	}

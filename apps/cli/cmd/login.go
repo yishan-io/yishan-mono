@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"yishan/apps/cli/internal/account"
 
-	"github.com/rs/zerolog/log"
-	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/account/login"
 	"yishan/apps/cli/internal/cloudapi"
+
+	"github.com/rs/zerolog/log"
+	"github.com/spf13/cobra"
 )
 
 var loginCmd = &cobra.Command{
@@ -32,7 +33,7 @@ local credential file and the local daemon node is registered with the API.`,
 		}
 
 		result, err := login.RunBrowserFlow(context.Background(), login.FlowConfig{
-			BaseURL:  appConfig.API.BaseURL,
+			BaseURL:  deps.Config.API.BaseURL,
 			Provider: provider,
 		})
 		if err != nil {
@@ -57,8 +58,8 @@ func init() {
 func persistLoginTokens(cmd *cobra.Command, result login.FlowResult) error {
 	warning, err := account.LoginTokens{
 		Link:         account.LocalDaemonLink(),
-		Config:       &appConfig,
-		PersistLocal: account.New(&appConfig).PersistAuthTokens,
+		Config:       &deps.Config,
+		PersistLocal: account.New(&deps.Config).PersistAuthTokens,
 	}.Persist(cmd.Context(), cloudapi.TokenUpdate{
 		AccessToken:           result.AccessToken,
 		RefreshToken:          result.RefreshToken,

@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/localtask/taskclient"
@@ -23,12 +24,12 @@ func addTaskScopeFlags(command *cobra.Command) {
 }
 
 func buildTaskStartInput(command *cobra.Command, scope taskclient.Scope) (taskStartInput, error) {
-	title, err := flagString(command, "title")
+	title, err := cmdutil.FlagString(command, "title")
 	if err != nil {
 		return taskStartInput{}, err
 	}
 	if title == "" {
-		return taskStartInput{}, newUsageError("--title is required")
+		return taskStartInput{}, cmdutil.NewUsageError("--title is required")
 	}
 	description, err := buildTaskDescription(command)
 	if err != nil {
@@ -38,11 +39,11 @@ func buildTaskStartInput(command *cobra.Command, scope taskclient.Scope) (taskSt
 	if err != nil {
 		return taskStartInput{}, err
 	}
-	tags, err := flagStringArray(command, "tag")
+	tags, err := cmdutil.FlagStringArray(command, "tag")
 	if err != nil {
 		return taskStartInput{}, err
 	}
-	workspaceID, err := flagString(command, "workspace-id")
+	workspaceID, err := cmdutil.FlagString(command, "workspace-id")
 	if err != nil {
 		return taskStartInput{}, err
 	}
@@ -52,7 +53,7 @@ func buildTaskStartInput(command *cobra.Command, scope taskclient.Scope) (taskSt
 			Title:       title,
 			Description: description,
 			Priority:    priority,
-			Tags:        nonEmptyValues(tags),
+			Tags:        cmdutil.NonEmptyValues(tags),
 		},
 		workspaceID: workspaceID,
 	}, nil
@@ -61,27 +62,27 @@ func buildTaskStartInput(command *cobra.Command, scope taskclient.Scope) (taskSt
 // buildTaskDescription builds the same description sections Pi task tools use.
 // A free-form description and section inputs are mutually exclusive.
 func buildTaskDescription(command *cobra.Command) (string, error) {
-	description, err := flagString(command, "description")
+	description, err := cmdutil.FlagString(command, "description")
 	if err != nil {
 		return "", err
 	}
-	goal, err := flagString(command, "goal")
+	goal, err := cmdutil.FlagString(command, "goal")
 	if err != nil {
 		return "", err
 	}
-	contextText, err := flagString(command, "context")
+	contextText, err := cmdutil.FlagString(command, "context")
 	if err != nil {
 		return "", err
 	}
-	criteria, err := flagStringArray(command, "acceptance-criterion")
+	criteria, err := cmdutil.FlagStringArray(command, "acceptance-criterion")
 	if err != nil {
 		return "", err
 	}
 	if slices.Contains(criteria, "") {
-		return "", newUsageError("--acceptance-criterion must not be empty")
+		return "", cmdutil.NewUsageError("--acceptance-criterion must not be empty")
 	}
 	if description != "" && (goal != "" || contextText != "" || len(criteria) > 0) {
-		return "", newUsageError("provide --description or --goal/--context/--acceptance-criterion, not both")
+		return "", cmdutil.NewUsageError("provide --description or --goal/--context/--acceptance-criterion, not both")
 	}
 	if description != "" {
 		return description, nil
@@ -90,7 +91,7 @@ func buildTaskDescription(command *cobra.Command) (string, error) {
 }
 
 func buildTaskListRequest(command *cobra.Command, scope taskclient.Scope) (taskclient.ListRequest, error) {
-	statuses, err := flagStringArray(command, "status")
+	statuses, err := cmdutil.FlagStringArray(command, "status")
 	if err != nil {
 		return taskclient.ListRequest{}, err
 	}
@@ -101,11 +102,11 @@ func buildTaskListRequest(command *cobra.Command, scope taskclient.Scope) (taskc
 	if err != nil {
 		return taskclient.ListRequest{}, err
 	}
-	workspaceID, err := flagString(command, "workspace-id")
+	workspaceID, err := cmdutil.FlagString(command, "workspace-id")
 	if err != nil {
 		return taskclient.ListRequest{}, err
 	}
-	tags, err := flagStringArray(command, "tag")
+	tags, err := cmdutil.FlagStringArray(command, "tag")
 	if err != nil {
 		return taskclient.ListRequest{}, err
 	}
@@ -114,7 +115,7 @@ func buildTaskListRequest(command *cobra.Command, scope taskclient.Scope) (taskc
 		Status:      statuses,
 		Priority:    string(priority),
 		WorkspaceID: workspaceID,
-		Tags:        nonEmptyValues(tags),
+		Tags:        cmdutil.NonEmptyValues(tags),
 	}, nil
 }
 
@@ -129,7 +130,7 @@ func buildTaskUpdateRequest(command *cobra.Command) (localtask.UpdateParams, err
 		hasChange = hasChange || changed
 	}
 	if !hasChange {
-		return update, newUsageError(
+		return update, cmdutil.NewUsageError(
 			"no update fields given: pass --title, --description, --status, --priority, or --tag",
 		)
 	}
@@ -146,12 +147,12 @@ func applyTaskTitleUpdate(command *cobra.Command, update *localtask.UpdateParams
 	if !command.Flags().Changed("title") {
 		return false, nil
 	}
-	title, err := flagString(command, "title")
+	title, err := cmdutil.FlagString(command, "title")
 	if err != nil {
 		return false, err
 	}
 	if title == "" {
-		return false, newUsageError("--title must not be empty")
+		return false, cmdutil.NewUsageError("--title must not be empty")
 	}
 	update.Title = &title
 	return true, nil
@@ -161,7 +162,7 @@ func applyTaskDescriptionUpdate(command *cobra.Command, update *localtask.Update
 	if !command.Flags().Changed("description") {
 		return false, nil
 	}
-	description, err := flagString(command, "description")
+	description, err := cmdutil.FlagString(command, "description")
 	if err != nil {
 		return false, err
 	}
@@ -197,17 +198,17 @@ func applyTaskTagsUpdate(command *cobra.Command, update *localtask.UpdateParams)
 	if !command.Flags().Changed("tag") {
 		return false, nil
 	}
-	tags, err := flagStringArray(command, "tag")
+	tags, err := cmdutil.FlagStringArray(command, "tag")
 	if err != nil {
 		return false, err
 	}
-	tags = nonEmptyValues(tags)
+	tags = cmdutil.NonEmptyValues(tags)
 	update.Tags = &tags
 	return true, nil
 }
 
 func readTaskUpdateStatus(command *cobra.Command) (localtask.Status, error) {
-	raw, err := flagString(command, "status")
+	raw, err := cmdutil.FlagString(command, "status")
 	if err != nil {
 		return "", err
 	}
@@ -216,14 +217,14 @@ func readTaskUpdateStatus(command *cobra.Command) (localtask.Status, error) {
 	case localtask.StatusNew, localtask.StatusProgressing, localtask.StatusCancelled:
 		return status, nil
 	case localtask.StatusDone:
-		return "", newUsageError("task update cannot set done: use \"yishan task finish <id>\"")
+		return "", cmdutil.NewUsageError("task update cannot set done: use \"yishan task finish <id>\"")
 	default:
-		return "", newUsageError("invalid --status %q: use new, progressing, or cancelled", raw)
+		return "", cmdutil.NewUsageError("invalid --status %q: use new, progressing, or cancelled", raw)
 	}
 }
 
 func readTaskPriority(command *cobra.Command) (localtask.Priority, error) {
-	raw, err := flagString(command, "priority")
+	raw, err := cmdutil.FlagString(command, "priority")
 	if err != nil {
 		return "", err
 	}
@@ -234,7 +235,7 @@ func readTaskPriority(command *cobra.Command) (localtask.Priority, error) {
 	case localtask.PriorityLow, localtask.PriorityMedium, localtask.PriorityHigh:
 		return priority, nil
 	default:
-		return "", newUsageError("invalid --priority %q: use low, medium, or high", raw)
+		return "", cmdutil.NewUsageError("invalid --priority %q: use low, medium, or high", raw)
 	}
 }
 
@@ -244,9 +245,9 @@ func validateTaskStatuses(statuses []string) error {
 		switch status {
 		case localtask.StatusNew, localtask.StatusProgressing, localtask.StatusDone, localtask.StatusCancelled:
 		case "":
-			return newUsageError("--status must not be empty")
+			return cmdutil.NewUsageError("--status must not be empty")
 		default:
-			return newUsageError("invalid --status %q: use new, progressing, done, or cancelled", raw)
+			return cmdutil.NewUsageError("invalid --status %q: use new, progressing, done, or cancelled", raw)
 		}
 	}
 	return nil
@@ -255,7 +256,7 @@ func validateTaskStatuses(statuses []string) error {
 // printTaskDocument prints document text for humans and a JSON envelope for agents.
 func printTaskDocument(id string, document string, content string) error {
 	if !output.IsJSON() {
-		printContent(content)
+		cmdutil.PrintContent(content)
 		return nil
 	}
 	return output.PrintAny(map[string]any{"id": id, "document": document, "content": content})

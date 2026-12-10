@@ -3,8 +3,10 @@ package cmd
 import (
 	"context"
 
-	"github.com/spf13/cobra"
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
+
+	"github.com/spf13/cobra"
 )
 
 var projectCmd = &cobra.Command{
@@ -20,7 +22,7 @@ var projectListCmd = &cobra.Command{
 	Example: `  yishan project list
   yishan project list --output json`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		client, err := resolveDaemonClient()
+		client, err := cmdutil.ResolveDaemonClient()
 		if err == nil {
 			var projects any
 			if callErr := client.Call(context.Background(), "project.list", nil, &projects); callErr == nil {

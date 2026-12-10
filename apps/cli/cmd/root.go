@@ -1,22 +1,20 @@
 package cmd
 
 import (
-	"os"
 	"strings"
-	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/logging"
-	"yishan/apps/cli/internal/platform/version"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
+
+	"yishan/apps/cli/cmd/cmdutil"
+	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/platform/logging"
 )
 
-var cfgFile string
-var appConfig config.Config
-var apiClient *cloudapi.Client
+// deps is shared by the commands still registered in init; it goes away once
+// every group is built by a constructor.
+var deps = cmdutil.NewDeps()
 
 var rootCmd = &cobra.Command{
 	Use:   "yishan",
@@ -32,11 +30,16 @@ func Execute() error {
 	return rootCmd.Execute()
 }
 
+// ClassifyError maps a command error to a short machine-readable code.
+func ClassifyError(err error) string {
+	return cmdutil.ClassifyError(err)
+}
+
 func init() {
-	cobra.OnInitialize(initConfig)
+	cobra.OnInitialize(func() { initConfig(deps) })
 
 	rootCmd.PersistentFlags().
-		StringVar(&cfgFile, "config", "", "credential file (default: cloud/credential.yaml in the Yishan home)")
+		StringVar(&deps.ConfigFile, "config", "", "credential file (default: cloud/credential.yaml in the Yishan home)")
 	rootCmd.PersistentFlags().String("log-level", "", "log level (debug, info, warn, error)")
 	rootCmd.PersistentFlags().String("log-format", "", "log format (pretty, json)")
 	rootCmd.PersistentFlags().StringP("output", "o", "default", "output format (default, json)")
@@ -49,7 +52,7 @@ func init() {
 	cobra.CheckErr(viper.BindPFlag("api_token", rootCmd.PersistentFlags().Lookup("api-token")))
 }
 
-func initConfig() {
+func initConfig(deps *cmdutil.Deps) {
 	viper.SetEnvPrefix("YISHAN")
 	viper.SetEnvKeyReplacer(strings.NewReplacer("-", "_"))
 	viper.AutomaticEnv()
@@ -59,13 +62,13 @@ func initConfig() {
 	viper.SetDefault("daemon_relay_enabled", true)
 	viper.SetDefault("daemon_relay_url", "https://relay.yishan.io")
 
-	if err := configureLogger(viper.GetString("log_level"), viper.GetString("log_format")); err != nil {
+	if err := deps.ConfigureLogger(viper.GetString("log_level"), viper.GetString("log_format")); err != nil {
 		cobra.CheckErr(err)
 	}
 
-	cobra.CheckErr(readAppConfig())
+	cobra.CheckErr(deps.ReadConfig())
 
-	if err := configureLogger(appConfig.LogLevel, appConfig.LogFormat); err != nil {
+	if err := deps.ConfigureLogger(deps.Config.LogLevel, deps.Config.LogFormat); err != nil {
 		cobra.CheckErr(err)
 	}
 
@@ -75,75 +78,5 @@ func initConfig() {
 
 	if used := viper.ConfigFileUsed(); used != "" {
 		log.Debug().Str("file", used).Msg("using config file")
-	}
-}
-
-// readAppConfig reads the credential file into appConfig and builds the API
-// client from it.
-func readAppConfig() error {
-	if cfgFile != "" {
-		viper.SetConfigFile(cfgFile)
-	} else {
-		resolvedConfigPath, err := config.DefaultConfigPath()
-		if err != nil {
-			return err
-		}
-		viper.SetConfigFile(resolvedConfigPath)
-	}
-
-	if err := viper.ReadInConfig(); err != nil {
-		if _, ok := err.(viper.ConfigFileNotFoundError); !ok && !os.IsNotExist(err) {
-			return err
-		}
-	}
-
-	loaded, err := config.Load(viper.GetViper(), cfgFile)
-	if err != nil {
-		return err
-	}
-	appConfig = loaded
-	apiClient = cloudapi.NewRuntimeClient(&appConfig)
-	return nil
-}
-
-// activeLogFileWriter holds the current daemon log file writer so it can be
-// closed on shutdown and referenced for status/diagnostics.
-var activeLogFileWriter *logging.FileWriter
-
-func configureLogger(level string, format string) error {
-	cfg := logging.Config{
-		Level:   level,
-		Format:  format,
-		Out:     os.Stderr,
-		Version: version.Version,
-	}
-	if activeLogFileWriter != nil {
-		cfg.FileOut = activeLogFileWriter
-	}
-	return logging.Configure(cfg)
-}
-
-// configureDaemonLogFile opens (or re-uses) a rotating log file writer at the
-// given path and reconfigures the global logger to also write to it.
-func configureDaemonLogFile(path string) error {
-	if activeLogFileWriter != nil {
-		// Already configured (e.g. logger was reconfigured after config load).
-		return nil
-	}
-
-	fw, err := logging.NewFileWriter(logging.FileWriterConfig{Path: path})
-	if err != nil {
-		return err
-	}
-	activeLogFileWriter = fw
-
-	return configureLogger(appConfig.LogLevel, appConfig.LogFormat)
-}
-
-// closeDaemonLogFile closes the active log file writer if one is open.
-func closeDaemonLogFile() {
-	if activeLogFileWriter != nil {
-		_ = activeLogFileWriter.Close()
-		activeLogFileWriter = nil
 	}
 }

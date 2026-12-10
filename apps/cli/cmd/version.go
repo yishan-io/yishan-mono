@@ -2,9 +2,10 @@ package cmd
 
 import (
 	"fmt"
-	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/platform/version"
+
+	"github.com/spf13/cobra"
 )
 
 var versionCmd = &cobra.Command{

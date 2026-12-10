@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/entry"
@@ -76,7 +77,7 @@ func runMemorySave(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	body, err := readContentInput(command, "body")
+	body, err := cmdutil.ReadContentInput(command, "body")
 	if err != nil {
 		return err
 	}
@@ -110,7 +111,7 @@ entry is kept for history and search but no longer injected.
 		}
 		by, _ := command.Flags().GetString("by")
 		if strings.TrimSpace(by) == "" {
-			return newUsageError("--by is required")
+			return cmdutil.NewUsageError("--by is required")
 		}
 		var view memory.EntryView
 		if err := callMemory(rpc.MethodMemorySupersede, memory.SupersedeParams{

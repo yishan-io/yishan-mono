@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/internal/memory/extract"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -31,7 +32,7 @@ Stop hook Yishan installs runs it; extraction must be turned on in settings.`,
 
 func runMemoryExtract(command *cobra.Command, _ []string) error {
 	if hook, _ := command.Flags().GetBool("claude-hook"); !hook {
-		return newUsageError("pass --claude-hook and the hook input on stdin")
+		return cmdutil.NewUsageError("pass --claude-hook and the hook input on stdin")
 	}
 	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
 	if err != nil {
@@ -39,7 +40,7 @@ func runMemoryExtract(command *cobra.Command, _ []string) error {
 	}
 	var input claudeHookInput
 	if err := json.Unmarshal(raw, &input); err != nil {
-		return newUsageError("decode hook input: %v", err)
+		return cmdutil.NewUsageError("decode hook input: %v", err)
 	}
 	params := extract.ClaudeParams{
 		SessionID: input.SessionID, TranscriptPath: input.TranscriptPath, ProjectID: memoryProject(command),

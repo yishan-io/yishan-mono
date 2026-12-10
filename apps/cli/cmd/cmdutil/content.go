@@ -1,4 +1,4 @@
-package cmd
+package cmdutil
 
 import (
 	"fmt"
@@ -9,10 +9,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// readContentInput resolves text content from a flag, a file, or stdin so
+// ReadContentInput resolves text content from a flag, a file, or stdin so
 // callers never have to escape multi-line Markdown on the command line.
 // The content flag and --file are mutually exclusive.
-func readContentInput(command *cobra.Command, contentFlag string) (string, error) {
+func ReadContentInput(command *cobra.Command, contentFlag string) (string, error) {
 	content, err := command.Flags().GetString(contentFlag)
 	if err != nil {
 		return "", err
@@ -20,10 +20,10 @@ func readContentInput(command *cobra.Command, contentFlag string) (string, error
 	hasContent := command.Flags().Changed(contentFlag)
 	hasFile := command.Flags().Changed("file")
 	if hasContent && hasFile {
-		return "", newUsageError("--%s and --file cannot be combined", contentFlag)
+		return "", NewUsageError("--%s and --file cannot be combined", contentFlag)
 	}
 	if !hasContent && !hasFile {
-		return "", newUsageError("content is required: pass --%s, --file <path>, or --file -", contentFlag)
+		return "", NewUsageError("content is required: pass --%s, --file <path>, or --file -", contentFlag)
 	}
 	resolved := content
 	if hasFile {
@@ -32,14 +32,14 @@ func readContentInput(command *cobra.Command, contentFlag string) (string, error
 		}
 	}
 	if strings.TrimSpace(resolved) == "" {
-		return "", newUsageError("content must not be empty")
+		return "", NewUsageError("content must not be empty")
 	}
 	return resolved, nil
 }
 
-// printContent writes document text exactly as stored, adding only the final
+// PrintContent writes document text exactly as stored, adding only the final
 // newline a terminal needs.
-func printContent(content string) {
+func PrintContent(content string) {
 	fmt.Fprint(os.Stdout, content)
 	if !strings.HasSuffix(content, "\n") {
 		fmt.Println()
@@ -47,7 +47,7 @@ func printContent(content string) {
 }
 
 func readContentFile(command *cobra.Command) (string, error) {
-	filePath, err := flagString(command, "file")
+	filePath, err := FlagString(command, "file")
 	if err != nil {
 		return "", err
 	}

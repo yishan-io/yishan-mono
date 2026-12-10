@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/internal/localtask/taskclient"
 
 	"github.com/spf13/cobra"
@@ -203,15 +204,15 @@ func TestRunTaskList_FiltersTasksOutsideScope(t *testing.T) {
 }
 
 func TestClassifyError_MapsUsageValidationAndServerCodes(t *testing.T) {
-	if code := ClassifyError(newUsageError("--title is required")); code != "validation_error" {
+	if code := cmdutil.ClassifyError(cmdutil.NewUsageError("--title is required")); code != "validation_error" {
 		t.Fatalf("usage error code = %q", code)
 	}
-	if code := ClassifyError(
+	if code := cmdutil.ClassifyError(
 		&daemonclient.RPCError{Code: rpc.CodeServerError, Message: "boom"},
 	); code != "server_error" {
 		t.Fatalf("server error code = %q", code)
 	}
-	if code := ClassifyError(
+	if code := cmdutil.ClassifyError(
 		&daemonclient.RPCError{Code: rpc.CodePathRestricted, Message: "path"},
 	); code != "permission_denied" {
 		t.Fatalf("restricted path code = %q", code)
@@ -355,7 +356,7 @@ func TestRunTaskRead_RejectsCrossScopeTaskAndUnknownID(t *testing.T) {
 	if !daemonclient.IsRPCCode(err, rpc.CodeNotFound) {
 		t.Fatalf("unknown task error = %v", err)
 	}
-	if code := ClassifyError(err); code != "not_found" {
+	if code := cmdutil.ClassifyError(err); code != "not_found" {
 		t.Fatalf("classify = %q", code)
 	}
 }

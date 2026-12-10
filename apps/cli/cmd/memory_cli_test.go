@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/spf13/cobra"
@@ -37,7 +38,7 @@ func runMemoryCommand(t *testing.T, command *cobra.Command, args ...string) erro
 }
 
 func TestMemorySave_SendsTargetOriginAndBody(t *testing.T) {
-	t.Setenv(projectIDEnvKey, "p1")
+	t.Setenv(cmdutil.ProjectIDEnvKey, "p1")
 	client := &fakeTaskDaemonClient{}
 	useFakeMemoryDaemon(t, client)
 
@@ -60,7 +61,7 @@ func TestMemorySave_SendsTargetOriginAndBody(t *testing.T) {
 }
 
 func TestMemoryTarget_RequiresWhatEachScopeNeeds(t *testing.T) {
-	t.Setenv(projectIDEnvKey, "")
+	t.Setenv(cmdutil.ProjectIDEnvKey, "")
 	client := &fakeTaskDaemonClient{}
 	useFakeMemoryDaemon(t, client)
 	for _, args := range [][]string{{"--scope", "project"}, {"--scope", "org"}, {"--scope", "team"}} {
@@ -77,7 +78,7 @@ func TestMemoryTarget_RequiresWhatEachScopeNeeds(t *testing.T) {
 }
 
 func TestMemoryRender_PrintsTheBlockAsIs(t *testing.T) {
-	t.Setenv(projectIDEnvKey, "p1")
+	t.Setenv(cmdutil.ProjectIDEnvKey, "p1")
 	client := &fakeTaskDaemonClient{handle: func(_ string, _ any, out any) error {
 		raw, _ := json.Marshal(memory.RenderResult{Text: "<memory>\nx\n</memory>\n"})
 		return json.Unmarshal(raw, out)

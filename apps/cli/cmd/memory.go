@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"yishan/apps/cli/cmd/cmdutil"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonclient"
 
@@ -28,7 +29,7 @@ stopped daemon is started first.`,
 // never replaced. Tests replace it with a fake.
 var newMemoryDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
 	wsURL, err := daemonctl.LocateOrStart(func() (daemonruntime.State, error) {
-		state, _, startErr := startHomeDaemon()
+		state, _, startErr := deps.StartHomeDaemon()
 		if startErr != nil {
 			return state, fmt.Errorf("start daemon for memory: %w", startErr)
 		}
@@ -37,7 +38,7 @@ var newMemoryDaemonClient = func(ctx context.Context) (daemonclient.Conn, error)
 	if err != nil {
 		return nil, err
 	}
-	return daemonclient.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
+	return daemonclient.Connect(ctx, deps.DialPersistent, wsURL)
 }
 
 // callMemory makes one memory RPC call.
@@ -65,7 +66,7 @@ func addMemoryTargetFlags(command *cobra.Command) {
 func memoryProject(command *cobra.Command) string {
 	projectID, _ := command.Flags().GetString("project-id")
 	if projectID = strings.TrimSpace(projectID); projectID == "" {
-		projectID = strings.TrimSpace(os.Getenv(projectIDEnvKey))
+		projectID = strings.TrimSpace(os.Getenv(cmdutil.ProjectIDEnvKey))
 	}
 	return projectID
 }
@@ -80,10 +81,10 @@ func memoryTarget(command *cobra.Command) (memory.TargetParams, error) {
 		return memory.TargetParams{Scope: scope}, nil
 	case memory.ScopeProject:
 		if projectID == "" {
-			return memory.TargetParams{}, newUsageError("the project scope needs --project-id or $%s", projectIDEnvKey)
+			return memory.TargetParams{}, cmdutil.NewUsageError("the project scope needs --project-id or $%s", cmdutil.ProjectIDEnvKey)
 		}
 	default:
-		return memory.TargetParams{}, newUsageError("--scope must be user or project")
+		return memory.TargetParams{}, cmdutil.NewUsageError("--scope must be user or project")
 	}
 	return memory.TargetParams{Scope: scope, ProjectID: projectID}, nil
 }

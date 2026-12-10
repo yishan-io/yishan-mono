@@ -1,4 +1,4 @@
-package cmd
+package cmdutil
 
 import (
 	"errors"
@@ -40,8 +40,8 @@ type usageError struct{ message string }
 // Error implements error.
 func (err *usageError) Error() string { return err.message }
 
-// newUsageError builds one command-argument failure.
-func newUsageError(format string, args ...any) error {
+// NewUsageError builds one command-argument failure.
+func NewUsageError(format string, args ...any) error {
 	return &usageError{message: fmt.Sprintf(format, args...)}
 }
 

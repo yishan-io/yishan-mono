@@ -1,8 +1,9 @@
 package cmd
 
 import (
-	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
+
+	"github.com/spf13/cobra"
 )
 
 var healthCmd = &cobra.Command{
@@ -12,7 +13,7 @@ var healthCmd = &cobra.Command{
 	Example: `  yishan health
   yishan health --output json`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		response, err := apiClient.Health()
+		response, err := deps.APIClient.Health()
 		if err != nil {
 			return err
 		}
@@ -29,7 +30,7 @@ var whoamiCmd = &cobra.Command{
 	Example: `  yishan whoami
   yishan whoami --output json`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		response, err := apiClient.WhoAmI()
+		response, err := deps.APIClient.WhoAmI()
 		if err != nil {
 			return err
 		}

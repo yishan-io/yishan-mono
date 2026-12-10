@@ -6,8 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/spf13/viper"
 	"yishan/apps/cli/internal/platform/config"
+
+	"github.com/spf13/viper"
 )
 
 func TestExecuteLogoutClearsCredentialsAndRevokes(t *testing.T) {
@@ -17,11 +18,11 @@ func TestExecuteLogoutClearsCredentialsAndRevokes(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
 	seedCredentials(t, configPath)
 
-	appConfig.ConfigPath = configPath
-	appConfig.API.Token = "access-token"
-	appConfig.API.RefreshToken = "refresh-token"
-	appConfig.API.AccessTokenExpiresAt = "2026-01-01T00:00:00Z"
-	appConfig.API.RefreshTokenExpiresAt = "2026-01-02T00:00:00Z"
+	deps.Config.ConfigPath = configPath
+	deps.Config.API.Token = "access-token"
+	deps.Config.API.RefreshToken = "refresh-token"
+	deps.Config.API.AccessTokenExpiresAt = "2026-01-01T00:00:00Z"
+	deps.Config.API.RefreshTokenExpiresAt = "2026-01-02T00:00:00Z"
 
 	calledToken := ""
 	if err := executeLogout(func(refreshToken string) error {
@@ -37,11 +38,11 @@ func TestExecuteLogoutClearsCredentialsAndRevokes(t *testing.T) {
 
 	assertCredentialsCleared(t, configPath)
 
-	if appConfig.API.Token != "" || appConfig.API.RefreshToken != "" {
+	if deps.Config.API.Token != "" || deps.Config.API.RefreshToken != "" {
 		t.Fatalf(
 			"expected in-memory credentials cleared, got token=%q refresh=%q",
-			appConfig.API.Token,
-			appConfig.API.RefreshToken,
+			deps.Config.API.Token,
+			deps.Config.API.RefreshToken,
 		)
 	}
 }
@@ -51,11 +52,11 @@ func TestExecuteLogoutAlreadyLoggedOutDoesNotFail(t *testing.T) {
 	t.Setenv("YISHAN_API_REFRESH_TOKEN", "")
 
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
-	appConfig.ConfigPath = configPath
-	appConfig.API.Token = ""
-	appConfig.API.RefreshToken = ""
-	appConfig.API.AccessTokenExpiresAt = ""
-	appConfig.API.RefreshTokenExpiresAt = ""
+	deps.Config.ConfigPath = configPath
+	deps.Config.API.Token = ""
+	deps.Config.API.RefreshToken = ""
+	deps.Config.API.AccessTokenExpiresAt = ""
+	deps.Config.API.RefreshTokenExpiresAt = ""
 
 	called := false
 	if err := executeLogout(func(string) error {
@@ -77,9 +78,9 @@ func TestExecuteLogoutContinuesWhenRevokeFails(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
 	seedCredentials(t, configPath)
 
-	appConfig.ConfigPath = configPath
-	appConfig.API.Token = "access-token"
-	appConfig.API.RefreshToken = "refresh-token"
+	deps.Config.ConfigPath = configPath
+	deps.Config.API.Token = "access-token"
+	deps.Config.API.RefreshToken = "refresh-token"
 
 	stderr := bytes.NewBuffer(nil)
 	err := executeLogout(func(string) error {
@@ -100,9 +101,9 @@ func TestExecuteLogoutEnvOnlyDoesNotCreateConfigFile(t *testing.T) {
 	t.Setenv("YISHAN_API_REFRESH_TOKEN", "")
 
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
-	appConfig.ConfigPath = configPath
-	appConfig.API.Token = "from-env"
-	appConfig.API.RefreshToken = ""
+	deps.Config.ConfigPath = configPath
+	deps.Config.API.Token = "from-env"
+	deps.Config.API.RefreshToken = ""
 
 	if err := executeLogout(func(string) error { return nil }, bytes.NewBuffer(nil)); err != nil {
 		t.Fatalf("expected no error in env-only logout flow, got %v", err)

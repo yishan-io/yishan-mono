@@ -1,4 +1,4 @@
-package cmd
+package cmdutil
 
 import (
 	"slices"
@@ -14,15 +14,15 @@ func TestFlagValuesAreTrimmedOnce(t *testing.T) {
 	if err := command.ParseFlags([]string{"--title", "  hello  ", "--tag", " a ", "--tag", " "}); err != nil {
 		t.Fatal(err)
 	}
-	title, err := flagString(command, "title")
+	title, err := FlagString(command, "title")
 	if err != nil || title != "hello" {
-		t.Fatalf("flagString = %q, %v", title, err)
+		t.Fatalf("FlagString = %q, %v", title, err)
 	}
-	tags, err := flagStringArray(command, "tag")
+	tags, err := FlagStringArray(command, "tag")
 	if err != nil || !slices.Equal(tags, []string{"a", ""}) {
-		t.Fatalf("flagStringArray = %#v, %v", tags, err)
+		t.Fatalf("FlagStringArray = %#v, %v", tags, err)
 	}
-	if kept := nonEmptyValues(tags); !slices.Equal(kept, []string{"a"}) {
-		t.Fatalf("nonEmptyValues = %#v", kept)
+	if kept := NonEmptyValues(tags); !slices.Equal(kept, []string{"a"}) {
+		t.Fatalf("NonEmptyValues = %#v", kept)
 	}
 }

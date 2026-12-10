@@ -1,9 +1,11 @@
 package cmd
 
 import (
-	"github.com/spf13/cobra"
 	"yishan/apps/cli/internal/localtask/taskclient"
 
+	"github.com/spf13/cobra"
+
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
 )
 
@@ -48,14 +50,14 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	document, err := flagString(command, "document")
+	document, err := cmdutil.FlagString(command, "document")
 	if err != nil {
 		return err
 	}
 	if document == "" {
-		return newUsageError("--document is required: use notes, plan, or outcome")
+		return cmdutil.NewUsageError("--document is required: use notes, plan, or outcome")
 	}
-	content, err := readContentInput(command, "content")
+	content, err := cmdutil.ReadContentInput(command, "content")
 	if err != nil {
 		return err
 	}
@@ -77,7 +79,7 @@ func runTaskAppendNote(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	content, err := readContentInput(command, "content")
+	content, err := cmdutil.ReadContentInput(command, "content")
 	if err != nil {
 		return err
 	}
@@ -99,7 +101,7 @@ func runTaskFinish(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	outcome, err := readContentInput(command, "outcome")
+	outcome, err := cmdutil.ReadContentInput(command, "outcome")
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/localtask/taskclient"
@@ -133,7 +134,7 @@ func runTaskSearch(command *cobra.Command, args []string) error {
 	return withTaskDaemon(scope, func(client taskclient.Client) error {
 		search := taskclient.SearchRequest{ListRequest: request, Query: strings.TrimSpace(args[0])}
 		if search.Query == "" {
-			return newUsageError("search query must not be empty")
+			return cmdutil.NewUsageError("search query must not be empty")
 		}
 		tasks, err := client.Search(search)
 		if err != nil {
@@ -148,7 +149,7 @@ func runTaskRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	document, err := flagString(command, "document")
+	document, err := cmdutil.FlagString(command, "document")
 	if err != nil {
 		return err
 	}
@@ -196,12 +197,12 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	workspaceID, err := flagString(command, "workspace-id")
+	workspaceID, err := cmdutil.FlagString(command, "workspace-id")
 	if err != nil {
 		return err
 	}
 	if workspaceID == "" {
-		return newUsageError("--workspace-id is required")
+		return cmdutil.NewUsageError("--workspace-id is required")
 	}
 	return withTaskDaemon(scope, func(client taskclient.Client) error {
 		task, resolveErr := loadScopedTask(client, args[0])
@@ -223,7 +224,7 @@ func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
 			return err
 		}
 		if !ok {
-			return newUsageError("no task templates available (agentDefaultId %q)", templates.AgentDefaultID)
+			return cmdutil.NewUsageError("no task templates available (agentDefaultId %q)", templates.AgentDefaultID)
 		}
 		return output.PrintAny(map[string]any{
 			"agentDefaultId": templates.AgentDefaultID,
@@ -277,7 +278,7 @@ func registerTaskLinkWorkspaceFlags(command *cobra.Command) {
 }
 
 func readTaskScopeFlags(command *cobra.Command) (taskclient.Scope, error) {
-	projectID, err := flagString(command, "project-id")
+	projectID, err := cmdutil.FlagString(command, "project-id")
 	if err != nil {
 		return taskclient.Scope{}, err
 	}

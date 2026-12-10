@@ -7,15 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/internal/daemonclient"
-	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
-
-// newPersistentDaemonRPCClient opens the daemon connection of workspace
-// creation and the task commands.
-var newPersistentDaemonRPCClient daemonclient.Dialer = daemonclient.DialPersistent
 
 func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 	request, err := buildWorkspaceCreateRPCRequest(cmd)
@@ -23,11 +19,7 @@ func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 		return err
 	}
 
-	wsURL, err := daemonctl.FindForStreaming()
-	if err != nil {
-		return err
-	}
-	client, err := daemonclient.Connect(cmd.Context(), newPersistentDaemonRPCClient, wsURL)
+	client, err := deps.ConnectStreaming(cmd.Context())
 	if err != nil {
 		return err
 	}
@@ -56,7 +48,7 @@ func createWorkspaceWithDaemonClient(
 }
 
 func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (daemonrpc.CreateRequest, error) {
-	values, err := flagStrings(cmd, "project-id", "branch", "source-branch", "name")
+	values, err := cmdutil.FlagStrings(cmd, "project-id", "branch", "source-branch", "name")
 	if err != nil {
 		return daemonrpc.CreateRequest{}, err
 	}
@@ -83,7 +75,7 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (daemonrpc.CreateRequest
 
 // taskRunFromFlags reads the --task-run-* flags; nil when no prompt is given.
 func taskRunFromFlags(cmd *cobra.Command) (*workspace.TaskRunConfig, error) {
-	values, err := flagStrings(cmd, "task-run-prompt", "task-run-model", "task-run-agent")
+	values, err := cmdutil.FlagStrings(cmd, "task-run-prompt", "task-run-model", "task-run-agent")
 	if err != nil {
 		return nil, err
 	}

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	memoryfile "yishan/apps/cli/internal/memory/file"
 )
 
@@ -41,14 +42,14 @@ func TestMemoryCommands_ClassifyFailures(t *testing.T) {
 	missingRead := newTestTaskCommand("read", runMemoryRead, registerMemoryReadFlags)
 	missingRead.Flags().Set("project-root", projectRoot)
 	err := runMemoryRead(missingRead, []string{"absence.md"})
-	if code := ClassifyError(err); code != "not_found" {
+	if code := cmdutil.ClassifyError(err); code != "not_found" {
 		t.Fatalf("missing read code = %q (%v)", code, err)
 	}
 
 	escapeRead := newTestTaskCommand("read", runMemoryRead, registerMemoryReadFlags)
 	escapeRead.Flags().Set("project-root", projectRoot)
 	err = runMemoryRead(escapeRead, []string{"../escape.md"})
-	if code := ClassifyError(err); code != "permission_denied" {
+	if code := cmdutil.ClassifyError(err); code != "permission_denied" {
 		t.Fatalf("escape read code = %q (%v)", code, err)
 	}
 }
