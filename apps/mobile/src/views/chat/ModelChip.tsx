@@ -8,10 +8,11 @@ import { modelLabel, thinkingLevelChoices, thinkingLevelLabel } from "@/agentCha
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ModelSheet from "@/views/chat/ModelSheet";
 import Icon from "@/views/icon/Icon";
+import ProviderMark from "@/views/icon/ProviderMark";
 
 type Props = { sessionId: string; model: AgentSessionModelInfo | null; thinkingLevel: string; isEnabled: boolean };
 
-/** The session's model and thinking level above the message field; tapping it opens the picker. */
+/** The session's model with its provider's mark and its thinking level above the message field; tapping it opens the picker. */
 export default function ModelChip({ sessionId, model, thinkingLevel, isEnabled }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ export default function ModelChip({ sessionId, model, thinkingLevel, isEnabled }
         accessibilityRole="button"
         accessibilityLabel={t("agentChat.model.chooser")}
       >
+        {model ? <ProviderMark providerId={model.provider} isCustom={model.custom === true} size="sm" /> : null}
         <Text style={[styles.model, { color: muted }]} numberOfLines={1}>
           {model ? modelLabel(model) : t("agentChat.model.choose")}
         </Text>
