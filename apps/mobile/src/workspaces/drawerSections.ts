@@ -7,6 +7,8 @@ export type DrawerProject = {
   /** The project's icon id and color, as the desktop's left pane shows them. */
   icon: string;
   color: string;
+  /** A local folder: one row in the drawer, named after the project, standing for its only workspace. */
+  isFolder: boolean;
   workspaces: WorkspaceRecord[];
 };
 
@@ -21,6 +23,7 @@ export function toDrawerProjects(projects: ProjectWithWorkspaces[]): DrawerProje
         name: project.name,
         icon: project.icon,
         color: project.color,
+        isFolder: project.sourceType === "folder",
         workspaces: [
           ...open.filter((workspace) => workspace.kind === "primary"),
           ...open.filter((workspace) => workspace.kind !== "primary"),
@@ -52,8 +55,9 @@ export function pickStartWorkspace(
   return { workspaceId: projects[0]?.workspaces[0]?.id ?? null, openDrawer: true };
 }
 
-/** The name a workspace goes by: the primary checkout by its branch, others by name. */
-export function workspaceLabel(workspace: WorkspaceRecord): string {
+/** The name a workspace goes by: a folder's by its project, the primary checkout by its branch, others by name. */
+export function workspaceLabel(workspace: WorkspaceRecord, project: Pick<DrawerProject, "name" | "isFolder">): string {
+  if (project.isFolder) return project.name;
   if (workspace.kind === "primary") return workspace.branch?.trim() || workspace.name;
   return workspace.name;
 }

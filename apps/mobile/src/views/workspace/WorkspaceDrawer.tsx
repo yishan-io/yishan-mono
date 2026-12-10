@@ -27,7 +27,7 @@ type Props = {
   onNewWorkspace: () => void;
 };
 
-/** The desktop's left pane on the phone: sessions waiting for the user, then workspaces by project. */
+/** The desktop's left pane on the phone: sessions waiting for the user, then workspaces by project; a folder is one row. */
 export default function WorkspaceDrawer(props: Props) {
   const { nodeId, isOpen, projects, sessions, currentWorkspaceId, onClose } = props;
   const tokens = useThemeTokens();
@@ -87,7 +87,7 @@ export default function WorkspaceDrawer(props: Props) {
                           style={[styles.waitingWorkspace, { color: tokens.colors.textSecondary }]}
                           numberOfLines={1}
                         >
-                          {entry ? workspaceLabel(entry.workspace) : t("workspace.unknown")}
+                          {entry ? workspaceLabel(entry.workspace, entry.project) : t("workspace.unknown")}
                         </Text>
                       </View>
                     </Pressable>
@@ -97,17 +97,20 @@ export default function WorkspaceDrawer(props: Props) {
             ) : null}
             {projects.map((project) => (
               <View key={project.projectId} style={styles.section}>
-                <View style={styles.projectRow}>
-                  <ProjectIcon icon={project.icon} color={project.color} size="sm" />
-                  <Text style={projectName} numberOfLines={1}>
-                    {project.name}
-                  </Text>
-                </View>
+                {project.isFolder ? null : (
+                  <View style={styles.projectRow}>
+                    <ProjectIcon icon={project.icon} color={project.color} size="sm" />
+                    <Text style={projectName} numberOfLines={1}>
+                      {project.name}
+                    </Text>
+                  </View>
+                )}
                 {project.workspaces.map((workspace) => (
                   <DrawerWorkspaceRow
                     key={workspace.id}
                     nodeId={nodeId}
                     workspace={workspace}
+                    project={project}
                     sessions={sessionsOf(workspace.id)}
                     isCurrent={workspace.id === currentWorkspaceId}
                     onPress={props.onOpenWorkspace}

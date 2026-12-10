@@ -81,7 +81,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
         <WorkspaceHeader
           nodeId={nodeId}
           workspace={entry?.workspace ?? null}
-          projectName={entry?.project.name ?? ""}
+          project={entry?.project ?? null}
           hasWaiting={sessions.some((session) => session.status === "waiting")}
           onOpenDrawer={() => setDrawerOpen(true)}
           onShowSheet={showSheet}

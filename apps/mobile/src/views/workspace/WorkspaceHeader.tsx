@@ -9,23 +9,24 @@ import { useThemeTokens } from "@/theme/useThemeTokens";
 import BadgedIcon from "@/views/icon/BadgedIcon";
 import Icon from "@/views/icon/Icon";
 import ChangeTotalsText from "@/views/workspace/ChangeTotalsText";
-import { workspaceLabel } from "@/workspaces/drawerSections";
+import { type DrawerProject, workspaceLabel } from "@/workspaces/drawerSections";
 import { useWorkspaceChanges } from "@/workspaces/useWorkspaceChanges";
 
 type Props = {
   nodeId: string;
   workspace: WorkspaceRecord | null;
-  projectName: string;
+  project: DrawerProject | null;
   /** A session in any workspace waits for the user: the drawer button shows a dot. */
   hasWaiting: boolean;
   onOpenDrawer: () => void;
   onShowSheet: (sheet: WorkspaceSheet) => void;
 };
 
-/** The workspace's top row: drawer button, name and project, its changes and branch. */
-export default function WorkspaceHeader({ nodeId, workspace, projectName, hasWaiting, ...actions }: Props) {
+/** The workspace's top row: drawer button, name and project (a folder goes by its project alone), changes and branch. */
+export default function WorkspaceHeader({ nodeId, workspace, project, hasWaiting, ...actions }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
+  const projectName = project && !project.isFolder ? project.name : "";
   return (
     <View style={styles.row}>
       <Pressable
@@ -40,7 +41,7 @@ export default function WorkspaceHeader({ nodeId, workspace, projectName, hasWai
       </Pressable>
       <View style={styles.titles}>
         <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-          {workspace ? workspaceLabel(workspace) : t("workspace.none")}
+          {workspace && project ? workspaceLabel(workspace, project) : t("workspace.none")}
         </Text>
         {projectName ? (
           <Text style={[styles.project, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
