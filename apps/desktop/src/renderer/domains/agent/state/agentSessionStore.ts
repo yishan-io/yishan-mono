@@ -1,4 +1,5 @@
 import { generateId } from "@shared/ids/generateId";
+import type { AgentSessionAgent } from "@yishan-io/core/daemon";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -17,6 +18,8 @@ export type AgentSession = {
   /** Working directory of the session. */
   cwd: string;
   title: string;
+  /** The agent that runs the chat: the Yishan agent (default) or Claude Code. */
+  agent?: AgentSessionAgent;
   /**
    * A full chat, the detail of a sub-agent's child session, or the read-only
    * session of a scheduled job run (shown in the scheduled job panel, never as a tab).
@@ -44,6 +47,8 @@ export type OpenAgentSessionInput = {
   sessionId?: string;
   view?: AgentSession["view"];
   parentSessionId?: string;
+  /** The agent of a new chat; omitted for the Yishan agent. */
+  agent?: AgentSessionAgent;
 };
 
 export type AgentSessionState = {
@@ -82,6 +87,7 @@ export const agentSessionStore = create<AgentSessionState>()(
           workspaceId: input.workspaceId,
           cwd: input.cwd,
           title: input.title?.trim() || DEFAULT_AGENT_CHAT_TITLE,
+          ...(input.agent === "claude" ? { agent: "claude" as const } : {}),
           view: input.view ?? "full",
           parentSessionId: input.parentSessionId,
           status: "live",

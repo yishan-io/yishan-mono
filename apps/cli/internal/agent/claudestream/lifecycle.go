@@ -1,0 +1,217 @@
+package claudestream
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/agent/transcript"
+	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/platform/shellenv"
+)
+
+// baseArgs run Claude Code as a stream-json host; see the design, section 1.
+// Until the chat can ask for permissions, sessions start in "default" and
+// every ask is denied.
+var baseArgs = []string{
+	"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+	"--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", "default",
+}
+
+// ensureProcessLocked starts the process unless one runs: with --resume once
+// the session has a transcript, else with --session-id.
+func (s *Session) ensureProcessLocked(ctx context.Context) error {
+	if s.proc != nil {
+		return nil
+	}
+	path, err := s.opts.Transcript()
+	if err != nil {
+		return fmt.Errorf("find claude transcript: %w", err)
+	}
+	args := append([]string{}, baseArgs...)
+	if path != "" {
+		args = append(args, "--resume", s.opts.SessionID)
+	} else {
+		args = append(args, "--session-id", s.opts.SessionID)
+	}
+	args = append(args, s.opts.ExtraArgs...)
+	proc, err := startProcess(spawn{Binary: s.opts.Binary, Args: args, Env: sessionEnv(s.opts.Env), CWD: s.opts.CWD})
+	if err != nil {
+		return err
+	}
+	proc.serve(processHandlers{
+		line:   func(raw []byte) { s.handleLine(proc, raw) },
+		exited: func(err error, stderr string) { s.handleExit(proc, err, stderr) },
+	})
+	s.proc = proc
+	s.translator.ProcessRestarted()
+	if err := s.handshakeLocked(ctx, proc); err != nil {
+		s.proc = nil
+		proc.close(0)
+		return err
+	}
+	s.startIdleLocked()
+	return nil
+}
+
+// sessionEnv marks the process as Yishan's SDK host, not a nested
+// interactive Claude Code.
+func sessionEnv(env []string) []string {
+	out := make([]string, 0, len(env)+1)
+	for _, entry := range env {
+		if !strings.HasPrefix(entry, "CLAUDECODE=") {
+			out = append(out, entry)
+		}
+	}
+	return shellenv.Upsert(out, "CLAUDE_CODE_ENTRYPOINT", transcript.ClaudeYishanEntrypoint)
+}
+
+// handshakeLocked sends initialize. Its reply holds the account; only the
+// permission mode is read from it.
+func (s *Session) handshakeLocked(ctx context.Context, proc *process) error {
+	ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancel()
+	reply, err := proc.request(ctx, map[string]any{"subtype": "initialize", "hooks": map[string]any{}})
+	if err != nil {
+		if tail := strings.TrimSpace(proc.stderr.String()); tail != "" {
+			return fmt.Errorf("start claude session: %w: %s", err, tail)
+		}
+		return fmt.Errorf("start claude session: %w", err)
+	}
+	var init struct {
+		PermissionMode string `json:"current_permission_mode"`
+	}
+	if json.Unmarshal(reply, &init) == nil && init.PermissionMode != "" {
+		s.state.PermissionMode = init.PermissionMode
+	}
+	return nil
+}
+
+// handleLine answers the CLI's control requests and translates the rest.
+func (s *Session) handleLine(proc *process, raw []byte) {
+	var l line
+	if json.Unmarshal(raw, &l) != nil {
+		return
+	}
+	if l.Type == "control_request" {
+		s.answerControl(proc, l)
+		return
+	}
+	s.deliverMu.Lock()
+	defer s.deliverMu.Unlock()
+	s.mu.Lock()
+	if s.proc != proc || s.stopped {
+		s.mu.Unlock()
+		return
+	}
+	if l.Type == "system" && l.Subtype == "init" && l.PermissionMode != "" {
+		s.state.PermissionMode = l.PermissionMode
+	}
+	events := s.translator.Handle(raw)
+	s.afterEventsLocked(events)
+	listeners := s.listenersLocked()
+	s.mu.Unlock()
+	deliver(listeners, events...)
+}
+
+// answerControl denies tool permission asks (until the chat can show them)
+// and refuses the requests Yishan does not serve.
+func (s *Session) answerControl(proc *process, l line) {
+	var body controlRequestBody
+	_ = json.Unmarshal(l.Request, &body)
+	if body.Subtype == "can_use_tool" {
+		logRefusal(s.opts.SessionID, proc.respond(l.RequestID, map[string]any{
+			"behavior": "deny", "message": permissionDeniedMessage,
+		}))
+		return
+	}
+	logRefusal(s.opts.SessionID, proc.refuse(l.RequestID, "Yishan does not support "+body.Subtype))
+}
+
+// afterEventsLocked wakes Abort and starts the idle clock when a turn settles.
+func (s *Session) afterEventsLocked(events []conversation.Event) {
+	for _, event := range events {
+		switch event.(type) {
+		case conversation.EventAgentStart:
+			s.stopIdleLocked()
+		case conversation.EventAgentSettled:
+			close(s.settled)
+			s.settled = make(chan struct{})
+			s.startIdleLocked()
+		}
+	}
+}
+
+// handleExit ends a turn the process left running. An exit the session
+// asked for (stop, idle reap) shows nothing; the next prompt starts a new
+// process with --resume.
+func (s *Session) handleExit(proc *process, err error, stderr string) {
+	s.deliverMu.Lock()
+	defer s.deliverMu.Unlock()
+	s.mu.Lock()
+	if s.proc != proc || s.stopped {
+		s.mu.Unlock()
+		return
+	}
+	s.proc = nil
+	s.stopIdleLocked()
+	log.Warn().Err(err).Str("sessionId", s.opts.SessionID).Str("stderr", stderr).Msg("claude session: process exited")
+	var events []conversation.Event
+	if s.translator.Running() {
+		message := "Claude Code exited unexpectedly"
+		if tail := strings.TrimSpace(stderr); tail != "" {
+			message += ": " + lastLines(tail, 5)
+		}
+		events = s.translator.Handle(crashResult(message))
+		s.afterEventsLocked(events)
+		s.stopIdleLocked() // no process to reap
+	}
+	listeners := s.listenersLocked()
+	s.mu.Unlock()
+	deliver(listeners, events...)
+}
+
+func crashResult(message string) []byte {
+	raw, _ := json.Marshal(map[string]any{
+		"type": "result", "subtype": "error_during_execution", "is_error": true, "errors": []string{message},
+	})
+	return raw
+}
+
+func lastLines(text string, n int) string {
+	lines := strings.Split(text, "\n")
+	return strings.Join(lines[max(0, len(lines)-n):], "\n")
+}
+
+func (s *Session) startIdleLocked() {
+	s.stopIdleLocked()
+	proc := s.proc
+	if proc == nil {
+		return
+	}
+	s.idle = time.AfterFunc(s.opts.IdleTimeout, func() { s.reap(proc) })
+}
+
+func (s *Session) stopIdleLocked() {
+	if s.idle != nil {
+		s.idle.Stop()
+		s.idle = nil
+	}
+}
+
+// reap ends an idle process; the session stays open.
+func (s *Session) reap(proc *process) {
+	s.mu.Lock()
+	if s.proc != proc || s.stopped || s.translator.Running() {
+		s.mu.Unlock()
+		return
+	}
+	s.proc = nil
+	s.idle = nil
+	s.mu.Unlock()
+	proc.close(stopGrace)
+}

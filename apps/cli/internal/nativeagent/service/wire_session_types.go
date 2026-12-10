@@ -33,6 +33,12 @@ const (
 	ReasonHostFailure           AgentSessionErrorReason = "HOST_FAILURE"
 	ReasonWorkspaceClosing      AgentSessionErrorReason = "WORKSPACE_CLOSING"
 	ReasonSubagentNotFound      AgentSessionErrorReason = "SUBAGENT_NOT_FOUND"
+	// ReasonUnsupported: the session's agent has no such call (a Claude Code
+	// session has no subagents, roles, compaction, ...).
+	ReasonUnsupported AgentSessionErrorReason = "UNSUPPORTED"
+	// ReasonAgentUnavailable: the agent cannot start, such as Claude Code not
+	// installed.
+	ReasonAgentUnavailable AgentSessionErrorReason = "AGENT_UNAVAILABLE"
 )
 
 // AgentSessionErrorData is the data object of an agentSession.* RPC error.
@@ -74,8 +80,10 @@ type PromptQueue struct {
 // SessionSnapshot is a session's current state. ParentSessionID, RunID and
 // Role are set for child (subagent) sessions.
 type SessionSnapshot struct {
-	Protocol         int         `json:"protocol"`
-	SessionID        string      `json:"sessionId"`
+	Protocol  int    `json:"protocol"`
+	SessionID string `json:"sessionId"`
+	// Agent is "ys" or "claude".
+	Agent            string      `json:"agent"`
 	ParentSessionID  string      `json:"parentSessionId,omitempty"`
 	RunID            string      `json:"runId,omitempty"`
 	Role             string      `json:"role,omitempty"`
@@ -88,6 +96,8 @@ type SessionSnapshot struct {
 	IsStreaming      bool        `json:"isStreaming"`
 	Queue            PromptQueue `json:"queue"`
 	PendingUIRequest *UIRequest  `json:"pendingUiRequest,omitempty"`
+	// PermissionMode is a Claude Code session's permission mode.
+	PermissionMode string `json:"permissionMode,omitempty"`
 }
 
 type CompactionResult struct {
@@ -130,6 +140,9 @@ type AgentSessionStartParams struct {
 	CWD           string    `json:"cwd"`
 	Model         *ModelRef `json:"model,omitempty"`
 	ThinkingLevel string    `json:"thinkingLevel,omitempty"`
+	// Agent is "ys" (default) or "claude". A Claude session id is Claude
+	// Code's own: a known one resumes.
+	Agent string `json:"agent,omitempty"`
 }
 
 type AgentSessionAttachParams struct {
@@ -232,6 +245,8 @@ type AgentSessionRenameParams struct {
 
 type AgentSessionListSessionsParams struct {
 	CWD string `json:"cwd"`
+	// Agent is "ys" (default) or "claude".
+	Agent string `json:"agent,omitempty"`
 }
 
 type AgentSessionSummary struct {
@@ -241,6 +256,7 @@ type AgentSessionSummary struct {
 	PreviewText string `json:"previewText,omitempty"`
 	Model       string `json:"model,omitempty"`
 	CWD         string `json:"cwd"`
+	Agent       string `json:"agent"`
 }
 
 type AgentSessionListSessionsResult struct {
@@ -251,6 +267,7 @@ type AgentSessionListSessionsResult struct {
 // run and its role.
 type AgentSessionActive struct {
 	SessionID       string `json:"sessionId"`
+	Agent           string `json:"agent"`
 	TabID           string `json:"tabId"`
 	WorkspaceID     string `json:"workspaceId"`
 	CWD             string `json:"cwd"`

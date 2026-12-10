@@ -17,7 +17,7 @@ func toModelInfo(model provider.ModelInfo) ModelInfo {
 
 func toSnapshot(id string, state session.State) SessionSnapshot {
 	snapshot := SessionSnapshot{
-		Protocol: AgentSessionProtocol, SessionID: id,
+		Protocol: AgentSessionProtocol, SessionID: id, Agent: AgentYs,
 		CWD: state.CWD, Name: state.Name, SessionFile: state.SessionFile,
 		ThinkingLevel: state.ThinkingLevel, IsStreaming: state.IsStreaming,
 		Queue: PromptQueue{Steering: state.Steering, FollowUp: state.FollowUp},
@@ -54,7 +54,7 @@ func toStats(stats session.Stats) SessionStats {
 func toSummary(summary history.SessionSummary) AgentSessionSummary {
 	return AgentSessionSummary{
 		SessionID: summary.SessionID, Timestamp: summary.Timestamp.UnixMilli(), Name: summary.Name,
-		PreviewText: summary.PreviewText, Model: summary.Model, CWD: summary.CWD,
+		PreviewText: summary.PreviewText, Model: summary.Model, CWD: summary.CWD, Agent: AgentYs,
 	}
 }
 

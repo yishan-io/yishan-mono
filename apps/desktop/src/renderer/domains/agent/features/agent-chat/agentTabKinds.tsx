@@ -1,4 +1,5 @@
 import type { TabKind } from "@renderer/app/contracts/tabs";
+import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { LuMessageCircle } from "react-icons/lu";
 import { closeAgentSession } from "../../runtime/agentSessions";
@@ -6,10 +7,12 @@ import { agentChatStore } from "../../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../../state/agentSessionStore";
 import { AgentChatView } from "./chat/AgentChatView";
 
-/** A chat's tab icon: a spinner while the agent works on a turn. */
+/** A chat's tab icon: a spinner while the agent works on a turn; a Claude Code chat shows Claude's icon. */
 function AgentChatTabIcon({ sessionId }: { sessionId: string }) {
   const running = agentChatStore((state) => state.sessionsByTabId[sessionId]?.state === "running");
-  return running ? <CliSpinner fontSize={14} /> : <LuMessageCircle size={14} />;
+  const isClaude = agentSessionStore((state) => state.sessions[sessionId]?.agent === "claude");
+  if (running) return <CliSpinner fontSize={14} />;
+  return isClaude ? <AgentIcon agentKind="claude" context="tabMenu" decorative /> : <LuMessageCircle size={14} />;
 }
 
 function agentTabKind(kind: string, view: AgentSession["view"], focusTarget?: "agent-composer"): TabKind {

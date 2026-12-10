@@ -26,7 +26,12 @@ export type AgentSessionErrorReason =
   | "LOGIN_UNSUPPORTED"
   | "LOGIN_IN_PROGRESS"
   | "LOGIN_NOT_FOUND"
-  | "SUBAGENT_NOT_FOUND";
+  | "SUBAGENT_NOT_FOUND"
+  | "UNSUPPORTED"
+  | "AGENT_UNAVAILABLE";
+
+/** The agent a session runs: Yishan's own (ys) or Claude Code through stream-json. */
+export type AgentSessionAgent = "ys" | "claude";
 
 /** Text content. */
 type AgentTextBlock = { type: "text"; text: string };

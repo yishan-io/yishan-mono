@@ -25,6 +25,9 @@ func (s *Service) StartSubagent(
 	if parent.child != nil {
 		return AgentSessionStartSubagentResult{}, invalidParams("a subagent does not start subagents")
 	}
+	if err := requireYs(parent, MethodAgentSessionStartSubagent); err != nil {
+		return AgentSessionStartSubagentResult{}, err
+	}
 	handle, err := s.runner.StartBackground(parent.session, req.Role, req.Prompt)
 	if err != nil {
 		return AgentSessionStartSubagentResult{}, toSubagentError(err)
@@ -47,6 +50,9 @@ func (s *Service) ContinueSubagent(
 	}
 	if parent.child != nil {
 		return AgentSessionStartSubagentResult{}, invalidParams("a subagent does not start subagents")
+	}
+	if err := requireYs(parent, MethodAgentSessionContinueSubagent); err != nil {
+		return AgentSessionStartSubagentResult{}, err
 	}
 	handle, err := s.runner.ContinueBackground(parent.session, req.RunID, req.Prompt)
 	if err != nil {

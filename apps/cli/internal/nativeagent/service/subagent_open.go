@@ -28,6 +28,9 @@ func (s *Service) OpenSubagent(
 	if err != nil {
 		return AgentSessionAttachResult{}, err
 	}
+	if err := requireYs(parent, MethodAgentSessionOpenSubagent); err != nil {
+		return AgentSessionAttachResult{}, err
+	}
 	if open, err := s.lookup(req.ChildSessionID); err == nil {
 		return s.attachChild(open, req, connection), nil
 	}

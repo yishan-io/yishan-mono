@@ -85,6 +85,7 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
           isWorking={transcript.isStreaming}
           isEnabled={isConnected && !transcript.hasEnded}
           model={transcript.model}
+          canChangeModel={!transcript.isClaude}
           thinkingLevel={transcript.thinkingLevel}
         />
       )}

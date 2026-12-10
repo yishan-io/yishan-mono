@@ -34,6 +34,7 @@ function seed(...ids: string[]) {
 function summary(overrides: Partial<AgentSessionActive> = {}): AgentSessionActive {
   return {
     sessionId: "chat-1",
+    agent: "ys",
     tabId: "chat-1",
     workspaceId: "workspace-1",
     cwd: "/work/workspace-1",

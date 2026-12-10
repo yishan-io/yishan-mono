@@ -68,3 +68,28 @@ describe("getAgentChatBackend", () => {
     expect(agentChatStore.getState().sessionsByTabId.ys?.pendingUiAutoResponse).toBeNull();
   });
 });
+
+describe("getAgentChatBackend for a Claude Code chat", () => {
+  beforeEach(() => {
+    const id = agentSessionStore.getState().open({ workspaceId: "w", cwd: "/repo", agent: "claude" });
+    agentChatStore.getState().initSession(id, id);
+    agentChatStore.getState().setSessionState(id, "idle");
+  });
+
+  const claudeId = () =>
+    Object.values(agentSessionStore.getState().sessions).find((session) => session.agent === "claude")?.id ?? "";
+
+  it("sends prompts through the shared session protocol", async () => {
+    const id = claudeId();
+    await getAgentChatBackend(id).sendPrompt(id, "hi", []);
+    expect(mocks.prompt).toHaveBeenCalledWith({ sessionId: id, text: "hi", delivery: "auto" });
+  });
+
+  it("keeps the name local and refuses the controls Claude keeps itself", async () => {
+    const id = claudeId();
+    await getAgentChatBackend(id).rename(id, "Named");
+    expect(mocks.rename).not.toHaveBeenCalled();
+    await expect(getAgentChatBackend(id).setModel(id, "anthropic", "opus")).rejects.toThrow();
+    await expect(getAgentChatBackend(id).compact(id)).rejects.toThrow();
+  });
+});

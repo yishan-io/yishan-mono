@@ -2,6 +2,7 @@ import { getMessageText } from "../messageText";
 import type { AgentContentBlock, AgentMessage } from "../messageTypes";
 import { isNonBlank, isRecord } from "../payload";
 import type { SubagentRun } from "../subagentRun";
+import { normalizeClaudeToolCall } from "./claudeTools";
 import { isComputerUseTool, parseMcpToolName } from "./mcpToolName";
 import type { ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
 
@@ -17,7 +18,8 @@ export type ToolCardInput = {
   isTurnWorking: boolean;
 };
 
-export function buildToolCard({ call, result, reported, runs, isTurnWorking }: ToolCardInput): ToolCardModel {
+export function buildToolCard({ call: rawCall, result, reported, runs, isTurnWorking }: ToolCardInput): ToolCardModel {
+  const call = normalizeClaudeToolCall(rawCall);
   const executionState = result ? (result.isError ? "failed" : "succeeded") : (reported ?? "unknown");
   const isAgent = call.name === "Agent";
   // An Agent call's result may only say that the sub-agent was accepted.

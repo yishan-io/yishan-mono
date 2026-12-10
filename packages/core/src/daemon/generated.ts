@@ -102,6 +102,7 @@ export type AgentRoleProblem = {
 
 export type AgentSessionActive = {
   sessionId: string;
+  agent: string;
   tabId: string;
   workspaceId: string;
   cwd: string;
@@ -196,6 +197,7 @@ export type AgentSessionListRolesResult = {
 
 export type AgentSessionListSessionsParams = {
   cwd: string;
+  agent?: string;
 };
 
 export type AgentSessionListSessionsResult = {
@@ -378,6 +380,7 @@ export type AgentSessionStartParams = {
   cwd: string;
   model?: ModelRef;
   thinkingLevel?: string;
+  agent?: string;
 };
 
 export type AgentSessionStartSubagentParams = {
@@ -412,6 +415,7 @@ export type AgentSessionSummary = {
   previewText?: string;
   model?: string;
   cwd: string;
+  agent: string;
 };
 
 export type AgentSessionThinkingLevelResult = {
@@ -1598,6 +1602,7 @@ export type SendResponse = {
 export type SessionSnapshot = {
   protocol: number;
   sessionId: string;
+  agent: string;
   parentSessionId?: string;
   runId?: string;
   role?: string;
@@ -1610,6 +1615,7 @@ export type SessionSnapshot = {
   isStreaming: boolean;
   queue: PromptQueue;
   pendingUiRequest?: UIRequest;
+  permissionMode?: string;
 };
 
 export type SessionStats = {
