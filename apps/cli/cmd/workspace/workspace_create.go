@@ -1,4 +1,4 @@
-package cmd
+package workspace
 
 import (
 	"fmt"
@@ -13,13 +13,13 @@ import (
 	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
 
-func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
+func (r *runner) runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 	request, err := buildWorkspaceCreateRPCRequest(cmd)
 	if err != nil {
 		return err
 	}
 
-	client, err := deps.ConnectStreaming(cmd.Context())
+	client, err := r.connect(cmd.Context())
 	if err != nil {
 		return err
 	}

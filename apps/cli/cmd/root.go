@@ -11,6 +11,7 @@ import (
 	"yishan/apps/cli/cmd/memory"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/cmd/task"
+	"yishan/apps/cli/cmd/workspace"
 	"yishan/apps/cli/internal/platform/logging"
 )
 
@@ -39,7 +40,7 @@ func ClassifyError(err error) string {
 
 func init() {
 	cobra.OnInitialize(func() { initConfig(deps) })
-	rootCmd.AddCommand(task.NewCommand(deps), memory.NewCommand(deps))
+	rootCmd.AddCommand(task.NewCommand(deps), memory.NewCommand(deps), workspace.NewCommand(deps))
 
 	rootCmd.PersistentFlags().
 		StringVar(&deps.ConfigFile, "config", "", "credential file (default: cloud/credential.yaml in the Yishan home)")
