@@ -10,6 +10,7 @@ import BadgedIcon from "@/views/icon/BadgedIcon";
 import Icon from "@/views/icon/Icon";
 import ChangeTotalsText from "@/views/workspace/ChangeTotalsText";
 import { type DrawerProject, workspaceLabel } from "@/workspaces/drawerSections";
+import { useWorkspaceBranch } from "@/workspaces/useWorkspaceBranch";
 import { useWorkspaceChanges } from "@/workspaces/useWorkspaceChanges";
 
 type Props = {
@@ -22,11 +23,10 @@ type Props = {
   onShowSheet: (sheet: WorkspaceSheet) => void;
 };
 
-/** The workspace's top row: drawer button, name and project (a folder goes by its project alone), changes and branch. */
+/** The workspace's top row: drawer button, name over its branch, and the button to its changes and branch. */
 export default function WorkspaceHeader({ nodeId, workspace, project, hasWaiting, ...actions }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
-  const projectName = project && !project.isFolder ? project.name : "";
   return (
     <View style={styles.row}>
       <Pressable
@@ -39,75 +39,65 @@ export default function WorkspaceHeader({ nodeId, workspace, project, hasWaiting
           <Icon icon={PanelLeft} size="lg" />
         </BadgedIcon>
       </Pressable>
-      <View style={styles.titles}>
-        <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
-          {workspace && project ? workspaceLabel(workspace, project) : t("workspace.none")}
-        </Text>
-        {projectName ? (
-          <Text style={[styles.project, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
-            {projectName}
-          </Text>
-        ) : null}
-      </View>
       {workspace && project ? (
-        <WorkspaceBadges
-          nodeId={nodeId}
-          workspace={workspace}
-          hasBranch={!project.isFolder}
-          onShowSheet={actions.onShowSheet}
-        />
-      ) : null}
+        <WorkspaceTitle nodeId={nodeId} workspace={workspace} project={project} onShowSheet={actions.onShowSheet} />
+      ) : (
+        <Text style={[styles.titles, styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
+          {t("workspace.none")}
+        </Text>
+      )}
     </View>
   );
 }
 
-type BadgesProps = {
+type TitleProps = {
   nodeId: string;
   workspace: WorkspaceRecord;
-  /** A git project's workspace; a folder has no branch. */
-  hasBranch: boolean;
+  project: DrawerProject;
   onShowSheet: (sheet: WorkspaceSheet) => void;
 };
 
 /**
- * The changes chip and the branch; each opens its sheet.
+ * The workspace's name with its branch below, and one button for its changes and branch: the branch icon with the
+ * change totals, opening the changes when there are some, else the branch. A folder has neither.
  */
-function WorkspaceBadges({ nodeId, workspace, hasBranch, onShowSheet }: BadgesProps) {
+function WorkspaceTitle({ nodeId, workspace, project, onShowSheet }: TitleProps) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const { additions, deletions } = useWorkspaceChanges(nodeId, workspace);
-  const chipStyle = { borderColor: tokens.colors.borderDefault, backgroundColor: tokens.colors.backgroundSurface };
-  const branch = workspace.branch?.trim();
-  // The project's own checkout records no branch; it is titled by its name and shows the branch icon alone.
-  const isPrimary = workspace.kind === "primary";
+  const branch = useWorkspaceBranch(nodeId, workspace);
+  const name = workspaceLabel(workspace, project);
+  const hasChanges = additions > 0 || deletions > 0;
   return (
     <>
-      {additions > 0 || deletions > 0 ? (
+      <View style={styles.titles}>
+        <Text style={[styles.name, { color: tokens.colors.textPrimary }]} numberOfLines={1}>
+          {name}
+        </Text>
+        {branch && branch !== name ? (
+          <Text style={[styles.branch, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
+            {branch}
+          </Text>
+        ) : null}
+      </View>
+      {project.isFolder ? null : (
         <Pressable
-          onPress={() => onShowSheet("changes")}
-          style={[styles.chip, chipStyle]}
+          onPress={() => onShowSheet(hasChanges ? "changes" : "branch")}
+          style={[
+            styles.chip,
+            { borderColor: tokens.colors.borderDefault, backgroundColor: tokens.colors.backgroundSurface },
+          ]}
           accessibilityRole="button"
-          accessibilityLabel={t("workspace.changesLabel", { additions, deletions })}
+          accessibilityLabel={
+            hasChanges
+              ? t("workspace.changesLabel", { additions, deletions })
+              : t("workspace.branchLabel", { branch: branch || name })
+          }
         >
-          <ChangeTotalsText additions={additions} deletions={deletions} />
+          <Icon icon={GitBranch} size="sm" />
+          {hasChanges ? <ChangeTotalsText additions={additions} deletions={deletions} /> : null}
         </Pressable>
-      ) : null}
-      {hasBranch && (branch || isPrimary) ? (
-        <Pressable
-          onPress={() => onShowSheet("branch")}
-          style={[styles.chip, styles.branch, chipStyle]}
-          accessibilityRole="button"
-          accessibilityLabel={t("workspace.branchLabel", { branch: branch || workspace.name })}
-        >
-          {isPrimary ? (
-            <Icon icon={GitBranch} size="sm" />
-          ) : (
-            <Text style={[styles.branchText, { color: tokens.colors.textSecondary }]} numberOfLines={1}>
-              {branch}
-            </Text>
-          )}
-        </Pressable>
-      ) : null}
+      )}
     </>
   );
 }
@@ -117,8 +107,14 @@ const styles = StyleSheet.create({
   drawerButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   titles: { flex: 1, minWidth: 0, gap: 1 },
   name: { fontSize: 17, fontWeight: "600" },
-  project: { fontSize: 12 },
-  chip: { height: 30, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, justifyContent: "center" },
-  branch: { maxWidth: 110 },
-  branchText: { fontFamily: MONO_FONT, fontSize: 11 },
+  branch: { fontFamily: MONO_FONT, fontSize: 12 },
+  chip: {
+    height: 30,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
 });
