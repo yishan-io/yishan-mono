@@ -77,6 +77,54 @@ function sendWebviewKeydown(mainWebContents: WebContents, input: Electron.Input)
   } satisfies HostEventEnvelope);
 }
 
+/** Schemes the renderer can open through `openLink`; any other URL is dropped. */
+const forwardedLinkSchemes = new Set(["http:", "https:", "mailto:"]);
+
+/** Asks the renderer to open a URL through `openLink` (browser tab or OS browser) when its scheme is allowed. */
+function forwardLinkToRenderer(mainWebContents: WebContents, url: string): void {
+  if (!URL.canParse(url) || !forwardedLinkSchemes.has(new URL(url).protocol)) {
+    return;
+  }
+  mainWebContents.send(desktopHostEventChannels.event, {
+    name: "webview.url.open",
+    payload: { url },
+  } satisfies HostEventEnvelope);
+}
+
+/**
+ * True when `url` leaves the app page now loaded. The dev server's origin may
+ * navigate within itself; a bundled `file:` page (opaque origin) only to itself.
+ */
+function leavesAppPage(currentUrl: string, url: string): boolean {
+  if (!URL.canParse(currentUrl) || !URL.canParse(url)) {
+    return true;
+  }
+  const current = new URL(currentUrl);
+  const next = new URL(url);
+  if (current.origin !== "null") {
+    return current.origin !== next.origin;
+  }
+  return current.protocol !== next.protocol || current.pathname !== next.pathname;
+}
+
+/**
+ * Keeps the app page in its window: a `window.open` never creates a popup and
+ * a link never navigates the app away. Web links open through `openLink` instead.
+ */
+function guardMainWindowLinks(mainWebContents: WebContents): void {
+  mainWebContents.setWindowOpenHandler((details) => {
+    forwardLinkToRenderer(mainWebContents, details.url);
+    return { action: "deny" };
+  });
+  mainWebContents.on("will-navigate", (event, url) => {
+    if (!leavesAppPage(mainWebContents.getURL(), url)) {
+      return;
+    }
+    event.preventDefault();
+    forwardLinkToRenderer(mainWebContents, url);
+  });
+}
+
 /**
  * MainWindow — one owner for main BrowserWindow construction, input routing,
  * webview guest handling, focus, and window-state helpers.
@@ -128,6 +176,8 @@ export class MainWindow {
         }
       });
     }
+
+    guardMainWindowLinks(mainWindow.webContents);
 
     mainWindow.webContents.on("before-input-event", (inputEvent, input) => {
       if (isToggleDevToolsShortcut(input)) {

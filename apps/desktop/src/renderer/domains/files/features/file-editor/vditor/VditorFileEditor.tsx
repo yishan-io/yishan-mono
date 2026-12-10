@@ -11,12 +11,14 @@
  * lands in the lazy chunk alongside the factory.
  */
 
+import { useTabs } from "@renderer/app/contracts/tabs";
 import { useDisplayPreference } from "@renderer/domains/preferences";
 import { DiagramZoomOverlay } from "@renderer/ui/file/DiagramZoomOverlay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { i18n } from "../../../../../i18n";
 import { markdownPreference } from "../../../queries/markdownPreference";
+import { openMarkdownLink } from "../../markdown-preview/openMarkdownLink";
 import { normalizeMarkdown, shouldApplyExternalContent } from "./editorContentSync";
 import { useVditorContentSync } from "./useVditorContentSync";
 import { useVditorTheme } from "./useVditorTheme";
@@ -64,6 +66,10 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
   // next file open.
   const vditorLang = resolveVditorLang(i18n.language);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Read when a link is clicked: the mount-once editor must see the current tabs.
+  const tabs = useTabs();
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
   // SVG markup for the shared diagram zoom overlay (opened from a mermaid
   // diagram's expand button).
   const [zoomDiagramSvg, setZoomDiagramSvg] = useState<string | null>(null);
@@ -169,7 +175,14 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
 
         const acquired = editor.acquireEditor(
           root,
-          { defaultValue: content, isDark: resolvedIsDark, lang: vditorLang },
+          {
+            defaultValue: content,
+            isDark: resolvedIsDark,
+            lang: vditorLang,
+            // Web links open as MarkdownPreview opens them; relative and #anchor links do nothing.
+            onLinkClick: (url, inOppositePane) =>
+              void openMarkdownLink(url, inOppositePane ? tabsRef.current : undefined),
+          },
           emitContent,
         );
         release = acquired.release;

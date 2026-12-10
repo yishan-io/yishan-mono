@@ -44,6 +44,8 @@ export interface VditorEditorOptions {
   placeholder?: string;
   /** Called on every user edit with the current markdown string. */
   onMarkdownChange: (markdown: string) => void;
+  /** Called when the user clicks a link; `inOppositePane` when the click held Cmd/Ctrl. */
+  onLinkClick?: (url: string, inOppositePane: boolean) => void;
 }
 
 /** A StrictMode-safe claim on an editor mounted into one root element. */

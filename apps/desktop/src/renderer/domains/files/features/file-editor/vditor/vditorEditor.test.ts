@@ -164,6 +164,62 @@ describe("createVditorEditor factory", () => {
     expect(capturedConstructorOptions.current?.preview).toMatchObject({ hljs: { style: "github-dark" } });
   });
 
+  // ---- Link clicks --------------------------------------------------------
+
+  type LinkOption = { isOpen: boolean; click: (element: Element) => void };
+
+  function clickLink(element: Element, init: MouseEventInit = {}) {
+    // Vditor's own click handler sits inside root; a click on root reaches the
+    // factory's capture listener first, then Vditor calls link.click.
+    root.dispatchEvent(new MouseEvent("click", init));
+    (capturedConstructorOptions.current?.link as LinkOption).click(element);
+  }
+
+  it("hands an IR-mode link's URL to onLinkClick instead of window.open", async () => {
+    const onLinkClick = vi.fn();
+    await createEditor(root, { defaultValue: "", isDark: false, onMarkdownChange, onLinkClick });
+    expect(capturedConstructorOptions.current?.link).toMatchObject({ isOpen: false });
+
+    const marker = document.createElement("span");
+    marker.className = "vditor-ir__marker--link";
+    marker.textContent = " https://example.com/a ";
+    clickLink(marker);
+
+    expect(onLinkClick).toHaveBeenCalledWith("https://example.com/a", false);
+  });
+
+  it("hands a preview link's href to onLinkClick", async () => {
+    const onLinkClick = vi.fn();
+    await createEditor(root, { defaultValue: "", isDark: false, onMarkdownChange, onLinkClick });
+
+    const anchor = document.createElement("a");
+    anchor.setAttribute("href", "#heading");
+    anchor.textContent = "Heading";
+    clickLink(anchor);
+
+    expect(onLinkClick).toHaveBeenCalledWith("#heading", false);
+  });
+
+  it("asks for the opposite pane when the click held Cmd or Ctrl", async () => {
+    const onLinkClick = vi.fn();
+    await createEditor(root, { defaultValue: "", isDark: false, onMarkdownChange, onLinkClick });
+    const marker = document.createElement("span");
+    marker.textContent = "https://example.com";
+
+    clickLink(marker, { metaKey: true });
+    clickLink(marker, { ctrlKey: true });
+    clickLink(marker);
+
+    expect(onLinkClick.mock.calls.map(([, inOppositePane]) => inOppositePane)).toEqual([true, true, false]);
+  });
+
+  it("stops tracking clicks once destroyed", async () => {
+    const removeListener = vi.spyOn(root, "removeEventListener");
+    const handle = await createEditor(root, { defaultValue: "", isDark: false, onMarkdownChange });
+    handle.destroy();
+    expect(removeListener).toHaveBeenCalledWith("click", expect.any(Function), true);
+  });
+
   it("passes defaultValue as the initial value", async () => {
     await createEditor(root, {
       defaultValue: "# Initial content",

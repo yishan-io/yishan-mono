@@ -13,6 +13,16 @@ import Vditor from "vditor";
 import luteUrl from "vditor/dist/js/lute/lute.min.js?url";
 import type { VditorEditorHandle, VditorEditorOptions } from "./vditorEditorTypes";
 
+/**
+ * The URL of a link Vditor reports as clicked: the `<a>` of the preview or
+ * WYSIWYG mode, or the IR mode's `.vditor-ir__marker--link` span.
+ */
+export function getVditorLinkUrl(element: Element | null): string {
+  if (!element) return "";
+  const url = element.tagName === "A" ? element.getAttribute("href") : element.textContent;
+  return url?.trim() ?? "";
+}
+
 // ---------------------------------------------------------------------------
 // Factory
 // ---------------------------------------------------------------------------
@@ -29,6 +39,13 @@ import type { VditorEditorHandle, VditorEditorOptions } from "./vditorEditorType
  */
 export function createVditorEditor(root: HTMLElement, options: VditorEditorOptions): Promise<VditorEditorHandle> {
   let isReadOnly = false;
+  // Vditor's link.click gets only the element; remember whether the click held
+  // Cmd/Ctrl. This capture listener runs before Vditor's own click handler.
+  let isOppositePaneClick = false;
+  const trackClickModifiers = (event: MouseEvent) => {
+    isOppositePaneClick = event.metaKey || event.ctrlKey;
+  };
+  root.addEventListener("click", trackClickModifiers, true);
 
   return new Promise<VditorEditorHandle>((resolve, reject) => {
     try {
@@ -74,6 +91,14 @@ export function createVditorEditor(root: HTMLElement, options: VditorEditorOptio
         value: options.defaultValue,
         placeholder: options.placeholder,
         _lutePath: luteUrl,
+        // Without link.click Vditor calls window.open, which would ask the
+        // main window for a popup. The caller opens the link instead.
+        link: {
+          isOpen: false,
+          click(element: Element): void {
+            options.onLinkClick?.(getVditorLinkUrl(element), isOppositePaneClick);
+          },
+        },
         input(markdown: string): void {
           options.onMarkdownChange(markdown);
         },
@@ -90,6 +115,7 @@ export function createVditorEditor(root: HTMLElement, options: VditorEditorOptio
               return vditor.getValue();
             },
             destroy(): void {
+              root.removeEventListener("click", trackClickModifiers, true);
               vditor.destroy();
             },
             setReadOnly(readOnly: boolean): void {
@@ -105,6 +131,7 @@ export function createVditorEditor(root: HTMLElement, options: VditorEditorOptio
         },
       });
     } catch (error: unknown) {
+      root.removeEventListener("click", trackClickModifiers, true);
       reject(new Error(getErrorMessage(error)));
     }
   });

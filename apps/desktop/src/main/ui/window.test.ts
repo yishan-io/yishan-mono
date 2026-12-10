@@ -22,6 +22,8 @@ const windowMocks = vi.hoisted(() => {
       send: vi.fn(),
       toggleDevTools: vi.fn(),
       openDevTools: vi.fn(),
+      setWindowOpenHandler: vi.fn(),
+      getURL: vi.fn(() => "http://localhost:5173/"),
     },
   };
   return {
@@ -140,6 +142,73 @@ describe("MainWindow", () => {
       desktopHostEventChannels.event,
       expect.objectContaining({ name: "webview.url.open", payload: { url: "https://example.com" } }),
     );
+  });
+});
+
+describe("MainWindow link guard", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    windowMocks.constructorMock.mockImplementation(function BrowserWindowCtor() {
+      return windowMocks.instance;
+    });
+  });
+
+  function createWindowOpenHandler(): (details: { url: string }) => { action: string } {
+    new MainWindow({ shouldAllowClose: () => false }).create();
+    return windowMocks.instance.webContents.setWindowOpenHandler.mock.calls[0]?.[0];
+  }
+
+  function createWillNavigateHandler(): (event: { preventDefault: () => void }, url: string) => void {
+    new MainWindow({ shouldAllowClose: () => false }).create();
+    return windowMocks.instance.webContents.on.mock.calls.find(([event]) => event === "will-navigate")?.[1];
+  }
+
+  it("denies a window.open of a web link and opens it through the renderer", () => {
+    const handler = createWindowOpenHandler();
+    expect(handler({ url: "https://example.com/a" })).toEqual({ action: "deny" });
+    expect(windowMocks.instance.webContents.send).toHaveBeenCalledWith(desktopHostEventChannels.event, {
+      name: "webview.url.open",
+      payload: { url: "https://example.com/a" },
+    });
+  });
+
+  it("denies a window.open of any other scheme without forwarding it", () => {
+    const handler = createWindowOpenHandler();
+    expect(handler({ url: "file:///etc/passwd" })).toEqual({ action: "deny" });
+    expect(handler({ url: "javascript:alert(1)" })).toEqual({ action: "deny" });
+    expect(handler({ url: "about:blank" })).toEqual({ action: "deny" });
+    expect(windowMocks.instance.webContents.send).not.toHaveBeenCalled();
+  });
+
+  it("stops a navigation away from the app page and opens the link instead", () => {
+    const handler = createWillNavigateHandler();
+    const event = { preventDefault: vi.fn() };
+    handler(event, "https://example.com/");
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(windowMocks.instance.webContents.send).toHaveBeenCalledWith(
+      desktopHostEventChannels.event,
+      expect.objectContaining({ name: "webview.url.open", payload: { url: "https://example.com/" } }),
+    );
+  });
+
+  it("lets the dev server navigate within its own origin", () => {
+    const handler = createWillNavigateHandler();
+    const event = { preventDefault: vi.fn() };
+    handler(event, "http://localhost:5173/index.html");
+    expect(event.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("keeps a bundled page from navigating to another file", () => {
+    windowMocks.instance.webContents.getURL.mockReturnValue("file:///app/renderer/index.html");
+    const handler = createWillNavigateHandler();
+    const other = { preventDefault: vi.fn() };
+    handler(other, "file:///app/renderer/notes.md");
+    expect(other.preventDefault).toHaveBeenCalled();
+    expect(windowMocks.instance.webContents.send).not.toHaveBeenCalled();
+
+    const same = { preventDefault: vi.fn() };
+    handler(same, "file:///app/renderer/index.html");
+    expect(same.preventDefault).not.toHaveBeenCalled();
   });
 });
 
