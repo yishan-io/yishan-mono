@@ -11,6 +11,7 @@ function BrowserTab({ sessionKey, active }: { sessionKey: string; active: boolea
   useEffect(() => {
     if (active && exists) browserSessionStore.getState().markShown(sessionKey);
   }, [active, exists, sessionKey]);
+
   if (!exists) return null;
   return (
     <Box sx={{ position: "absolute", inset: 0, display: active ? "flex" : "none", flexDirection: "column" }}>

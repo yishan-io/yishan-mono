@@ -104,6 +104,7 @@ export function UsageSummary({ tabId, compactDisabled = true, onCompact }: Props
           contextWindow: contextWindowLabel,
         }),
   });
+
   return (
     <>
       <IconButton
@@ -178,6 +179,7 @@ function useHoverOrClickPopper() {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     closeTimer.current = null;
   };
+
   // Clears a pending close when the composer unmounts; reads only the ref, so it needs no dependencies.
   useEffect(
     () => () => {

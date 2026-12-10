@@ -1,6 +1,7 @@
 import { getWebview } from "../runtime/webviewRegistry";
 
 const POLL_MS = 100;
+
 /** A navigation that has not started by then is taken as done (nothing to load). */
 const START_GRACE_MS = 1500;
 

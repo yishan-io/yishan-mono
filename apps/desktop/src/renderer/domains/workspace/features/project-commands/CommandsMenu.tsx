@@ -23,6 +23,7 @@ export function CommandsMenu({ onRun }: Props) {
     close();
     if (workspaceId) onRun(workspaceId, command);
   };
+
   if (!project || !isGit) return null;
 
   return (

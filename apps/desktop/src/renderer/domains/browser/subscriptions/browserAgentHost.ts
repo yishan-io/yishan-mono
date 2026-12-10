@@ -34,6 +34,7 @@ export function startBrowserAgentHost(deps: BrowserAgentHostDeps = defaultDeps):
       console.warn("Failed to attach as the browser host", getErrorMessage(error));
     });
   });
+
   return () => {
     stopRequests();
     stopStatus();
@@ -47,6 +48,7 @@ async function answer(client: Client, run: BrowserAgentHostDeps["run"], request:
   } catch (error) {
     response = { requestId: request.requestId, error: getErrorMessage(error) };
   }
+
   // The daemon drops a request that timed out or was cancelled; its late answer is refused.
   await client.call("browser.respond", response).catch(() => undefined);
 }

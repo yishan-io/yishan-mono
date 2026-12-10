@@ -13,8 +13,10 @@ export type AXNode = {
 
 /** Roles that only group others: shown only when they have a name, otherwise their children take their place. */
 const STRUCTURAL_ROLES = new Set(["generic", "none", "presentation", "GenericContainer", "Section", "LineBreak"]);
+
 /** Roles never shown: their text is in the parent's `StaticText`. */
 const HIDDEN_ROLES = new Set(["InlineTextBox", "ListMarker"]);
+
 /** Roles an agent may act on; they carry a `[ref=N]` (the DOM backend node id). */
 const INTERACTIVE_ROLES = new Set([
   "button",
@@ -35,6 +37,7 @@ const INTERACTIVE_ROLES = new Set([
   "spinbutton",
   "treeitem",
 ]);
+
 /** Boolean states shown as `[name]` when true. */
 const FLAG_STATES = ["focused", "disabled", "selected", "required", "readonly", "modal"];
 const MAX_NAME_LENGTH = 120;
@@ -91,6 +94,7 @@ export function renderAccessibilityTree(
       if (child) visit(child, childDepth, childContext);
     }
   };
+
   visit(root, 0, { name: "", inControl: false });
   if (truncated) lines.push(TRUNCATED_MARK);
   return { text: lines.join("\n"), truncated };
@@ -113,6 +117,7 @@ function lineOf(node: AXNode, context: Context): string | undefined {
     // A heading or link already shows its text as its name.
     return name && !context.name.includes(name) ? `- text ${quote(name)}` : undefined;
   }
+
   if (STRUCTURAL_ROLES.has(role) && !name) return undefined;
   const parts = [`- ${role || "unknown"}`];
   if (name) parts.push(quote(name));

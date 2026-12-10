@@ -9,5 +9,6 @@ export function RecentAgentChatIcon({ agentKind }: { agentKind: RecentAgentChat[
   if (agentKind === "claude") {
     return <AgentIcon agentKind="claude" context="tabMenu" label="Claude Code" />;
   }
+
   return <LuSparkles size={16} aria-label={t("launch.recent.yishanAgent")} role="img" style={{ flexShrink: 0 }} />;
 }

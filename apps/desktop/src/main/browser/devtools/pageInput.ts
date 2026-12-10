@@ -32,6 +32,7 @@ export async function evaluate(
     userGesture: true,
     replMode: true,
   })) as { result: RemoteObject; exceptionDetails?: ExceptionDetails };
+
   if (exceptionDetails) {
     throw new Error(`The script threw: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
   }
@@ -69,6 +70,7 @@ export async function type(
     await send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: SELECT_CONTENTS });
     if (!text) await pressKey(send, "Backspace", 8);
   }
+
   if (text) await send("Input.insertText", { text });
   if (options.submit) await pressKey(send, "Enter", 13, "\r");
 }

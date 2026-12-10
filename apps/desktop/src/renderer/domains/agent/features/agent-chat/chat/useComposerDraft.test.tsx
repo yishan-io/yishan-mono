@@ -152,6 +152,7 @@ it("takes page elements sent to the chat and sends them with the prompt", async 
   await act(async () => {
     expect(await result.current.handleSubmit("Fix this")).toBe(true);
   });
+
   expect(sendYsPrompt).toHaveBeenLastCalledWith({
     sessionId: "image-tab",
     message: "Fix this\n\nPage elements:\nElement `button.save`",

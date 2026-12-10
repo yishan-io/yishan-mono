@@ -56,6 +56,7 @@ function WorkspaceStateIcon({ workspace, children }: { workspace: TreeWorkspace;
       </Box>
     );
   }
+
   if (workspace.runtimeStatus === "running") {
     return (
       <Box component="span" sx={sidebarIconSlotSx} data-testid={`workspace-status-running-spinner-${id}`}>
@@ -63,6 +64,7 @@ function WorkspaceStateIcon({ workspace, children }: { workspace: TreeWorkspace;
       </Box>
     );
   }
+
   return (
     <Box component="span" sx={{ ...sidebarIconSlotSx, position: "relative" }}>
       {children}
