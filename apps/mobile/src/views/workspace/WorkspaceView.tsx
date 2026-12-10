@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { leaveNode } from "@/connection/connectionActions";
 import { showNewWorkspace } from "@/newWorkspace/newWorkspaceActions";
@@ -42,6 +42,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const { workspaceId, hasStarted, isDrawerOpen, sheet, isNewWorkspaceOpen, tabsByWorkspace } = useWorkspaceStore();
+  const insets = useSafeAreaInsets();
   const isConnected = useConnectionStore((state) => state.connectionState === "connected");
   const entry = workspaceId ? indexWorkspaces(projects).get(workspaceId) : undefined;
   const tabs = workspaceId ? tabsByWorkspace[workspaceId] : undefined;
@@ -70,14 +71,16 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
   const handleOpenSession = (session: WorkspaceSession) => void openSession(nodeId, session.workspaceId, session.key);
 
   return (
-    <SafeAreaView
-      style={[styles.screen, { backgroundColor: tokens.colors.backgroundSurface }]}
-      edges={["top", "bottom"]}
-    >
+    <SafeAreaView style={[styles.screen, { backgroundColor: tokens.colors.backgroundSurface }]} edges={["bottom"]}>
+      {/* The header's color runs up behind the status bar. */}
       <View
         style={[
           styles.header,
-          { backgroundColor: tokens.colors.backgroundApp, borderBottomColor: tokens.colors.secondary },
+          {
+            paddingTop: insets.top,
+            backgroundColor: tokens.colors.backgroundApp,
+            borderBottomColor: tokens.colors.secondary,
+          },
         ]}
       >
         {banner ? <Text style={[styles.banner, { color: tokens.colors.tag.amber }]}>{banner}</Text> : null}
