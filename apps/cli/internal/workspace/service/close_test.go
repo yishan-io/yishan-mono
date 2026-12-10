@@ -356,3 +356,22 @@ func TestAcceptClose_RemovesTheRecordedBranch(t *testing.T) {
 		t.Fatalf("cleanup = %+v, want branch feature removed", item)
 	}
 }
+
+func TestAcceptClose_RefusesTheProjectsOwnCheckout(t *testing.T) {
+	s := newBehaviorHandler(t, nil, "node-1", openMigratedTestDB(t))
+	path := t.TempDir()
+	openLocalWorkspace(t, s, "main", path)
+	if err := s.deps.WorkspaceStore.Create(context.Background(), &workspace.Record{
+		ID: "main", ProjectID: "project-1", NodeID: "node-1", Kind: workspace.KindPrimary,
+		Status: workspace.StatusActive, LocalPath: path,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.acceptClose(context.Background(), workspace.CloseCommand{WorkspaceID: "main", ForceWorktree: true})
+	if got := rpc.MapError(err); got == nil || got.Code != rpc.CodeInvalidParams {
+		t.Fatalf("closing the primary workspace: error = %#v, want invalid params", got)
+	}
+	if items, err := s.deps.CleanupStore.List(); err != nil || len(items) != 0 {
+		t.Fatalf("queued cleanups = %+v, %v, want none", items, err)
+	}
+}

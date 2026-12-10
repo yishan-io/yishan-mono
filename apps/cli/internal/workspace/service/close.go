@@ -39,6 +39,9 @@ func (s *Service) acceptClose(
 	if err != nil {
 		return workspacestore.PendingCleanup{}, err
 	}
+	if err := s.refusePrimary(ctx, req.WorkspaceID); err != nil {
+		return workspacestore.PendingCleanup{}, err
+	}
 	postScript, err := s.postScript(ctx, ws.ProjectID)
 	if err != nil {
 		return workspacestore.PendingCleanup{}, err
@@ -66,6 +69,20 @@ func (s *Service) acceptClose(
 
 // branchToRemove returns the recorded branch. The worktree may have another one
 // checked out, which must not be the one deleted.
+// refusePrimary keeps a project's own checkout open: closing it would remove
+// the project's folder. Only a workspace the store does not know is let through,
+// as before the check.
+func (s *Service) refusePrimary(ctx context.Context, workspaceID string) error {
+	if s.deps.WorkspaceStore == nil {
+		return nil
+	}
+	record, err := s.deps.WorkspaceStore.Get(ctx, workspaceID)
+	if err != nil || record.Kind != workspace.KindPrimary {
+		return nil
+	}
+	return rpc.NewError(rpc.CodeInvalidParams, "a project's own checkout cannot be closed: "+workspaceID)
+}
+
 func (s *Service) branchToRemove(ctx context.Context, req workspace.CloseCommand) (string, error) {
 	if !req.RemoveBranch || s.deps.WorkspaceStore == nil {
 		return "", nil

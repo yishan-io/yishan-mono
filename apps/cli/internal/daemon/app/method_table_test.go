@@ -86,6 +86,7 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"terminal.stop",
 		"terminal.subscribe",
 		"terminal.unsubscribe",
+		"workspace.close",
 		"workspace.create",
 		"workspace.getPullRequest",
 		"workspace.health",

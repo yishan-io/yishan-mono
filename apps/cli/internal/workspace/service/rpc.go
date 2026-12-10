@@ -38,7 +38,7 @@ func onTerminals[Req, Res any](
 // forwards to the terminal manager; every other method is a Service method.
 func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceCreate, s.Create, rpc.AllowRemote)
-	rpc.Register(router, rpc.MethodWorkspaceClose, s.Close)
+	rpc.Register(router, rpc.MethodWorkspaceClose, s.Close, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodWorkspaceRefreshPullRequest, s.RefreshPullRequest, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodWorkspaceListPullRequests, s.ListPullRequests, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodWorkspacePullRequestOpened, s.PullRequestOpened)
