@@ -1,3 +1,4 @@
+import { getSupportedThinkingLevels } from "@yishan-io/core/agentChat";
 import type { AgentSessionMessage } from "@yishan-io/core/daemon";
 import type { UIRequest } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
@@ -199,5 +200,17 @@ describe("toAgentModel", () => {
       reasoning: false,
     });
     expect(toAgentModel(base)).toEqual({ id: "m", name: "M", provider: "test", reasoning: false });
+  });
+
+  it("marks the levels a Claude Code model does not take as unsupported", () => {
+    const model = toAgentModel({
+      provider: "anthropic",
+      id: "opus",
+      name: "Opus",
+      reasoning: true,
+      supportsImages: true,
+      thinkingLevels: ["low", "high", "max"],
+    });
+    expect(getSupportedThinkingLevels(model)).toEqual(["low", "high", "max"]);
   });
 });

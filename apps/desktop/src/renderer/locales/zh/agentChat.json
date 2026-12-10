@@ -312,8 +312,7 @@
       "notInWorkspace": "此工作区中不存在 {{path}}。"
     },
     "claude": {
-      "title": "Claude Code",
-      "unsupported": "Claude Code 聊天暂不支持此操作。"
+      "title": "Claude Code"
     },
     "permissionMode": {
       "current": "权限模式：{{mode}}",

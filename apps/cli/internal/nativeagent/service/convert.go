@@ -1,6 +1,7 @@
 package service
 
 import (
+	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/session"
@@ -12,6 +13,12 @@ func toModelInfo(model provider.ModelInfo) ModelInfo {
 		ContextWindow: model.ContextWindow, MaxOutputTokens: model.MaxOutputTokens,
 		Reasoning: model.Reasoning, SupportsImages: model.SupportsImages,
 		Custom: model.Custom, ProviderName: model.ProviderName,
+	}
+}
+
+func toCompactionResult(result conversation.CompactionResult) CompactionResult {
+	return CompactionResult{
+		Summary: result.Summary, FirstKeptEntryID: result.FirstKeptEntryID, TokensBefore: result.TokensBefore,
 	}
 }
 

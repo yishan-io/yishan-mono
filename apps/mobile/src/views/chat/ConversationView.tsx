@@ -85,7 +85,9 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
           isWorking={transcript.isStreaming}
           isEnabled={isConnected && !transcript.hasEnded}
           model={transcript.model}
-          canChangeModel={!transcript.isClaude}
+          // A Claude Code chat on a computer too old to list its models keeps its model.
+          canChangeModel={!transcript.isClaude || transcript.sessionModels !== null}
+          sessionModels={transcript.sessionModels}
           thinkingLevel={transcript.thinkingLevel}
         />
       )}

@@ -65,6 +65,10 @@ type ModelInfo struct {
 	// the endpoint's name.
 	Custom       bool   `json:"custom,omitempty"`
 	ProviderName string `json:"providerName,omitempty"`
+	// ThinkingLevels are the levels a Claude Code model takes (its effort
+	// levels); absent for a ys model.
+	ThinkingLevels []string `json:"thinkingLevels,omitempty"`
+	Description    string   `json:"description,omitempty"`
 }
 
 type PromptImage struct {
@@ -98,6 +102,12 @@ type SessionSnapshot struct {
 	PendingUIRequest *UIRequest  `json:"pendingUiRequest,omitempty"`
 	// PermissionMode is a Claude Code session's permission mode.
 	PermissionMode string `json:"permissionMode,omitempty"`
+	// Models are the models a Claude Code session can switch to; a ys
+	// session's come from listModels.
+	Models []ModelInfo `json:"models,omitempty"`
+	// Unsupported names the agentSession methods the session's agent does not
+	// serve, so clients hide their controls.
+	Unsupported []string `json:"unsupported,omitempty"`
 }
 
 type CompactionResult struct {

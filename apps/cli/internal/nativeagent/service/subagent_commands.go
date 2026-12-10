@@ -77,10 +77,10 @@ func (s *Service) StopSubagent(
 func (s *Service) stopChild(id string, open *openSession) (AgentSessionStopResult, error) {
 	result, err := s.runner.Stop(open.child.runID, delegation.CauseUser)
 	if errors.Is(err, delegation.ErrRunNotFound) {
-		stopped := open.session.Stop()
+		forced := open.runtime().stop()
 		s.untrack(id, open)
 		open.close("stopped")
-		return AgentSessionStopResult{Forced: stopped.Forced}, nil
+		return AgentSessionStopResult{Forced: forced}, nil
 	}
 	if err != nil {
 		return AgentSessionStopResult{}, toSubagentError(err)

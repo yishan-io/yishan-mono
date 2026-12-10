@@ -22,6 +22,9 @@ func translate(t *testing.T, name string) []conversation.Event {
 			if f.msgs[i].Request.Subtype == "interrupt" {
 				tr.MarkAborting()
 			}
+			if strings.Contains(string(l.Msg), `"content":"/compact`) {
+				tr.MarkCompacting()
+			}
 			continue
 		}
 		out = append(out, tr.Handle(l.Msg)...)
@@ -66,6 +69,10 @@ func eventName(event conversation.Event) string {
 		return "agent_end"
 	case conversation.EventAgentSettled:
 		return fmt.Sprintf("settled aborted=%v", e.Aborted)
+	case conversation.EventCompactionStart:
+		return "compaction_start " + e.Reason
+	case conversation.EventCompactionEnd:
+		return "compaction_end " + e.Reason
 	default:
 		return fmt.Sprintf("%T", event)
 	}
@@ -94,6 +101,7 @@ func TestTranslator_eventSequences(t *testing.T) {
 			"message_start assistant", "delta text start", "delta text delta", "delta text end",
 			"message_end assistant", "turn_end 0", "agent_end", "settled aborted=false",
 		}},
+		{"compact", append(textTurn(0), "compaction_start manual", "compaction_end manual")},
 		{"interrupt", append([]string{
 			"agent_start", "turn_start 0", "message_start assistant",
 			"delta text start", "delta text delta", "delta text end", "message_end assistant",
@@ -206,5 +214,41 @@ func TestTranslator_statsAddTurnsAndProcessCost(t *testing.T) {
 	}
 	if cost := stats.Usage.CostUSD; cost < 0.0027 || cost > 0.0029 {
 		t.Fatalf("cost = %v, want the second turn's cumulative total", cost)
+	}
+}
+
+func TestTranslator_compactionEndCarriesTokensAndSummary(t *testing.T) {
+	var end conversation.EventCompactionEnd
+	for _, event := range translate(t, "compact") {
+		if e, ok := event.(conversation.EventCompactionEnd); ok {
+			end = e
+		}
+	}
+	if end.Result == nil || end.Result.TokensBefore != 21533 ||
+		!strings.Contains(end.Result.Summary, "continued from a previous conversation") {
+		t.Fatalf("end = %+v", end)
+	}
+}
+
+func TestTranslator_failedCompactionEndsWithItsError(t *testing.T) {
+	tr := NewTranslator()
+	tr.MarkCompacting()
+	var events []conversation.Event
+	for _, raw := range []string{
+		`{"type":"system","subtype":"status","status":"compacting"}`,
+		`{"type":"system","subtype":"status","status":null,"compact_result":"failed","compact_error":"too short"}`,
+		`{"type":"result","subtype":"success","num_turns":0}`,
+	} {
+		events = append(events, tr.Handle([]byte(raw))...)
+	}
+	got := eventKinds(events)
+	if !slices.Equal(got, []string{"compaction_start manual", "compaction_end manual"}) {
+		t.Fatalf("events %q", got)
+	}
+	if end := events[1].(conversation.EventCompactionEnd); end.ErrorMessage != "too short" {
+		t.Fatalf("end = %+v", end)
+	}
+	if tr.Busy() {
+		t.Fatal("translator still busy after the compaction's result")
 	}
 }

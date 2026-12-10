@@ -12,6 +12,11 @@ const mocks = vi.hoisted(() => ({
   respondUi: vi.fn(async () => ({})),
   getState: vi.fn(async () => ({ sessionFile: "/ys.jsonl" })),
   setPermissionMode: vi.fn(async ({ mode }: { mode: string }) => ({ mode })),
+  setModel: vi.fn(async () => ({
+    model: { provider: "anthropic", id: "opus", name: "Opus", reasoning: true, supportsImages: true },
+  })),
+  setThinkingLevel: vi.fn(async () => ({ level: "max" })),
+  compact: vi.fn(async () => ({ summary: "s", firstKeptEntryId: "", tokensBefore: 9 })),
 }));
 
 vi.mock("@renderer/transport/daemon", () =>
@@ -21,6 +26,9 @@ vi.mock("@renderer/transport/daemon", () =>
     "agentSession.respondUi": mocks.respondUi,
     "agentSession.getState": mocks.getState,
     "agentSession.setPermissionMode": mocks.setPermissionMode,
+    "agentSession.setModel": mocks.setModel,
+    "agentSession.setThinkingLevel": mocks.setThinkingLevel,
+    "agentSession.compact": mocks.compact,
   })),
 );
 
@@ -87,12 +95,21 @@ describe("getAgentChatBackend for a Claude Code chat", () => {
     expect(mocks.prompt).toHaveBeenCalledWith({ sessionId: id, text: "hi", delivery: "auto" });
   });
 
-  it("keeps the name local and refuses the controls Claude keeps itself", async () => {
+  it("keeps the name local", async () => {
     const id = claudeId();
     await getAgentChatBackend(id).rename(id, "Named");
     expect(mocks.rename).not.toHaveBeenCalled();
-    await expect(getAgentChatBackend(id).setModel(id, "anthropic", "opus")).rejects.toThrow();
-    await expect(getAgentChatBackend(id).compact(id)).rejects.toThrow();
+  });
+
+  it("switches the model and effort and compacts through the session protocol", async () => {
+    const id = claudeId();
+    await getAgentChatBackend(id).setModel(id, "anthropic", "opus");
+    expect(mocks.setModel).toHaveBeenCalledWith({ sessionId: id, model: { provider: "anthropic", id: "opus" } });
+    expect(agentChatStore.getState().sessionsByTabId[id]?.currentModel?.id).toBe("opus");
+    await getAgentChatBackend(id).setThinkingLevel(id, "max");
+    expect(agentChatStore.getState().sessionsByTabId[id]?.thinkingLevel).toBe("max");
+    await getAgentChatBackend(id).compact(id);
+    expect(mocks.compact).toHaveBeenCalledWith({ sessionId: id });
   });
 
   it("switches the permission mode and shows the mode Claude reports", async () => {

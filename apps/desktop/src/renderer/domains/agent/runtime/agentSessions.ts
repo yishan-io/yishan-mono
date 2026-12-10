@@ -78,6 +78,7 @@ export function openSubagentSession(input: OpenSubagentSessionInput): string | u
     sessionId: input.childSessionId,
     view: "subagent",
     parentSessionId: parent.id,
+    ...(parent.agent === "claude" ? { agent: "claude" as const } : {}),
   });
 
   if (store.sessions[id]?.view === "subagent") store.update(id, { parentSessionId: parent.id });

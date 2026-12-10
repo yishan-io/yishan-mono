@@ -239,3 +239,30 @@ func waitFor(t *testing.T, cond func() bool) {
 		time.Sleep(5 * time.Millisecond)
 	}
 }
+
+func TestSession_compactWaitsForTheSummary(t *testing.T) {
+	session, rec, _ := openFake(t, fakeSetup{fixture: "compact"})
+	if _, err := session.Prompt(context.Background(), "ready", nil); err != nil {
+		t.Fatal(err)
+	}
+	rec.waitSettled(t, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	result, err := session.Compact(ctx, "")
+	if err != nil || result.TokensBefore != 21533 || result.Summary == "" {
+		t.Fatalf("compact = %+v, %v", result, err)
+	}
+	waitFor(t, func() bool { return !session.State().IsStreaming && !session.translatorBusy() })
+	rec.mu.Lock()
+	kinds := eventKinds(rec.events)
+	rec.mu.Unlock()
+	if n := len(kinds); n < 2 || kinds[n-2] != "compaction_start manual" || kinds[n-1] != "compaction_end manual" {
+		t.Fatalf("events %q", kinds)
+	}
+}
+
+func (s *Session) translatorBusy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.translator.Busy()
+}

@@ -10,10 +10,17 @@ import ModelSheet from "@/views/chat/ModelSheet";
 import Icon from "@/views/icon/Icon";
 import ProviderMark from "@/views/icon/ProviderMark";
 
-type Props = { sessionId: string; model: AgentSessionModelInfo | null; thinkingLevel: string; isEnabled: boolean };
+type Props = {
+  sessionId: string;
+  model: AgentSessionModelInfo | null;
+  thinkingLevel: string;
+  isEnabled: boolean;
+  /** A Claude Code chat's own models; null to list the computer's. */
+  sessionModels: AgentSessionModelInfo[] | null;
+};
 
 /** The session's model with its provider's mark and its thinking level above the message field; tapping it opens the picker. */
-export default function ModelChip({ sessionId, model, thinkingLevel, isEnabled }: Props) {
+export default function ModelChip({ sessionId, model, thinkingLevel, isEnabled, sessionModels }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const [isOpen, setOpen] = useState(false);
@@ -41,6 +48,7 @@ export default function ModelChip({ sessionId, model, thinkingLevel, isEnabled }
         sessionId={sessionId}
         model={model}
         thinkingLevel={thinkingLevel}
+        sessionModels={sessionModels}
         isOpen={isOpen}
         onClose={() => setOpen(false)}
       />

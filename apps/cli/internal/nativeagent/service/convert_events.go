@@ -75,6 +75,19 @@ func toWireLifecycleEvent(event conversation.Event) SessionEvent {
 		return SessionInfoEvent{Name: e.Name}
 	case conversation.EventPermissionMode:
 		return PermissionModeChangedEvent{Mode: e.Mode}
+	case conversation.EventSubagentStarted:
+		return SubagentStartedEvent{
+			RunID: e.RunID, ChildSessionID: e.ChildSessionID, Role: e.Role, Background: e.Background,
+			Status: "running", Prompt: e.Prompt, ToolCallID: e.ToolCallID,
+		}
+	case conversation.EventSubagentFinished:
+		out := SubagentFinishedEvent{
+			RunID: e.RunID, ChildSessionID: e.ChildSessionID, Role: e.Role, Status: e.Status, Summary: e.Summary,
+		}
+		if e.TotalTokens > 0 {
+			out.Usage = &Usage{TotalTokens: e.TotalTokens}
+		}
+		return out
 	default:
 		return nil
 	}

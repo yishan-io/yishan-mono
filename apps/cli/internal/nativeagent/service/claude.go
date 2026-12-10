@@ -96,6 +96,9 @@ func listClaudeSessions(cwd string) (AgentSessionListSessionsResult, error) {
 
 // claudeRPCError maps a Claude session error to an agentSession error.
 func claudeRPCError(err error) error {
+	if mapped, ok := claudeControlError(err); ok {
+		return mapped
+	}
 	switch {
 	case err == nil:
 		return nil
@@ -105,6 +108,8 @@ func claudeRPCError(err error) error {
 		return NewAgentSessionError(rpc.CodeServerError, ReasonAbortTimeout, err.Error())
 	case errors.Is(err, claudestream.ErrEntryNotFound), errors.Is(err, claudestream.ErrUnknownPermissionMode):
 		return invalidParams(err.Error())
+	case isSubagentNotFound(err):
+		return NewAgentSessionError(rpc.CodeNotFound, ReasonSubagentNotFound, err.Error())
 	default:
 		return toRPCError(err)
 	}

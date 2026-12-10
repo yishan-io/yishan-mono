@@ -273,6 +273,8 @@ export type AgentSessionModelInfo = {
   supportsImages: boolean;
   custom?: boolean;
   providerName?: string;
+  thinkingLevels?: string[];
+  description?: string;
 };
 
 export type AgentSessionOpenScheduledParams = {
@@ -1625,6 +1627,8 @@ export type SessionSnapshot = {
   queue: PromptQueue;
   pendingUiRequest?: UIRequest;
   permissionMode?: string;
+  models?: AgentSessionModelInfo[];
+  unsupported?: string[];
 };
 
 export type SessionStats = {

@@ -36,7 +36,11 @@ type record struct {
 }
 
 // ReadHistory reads a Claude Code transcript file into messages, oldest first.
-func ReadHistory(path string) ([]conversation.Message, error) {
+func ReadHistory(path string) ([]conversation.Message, error) { return readHistory(path, false) }
+
+// readHistory reads a session's transcript, or with sidechain a sub-agent's,
+// whose records are all marked as a side chain.
+func readHistory(path string, sidechain bool) ([]conversation.Message, error) {
 	handle, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -45,7 +49,7 @@ func ReadHistory(path string) ([]conversation.Message, error) {
 		return nil, fmt.Errorf("open claude transcript: %w", err)
 	}
 	defer handle.Close()
-	h := &historyBuilder{toolNames: map[string]string{}}
+	h := &historyBuilder{toolNames: map[string]string{}, sidechain: sidechain}
 	reader := bufio.NewReaderSize(handle, 256<<10)
 	for {
 		raw, readErr := reader.ReadBytes('\n')
@@ -91,6 +95,8 @@ type historyBuilder struct {
 	// assistant's; its next block joins messages[assistant].
 	assistant   int
 	assistantID string
+	// sidechain reads a sub-agent's records instead of the main thread's.
+	sidechain bool
 }
 
 func (h *historyBuilder) add(raw []byte) {
@@ -99,7 +105,7 @@ func (h *historyBuilder) add(raw []byte) {
 		return
 	}
 	var r record
-	if json.Unmarshal(raw, &r) != nil || r.Message == nil || r.IsSidechain {
+	if json.Unmarshal(raw, &r) != nil || r.Message == nil || r.IsSidechain != h.sidechain {
 		return
 	}
 	switch r.Type {

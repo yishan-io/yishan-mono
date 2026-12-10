@@ -27,9 +27,15 @@ type Translator struct {
 
 	message *pendingMessage
 	held    []conversation.Event
+	compact compaction
+	subs    subagents
+	// isChild marks a sub-agent's translator, which takes its own lines.
+	isChild bool
 
 	// Model is the model of the latest turn.
 	Model string
+	// ContextWindows are the context sizes results reported, by resolved model id.
+	ContextWindows map[string]int
 	// Stats counts what this translator saw.
 	Stats Stats
 	// processCost is the cost the current process reported so far: a
@@ -63,7 +69,7 @@ type pendingMessage struct {
 
 // NewTranslator creates a translator for one session.
 func NewTranslator() *Translator {
-	return &Translator{toolNames: map[string]string{}}
+	return &Translator{toolNames: map[string]string{}, ContextWindows: map[string]int{}, subs: newSubagents()}
 }
 
 // Running says a turn is in progress.
@@ -76,24 +82,21 @@ func (t *Translator) MarkAborting() {
 	}
 }
 
-// Handle maps one stdout line. Lines it does not translate (control traffic,
-// status, rate limits, sub-agent streams) map to nothing.
+// Handle maps one stdout line. A sub-agent's lines go to its own translator
+// (see TakeChildEvents); lines it does not translate (control traffic, rate
+// limits) map to nothing.
 func (t *Translator) Handle(raw []byte) []conversation.Event {
 	var l line
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return nil
 	}
-	if l.isSubagent() {
+	if l.isSubagent() && !t.isChild {
+		t.handleChild(raw, l)
 		return nil
 	}
 	switch l.Type {
 	case "system":
-		if l.Subtype == "init" {
-			if l.Model != "" {
-				t.Model = l.Model
-			}
-			return t.startRun()
-		}
+		return t.handleSystem(l)
 	case "stream_event":
 		if l.Event != nil {
 			return t.handleStreamEvent(*l.Event)
@@ -104,6 +107,30 @@ func (t *Translator) Handle(raw []byte) []conversation.Event {
 		return t.handleUser(l)
 	case "result":
 		return t.handleResult(l)
+	}
+	return nil
+}
+
+func (t *Translator) handleSystem(l line) []conversation.Event {
+	switch l.Subtype {
+	case "init":
+		if l.Model != "" {
+			t.Model = l.Model
+		}
+		if t.compact.manual {
+			return nil // the turn of /compact is not a run
+		}
+		return t.startRun()
+	case "status":
+		return t.handleStatus(l)
+	case "compact_boundary":
+		return t.compactionBoundary(l)
+	case "task_started":
+		return t.taskStarted(l)
+	case "task_notification":
+		return t.taskNotification(l)
+	case "background_tasks_changed":
+		t.subs.background = len(l.Tasks)
 	}
 	return nil
 }
@@ -265,6 +292,9 @@ func (t *Translator) handleUser(l line) []conversation.Event {
 	if l.Message == nil {
 		return nil
 	}
+	if summary, ok := t.compactionSummary(l); ok {
+		return summary
+	}
 	var out []conversation.Event
 	for _, block := range blocks(l.Message.Content) {
 		if block.Type != "tool_result" {
@@ -308,6 +338,9 @@ func (t *Translator) messageEnd() []conversation.Event {
 
 // handleResult ends the turn and settles the run.
 func (t *Translator) handleResult(l line) []conversation.Event {
+	if t.compact.manual && !t.running {
+		return t.finishCompaction(l)
+	}
 	out := t.messageEnd()
 	if !t.running {
 		out = append(out, t.startRun()...)
@@ -329,6 +362,15 @@ func (t *Translator) handleResult(l line) []conversation.Event {
 
 // errorMessage is an assistant message carrying a failed turn's error.
 func errorMessage(l line) conversation.Event {
+	text := errorText(l)
+	return conversation.EventMessageEnd{Message: conversation.Message{
+		Role: conversation.RoleAssistant, MessageID: l.UUID, Provider: Provider,
+		StopReason: "error", ErrorMessage: text,
+	}}
+}
+
+// errorText is a failed result's error.
+func errorText(l line) string {
 	text := strings.Join(l.Errors, "\n")
 	if text == "" && l.Result != nil {
 		text = *l.Result
@@ -336,10 +378,7 @@ func errorMessage(l line) conversation.Event {
 	if text == "" {
 		text = "Claude Code ended the turn with an error (" + l.Subtype + ")"
 	}
-	return conversation.EventMessageEnd{Message: conversation.Message{
-		Role: conversation.RoleAssistant, MessageID: l.UUID, Provider: Provider,
-		StopReason: "error", ErrorMessage: text,
-	}}
+	return text
 }
 
 func (m *pendingMessage) snapshot() conversation.Message {
@@ -357,8 +396,13 @@ func (t *Translator) countMessage(message conversation.Message) {
 	}
 }
 
-// countResult adds a turn's usage and cost.
+// countResult adds a turn's usage and cost, and keeps the context sizes it reports.
 func (t *Translator) countResult(l line) {
+	for model, used := range l.ModelUsage {
+		if used.ContextWindow > 0 {
+			t.ContextWindows[model] = used.ContextWindow
+		}
+	}
 	if u := toUsage(l.Usage); u != nil {
 		total := &t.Stats.Usage
 		total.Input += u.Input

@@ -28,6 +28,9 @@ func (s *Service) OpenSubagent(
 	if err != nil {
 		return AgentSessionAttachResult{}, err
 	}
+	if parent.claude != nil {
+		return s.openClaudeSubagent(parent, req, connection)
+	}
 	if err := requireYs(parent, MethodAgentSessionOpenSubagent); err != nil {
 		return AgentSessionAttachResult{}, err
 	}
@@ -116,7 +119,7 @@ func (s *Service) stopIdleChildren(parentID string) {
 	}
 	s.mu.Unlock()
 	for _, open := range idle {
-		open.session.Stop()
+		open.runtime().stop()
 		open.close("stopped")
 	}
 }

@@ -1,4 +1,3 @@
-import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { setClaudePermissionMode } from "./claudeCommands";
@@ -78,15 +77,10 @@ const ysBackend: AgentChatBackend = {
   onProviderSaved: (id) => loadYsModels(id),
 };
 
-/** Refuses a control the Claude Code chat does not offer yet. */
-function unsupportedInClaudeChat(): Promise<never> {
-  return Promise.reject(new Error(i18n.t("agentChat.claude.unsupported")));
-}
-
 /**
  * A Claude Code chat: the daemon runs it behind the same session protocol, so
- * the session runtime and commands are the Yishan agent's. Claude keeps the
- * chat's model, compaction and name itself.
+ * the session runtime and commands are the Yishan agent's. The thinking level
+ * is Claude's effort level; Claude names its sessions itself.
  */
 const claudeBackend: AgentChatBackend = {
   ...ysBackend,
@@ -94,10 +88,8 @@ const claudeBackend: AgentChatBackend = {
   rename: async () => undefined,
   fetchFilePath: async () => "",
   sendPrompt: (id, message, images) => sendYsPrompt({ sessionId: id, message, images }),
-  compact: unsupportedInClaudeChat,
-  setModel: unsupportedInClaudeChat,
-  setThinkingLevel: unsupportedInClaudeChat,
   setPermissionMode: (id, mode) => setClaudePermissionMode(id, mode),
+  // Its models come with its snapshot, not from Yishan's providers.
   onProviderSaved: async () => undefined,
 };
 

@@ -6,7 +6,22 @@ import { getString } from "./toolCall";
 export function parseAskUserCall(args: Readonly<Record<string, unknown>>, result: ResultDisplay | null) {
   const question = getString(result?.details, "question") ?? getString(args, "question");
 
-  return { question: question ?? "ask_user", answer: parseAnswer(result?.details) };
+  return {
+    question: question ?? "ask_user",
+    answer: result && !result.details ? parseClaudeAnswer(result) : parseAnswer(result?.details),
+  };
+}
+
+/** A Claude Code AskUserQuestion result: `... answered: "question"="answer", ...` or an error when declined. */
+const CLAUDE_ANSWER_PATTERN = /"[^"]*"="([^"]*)"/g;
+
+function parseClaudeAnswer(result: ResultDisplay): AskUserAnswer {
+  if (result.isError) {
+    return { kind: "cancelled" };
+  }
+
+  const answers = [...result.text.matchAll(CLAUDE_ANSWER_PATTERN)].map((match) => match[1] ?? "");
+  return answers.length > 0 ? { kind: "text", text: answers.join(", ") } : { kind: "answered" };
 }
 
 function parseAnswer(details: Readonly<Record<string, unknown>> | undefined): AskUserAnswer {

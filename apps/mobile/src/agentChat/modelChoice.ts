@@ -18,9 +18,12 @@ export function isSameModel(a: AgentSessionModelInfo | null, b: AgentSessionMode
   return a !== null && a.id === b.id && a.provider.trim().toLowerCase() === b.provider.trim().toLowerCase();
 }
 
-/** The thinking levels to offer for a model; none when it does not reason, so the control is hidden. */
+/**
+ * The thinking levels to offer for a model; none when it does not reason, so the control is hidden. A Claude Code
+ * model names its own (effort) levels.
+ */
 export function thinkingLevelChoices(model: AgentSessionModelInfo | null): string[] {
-  const levels = getSupportedThinkingLevels(model);
+  const levels = model?.thinkingLevels ?? getSupportedThinkingLevels(model);
   return levels.length <= 1 ? [] : levels;
 }
 

@@ -54,7 +54,9 @@ type State struct {
 	CWD            string
 	Model          string
 	PermissionMode string
-	IsStreaming    bool
+	// Effort is the effort level in effect; empty when the CLI did not say.
+	Effort      string
+	IsStreaming bool
 }
 
 // Session is one Claude Code chat driven through stream-json. Its process
@@ -70,15 +72,24 @@ type Session struct {
 	proc       *process
 	translator *Translator
 	listeners  map[int]func(conversation.Event)
-	nextID     int
-	state      State
-	stopped    bool
-	idle       *time.Timer
+	// childListeners take sub-agent stream events, by sub-agent id.
+	childListeners map[string]map[int]func(conversation.Event)
+	nextID         int
+	state          State
+	stopped        bool
+	idle           *time.Timer
 	// settled is closed when the running turn settles.
 	settled chan struct{}
 	// asks cancels the can_use_tool requests waiting for the user, by
 	// request id.
 	asks map[string]context.CancelCauseFunc
+	// models are the models the CLI offers.
+	models []Model
+	// compacted takes the end of the compaction Compact waits for.
+	compacted chan conversation.EventCompactionEnd
+	// chosenModel and chosenEffort are what the user picked in this session;
+	// a new process starts with them.
+	chosenModel, chosenEffort string
 }
 
 // Open starts the session's process and completes the handshake, so a
@@ -90,7 +101,8 @@ func Open(ctx context.Context, opts Options) (*Session, error) {
 	s := &Session{
 		opts: opts, translator: NewTranslator(), listeners: map[int]func(conversation.Event){},
 		state: State{CWD: opts.CWD, PermissionMode: DefaultPermissionMode}, settled: make(chan struct{}),
-		asks: map[string]context.CancelCauseFunc{},
+		asks:           map[string]context.CancelCauseFunc{},
+		childListeners: map[string]map[int]func(conversation.Event){},
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -109,9 +121,7 @@ func (s *Session) State() State {
 	defer s.mu.Unlock()
 	state := s.state
 	state.IsStreaming = s.translator.Running()
-	if s.translator.Model != "" {
-		state.Model = s.translator.Model
-	}
+	state.Model = s.translator.Model
 	return state
 }
 

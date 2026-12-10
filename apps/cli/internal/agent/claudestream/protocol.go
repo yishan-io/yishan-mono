@@ -16,6 +16,8 @@ type line struct {
 	Message         *apiMessage     `json:"message"`
 	ToolUseResult   json.RawMessage `json:"tool_use_result"`
 	Timestamp       string          `json:"timestamp"`
+	// IsSynthetic marks a user line the CLI wrote, such as a compaction summary.
+	IsSynthetic bool `json:"isSynthetic"`
 	// result
 	IsError        bool     `json:"is_error"`
 	Result         *string  `json:"result"`
@@ -23,14 +25,32 @@ type line struct {
 	TotalCostUSD   float64  `json:"total_cost_usd"`
 	Usage          *usage   `json:"usage"`
 	Errors         []string `json:"errors"`
+	// ModelUsage is a result's usage per resolved model id.
+	ModelUsage map[string]modelUsage `json:"modelUsage"`
+	// system/status and system/compact_boundary
+	Status          *string          `json:"status"`
+	CompactResult   string           `json:"compact_result"`
+	CompactError    string           `json:"compact_error"`
+	CompactMetadata *compactMetadata `json:"compact_metadata"`
+	NumTurns        *int             `json:"num_turns"`
+	// sub-agents: a child's lines carry AgentID; system/task_* lines the rest
+	AgentID        string            `json:"agent_id"`
+	TaskID         string            `json:"task_id"`
+	TaskType       string            `json:"task_type"`
+	ToolUseID      string            `json:"tool_use_id"`
+	SubagentType   string            `json:"subagent_type"`
+	Description    string            `json:"description"`
+	Prompt         string            `json:"prompt"`
+	IsBackgrounded bool              `json:"is_backgrounded"`
+	Summary        string            `json:"summary"`
+	Tasks          []json.RawMessage `json:"tasks"`
 	// control
 	RequestID string          `json:"request_id"`
 	Request   json.RawMessage `json:"request"`
 	Response  *controlReply   `json:"response"`
 }
 
-// isSubagent says the line belongs to a sub-agent's stream, which part 1 of
-// mode B does not show.
+// isSubagent says the line belongs to a sub-agent's stream.
 func (l line) isSubagent() bool { return l.ParentToolUseID != nil && *l.ParentToolUseID != "" }
 
 type streamEvent struct {
@@ -83,6 +103,20 @@ type usage struct {
 	OutputTokens             int `json:"output_tokens"`
 	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
+	// TotalTokens is a sub-agent task's total.
+	TotalTokens int `json:"total_tokens"`
+}
+
+// compactMetadata describes a compaction at its boundary.
+type compactMetadata struct {
+	Trigger    string `json:"trigger"`
+	PreTokens  int    `json:"pre_tokens"`
+	PostTokens int    `json:"post_tokens"`
+}
+
+// modelUsage is one model's share of a result; only its limits are read.
+type modelUsage struct {
+	ContextWindow int `json:"contextWindow"`
 }
 
 type controlReply struct {
