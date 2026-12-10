@@ -10,9 +10,11 @@ import (
 	"yishan/apps/cli/cmd/auth"
 	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/daemon"
+	"yishan/apps/cli/cmd/mcp"
 	"yishan/apps/cli/cmd/memory"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/cmd/task"
+	"yishan/apps/cli/cmd/terminal"
 	"yishan/apps/cli/cmd/workspace"
 	"yishan/apps/cli/internal/platform/logging"
 )
@@ -44,6 +46,7 @@ func init() {
 	cobra.OnInitialize(func() { initConfig(deps) })
 	rootCmd.AddCommand(task.NewCommand(deps), memory.NewCommand(deps), workspace.NewCommand(deps), daemon.NewCommand(deps))
 	rootCmd.AddCommand(auth.NewCommands(deps)...)
+	rootCmd.AddCommand(mcp.NewCommand(), terminal.NewCommand())
 
 	rootCmd.PersistentFlags().
 		StringVar(&deps.ConfigFile, "config", "", "credential file (default: cloud/credential.yaml in the Yishan home)")
