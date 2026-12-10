@@ -118,10 +118,14 @@ func (s *Session) SetModel(ctx context.Context, value string) (Model, error) {
 		model.Resolved = set.Model
 	}
 	applied := s.readApplied(ctx, proc)
+	used, hasUsage := s.readContextUsage(ctx, proc)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.chosenModel = value
 	s.translator.Model = model.Resolved
+	if hasUsage {
+		s.noteContextLocked(used)
+	}
 	if applied.Applied.Effort != "" {
 		s.state.Effort = applied.Applied.Effort
 	}
@@ -157,6 +161,41 @@ func (s *Session) SetEffort(ctx context.Context, level string) (string, error) {
 	defer s.mu.Unlock()
 	s.chosenEffort, s.state.Effort = level, level
 	return level, nil
+}
+
+// contextUsage is what get_context_usage reports: the context in use and its
+// limit. Its per-category breakdown is skipped.
+type contextUsage struct {
+	TotalTokens int `json:"totalTokens"`
+	MaxTokens   int `json:"maxTokens"`
+}
+
+// readContextUsage asks the CLI for the running model's context, so the
+// chat shows its window before the first turn reports it.
+func (s *Session) readContextUsage(ctx context.Context, proc *process) (contextUsage, bool) {
+	ctx, cancel := context.WithTimeout(ctx, settingsTimeout)
+	defer cancel()
+	reply, err := proc.request(ctx, map[string]any{"subtype": "get_context_usage", "detail": "summary"})
+	var used contextUsage
+	if err != nil || json.Unmarshal(reply, &used) != nil || used.MaxTokens <= 0 {
+		return contextUsage{}, false
+	}
+	return used, true
+}
+
+// noteContextLocked keeps a context usage reading for the running model.
+func (s *Session) noteContextLocked(used contextUsage) {
+	model := s.translator.Model
+	if current, ok := s.currentModelLocked(); ok && model == "" {
+		model = current.Resolved
+	}
+	if model != "" {
+		s.translator.ContextWindows[model] = used.MaxTokens
+	}
+	if used.TotalTokens > 0 {
+		tokens := used.TotalTokens
+		s.translator.Stats.ContextTokens = &tokens
+	}
 }
 
 // readApplied asks the CLI for the model and effort in effect; a CLI that

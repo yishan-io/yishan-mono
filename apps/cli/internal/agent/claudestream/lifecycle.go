@@ -100,6 +100,9 @@ func (s *Session) handshakeLocked(ctx context.Context, proc *process) error {
 	if applied.Applied.Effort != "" {
 		s.state.Effort = applied.Applied.Effort
 	}
+	if used, ok := s.readContextUsage(ctx, proc); ok {
+		s.noteContextLocked(used)
+	}
 	return nil
 }
 

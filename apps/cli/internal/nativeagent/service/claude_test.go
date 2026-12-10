@@ -39,6 +39,10 @@ while IFS= read -r line; do
       id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s",` +
 	`"response":{"model":"claude-opus-5-5"}}}\n' "$id";;
+    *'"subtype":"get_context_usage"'*)
+      id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
+      printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s",` +
+	`"response":{"totalTokens":1200,"maxTokens":200000}}}\n' "$id";;
     *'"type":"control_request"'*)
       id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s"}}\n' "$id";;
@@ -223,6 +227,7 @@ func TestClaudeSession_switchesModelAndEffort(t *testing.T) {
 	f := newClaudeFixture(t)
 	snapshot := f.startClaude(t, "c1")
 	if len(snapshot.Models) != 2 || snapshot.Model == nil || snapshot.Model.ID != "default" ||
+		snapshot.Model.ContextWindow != 200000 ||
 		!slices.Equal(snapshot.Unsupported, claudeUnsupported) {
 		t.Fatalf("snapshot = %+v", snapshot)
 	}
@@ -250,7 +255,7 @@ func TestClaudeSession_switchesModelAndEffort(t *testing.T) {
 	if reasonOf(t, err) != ReasonInvalidParams {
 		t.Fatalf("setThinkingLevel minimal err = %v", err)
 	}
-	if _, types := sink.delivered(); !slices.Equal(types, []string{"model_changed", "thinking_level_changed"}) {
+	if types := waitDelivered(t, sink, 2); !slices.Equal(types, []string{"model_changed", "thinking_level_changed"}) {
 		t.Fatalf("events %q", types)
 	}
 	state, _ := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "c1"})
@@ -269,7 +274,7 @@ func TestClaudeSession_compactReportsTheCompaction(t *testing.T) {
 	if err != nil || result.TokensBefore != 900 || result.Summary != "Summary: hi" {
 		t.Fatalf("compact = %+v, %v", result, err)
 	}
-	if _, types := sink.delivered(); !slices.Equal(types, []string{"compaction_start", "compaction_end"}) {
+	if types := waitDelivered(t, sink, 2); !slices.Equal(types, []string{"compaction_start", "compaction_end"}) {
 		t.Fatalf("events %q", types)
 	}
 }
@@ -322,5 +327,19 @@ func TestClaudeSession_showsItsSubagentsReadOnly(t *testing.T) {
 	}
 	if _, err := f.service.lookup("abc"); err == nil || !strings.Contains(err.Error(), "abc") {
 		t.Fatalf("sub-agent view still open after its parent stopped: %v", err)
+	}
+}
+
+// waitDelivered waits until the sink got n events: the event log sends them
+// on its own goroutine.
+func waitDelivered(t *testing.T, sink *recordingSink, n int) []string {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		_, types := sink.delivered()
+		if len(types) >= n || time.Now().After(deadline) {
+			return types
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }
