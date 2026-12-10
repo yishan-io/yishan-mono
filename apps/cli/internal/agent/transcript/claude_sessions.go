@@ -25,6 +25,33 @@ const (
 	claudePreviewMaxRunes  = 200
 )
 
+// ClaudeYishanEntrypoint is the entrypoint Yishan's own Claude chats (mode B)
+// run with. Their sessions are listed with the interactive ones.
+const ClaudeYishanEntrypoint = "sdk-yishan"
+
+// ClaudeSessionPath returns the transcript file of Claude Code session
+// sessionID started in cwd, or "" when there is none.
+func ClaudeSessionPath(cwd, sessionID string) (string, error) {
+	if !isPlainSessionID(sessionID) {
+		return "", nil
+	}
+	root, err := claudeProjectsRoot()
+	if err != nil {
+		return "", err
+	}
+	dirs, err := claudeProjectDirs(root, cwd)
+	if err != nil {
+		return "", err
+	}
+	for _, dir := range dirs {
+		path := filepath.Join(dir, sessionID+".jsonl")
+		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			return path, nil
+		}
+	}
+	return "", nil
+}
+
 // ClaudeSessionSummary is one interactive Claude Code session of a folder.
 type ClaudeSessionSummary struct {
 	SessionID string `json:"sessionId"`
@@ -37,8 +64,8 @@ type ClaudeSessionSummary struct {
 }
 
 // ListClaudeSessions lists the interactive Claude Code sessions started in cwd,
-// most recent first. Non-interactive runs (`claude -p`, SDK) and empty sessions
-// are left out. A folder Claude Code never ran in yields no sessions.
+// and Yishan's own Claude chats, most recent first. Other non-interactive runs
+// (`claude -p`, SDK) and empty sessions are left out. A folder Claude Code never ran in yields no sessions.
 func ListClaudeSessions(cwd string) ([]ClaudeSessionSummary, error) {
 	root, err := claudeProjectsRoot()
 	if err != nil {
@@ -186,7 +213,8 @@ func readClaudeSessionHead(path string) (claudeSessionHead, error) {
 			if prompt := typedPrompt(record); prompt != "" {
 				head.cwd = filepath.Clean(record.CWD)
 				head.prompt = prompt
-				head.interactive = !strings.HasPrefix(record.Entrypoint, "sdk")
+				head.interactive = !strings.HasPrefix(record.Entrypoint, "sdk") ||
+					record.Entrypoint == ClaudeYishanEntrypoint
 				return head, nil
 			}
 		}

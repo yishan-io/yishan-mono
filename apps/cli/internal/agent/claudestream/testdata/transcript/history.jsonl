@@ -1,0 +1,16 @@
+{"type":"session-owner","accountUuid":"00000000-0000-4000-8000-0000000000aa","organizationUuid":"00000000-0000-4000-8000-0000000000bb","sessionId":"s1"}
+{"type":"permission-mode","permissionMode":"default","sessionId":"s1"}
+{"type":"user","uuid":"u-meta","isMeta":true,"timestamp":"2026-12-10T07:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>injected</system-reminder>"}]}}
+{"type":"user","uuid":"u1","timestamp":"2026-12-10T07:00:01.000Z","message":{"role":"user","content":"Read notes.txt"}}
+{"type":"api-request","uuid":"r1","request":{"model":"claude-haiku-5-5"}}
+{"type":"assistant","uuid":"a1","timestamp":"2026-12-10T07:00:02.000Z","message":{"id":"msg_1","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"thinking","thinking":"Let me read it.","signature":"sig"}],"usage":{"input_tokens":3,"output_tokens":1}}}
+{"type":"assistant","uuid":"a2","timestamp":"2026-12-10T07:00:02.100Z","message":{"id":"msg_1","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"file_path":"/work/repo/notes.txt"}}],"usage":{"input_tokens":3,"output_tokens":20}}}
+{"type":"user","uuid":"t1","timestamp":"2026-12-10T07:00:03.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"1\talpha\n2\tbeta"}]},"toolUseResult":{"type":"text","file":{"numLines":2}}}
+{"type":"attachment","uuid":"x1","attachment":{"type":"edited_text_file"}}
+{"type":"assistant","uuid":"a3","timestamp":"2026-12-10T07:00:04.000Z","message":{"id":"msg_2","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"beta"}],"usage":{"input_tokens":5,"output_tokens":2}}}
+{"type":"assistant","uuid":"sc1","isSidechain":true,"message":{"id":"msg_side","role":"assistant","content":[{"type":"text","text":"sub-agent"}]}}
+{"type":"user","uuid":"u2","timestamp":"2026-12-10T07:00:05.000Z","message":{"role":"user","content":"<command-name>/model</command-name>"}}
+{"type":"user","uuid":"u3","timestamp":"2026-12-10T07:00:06.000Z","message":{"role":"user","content":[{"type":"text","text":"[Request interrupted by user]"}]}}
+{"type":"user","uuid":"c1","isCompactSummary":true,"timestamp":"2026-12-10T07:00:07.000Z","message":{"role":"user","content":"Summary of the chat so far."}}
+{"type":"user","uuid":"u4","timestamp":"2026-12-10T07:00:08.000Z","message":{"role":"user","content":[{"type":"text","text":"Thanks"}]}}
+{"type":"ai-title","aiTitle":"Read notes","sessionId":"s1"}
