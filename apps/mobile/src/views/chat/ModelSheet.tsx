@@ -18,6 +18,7 @@ import { agentModelsQueryOptions } from "@/agentChat/modelQueries";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ProviderSectionHeader from "@/views/chat/ProviderSectionHeader";
+import ThinkingLevelSlider from "@/views/chat/ThinkingLevelSlider";
 import Icon from "@/views/icon/Icon";
 import SheetHeader from "@/views/sheets/SheetHeader";
 
@@ -99,35 +100,14 @@ export default function ModelSheet({ sessionId, model, thinkingLevel, isOpen, on
           <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>{t("agentChat.model.title")}</Text>
         </SheetHeader>
         {levels.length > 0 ? (
-          <View style={[styles.section, styles.levelsSection]}>
-            <Text style={[styles.sectionTitle, muted]}>{t("agentChat.thinkingLevel.title")}</Text>
-            <View style={styles.levels}>
-              {levels.map((level) => {
-                const isSelected = level === thinkingLevel;
-                return (
-                  <Pressable
-                    key={level}
-                    onPress={() => run(`level:${level}`, () => chooseThinkingLevel(sessionId, level))}
-                    disabled={busy !== null || isSelected}
-                    style={[
-                      styles.level,
-                      { borderColor: isSelected ? tokens.colors.primary : tokens.colors.borderDefault },
-                      isSelected ? { backgroundColor: tokens.colors.actionSelected } : null,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                  >
-                    {busy === `level:${level}` ? (
-                      <ActivityIndicator size="small" />
-                    ) : (
-                      <Text style={[styles.levelText, { color: tokens.colors.textPrimary }]}>
-                        {thinkingLevelLabel(level, t)}
-                      </Text>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
+          <View style={styles.levelsSection}>
+            <ThinkingLevelSlider
+              levels={levels}
+              value={thinkingLevel}
+              isBusy={busy?.startsWith("level:") === true}
+              isEnabled={busy === null}
+              onChange={(level) => run(`level:${level}`, () => chooseThinkingLevel(sessionId, level))}
+            />
           </View>
         ) : null}
         <View style={[styles.search, { borderColor: tokens.colors.borderDefault }]}>
@@ -216,20 +196,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 8 },
-  section: { gap: 6 },
-  levelsSection: { paddingHorizontal: 16, paddingBottom: 8 },
-  sectionTitle: { fontSize: 12, fontWeight: "600" },
-  levels: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  level: {
-    minWidth: 64,
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  levelText: { fontSize: 14 },
+  levelsSection: { paddingHorizontal: 16, paddingBottom: 12 },
   modelRow: {
     flexDirection: "row",
     alignItems: "center",
