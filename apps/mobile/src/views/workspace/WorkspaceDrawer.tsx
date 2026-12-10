@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Plus, Settings } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { shortNodeId } from "@/nodes/nodes";
@@ -11,8 +11,13 @@ import ProjectIcon from "@/views/icon/ProjectIcon";
 import DrawerWorkspaceRow from "@/views/workspace/DrawerWorkspaceRow";
 import SessionIcon from "@/views/workspace/SessionIcon";
 import { kindLabel, sessionTitle } from "@/views/workspace/sessionStatus";
+import { useDrawerSlide } from "@/views/workspace/useDrawerSlide";
 import { type DrawerProject, indexWorkspaces, workspaceLabel } from "@/workspaces/drawerSections";
 import { type WorkspaceSession, waitingSessions } from "@/workspaces/workspaceSessions";
+
+/** The panel covers most of a phone's width, as the desktop's left pane would, up to a tablet-friendly maximum. */
+const PANEL_SHARE = 0.86;
+const PANEL_MAX_WIDTH = 360;
 
 type Props = {
   nodeId: string;
@@ -33,6 +38,8 @@ export default function WorkspaceDrawer(props: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const panelWidth = Math.min(useWindowDimensions().width * PANEL_SHARE, PANEL_MAX_WIDTH);
+  const { isMounted, panelStyle, scrimStyle } = useDrawerSlide(isOpen, panelWidth);
   const waiting = waitingSessions(sessions);
   const workspaces = indexWorkspaces(projects);
   const sessionsOf = (workspaceId: string) => sessions.filter((session) => session.workspaceId === workspaceId);
@@ -43,12 +50,14 @@ export default function WorkspaceDrawer(props: Props) {
   };
 
   return (
-    <Modal visible={isOpen} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={isMounted} transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View
+        <Animated.View style={[StyleSheet.absoluteFill, styles.scrimShade, scrimStyle]} />
+        <Animated.View
           style={[
-            styles.panel,
+            panelStyle,
             {
+              width: panelWidth,
               backgroundColor: tokens.colors.backgroundApp,
               paddingTop: insets.top + 8,
               paddingBottom: insets.bottom + 8,
@@ -142,7 +151,7 @@ export default function WorkspaceDrawer(props: Props) {
               <Icon icon={Settings} />
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
         <Pressable
           style={styles.scrim}
           onPress={onClose}
@@ -168,8 +177,8 @@ const styles = StyleSheet.create({
   },
   newWorkspaceText: { fontSize: 15, fontWeight: "600" },
   settings: { width: 44, height: 44, borderWidth: 1, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  overlay: { flex: 1, flexDirection: "row", backgroundColor: "rgba(19, 35, 34, 0.35)" },
-  panel: { width: "86%", maxWidth: 360 },
+  overlay: { flex: 1, flexDirection: "row" },
+  scrimShade: { backgroundColor: "rgba(19, 35, 34, 0.35)" },
   scrim: { flex: 1 },
   computer: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16 },
   computerName: { flex: 1, fontSize: 17, fontWeight: "700" },
