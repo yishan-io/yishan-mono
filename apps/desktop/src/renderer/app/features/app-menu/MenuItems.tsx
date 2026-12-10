@@ -1,6 +1,7 @@
 import { Box, Button, Divider, Typography } from "@mui/material";
 import { Kbd } from "@renderer/ui/common/Kbd";
-import { LuBookOpen, LuKeyboard, LuLogOut, LuMail, LuSettings } from "react-icons/lu";
+import { LuBookOpen, LuKeyboard, LuLogOut, LuMail, LuSettings, LuWrench } from "react-icons/lu";
+import { useNavigate } from "react-router-dom";
 import { menuItemButtonSx } from "./styles";
 
 const menuItemLabelRowSx = {
@@ -34,6 +35,8 @@ export function MenuItems({
   onContactSupport,
   onLogout,
 }: AppMenuMainMenuSectionProps) {
+  // Navigating closes the menu (see useAppMenu).
+  const navigate = useNavigate();
   return (
     <Box>
       <Button
@@ -73,6 +76,15 @@ export function MenuItems({
           </Typography>
           {keybindingsShortcutLabel ? <Kbd>{keybindingsShortcutLabel}</Kbd> : null}
         </Box>
+      </Button>
+      <Button
+        size="small"
+        fullWidth
+        startIcon={<LuWrench size={14} />}
+        sx={menuItemButtonSx}
+        onClick={() => navigate("/setup")}
+      >
+        {translate("org.menu.toolSetup")}
       </Button>
       <Button size="small" fullWidth startIcon={<LuMail size={14} />} sx={menuItemButtonSx} onClick={onContactSupport}>
         {translate("org.menu.contactUs")}

@@ -151,7 +151,8 @@
       "description": "Install and manage the CLI tools used by agents, terminals, and integrations.",
       "loadError": "Failed to load CLI tool statuses.",
       "actions": {
-        "recheckAll": "Recheck All"
+        "recheckAll": "Recheck All",
+        "openSetup": "Setup guide"
       },
       "status": {
         "checking": "Checking...",

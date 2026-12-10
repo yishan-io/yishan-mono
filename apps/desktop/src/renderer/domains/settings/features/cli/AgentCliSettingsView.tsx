@@ -1,5 +1,5 @@
+import { useCliStatuses } from "../../hooks/useCliStatuses";
 import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
-import { useCliStatuses } from "./useCliStatuses";
 
 /** The Agent CLIs settings page: the other agents' CLIs found on this machine. */
 export function AgentCliSettingsView() {

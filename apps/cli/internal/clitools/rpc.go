@@ -16,8 +16,8 @@ type MutationResult struct {
 // Register binds the CLI tool detection and installation RPCs.
 func Register(router *rpc.Router) {
 	rpc.RegisterOptionalParams(router, rpc.MethodCLIToolListStatuses,
-		func(_ context.Context, req rpc.SystemRefreshParams) ([]clidetector.Status, error) {
-			return listStatuses(req.Refresh), nil
+		func(ctx context.Context, req rpc.SystemRefreshParams) ([]clidetector.Status, error) {
+			return listStatuses(ctx, req.Refresh), nil
 		})
 	rpc.Register(router, rpc.MethodCLIToolInstall, installRPC)
 	rpc.Register(router, rpc.MethodCLIToolUninstall, uninstallRPC)

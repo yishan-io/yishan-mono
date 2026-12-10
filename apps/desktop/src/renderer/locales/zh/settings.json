@@ -151,7 +151,8 @@
       "description": "安装并管理智能体、终端和集成使用的 CLI 工具。",
       "loadError": "加载 CLI 工具状态失败。",
       "actions": {
-        "recheckAll": "全部重新检查"
+        "recheckAll": "全部重新检查",
+        "openSetup": "设置向导"
       },
       "status": {
         "checking": "检测中...",

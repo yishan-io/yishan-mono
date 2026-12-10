@@ -19,7 +19,8 @@
         "lightAria": "使用浅色主题",
         "darkAria": "使用深色主题"
       },
-      "logout": "退出登录"
+      "logout": "退出登录",
+      "toolSetup": "工具设置"
     },
     "settings": {
       "title": "组织设置",

@@ -4,6 +4,45 @@
       "title": "创建你的第一个项目",
       "description": "还没有项目。添加本地文件夹或远程 Git 仓库即可开始工作。",
       "submit": "创建第一个项目"
+    },
+    "toolSetup": {
+      "title": "设置所需工具",
+      "description": "Yishan 通过本机上的工具工作。请安装并登录缺少的工具；回到本页时会自动重新检查。",
+      "required": "必需",
+      "optional": "可选",
+      "account": "已登录为 {{account}}",
+      "state": {
+        "ready": "就绪",
+        "missing": "未安装",
+        "loggedOut": "未登录",
+        "unknown": "未知",
+        "checking": "检查中…"
+      },
+      "tools": {
+        "git": {
+          "name": "Git",
+          "description": "用于项目、工作树和差异。",
+          "install": "在终端中安装："
+        },
+        "github": {
+          "name": "GitHub CLI (gh)",
+          "description": "用于拉取请求、检查和评审评论。",
+          "install": "在终端中安装：",
+          "login": "然后登录 GitHub："
+        },
+        "claude": {
+          "name": "Claude Code",
+          "description": "在工作区中运行 Claude Code。运行一次 claude 即可登录。",
+          "install": "在终端中安装：",
+          "login": "然后运行一次并登录："
+        }
+      },
+      "copy": "复制命令",
+      "copied": "已复制",
+      "checkAgain": "重新检查",
+      "skip": "暂时跳过",
+      "continue": "继续",
+      "loadError": "无法检查工具。请确认 Yishan 服务正在运行，然后重新检查。"
     }
   }
 }

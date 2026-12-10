@@ -51,7 +51,9 @@ func TestUninstallRejectsUnknownTool(t *testing.T) {
 
 func TestUninstallRejectsUnsupportedUninstall(t *testing.T) {
 	withCLIToolInstallSeams(t, newInstallers(stubCLIToolInstaller{toolID: "fixed", noUninstall: true}),
-		func(toolID string) (clidetector.Status, error) { return clidetector.Status{ToolID: toolID}, nil })
+		func(_ context.Context, toolID string) (clidetector.Status, error) {
+			return clidetector.Status{ToolID: toolID}, nil
+		})
 	_, err := uninstall(context.Background(), "fixed")
 	if err == nil || !strings.Contains(err.Error(), "uninstall is not supported") {
 		t.Fatalf("expected unsupported uninstall error, got %v", err)
@@ -88,7 +90,7 @@ func TestInstallReturnsTheFreshStatusWithTheCallersContext(t *testing.T) {
 			installedWith = got
 			return nil
 		}}),
-		func(toolID string) (clidetector.Status, error) {
+		func(_ context.Context, toolID string) (clidetector.Status, error) {
 			statusCalls++
 			return clidetector.Status{ToolID: toolID, Installed: true}, nil
 		})
@@ -109,7 +111,7 @@ func TestInstallFailureReturnsTheErrorWithoutAStatus(t *testing.T) {
 			toolID:      "tool",
 			installFunc: func(context.Context) error { return installErr },
 		}),
-		func(toolID string) (clidetector.Status, error) {
+		func(_ context.Context, toolID string) (clidetector.Status, error) {
 			statusCalls++
 			return clidetector.Status{ToolID: toolID}, nil
 		})
@@ -121,7 +123,7 @@ func TestInstallFailureReturnsTheErrorWithoutAStatus(t *testing.T) {
 func withCLIToolInstallSeams(
 	t *testing.T,
 	installers map[string]clitoolinstall.Installer,
-	statusLookup func(string) (clidetector.Status, error),
+	statusLookup func(context.Context, string) (clidetector.Status, error),
 ) {
 	t.Helper()
 	originalInstallers := toolInstallers

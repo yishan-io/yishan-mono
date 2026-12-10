@@ -6,7 +6,7 @@ import {
   useReportActiveWorkspace,
   workspaceStore,
 } from "@renderer/domains/workspace";
-import { OnboardingView } from "../onboarding/OnboardingView";
+import { FirstRunView } from "../onboarding/FirstRunView";
 import { PanesLayout } from "./PanesLayout";
 import { StartupView } from "./StartupView";
 import { useWorkspaceShortcuts } from "./shortcuts/useWorkspaceShortcuts";
@@ -15,8 +15,8 @@ import { useMenuActions } from "./useMenuActions";
 import { useSidePaneState } from "./useSidePaneState";
 
 /**
- * The workspace page: loads the workspaces, showing the start meanwhile, then shows the panes, or onboarding
- * without projects.
+ * The workspace page: loads the workspaces, showing the start meanwhile, then shows the panes, or the first-run
+ * steps (tool setup, first project) without projects.
  */
 export function WorkspaceShell() {
   const sidePanes = useSidePaneState(workspaceStore((state) => state.activeWorkspaceId));
@@ -36,7 +36,7 @@ export function WorkspaceShell() {
         <PanesLayout />
       ) : (
         <Box sx={{ height: "100%" }}>
-          <OnboardingView />
+          <FirstRunView />
         </Box>
       )}
     </SidePanesProvider>

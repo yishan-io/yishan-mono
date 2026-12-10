@@ -6,15 +6,17 @@ import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
-import { LuRefreshCw } from "react-icons/lu";
+import { LuRefreshCw, LuWrench } from "react-icons/lu";
 import { SiGithub } from "react-icons/si";
+import { useNavigate } from "react-router-dom";
+import { useCliStatuses } from "../../hooks/useCliStatuses";
 import { DaemonCliInstallCard } from "./DaemonCliInstallCard";
-import { useCliStatuses } from "./useCliStatuses";
 import { useCliToolInstall } from "./useCliToolInstall";
 
 /** Renders the command line tools settings view: the Yishan CLI and GitHub. */
 export function CLISettingsView() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { statuses, isLoading, isRefreshing, hasLoadError, recheck } = useCliStatuses();
   const yishan = useCliToolInstall("yishan");
   const findStatus = (toolId: string) => statuses.find((status) => status.toolId === toolId);
@@ -40,16 +42,21 @@ export function CLISettingsView() {
         title={t("settings.cli.title")}
         description={t("settings.cli.description")}
         action={
-          <Button
-            size="small"
-            variant="text"
-            onClick={recheck}
-            loading={isRefreshing || isLoading}
-            loadingPosition="start"
-            startIcon={<LuRefreshCw />}
-          >
-            {t("settings.cli.actions.recheckAll")}
-          </Button>
+          <Box sx={{ display: "inline-flex", gap: 1 }}>
+            <Button size="small" variant="text" onClick={() => navigate("/setup")} startIcon={<LuWrench />}>
+              {t("settings.cli.actions.openSetup")}
+            </Button>
+            <Button
+              size="small"
+              variant="text"
+              onClick={recheck}
+              loading={isRefreshing || isLoading}
+              loadingPosition="start"
+              startIcon={<LuRefreshCw />}
+            >
+              {t("settings.cli.actions.recheckAll")}
+            </Button>
+          </Box>
         }
       />
       <Box sx={{ mt: 3 }}>
