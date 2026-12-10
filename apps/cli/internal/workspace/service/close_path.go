@@ -46,11 +46,11 @@ func closePathExists(path string) (bool, error) {
 }
 
 // stopWorkspaceTerminals stops the workspace terminals and returns the failures.
-func (s *Service) stopWorkspaceTerminals(workspaceID string) []error {
+func (s *Service) stopWorkspaceTerminals(ctx context.Context, workspaceID string) []error {
 	if s.deps.Terminals == nil {
 		return nil
 	}
-	return s.deps.Terminals.StopAllForWorkspace(workspaceID)
+	return s.deps.Terminals.StopAllForWorkspace(ctx, workspaceID)
 }
 
 func (s *Service) removeFromMemory(workspaceID string) {

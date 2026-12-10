@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strconv"
@@ -12,21 +13,29 @@ import (
 	"yishan/apps/cli/internal/apperror"
 )
 
-func (m *Manager) ListDetectedPorts() []DetectedPort {
-	return m.collectDetectedPortsForWindow(0, m.currentPortScopeWorkspaceID())
+func (m *Manager) ListDetectedPorts(ctx context.Context) []DetectedPort {
+	return m.collectDetectedPortsForWindow(ctx, 0, m.currentPortScopeWorkspaceID())
 }
 
 // collectDetectedPortsForWindow never returns nil: the list reaches the
 // frontend as JSON (the RPC result and the ports-changed event), where an
 // empty list must be [] rather than null.
-func (m *Manager) collectDetectedPortsForWindow(recentWindow time.Duration, workspaceScopeID string) []DetectedPort {
-	if ports := m.scanDetectedPorts(recentWindow, workspaceScopeID); ports != nil {
+func (m *Manager) collectDetectedPortsForWindow(
+	ctx context.Context,
+	recentWindow time.Duration,
+	workspaceScopeID string,
+) []DetectedPort {
+	if ports := m.scanDetectedPorts(ctx, recentWindow, workspaceScopeID); ports != nil {
 		return ports
 	}
 	return []DetectedPort{}
 }
 
-func (m *Manager) scanDetectedPorts(recentWindow time.Duration, workspaceScopeID string) []DetectedPort {
+func (m *Manager) scanDetectedPorts(
+	ctx context.Context,
+	recentWindow time.Duration,
+	workspaceScopeID string,
+) []DetectedPort {
 	sessions := m.listRunningSessions(recentWindow, workspaceScopeID)
 	if len(sessions) == 0 && recentWindow > 0 {
 		sessions = m.listRunningSessions(0, workspaceScopeID)
@@ -44,8 +53,9 @@ func (m *Manager) scanDetectedPorts(recentWindow time.Duration, workspaceScopeID
 		rootPIDs = append(rootPIDs, pid)
 	}
 
-	processes, err := listProcesses()
+	processes, err := listProcesses(ctx)
 	if err != nil {
+		log.Debug().Err(err).Msg("[ports] listProcesses error")
 		return nil
 	}
 	pidToRoot := buildPIDToRootMap(rootPIDs, processes)
@@ -55,7 +65,7 @@ func (m *Manager) scanDetectedPorts(recentWindow time.Duration, workspaceScopeID
 		trackedPIDs = append(trackedPIDs, pid)
 	}
 
-	listeningPorts, err := listListeningTCPPorts(trackedPIDs)
+	listeningPorts, err := listListeningTCPPorts(ctx, trackedPIDs)
 	if err != nil {
 		log.Debug().Err(err).Msg("[ports] listListeningTCPPorts error")
 		return nil
@@ -166,7 +176,7 @@ func (m *Manager) runPortScanLoop() {
 		if m.hasRecentlyActiveSessions(portScanActivityWindow) {
 			recentWindow = portScanActivityWindow
 		}
-		ports := m.collectDetectedPortsForWindow(recentWindow, workspaceScopeID)
+		ports := m.collectDetectedPortsForWindow(context.Background(), recentWindow, workspaceScopeID)
 		log.Debug().Int("count", len(ports)).Str("workspaceScopeID", workspaceScopeID).Msg("[ports] scan complete")
 		if m.shouldPublishPortsUpdate(ports) {
 			log.Debug().Int("count", len(ports)).Msg("[ports] publishing ports changed")
@@ -301,12 +311,12 @@ func (m *Manager) KillProcess(req KillProcessRequest) (KillProcessResponse, erro
 	return KillProcessResponse{Killed: true}, nil
 }
 
-func stopListeningProcessesForSession(s *session) error {
+func stopListeningProcessesForSession(ctx context.Context, s *session) error {
 	if s == nil || s.cmd == nil || s.cmd.Process == nil {
 		return nil
 	}
 
-	processes, err := listProcesses()
+	processes, err := listProcesses(ctx)
 	if err != nil {
 		return err
 	}
@@ -317,7 +327,7 @@ func stopListeningProcessesForSession(s *session) error {
 		trackedPIDs = append(trackedPIDs, pid)
 	}
 
-	listeningPorts, err := listListeningTCPPorts(trackedPIDs)
+	listeningPorts, err := listListeningTCPPorts(ctx, trackedPIDs)
 	if err != nil {
 		return err
 	}

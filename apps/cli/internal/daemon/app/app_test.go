@@ -43,7 +43,7 @@ func assertTerminalChildEndpoint(t *testing.T, manager *terminal.Manager, endpoi
 	if err != nil {
 		t.Fatalf("Start: %v", err)
 	}
-	t.Cleanup(func() { _, _ = manager.Stop(terminal.StopRequest{SessionID: start.SessionID}) })
+	t.Cleanup(func() { _, _ = manager.Stop(context.Background(), terminal.StopRequest{SessionID: start.SessionID}) })
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		if content, err := os.ReadFile(marker); err == nil {

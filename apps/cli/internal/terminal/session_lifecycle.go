@@ -15,6 +15,7 @@ import (
 	"yishan/apps/cli/internal/apperror"
 
 	"github.com/creack/pty"
+	"github.com/rs/zerolog/log"
 )
 
 func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartResponse, error) {
@@ -134,15 +135,17 @@ func (m *Manager) ListSessions(req ListSessionsRequest) []SessionSummary {
 	return out
 }
 
-func (m *Manager) Stop(req StopRequest) (StopResponse, error) {
+func (m *Manager) Stop(ctx context.Context, req StopRequest) (StopResponse, error) {
 	s, err := m.session(req.SessionID)
 	if err != nil {
 		return StopResponse{}, err
 	}
 
 	if s.running.Load() {
-		if err := stopListeningProcessesForSession(s); err != nil {
-			return StopResponse{}, fmt.Errorf("terminal session cleanup failed: %w", err)
+		// The listener cleanup is best effort: the shell still stops when it
+		// fails, and killing its process group ends most children anyway.
+		if err := stopListeningProcessesForSession(ctx, s); err != nil {
+			log.Warn().Err(err).Str("sessionId", s.id).Msg("terminal listener cleanup failed")
 		}
 		if err := stopProcess(s.cmd); err != nil {
 			return StopResponse{}, err
@@ -162,7 +165,7 @@ func (m *Manager) Stop(req StopRequest) (StopResponse, error) {
 	return StopResponse{Stopped: true}, nil
 }
 
-func (m *Manager) StopAllForWorkspace(workspaceID string) []error {
+func (m *Manager) StopAllForWorkspace(ctx context.Context, workspaceID string) []error {
 	m.mu.RLock()
 	var targets []*session
 	for _, s := range m.sessions {
@@ -175,7 +178,7 @@ func (m *Manager) StopAllForWorkspace(workspaceID string) []error {
 	var errs []error
 	for _, s := range targets {
 		if s.running.Load() {
-			if err := stopListeningProcessesForSession(s); err != nil {
+			if err := stopListeningProcessesForSession(ctx, s); err != nil {
 				errs = append(errs, fmt.Errorf("session %s: cleanup port-listening processes: %w", s.id, err))
 			}
 			if err := stopProcess(s.cmd); err != nil {

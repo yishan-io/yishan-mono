@@ -15,7 +15,7 @@ func TestSubmitToTabSendsToTheTabsRunningSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("start terminal: %v", err)
 	}
-	t.Cleanup(func() { _, _ = m.Stop(StopRequest{SessionID: start.SessionID}) })
+	t.Cleanup(func() { _, _ = m.Stop(context.Background(), StopRequest{SessionID: start.SessionID}) })
 
 	for _, other := range [][2]string{{"workspace-2", "tab-1"}, {"workspace-1", "tab-2"}, {"workspace-1", ""}} {
 		if outcome, err := m.SubmitToTab(other[0], other[1], "x"); outcome != SubmitNoSession || err != nil {
@@ -50,7 +50,7 @@ func startTabSession(t *testing.T, m *Manager) StartResponse {
 	if err != nil {
 		t.Fatalf("start terminal: %v", err)
 	}
-	t.Cleanup(func() { _, _ = m.Stop(StopRequest{SessionID: start.SessionID}) })
+	t.Cleanup(func() { _, _ = m.Stop(context.Background(), StopRequest{SessionID: start.SessionID}) })
 	return start
 }
 

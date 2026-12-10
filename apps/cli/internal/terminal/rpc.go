@@ -23,9 +23,9 @@ func (s *Service) Register(router *rpc.Router) {
 		return s.deps.Terminals.Send(req)
 	}, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodTerminalStop, func(
-		_ context.Context, req StopRequest,
+		ctx context.Context, req StopRequest,
 	) (StopResponse, error) {
-		return s.deps.Terminals.Stop(req)
+		return s.deps.Terminals.Stop(ctx, req)
 	}, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodTerminalKillProcess, func(
 		_ context.Context, req KillProcessRequest,
@@ -37,8 +37,8 @@ func (s *Service) Register(router *rpc.Router) {
 	) ([]SessionSummary, error) {
 		return s.deps.Terminals.ListSessions(req), nil
 	}, rpc.AllowRemote)
-	rpc.RegisterNoParams(router, rpc.MethodTerminalListPorts, func(context.Context) ([]DetectedPort, error) {
-		return s.deps.Terminals.ListDetectedPorts(), nil
+	rpc.RegisterNoParams(router, rpc.MethodTerminalListPorts, func(ctx context.Context) ([]DetectedPort, error) {
+		return s.deps.Terminals.ListDetectedPorts(ctx), nil
 	})
 	rpc.Register(router, rpc.MethodTerminalResize, func(
 		_ context.Context, req ResizeRequest,

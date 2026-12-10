@@ -2,7 +2,12 @@
 
 package terminal
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+)
 
 func TestParseLsofListeningTCPPorts(t *testing.T) {
 	ports := parseLsofListeningTCPPorts([]byte("p101\ncnode\nn*:3000\nn127.0.0.1:5173\np202\ncpython\nn[::1]:8000\n"))
@@ -33,5 +38,20 @@ func TestParseProcesses(t *testing.T) {
 	}
 	if processes[1] != (processInfo{PID: 11, PPID: 10}) {
 		t.Fatalf("unexpected second process: %+v", processes[1])
+	}
+}
+
+func TestRunProcessQueryStopsAtDeadline(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	started := time.Now()
+
+	_, err := runProcessQuery(ctx, "sleep", "5")
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v, want deadline exceeded", err)
+	}
+	if elapsed := time.Since(started); elapsed > 2*time.Second {
+		t.Fatalf("query ran %s after its deadline", elapsed)
 	}
 }

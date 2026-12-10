@@ -17,7 +17,7 @@ func TestSessionSendKeepsHistoryStop(t *testing.T) {
 		t.Fatalf("start terminal: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = m.Stop(StopRequest{SessionID: start.SessionID})
+		_, _ = m.Stop(context.Background(), StopRequest{SessionID: start.SessionID})
 	})
 
 	input := "hello-from-test\n"
@@ -44,7 +44,7 @@ func TestSessionSendKeepsHistoryStop(t *testing.T) {
 		t.Fatalf("expected output to contain sent input, got %q", output.String())
 	}
 
-	stopped, err := m.Stop(StopRequest{SessionID: start.SessionID})
+	stopped, err := m.Stop(context.Background(), StopRequest{SessionID: start.SessionID})
 	if err != nil {
 		t.Fatalf("stop terminal: %v", err)
 	}
@@ -61,7 +61,7 @@ func TestListSessions(t *testing.T) {
 		t.Fatalf("start running terminal: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = m.Stop(StopRequest{SessionID: running.SessionID})
+		_, _ = m.Stop(context.Background(), StopRequest{SessionID: running.SessionID})
 	})
 
 	exited, err := m.Start(
@@ -144,7 +144,7 @@ func TestSubscriptionStreamsOutputAndExit(t *testing.T) {
 		t.Fatalf("start terminal: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = m.Stop(StopRequest{SessionID: start.SessionID})
+		_, _ = m.Stop(context.Background(), StopRequest{SessionID: start.SessionID})
 	})
 
 	sub, err := m.Subscribe(SubscribeRequest{SessionID: start.SessionID})
@@ -326,7 +326,7 @@ func TestResizeAndUnsubscribe(t *testing.T) {
 		t.Fatalf("start terminal: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = m.Stop(StopRequest{SessionID: start.SessionID})
+		_, _ = m.Stop(context.Background(), StopRequest{SessionID: start.SessionID})
 	})
 
 	if _, err := m.Resize(ResizeRequest{SessionID: start.SessionID, Cols: 120, Rows: 40}); err != nil {
@@ -432,7 +432,7 @@ func TestSessionLifecycleEventsOnStartAndStop(t *testing.T) {
 		t.Fatalf("expected agent kind %q, got %q", "opencode", created.AgentKind)
 	}
 
-	_, err = m.Stop(StopRequest{SessionID: start.SessionID})
+	_, err = m.Stop(context.Background(), StopRequest{SessionID: start.SessionID})
 	if err != nil {
 		t.Fatalf("stop terminal: %v", err)
 	}
@@ -517,7 +517,7 @@ func TestSessionLifecycleEventOnNaturalExit(t *testing.T) {
 	}
 
 	// Stop should not fire a second destroyed event.
-	_, err = m.Stop(StopRequest{SessionID: start.SessionID})
+	_, err = m.Stop(context.Background(), StopRequest{SessionID: start.SessionID})
 	if err != nil {
 		t.Fatalf("stop after natural exit: %v", err)
 	}
@@ -548,7 +548,7 @@ func TestListSessionsReportsTabIdentityAndTheCurrentAgent(t *testing.T) {
 		t.Fatalf("start terminal: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = m.Stop(StopRequest{SessionID: started.SessionID})
+		_, _ = m.Stop(context.Background(), StopRequest{SessionID: started.SessionID})
 	})
 
 	assertSummary := func(wantAgent string) {
