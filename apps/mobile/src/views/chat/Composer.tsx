@@ -16,10 +16,12 @@ type Props = {
   isEnabled: boolean;
   model: AgentSessionModelInfo | null;
   thinkingLevel: string;
+  /** False for a chat whose agent keeps its model itself (Claude Code). */
+  canChangeModel: boolean;
 };
 
 /** The message field. While the agent works a message steers it, and the button stops it when the field is empty. */
-export default function Composer({ sessionId, isWorking, isEnabled, model, thinkingLevel }: Props) {
+export default function Composer({ sessionId, isWorking, isEnabled, model, thinkingLevel, canChangeModel }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -60,7 +62,9 @@ export default function Composer({ sessionId, isWorking, isEnabled, model, think
       ]}
     >
       {error ? <Text style={[styles.error, { color: tokens.colors.tag.red }]}>{error}</Text> : null}
-      <ModelChip sessionId={sessionId} model={model} thinkingLevel={thinkingLevel} isEnabled={isEnabled} />
+      {canChangeModel ? (
+        <ModelChip sessionId={sessionId} model={model} thinkingLevel={thinkingLevel} isEnabled={isEnabled} />
+      ) : null}
       <View style={styles.row}>
         <TextInput
           value={text}

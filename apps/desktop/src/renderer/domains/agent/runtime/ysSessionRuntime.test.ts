@@ -58,6 +58,7 @@ function snapshot(seq: number, overrides: Partial<SessionSnapshot> = {}): Sessio
   return {
     protocol: 1,
     sessionId: ID,
+    agent: "ys",
     seq,
     cwd: "/repo",
     thinkingLevel: "medium",

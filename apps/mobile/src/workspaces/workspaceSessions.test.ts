@@ -10,6 +10,7 @@ import {
 
 const active = (overrides: Partial<Parameters<typeof toYsSessions>[0][number]> = {}) => ({
   sessionId: "s1",
+  agent: "ys",
   tabId: "s1",
   workspaceId: "w1",
   cwd: "/w1",

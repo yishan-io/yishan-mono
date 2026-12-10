@@ -1,3 +1,4 @@
+import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import { agentSessionStore } from "../state/agentSessionStore";
 import {
@@ -24,8 +25,8 @@ type UiResponse = { value?: string; confirmed?: boolean; cancelled?: boolean };
 export type AgentPromptImage = { data: string; mimeType: string };
 
 /**
- * The operations of a chat, served by the Yishan agent. Everything outside its
- * runtime calls these.
+ * The operations of a chat, served by the Yishan agent or Claude Code. Everything
+ * outside its runtime calls these.
  */
 type AgentChatBackend = {
   start(id: string): Promise<void>;
@@ -73,7 +74,29 @@ const ysBackend: AgentChatBackend = {
   onProviderSaved: (id) => loadYsModels(id),
 };
 
+/** Refuses a control the Claude Code chat does not offer yet. */
+function unsupportedInClaudeChat(): Promise<never> {
+  return Promise.reject(new Error(i18n.t("agentChat.claude.unsupported")));
+}
+
+/**
+ * A Claude Code chat: the daemon runs it behind the same session protocol, so
+ * the session runtime and commands are the Yishan agent's. Claude keeps the
+ * chat's model, compaction and name itself.
+ */
+const claudeBackend: AgentChatBackend = {
+  ...ysBackend,
+  // The name stays local; Claude Code titles its sessions itself.
+  rename: async () => undefined,
+  fetchFilePath: async () => "",
+  sendPrompt: (id, message, images) => sendYsPrompt({ sessionId: id, message, images }),
+  compact: unsupportedInClaudeChat,
+  setModel: unsupportedInClaudeChat,
+  setThinkingLevel: unsupportedInClaudeChat,
+  onProviderSaved: async () => undefined,
+};
+
 /** The operations of a chat. */
-export function getAgentChatBackend(_sessionId: string): AgentChatBackend {
-  return ysBackend;
+export function getAgentChatBackend(sessionId: string): AgentChatBackend {
+  return agentSessionStore.getState().sessions[sessionId]?.agent === "claude" ? claudeBackend : ysBackend;
 }

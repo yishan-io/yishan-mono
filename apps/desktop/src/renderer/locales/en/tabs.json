@@ -12,7 +12,8 @@
     "createMenu": {
       "label": "Create",
       "browser": "Browser",
-      "whiteboard": "Whiteboard"
+      "whiteboard": "Whiteboard",
+      "claudeChat": "Claude Code chat"
     },
     "renameDialog": {
       "title": "Rename Tab",

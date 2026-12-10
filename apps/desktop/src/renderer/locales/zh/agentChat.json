@@ -324,6 +324,10 @@
       "loadFailed": "无法加载 {{path}}，请重试。",
       "notFound": "文件不存在",
       "notInWorkspace": "此工作区中不存在 {{path}}。"
+    },
+    "claude": {
+      "title": "Claude Code",
+      "unsupported": "Claude Code 聊天暂不支持此操作。"
     }
   }
 }

@@ -131,7 +131,7 @@ export async function recoverYsChatSession(sessionId: string): Promise<void> {
       return;
     }
     await resync(handle);
-    void loadYsModels(sessionId).catch(warn("models"));
+    if (chat.agent !== "claude") void loadYsModels(sessionId).catch(warn("models"));
   } catch (error) {
     if (handle && getAgentSessionErrorReason(error) === "SESSION_NOT_FOUND") {
       dropHandle(handle);
@@ -222,7 +222,7 @@ async function openHandle(handle: YsSessionHandle, chat: AgentSession): Promise<
     } else {
       await loadYsMessages(sessionId);
     }
-    await loadYsModels(sessionId).catch(warn("models"));
+    if (chat.agent !== "claude") await loadYsModels(sessionId).catch(warn("models"));
   } catch (error) {
     // The session is open but not shown; without its handle the next start attaches and loads it again.
     dropHandle(handle);
@@ -270,6 +270,7 @@ async function startOrAttach(chat: AgentSession): Promise<SessionSnapshot> {
     paneId: `pane-${chat.id}`,
     workspaceId: chat.workspaceId,
     cwd: chat.cwd,
+    ...(chat.agent === "claude" ? { agent: "claude" } : {}),
   };
   try {
     // A new session starts with the default model: the daemon applies it.

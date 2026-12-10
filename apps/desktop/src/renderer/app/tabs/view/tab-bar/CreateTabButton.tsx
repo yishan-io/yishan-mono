@@ -5,6 +5,7 @@ import { createNewWhiteboard } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { Kbd } from "@renderer/ui/common/Kbd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +25,13 @@ export function CreateTabButton({ workspaceId }: { workspaceId: string }) {
       label: t("agentChat.title"),
       icon: <LuMessageCircle size={14} />,
       open: () => agentSessionStore.getState().open({ workspaceId, title: t("agentChat.title"), cwd }),
+    },
+    {
+      shortcutId: "open-claude-chat",
+      label: t("tabs.createMenu.claudeChat"),
+      icon: <AgentIcon agentKind="claude" context="tabMenu" decorative />,
+      open: () =>
+        agentSessionStore.getState().open({ workspaceId, title: t("agentChat.claude.title"), cwd, agent: "claude" }),
     },
     {
       shortcutId: "open-whiteboard",
