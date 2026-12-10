@@ -16,6 +16,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
 
 // fakeWorkspaceDaemon answers the workspace methods; on workspace.create it
@@ -144,7 +145,7 @@ func TestMCPWorkspaceCreateWaitsAndSendsProgress(t *testing.T) {
 		"Task run: started." {
 		t.Fatalf("text = %q", text)
 	}
-	command := daemon.params[rpc.MethodWorkspaceCreate].(workspace.CreateCommand)
+	command := daemon.params[rpc.MethodWorkspaceCreate].(daemonrpc.CreateRequest)
 	if command.ProjectID != "p1" || command.TaskRun == nil || command.TaskRun.AgentKind != "claude" {
 		t.Fatalf("command = %+v", command)
 	}

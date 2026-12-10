@@ -5,10 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
+
+// CreateTimeout bounds how long workspace_create waits for a workspace, whose
+// setup script may run long.
+const CreateTimeout = 10 * time.Minute
 
 // Caller makes one daemon RPC call; *daemonclient.PersistentClient is one.
 type Caller interface {
@@ -70,35 +76,27 @@ func (b RPCBackend) Create(ctx context.Context, req CreateRequest) (Created, err
 		return Created{}, fmt.Errorf("connect to the daemon: %w", err)
 	}
 	defer func() { _ = conn.Close() }()
-	watch := newCreateWatch(req.Progress)
-	conn.SetNotificationHandler(watch.handle)
-	defer conn.SetNotificationHandler(nil)
-	if err := conn.CallContext(ctx, rpc.MethodFrontendEventsStream, nil, nil); err != nil {
-		return Created{}, fmt.Errorf("subscribe to the daemon's events: %w", err)
-	}
-	var accepted struct {
-		ID string `json:"id"`
-	}
-	if err := conn.CallContext(ctx, rpc.MethodWorkspaceCreate, createCommand(req), &accepted); err != nil {
-		return Created{}, err
-	}
-	if accepted.ID == "" {
-		return Created{}, errors.New("the daemon did not return a workspace id")
-	}
 	ctx, cancel := context.WithTimeout(ctx, CreateTimeout)
 	defer cancel()
-	return watch.wait(ctx, conn, accepted.ID)
+	id, completed, err := daemonrpc.Create(ctx, conn, createRequest(req), daemonrpc.CreateHooks{Progress: req.Progress})
+	if err != nil {
+		return Created{}, err
+	}
+	return Created{
+		WorkspaceID: id, LocalPath: completed.WorktreePath, TaskRunStatus: completed.TaskRunStatus,
+		TaskRunSessionID: completed.TaskRunSessionID, TaskRunTitle: completed.TaskRunTitle,
+	}, nil
 }
 
-func createCommand(req CreateRequest) workspace.CreateCommand {
-	command := workspace.CreateCommand{
+func createRequest(req CreateRequest) daemonrpc.CreateRequest {
+	request := daemonrpc.CreateRequest{
 		ProjectID: req.ProjectID, WorkspaceName: req.Name,
 		Branch: req.Branch, SourceBranch: req.SourceBranch,
 	}
 	if req.TaskRunPrompt != "" {
-		command.TaskRun = &workspace.TaskRunConfig{
+		request.TaskRun = &workspace.TaskRunConfig{
 			AgentKind: req.TaskRunAgent, Prompt: req.TaskRunPrompt, Model: req.TaskRunModel,
 		}
 	}
-	return command
+	return request
 }
