@@ -7,6 +7,7 @@
  */
 import { resetAgentStatuses } from "@renderer/domains/agent";
 import {
+  startAgentChatAdoption,
   startAgentTaskRunSessions,
   startAgentTerminalSessionSync,
   startAgentWorkspaceSync,
@@ -42,6 +43,7 @@ export function startEvents() {
   const stopGitEventHandlers = startGitEventHandlers();
   const stopPullRequestNotifications = startPullRequestNotifications();
   const stopAgentTaskRunSessions = startAgentTaskRunSessions();
+  const stopAgentChatAdoption = startAgentChatAdoption();
   const stopAgentTerminalSessionSync = startAgentTerminalSessionSync();
   const stopNotificationEventHandlers = startNotificationEventHandlers();
   const stopTerminalSessionSync = startTerminalSessionSync();
@@ -84,6 +86,7 @@ export function startEvents() {
     stopGitEventHandlers();
     stopPullRequestNotifications();
     stopAgentTaskRunSessions();
+    stopAgentChatAdoption();
     stopAgentTerminalSessionSync();
     stopNotificationEventHandlers();
     stopTerminalSessionSync();

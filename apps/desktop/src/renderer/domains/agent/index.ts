@@ -17,6 +17,7 @@ export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistory
 export { agentChatTabKind, agentSubagentTabKind } from "./features/agent-chat/agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";
 export { fetchAgentSessionFilePath, renameAgentSession } from "./runtime/agentSessions";
+export { startAgentChatAdoption } from "./subscriptions/agentChatAdoption";
 export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions";
 export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSessionSync";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
