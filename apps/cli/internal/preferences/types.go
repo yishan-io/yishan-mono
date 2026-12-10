@@ -12,7 +12,8 @@ const (
 // Both methods return {found:false} without value for absence, or
 // {found:true,value:JSON} for a stored entry (including explicit null).
 // Payload schemas, versions, defaults, and legacy workspace-order migration
-// belong exclusively to the caller. No key has special runtime behavior.
+// belong exclusively to the caller. The service gives no key special
+// runtime behavior; the daemon may follow a stored value through Deps.OnSet.
 type GetParams struct {
 	Scope string `json:"scope"`
 	Key   string `json:"key"`

@@ -166,10 +166,11 @@ func (m *Manager) runPortScanLoop() {
 	scan := func() bool {
 		debouncing = false
 		if !m.hasActiveSessions() {
-			if m.shouldPublishPortsUpdate(nil) {
-				m.publishPortsChanged(nil)
-			}
+			m.publishPortsIfChanged(nil)
 			return false
+		}
+		if m.portScanOff.Load() { // a hint queued before the switch
+			return true
 		}
 		recentWindow := time.Duration(0)
 		workspaceScopeID := m.currentPortScopeWorkspaceID()
@@ -178,10 +179,7 @@ func (m *Manager) runPortScanLoop() {
 		}
 		ports := m.collectDetectedPortsForWindow(context.Background(), recentWindow, workspaceScopeID)
 		log.Debug().Int("count", len(ports)).Str("workspaceScopeID", workspaceScopeID).Msg("[ports] scan complete")
-		if m.shouldPublishPortsUpdate(ports) {
-			log.Debug().Int("count", len(ports)).Msg("[ports] publishing ports changed")
-			m.publishPortsChanged(ports)
-		}
+		m.publishPortsIfChanged(ports)
 		return true
 	}
 
@@ -189,9 +187,7 @@ func (m *Manager) runPortScanLoop() {
 		select {
 		case <-idleCheck.C:
 			if !m.hasActiveSessions() {
-				if m.shouldPublishPortsUpdate(nil) {
-					m.publishPortsChanged(nil)
-				}
+				m.publishPortsIfChanged(nil)
 				return
 			}
 
@@ -215,7 +211,31 @@ func (m *Manager) runPortScanLoop() {
 	}
 }
 
+// publishPortsIfChanged sends a ports-changed event when ports differ from the
+// last ones sent, unless the ports control is switched off.
+func (m *Manager) publishPortsIfChanged(ports []DetectedPort) {
+	if m.portScanOff.Load() || !m.shouldPublishPortsUpdate(ports) {
+		return
+	}
+	log.Debug().Int("count", len(ports)).Msg("[ports] publishing ports changed")
+	m.publishPortsChanged(ports)
+}
+
+// SetPortScanEnabled turns the periodic port scan and its ports-changed events
+// on or off; the user switches them with the ports control in Settings. The
+// on-demand port lookups, ListDetectedPorts and the one that stops a closed
+// session's listening processes, run either way. Turning the scan back on
+// scans at once.
+func (m *Manager) SetPortScanEnabled(enabled bool) {
+	if wasOff := m.portScanOff.Swap(!enabled); wasOff == enabled { // changed
+		m.requestPortScanHint() // dropped when turned off
+	}
+}
+
 func (m *Manager) requestPortScanHint() {
+	if m.portScanOff.Load() {
+		return
+	}
 	select {
 	case m.portScanHintCh <- struct{}{}:
 	default:

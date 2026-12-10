@@ -270,6 +270,18 @@
           }
         }
       },
+      "titleBar": {
+        "title": "Title bar",
+        "description": "Choose which widgets the title bar shows. A widget that is off also stops its background checks.",
+        "usageMonitor": {
+          "label": "Subscription usage",
+          "description": "Show how much of your Claude, Codex and DeepSeek plans is used. Off stops the usage checks."
+        },
+        "ports": {
+          "label": "Ports",
+          "description": "Show the ports that programs in terminals listen on. Off stops the port scan."
+        }
+      },
       "editor": {
         "title": "Editor",
         "description": "Configure code editor appearance.",

@@ -15,6 +15,7 @@ import {
   LuKeyboard,
   LuMonitor,
   LuPalette,
+  LuPanelTop,
   LuPencil,
   LuPlug,
   LuTags,
@@ -131,6 +132,20 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.appearance.agentChat.width.description",
       "settings.appearance.agentChat.width.options.fixed",
       "settings.appearance.agentChat.width.options.full",
+    ],
+  },
+  {
+    id: "appearance-title-bar",
+    tab: "appearance",
+    icon: LuPanelTop,
+    labelKey: "settings.appearance.titleBar.title",
+    sectionLabelKey: "settings.items.appearance",
+    keywordKeys: [
+      "settings.appearance.titleBar.description",
+      "settings.appearance.titleBar.usageMonitor.label",
+      "settings.appearance.titleBar.usageMonitor.description",
+      "settings.appearance.titleBar.ports.label",
+      "settings.appearance.titleBar.ports.description",
     ],
   },
 ];

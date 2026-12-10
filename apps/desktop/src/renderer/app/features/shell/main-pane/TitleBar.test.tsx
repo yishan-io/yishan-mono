@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { usageMonitorPreference } from "@renderer/domains/subscription-usage/queries/usageMonitorPreference";
+import { portsControlPreference } from "@renderer/domains/terminal/queries/portsControlPreference";
 import { buildWorkspace } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TitleBar } from "./TitleBar";
@@ -70,10 +73,10 @@ vi.mock("./DaemonVersionWarning", () => ({
 }));
 
 vi.mock("../../../../domains/subscription-usage/features/usage-monitor/UsageMonitor", () => ({
-  UsageMonitor: () => null,
+  UsageMonitor: () => <div data-testid="usage-monitor" />,
 }));
 vi.mock("../../../../domains/terminal/features/ports/PortsControl", () => ({
-  PortsControl: () => null,
+  PortsControl: () => <div data-testid="ports-control" />,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -86,10 +89,14 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../../domains/session/state/sessionStore", () => ({
-  sessionStore: (selector: (state: { daemonVersion?: string; appVersion?: string }) => unknown) =>
-    selector({ daemonVersion: "1.0.0", appVersion: "1.0.0" }),
-}));
+vi.mock("../../../../domains/session/state/sessionStore", () => {
+  const state = { daemonId: "daemon-1", daemonVersion: "1.0.0", appVersion: "1.0.0" };
+  return {
+    sessionStore: Object.assign((selector: (current: typeof state) => unknown) => selector(state), {
+      getState: () => state,
+    }),
+  };
+});
 
 vi.mock("../../../../domains/workspace/queries/workspaceLookups", async () =>
   (await import("../../../../domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
@@ -132,6 +139,8 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  seedPreference(usageMonitorPreference);
+  seedPreference(portsControlPreference);
   mocked.stateRef.current = {
     projects: [remoteProject, folderProject],
     workspaces: [folderWorkspace],
@@ -157,6 +166,28 @@ describe("TitleBar", () => {
     expect(screen.getByText("Repo 1")).toBeTruthy();
     expect(screen.queryByText("project.unknown")).toBeNull();
     expect(screen.getByTestId("main-pane-workspace-selector")).toBeTruthy();
+  });
+});
+
+describe("TitleBar widgets", () => {
+  it("shows the ports control and usage monitor by default", () => {
+    render(<TitleBar />);
+    expect(screen.getByTestId("ports-control")).toBeTruthy();
+    expect(screen.getByTestId("usage-monitor")).toBeTruthy();
+  });
+
+  it("hides a widget once its switch is turned off, and shows it again when turned on", async () => {
+    render(<TitleBar />);
+    act(() => seedPreference(usageMonitorPreference, { isEnabled: false }));
+    await waitFor(() => expect(screen.queryByTestId("usage-monitor")).toBeNull());
+    expect(screen.getByTestId("ports-control")).toBeTruthy();
+
+    act(() => {
+      seedPreference(usageMonitorPreference, { isEnabled: true });
+      seedPreference(portsControlPreference, { isEnabled: false });
+    });
+    await waitFor(() => expect(screen.queryByTestId("ports-control")).toBeNull());
+    expect(screen.getByTestId("usage-monitor")).toBeTruthy();
   });
 });
 

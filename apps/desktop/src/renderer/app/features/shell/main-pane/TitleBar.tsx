@@ -1,8 +1,9 @@
 import { Box } from "@mui/material";
 import { useIsFullscreen } from "@renderer/app/contracts/fullscreen";
 import { useSidePanes } from "@renderer/app/contracts/sidePanes";
-import { UsageMonitor } from "@renderer/domains/subscription-usage";
-import { PortsControl, terminalSessionStore } from "@renderer/domains/terminal";
+import { usePreference } from "@renderer/domains/preferences";
+import { UsageMonitor, usageMonitorPreference } from "@renderer/domains/subscription-usage";
+import { PortsControl, portsControlPreference, terminalSessionStore } from "@renderer/domains/terminal";
 import { CommandsMenu, ProjectSelector, WorkspaceSelector } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
@@ -18,6 +19,9 @@ export function TitleBar() {
   const { leftCollapsed, onToggleLeftPane } = useSidePanes();
   const platform = getRendererPlatform();
   const isFullscreen = useIsFullscreen();
+  // Switched in Settings; a widget waits for its switch to load, so a hidden one never fetches.
+  const usageMonitor = usePreference(usageMonitorPreference);
+  const portsControl = usePreference(portsControlPreference);
   const runInTerminal = (workspaceId: string, launchCommand: string) => {
     terminalSessionStore.getState().open({ workspaceId, title: t("terminal.title"), launchCommand });
   };
@@ -46,8 +50,8 @@ export function TitleBar() {
       </Box>
       <Box className="electron-webkit-app-region-no-drag" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
         <CommandsMenu onRun={runInTerminal} />
-        <PortsControl />
-        <UsageMonitor />
+        {portsControl?.isEnabled ? <PortsControl /> : null}
+        {usageMonitor?.isEnabled ? <UsageMonitor /> : null}
         <DaemonVersionWarning />
       </Box>
     </PaneHeader>

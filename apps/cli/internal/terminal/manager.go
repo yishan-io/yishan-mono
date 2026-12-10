@@ -37,11 +37,14 @@ type Manager struct {
 	lastPortSnapshotKey  string
 	portScopeWorkspaceID string
 	portScanHintCh       chan struct{}
-	sessionsListenerMu   sync.RWMutex
-	onSessionsChanged    sessionLifecycleListener
-	sessionEnv           func([]string, StartRequest) []string
-	bashRCFile           string
-	exitedRetention      time.Duration
+	// portScanOff is whether the user switched the ports control off: then
+	// no periodic scan runs and no ports-changed event is sent.
+	portScanOff        atomic.Bool
+	sessionsListenerMu sync.RWMutex
+	onSessionsChanged  sessionLifecycleListener
+	sessionEnv         func([]string, StartRequest) []string
+	bashRCFile         string
+	exitedRetention    time.Duration
 }
 
 type session struct {

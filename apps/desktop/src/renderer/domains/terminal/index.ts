@@ -4,5 +4,6 @@ export { terminalSessionStore } from "./state/terminalSessionStore";
 export { terminalTabKind } from "./features/terminal-tab/terminalTabKind";
 export { TerminalSettingsView } from "./features/manage-terminal-sessions/TerminalSettingsView";
 export { PortsControl } from "./features/ports/PortsControl";
+export { portsControlPreference } from "./queries/portsControlPreference";
 export { loadTerminalSessions } from "./subscriptions/daemonSessions";
 export { startTerminalSessionSync } from "./subscriptions/terminalSessionSync";
