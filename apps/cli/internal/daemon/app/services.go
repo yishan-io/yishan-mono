@@ -68,9 +68,10 @@ type services struct {
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
+	switches := widgetSwitches{}
 	svc := &services{
 		Models:       agentcatalog.NewService(),
-		Preferences:  preferences.NewService(preferences.Deps{Store: st.Preferences}),
+		Preferences:  preferences.NewService(preferences.Deps{Store: st.Preferences, OnSet: switches.onSet}),
 		DefaultModel: defaultmodel.NewService(st.Preferences),
 		Analytics:    analytics.NewService(analytics.Deps{Store: st.Analytics}),
 		TokenUsage:   newTokenUsage(cfg, st, s, lc),
@@ -93,6 +94,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Jobs = jobs
 	var usageAgent *subscriptionAgent
 	svc.SubscriptionUsage, usageAgent = newSubscriptionUsage(cfg, in, lc)
+	switches[usageWidgetKey] = svc.SubscriptionUsage.SetEnabled
 	var agent *nativeagent.Agent
 	svc.NativeAgent, agent, svc.NativeAgentOff = newNativeAgent(cfg, in, st, svc, lc)
 	usageAgent.agent.Store(agent)
@@ -101,6 +103,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	startPullRequestAutoFix(s, in, st, svc.NativeAgent)
+	switches.loadStored(context.Background(), st.Preferences)
 	indexFileChanges(in, s, svc.Memory, lc)
 	reconcileMemoryOnStart(st, svc, lc)
 	startScheduledJobs(jobs, lc)

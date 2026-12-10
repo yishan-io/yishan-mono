@@ -14,7 +14,13 @@ type Store interface {
 }
 
 // Deps are the dependencies of the preferences service.
-type Deps struct{ Store Store }
+type Deps struct {
+	Store Store
+	// OnSet, if set, is told of each stored value after a successful Set,
+	// for the daemon work that follows a setting. The service itself still
+	// never interprets a value.
+	OnSet func(scope, key string, value json.RawMessage)
+}
 
 // Service implements the preferences RPC namespace.
 type Service struct{ deps Deps }
@@ -64,5 +70,9 @@ func (s *Service) Set(ctx context.Context, request SetParams) (Preference, error
 	if s.deps.Store == nil {
 		return Preference{}, rpc.NewError(rpc.CodeServerError, "preference store is unavailable")
 	}
-	return s.deps.Store.Set(ctx, request.Scope, request.Key, request.Value, request.InitializeOnly)
+	stored, err := s.deps.Store.Set(ctx, request.Scope, request.Key, request.Value, request.InitializeOnly)
+	if err == nil && s.deps.OnSet != nil {
+		s.deps.OnSet(request.Scope, request.Key, stored.Value)
+	}
+	return stored, err
 }

@@ -145,3 +145,32 @@ func assertStoredPreferenceResponse(t *testing.T, raw string, result any, err er
 		t.Fatalf("expected error response without result: %s", encoded)
 	}
 }
+
+func TestPreferences_OnSetGetsTheStoredValue(t *testing.T) {
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	service := preferences.NewService(preferences.Deps{
+		Store: preferencestore.NewPreferences(database),
+		OnSet: func(scope, key string, value json.RawMessage) { got = append(got, scope+"/"+key+"="+string(value)) },
+	})
+	ctx := context.Background()
+	for _, params := range []preferences.SetParams{
+		{Scope: "user", Key: "k", Value: json.RawMessage(`1`)},
+		{Scope: "user", Key: "k", Value: json.RawMessage(`2`), InitializeOnly: true},
+	} {
+		if _, err := service.Set(ctx, params); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, _ = service.Set(ctx, preferences.SetParams{Scope: "user", Key: "k"}) // invalid: no value
+	if strings.Join(got, ",") != "user/k=1,user/k=1" {
+		t.Errorf("OnSet got %v, want the stored value of each successful Set", got)
+	}
+}

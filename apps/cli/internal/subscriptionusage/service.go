@@ -3,6 +3,7 @@ package subscriptionusage
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -54,6 +55,12 @@ type Service struct {
 	// saves serialises writes of the state file.
 	saves sync.Mutex
 
+	// enabled is whether the background polls and feed reads run; the
+	// user turns it off with the usage monitor in Settings.
+	enabled atomic.Bool
+	// resumed wakes the background checks when they are turned back on.
+	resumed chan struct{}
+
 	cancel context.CancelFunc
 	done   chan struct{}
 }
@@ -63,7 +70,8 @@ func NewService(deps Deps) *Service {
 	if deps.Now == nil {
 		deps.Now = time.Now
 	}
-	s := &Service{deps: deps, snapshots: make(map[Family]Snapshot)}
+	s := &Service{deps: deps, snapshots: make(map[Family]Snapshot), resumed: make(chan struct{}, 1)}
+	s.enabled.Store(true)
 	if deps.StatePath != "" {
 		saved, err := loadState(deps.StatePath)
 		if err != nil {

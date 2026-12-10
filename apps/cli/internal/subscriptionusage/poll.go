@@ -37,6 +37,20 @@ func (s *Service) Start() {
 	go s.run(ctx)
 }
 
+// SetEnabled turns the background polls and feed reads on or off. Passive
+// readings that Record gets from elsewhere are kept either way. Turning them
+// back on reads the feeds and polls the families that are due at once, so the
+// usage shown is fresh.
+func (s *Service) SetEnabled(enabled bool) {
+	if s.enabled.Swap(enabled) == enabled || !enabled {
+		return
+	}
+	select {
+	case s.resumed <- struct{}{}:
+	default:
+	}
+}
+
 // Close stops the background checks and waits for the one running.
 func (s *Service) Close() {
 	if s.cancel == nil {
@@ -54,18 +68,33 @@ func (s *Service) run(ctx context.Context) {
 	defer feedTicker.Stop()
 	firstPoll := time.NewTimer(firstPollDelay)
 	defer firstPoll.Stop()
-	s.readFeeds()
+	s.readFeedsIfEnabled()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-feedTicker.C:
-			s.readFeeds()
+			s.readFeedsIfEnabled()
 		case <-firstPoll.C:
-			s.pollFamilies(ctx, s.missing)
+			s.pollFamiliesIfEnabled(ctx, s.missing)
 		case <-pollTicker.C:
-			s.pollFamilies(ctx, s.stale)
+			s.pollFamiliesIfEnabled(ctx, s.stale)
+		case <-s.resumed:
+			s.readFeedsIfEnabled()
+			s.pollFamiliesIfEnabled(ctx, s.due)
 		}
+	}
+}
+
+func (s *Service) readFeedsIfEnabled() {
+	if s.enabled.Load() {
+		s.readFeeds()
+	}
+}
+
+func (s *Service) pollFamiliesIfEnabled(ctx context.Context, due func(Family) bool) {
+	if s.enabled.Load() {
+		s.pollFamilies(ctx, due)
 	}
 }
 
@@ -90,6 +119,9 @@ func (s *Service) missing(family Family) bool {
 	_, ok := s.snapshots[family]
 	return !ok
 }
+
+// due reports whether family has no snapshot yet or a stale one.
+func (s *Service) due(family Family) bool { return s.missing(family) || s.stale(family) }
 
 // stale reports whether family's last check is older than staleAfter.
 func (s *Service) stale(family Family) bool {
