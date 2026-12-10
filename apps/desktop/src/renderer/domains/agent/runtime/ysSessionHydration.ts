@@ -30,6 +30,7 @@ export function applyYsSnapshot(sessionId: string, snapshot: SessionSnapshot): v
   if (snapshot.models) {
     store.setAvailableModels(sessionId, snapshot.models.map(toAgentModel));
   }
+
   if (snapshot.model) {
     store.setCurrentModel(sessionId, toAgentModel(snapshot.model));
   }
