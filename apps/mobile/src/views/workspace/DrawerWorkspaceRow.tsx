@@ -18,10 +18,13 @@ type Props = {
   sessions: WorkspaceSession[];
   isCurrent: boolean;
   onPress: (workspaceId: string) => void;
+  /** Asks to close the workspace; left out for one that cannot be closed. */
+  onLongPress?: () => void;
 };
 
 /** One workspace in the drawer, or a folder project with its one workspace: agents' status, name, tabs and changes. */
-export default function DrawerWorkspaceRow({ nodeId, workspace, project, sessions, isCurrent, onPress }: Props) {
+export default function DrawerWorkspaceRow(props: Props) {
+  const { nodeId, workspace, project, sessions, isCurrent, onPress, onLongPress } = props;
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const { additions, deletions } = useWorkspaceChanges(nodeId, workspace);
@@ -38,6 +41,7 @@ export default function DrawerWorkspaceRow({ nodeId, workspace, project, session
     <Pressable
       style={[styles.row, isCurrent ? { backgroundColor: tokens.colors.actionSelected } : null]}
       onPress={() => onPress(workspace.id)}
+      onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityState={{ selected: isCurrent }}
     >

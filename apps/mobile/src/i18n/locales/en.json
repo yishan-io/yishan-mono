@@ -203,6 +203,13 @@
         "waiting": "Waiting",
         "skipped": "Skipped"
       }
+    },
+    "close": {
+      "title": "Close workspace {{name}}?",
+      "message": "Its folder is removed, with any changes not committed.",
+      "removeBranch": "Close and remove branch",
+      "keepBranch": "Close, keep branch",
+      "failed": "Could not close {{name}}"
     }
   },
   "changes": {

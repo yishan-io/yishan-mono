@@ -1,9 +1,21 @@
+import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { router } from "expo-router";
 import { Plus, Settings } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import {
+  Alert,
+  Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { errorText } from "@/i18n/errorText";
 import { shortNodeId } from "@/nodes/nodes";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ComputerIcon from "@/views/icon/ComputerIcon";
@@ -31,6 +43,7 @@ type Props = {
   onOpenSession: (session: WorkspaceSession) => void;
   onChangeComputer: () => void;
   onNewWorkspace: () => void;
+  onCloseWorkspace: (workspaceId: string, removeBranch: boolean) => Promise<void>;
 };
 
 /** The desktop's left pane on the phone: sessions waiting for the user, then workspaces by project; a folder is one row. */
@@ -45,6 +58,19 @@ export default function WorkspaceDrawer(props: Props) {
   const workspaces = indexWorkspaces(projects);
   const sessionsOf = (workspaceId: string) => sessions.filter((session) => session.workspaceId === workspaceId);
   const projectName = [styles.projectName, { color: tokens.colors.textSecondary }];
+  // As the desktop's close dialog, whose "also remove the branch" is checked at first.
+  const askToClose = (workspace: WorkspaceRecord, project: DrawerProject) => {
+    const name = workspaceLabel(workspace, project);
+    const close = (removeBranch: boolean) =>
+      void props
+        .onCloseWorkspace(workspace.id, removeBranch)
+        .catch((error) => Alert.alert(t("workspace.close.failed", { name }), errorText(error, t)));
+    Alert.alert(t("workspace.close.title", { name }), t("workspace.close.message"), [
+      { text: t("workspace.close.removeBranch"), style: "destructive", onPress: () => close(true) },
+      { text: t("workspace.close.keepBranch"), onPress: () => close(false) },
+      { text: t("common.actions.cancel"), style: "cancel" },
+    ]);
+  };
   const openSettings = () => {
     onClose();
     router.push("/settings");
@@ -122,6 +148,7 @@ export default function WorkspaceDrawer(props: Props) {
                     nodeId={nodeId}
                     workspace={workspace}
                     project={project}
+                    onLongPress={workspace.kind === "primary" ? undefined : () => askToClose(workspace, project)}
                     sessions={sessionsOf(workspace.id)}
                     isCurrent={workspace.id === currentWorkspaceId}
                     onPress={props.onOpenWorkspace}

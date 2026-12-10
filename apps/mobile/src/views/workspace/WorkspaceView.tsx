@@ -15,6 +15,7 @@ import TerminalTabView from "@/views/terminal/TerminalTabView";
 import TabSwitcher from "@/views/workspace/TabSwitcher";
 import WorkspaceDrawer from "@/views/workspace/WorkspaceDrawer";
 import WorkspaceHeader from "@/views/workspace/WorkspaceHeader";
+import { closeWorkspace } from "@/workspaces/closeWorkspaceActions";
 import { type DrawerProject, indexWorkspaces } from "@/workspaces/drawerSections";
 import { closeTab, openNewTab } from "@/workspaces/tabActions";
 import {
@@ -129,6 +130,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
         onOpenSession={handleOpenSession}
         onChangeComputer={leaveNode}
         onNewWorkspace={() => showNewWorkspace(true)}
+        onCloseWorkspace={(id, removeBranch) => closeWorkspace(nodeId, projects, id, removeBranch)}
       />
       <NewWorkspaceView nodeId={nodeId} isOpen={isNewWorkspaceOpen} onClose={() => showNewWorkspace(false)} />
     </SafeAreaView>

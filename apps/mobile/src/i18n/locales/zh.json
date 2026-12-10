@@ -201,6 +201,13 @@
         "waiting": "等待中",
         "skipped": "已跳过"
       }
+    },
+    "close": {
+      "title": "关闭工作区「{{name}}」？",
+      "message": "它的文件夹会被删除，没有提交的改动也会一起删除。",
+      "removeBranch": "关闭并删除分支",
+      "keepBranch": "关闭，保留分支",
+      "failed": "无法关闭「{{name}}」"
     }
   },
   "changes": {
