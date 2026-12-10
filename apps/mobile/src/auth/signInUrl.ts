@@ -1,7 +1,7 @@
 import { SignInError } from "@/auth/errors";
 
-/** Sign-in providers api-service supports. */
-export type SignInProvider = "github" | "google";
+/** The sign-in providers Yishan offers: Google only. */
+export type SignInProvider = "google";
 
 // React Native's URL/URLSearchParams leave most methods unimplemented, so query strings are
 // built and read by hand here.

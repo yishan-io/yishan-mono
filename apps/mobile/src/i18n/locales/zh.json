@@ -24,7 +24,6 @@
     "title": "Yishan",
     "prompt": "登录后查看你的电脑和工作区。",
     "expired": "登录已过期。请重新登录以查看你的电脑。",
-    "github": "使用 GitHub 登录",
     "google": "使用 Google 登录"
   },
   "nodes": {

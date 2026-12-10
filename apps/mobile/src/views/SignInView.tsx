@@ -1,13 +1,15 @@
 import { errorText } from "@/i18n/errorText";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text } from "react-native";
 
 import { signIn } from "@/auth/authActions";
 import type { SignInProvider } from "@/auth/signInUrl";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ActionButton from "@/views/ActionButton";
 import ScreenContainer from "@/views/ScreenContainer";
+
+const APP_ICON = require("../../assets/icon.png");
 
 /** Sign-in screen; with `isExpired` it explains that the previous sign-in ran out. */
 export default function SignInView({ isExpired }: { isExpired: boolean }) {
@@ -31,17 +33,16 @@ export default function SignInView({ isExpired }: { isExpired: boolean }) {
     [t],
   );
 
-  const handleGithub = useCallback(() => handleSignIn("github"), [handleSignIn]);
   const handleGoogle = useCallback(() => handleSignIn("google"), [handleSignIn]);
 
   return (
     <ScreenContainer>
+      <Image source={APP_ICON} style={styles.logo} accessibilityIgnoresInvertColors />
       <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>{t("signIn.title")}</Text>
       <Text style={[styles.message, { color: tokens.colors.textSecondary }]}>
         {isExpired ? t("signIn.expired") : t("signIn.prompt")}
       </Text>
-      <ActionButton label={t("signIn.github")} onPress={handleGithub} isDisabled={isSigningIn} />
-      <ActionButton label={t("signIn.google")} onPress={handleGoogle} isDisabled={isSigningIn} variant="secondary" />
+      <ActionButton label={t("signIn.google")} onPress={handleGoogle} isDisabled={isSigningIn} />
       {isSigningIn ? <ActivityIndicator color={tokens.colors.primary} /> : null}
       {errorMessage ? (
         <Text style={[styles.message, { color: tokens.colors.textSecondary }]}>{errorMessage}</Text>
@@ -51,6 +52,8 @@ export default function SignInView({ isExpired }: { isExpired: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  // The app icon with the corners iOS gives it on the home screen.
+  logo: { width: 88, height: 88, borderRadius: 20 },
   title: {
     fontSize: 32,
     fontWeight: "700",

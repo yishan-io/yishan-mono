@@ -24,7 +24,6 @@
     "title": "Yishan",
     "prompt": "Sign in to see your computers and workspaces.",
     "expired": "Your sign-in has expired. Sign in again to see your computers.",
-    "github": "Sign in with GitHub",
     "google": "Sign in with Google"
   },
   "nodes": {
