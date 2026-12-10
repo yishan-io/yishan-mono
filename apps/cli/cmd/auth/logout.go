@@ -1,4 +1,4 @@
-package cmd
+package auth
 
 import (
 	"context"
@@ -7,43 +7,45 @@ import (
 	"os"
 	"strings"
 	"yishan/apps/cli/internal/account"
+	"yishan/apps/cli/internal/platform/config"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
 
 	"github.com/spf13/cobra"
 )
 
-var logoutCmd = &cobra.Command{
-	Use:   "logout",
-	Short: "Logout and clear local auth credentials",
-	Long: `Revoke the active refresh token on the server and remove local credentials.
+func newLogoutCommand(deps *cmdutil.Deps) *cobra.Command {
+	command := &cobra.Command{
+		Use:   "logout",
+		Short: "Logout and clear local auth credentials",
+		Long: `Revoke the active refresh token on the server and remove local credentials.
 
 If token revocation fails (e.g. due to a network error) local credentials are
 cleared anyway. Environment-variable credentials (YISHAN_API_TOKEN,
 YISHAN_API_REFRESH_TOKEN) are not affected — unset them manually to fully
 sign out of the current shell.`,
-	Example: `  yishan logout`,
-	RunE: func(cmd *cobra.Command, _ []string) error {
-		err := executeLogout(func(refreshToken string) error {
-			_, err := deps.APIClient.RevokeToken(refreshToken)
+		Example: `  yishan logout`,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			err := executeLogout(&deps.Config, func(refreshToken string) error {
+				_, err := deps.APIClient.RevokeToken(refreshToken)
+				return err
+			}, cmd.ErrOrStderr())
+			if err == nil {
+				signOutDaemon(cmd.Context(), cmd.ErrOrStderr())
+			}
 			return err
-		}, cmd.ErrOrStderr())
-		if err == nil {
-			signOutDaemon(cmd.Context(), cmd.ErrOrStderr())
-		}
-		return err
-	},
-}
-
-func init() {
-	rootCmd.AddCommand(logoutCmd)
+		},
+	}
+	return command
 }
 
 func executeLogout(
+	cfg *config.Config,
 	revokeToken func(refreshToken string) error,
 	stderrWriter interface{ Write([]byte) (int, error) },
 ) error {
-	refreshToken := deps.Config.API.RefreshToken
+	refreshToken := cfg.API.RefreshToken
 	if refreshToken != "" {
 		if err := revokeToken(refreshToken); err != nil {
 			_, _ = fmt.Fprintf(
@@ -54,7 +56,7 @@ func executeLogout(
 		}
 	}
 
-	storedCredentials, err := account.HasStoredCredentials(deps.Config.ConfigPath)
+	storedCredentials, err := account.HasStoredCredentials(cfg.ConfigPath)
 	if err != nil {
 		return err
 	}
@@ -65,7 +67,7 @@ func executeLogout(
 		return output.PrintAny(map[string]string{"status": "ok", "message": "already logged out"})
 	}
 
-	if err := account.ClearStoredCredentials(&deps.Config); err != nil {
+	if err := account.ClearStoredCredentials(cfg); err != nil {
 		return err
 	}
 

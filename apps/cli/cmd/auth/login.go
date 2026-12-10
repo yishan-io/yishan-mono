@@ -1,10 +1,12 @@
-package cmd
+package auth
 
 import (
 	"context"
 	"fmt"
 	"yishan/apps/cli/internal/account"
+	"yishan/apps/cli/internal/platform/config"
 
+	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/account/login"
 	"yishan/apps/cli/internal/cloudapi"
@@ -13,53 +15,52 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var loginCmd = &cobra.Command{
-	Use:   "login",
-	Short: "Login via OAuth in browser",
-	Long: `Authenticate with Yishan via an OAuth browser flow.
+func newLoginCommand(deps *cmdutil.Deps) *cobra.Command {
+	command := &cobra.Command{
+		Use:   "login",
+		Short: "Login via OAuth in browser",
+		Long: `Authenticate with Yishan via an OAuth browser flow.
 
 Opens your default browser to complete authentication with the selected
 provider. On success the access and refresh tokens are persisted to the
 local credential file and the local daemon node is registered with the API.`,
-	Example: `  yishan login
+		Example: `  yishan login
   yishan login --provider github`,
-	RunE: func(cmd *cobra.Command, _ []string) error {
-		provider, err := cmd.Flags().GetString("provider")
-		if err != nil {
-			return err
-		}
-		if provider != "google" && provider != "github" {
-			return fmt.Errorf("unsupported provider %q (allowed: google, github)", provider)
-		}
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			provider, err := cmd.Flags().GetString("provider")
+			if err != nil {
+				return err
+			}
+			if provider != "google" && provider != "github" {
+				return fmt.Errorf("unsupported provider %q (allowed: google, github)", provider)
+			}
 
-		result, err := login.RunBrowserFlow(context.Background(), login.FlowConfig{
-			BaseURL:  deps.Config.API.BaseURL,
-			Provider: provider,
-		})
-		if err != nil {
-			return err
-		}
+			result, err := login.RunBrowserFlow(context.Background(), login.FlowConfig{
+				BaseURL:  deps.Config.API.BaseURL,
+				Provider: provider,
+			})
+			if err != nil {
+				return err
+			}
 
-		if err := persistLoginTokens(cmd, result); err != nil {
-			return err
-		}
+			if err := persistLoginTokens(cmd, &deps.Config, result); err != nil {
+				return err
+			}
 
-		return output.PrintAny(map[string]string{"status": "ok", "message": "login successful"})
-	},
-}
-
-func init() {
-	rootCmd.AddCommand(loginCmd)
-	loginCmd.Flags().String("provider", "google", "oauth provider (google|github)")
+			return output.PrintAny(map[string]string{"status": "ok", "message": "login successful"})
+		},
+	}
+	command.Flags().String("provider", "google", "oauth provider (google|github)")
+	return command
 }
 
 // persistLoginTokens stores the tokens of a new login and warns when the
 // running daemon could not take them.
-func persistLoginTokens(cmd *cobra.Command, result login.FlowResult) error {
+func persistLoginTokens(cmd *cobra.Command, cfg *config.Config, result login.FlowResult) error {
 	warning, err := account.LoginTokens{
 		Link:         account.LocalDaemonLink(),
-		Config:       &deps.Config,
-		PersistLocal: account.New(&deps.Config).PersistAuthTokens,
+		Config:       cfg,
+		PersistLocal: account.New(cfg).PersistAuthTokens,
 	}.Persist(cmd.Context(), cloudapi.TokenUpdate{
 		AccessToken:           result.AccessToken,
 		RefreshToken:          result.RefreshToken,
