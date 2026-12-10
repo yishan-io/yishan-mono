@@ -6,6 +6,7 @@ import { isAgentSessionBusy } from "../../../chat/types";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";
+import { PermissionModeControl } from "./PermissionModeControl";
 import { RoundButton } from "./RoundButton";
 import { SessionModelSelector } from "./SessionModelSelector";
 
@@ -18,7 +19,7 @@ type Props = {
   onSubmit: () => void;
 };
 
-/** The composer action bar: model selector, usage details, stop/submit. */
+/** The composer action bar: model selector, Claude's permission mode, usage details, stop/submit. */
 export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCompact, onSubmit }: Props) {
   const { t } = useTranslation();
   const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
@@ -35,6 +36,7 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 4, px: 1, minHeight: 18 }}>
       <SessionModelSelector tabId={tabId} />
+      <PermissionModeControl tabId={tabId} />
       <UsageSummary
         tabId={tabId}
         compactDisabled={sessionState !== "idle" || !sessionId || isManualCompactPending}

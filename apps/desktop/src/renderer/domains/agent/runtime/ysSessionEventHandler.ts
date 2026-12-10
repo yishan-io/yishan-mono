@@ -103,6 +103,9 @@ function applyStateEvent(tabId: string, event: AgentSessionEvent, effects: YsSes
     case "model_changed":
       store.setCurrentModel(tabId, toAgentModel(event.model));
       return;
+    case "permission_mode_changed":
+      store.setPermissionMode(tabId, event.mode);
+      return;
     case "thinking_level_changed":
       store.setThinkingLevel(tabId, event.level);
       return;

@@ -74,6 +74,12 @@ describe("applyYsSessionEvent", () => {
     expect(effects.refreshStats).toHaveBeenCalledTimes(1);
   });
 
+  it("follows a Claude Code chat's permission mode", () => {
+    expect(session().permissionMode).toBeNull();
+    apply({ type: "permission_mode_changed", mode: "acceptEdits" });
+    expect(session().permissionMode).toBe("acceptEdits");
+  });
+
   it("keeps a streamed reply once when its end arrives again or history is read", () => {
     apply(
       { type: "message_start", message: assistant([]) },

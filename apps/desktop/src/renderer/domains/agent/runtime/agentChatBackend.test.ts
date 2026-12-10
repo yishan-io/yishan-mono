@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   rename: vi.fn(async () => ({})),
   respondUi: vi.fn(async () => ({})),
   getState: vi.fn(async () => ({ sessionFile: "/ys.jsonl" })),
+  setPermissionMode: vi.fn(async ({ mode }: { mode: string }) => ({ mode })),
 }));
 
 vi.mock("@renderer/transport/daemon", () =>
@@ -19,6 +20,7 @@ vi.mock("@renderer/transport/daemon", () =>
     "agentSession.rename": mocks.rename,
     "agentSession.respondUi": mocks.respondUi,
     "agentSession.getState": mocks.getState,
+    "agentSession.setPermissionMode": mocks.setPermissionMode,
   })),
 );
 
@@ -91,5 +93,17 @@ describe("getAgentChatBackend for a Claude Code chat", () => {
     expect(mocks.rename).not.toHaveBeenCalled();
     await expect(getAgentChatBackend(id).setModel(id, "anthropic", "opus")).rejects.toThrow();
     await expect(getAgentChatBackend(id).compact(id)).rejects.toThrow();
+  });
+
+  it("switches the permission mode and shows the mode Claude reports", async () => {
+    const id = claudeId();
+    await getAgentChatBackend(id).setPermissionMode(id, "plan");
+    expect(mocks.setPermissionMode).toHaveBeenCalledWith({ sessionId: id, mode: "plan" });
+    expect(agentChatStore.getState().sessionsByTabId[id]?.permissionMode).toBe("plan");
+  });
+
+  it("offers no permission mode to the Yishan agent", async () => {
+    await expect(getAgentChatBackend("ys").setPermissionMode("ys", "plan")).rejects.toThrow();
+    expect(mocks.setPermissionMode).not.toHaveBeenCalled();
   });
 });

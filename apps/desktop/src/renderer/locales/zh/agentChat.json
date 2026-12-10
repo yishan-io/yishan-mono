@@ -314,6 +314,20 @@
     "claude": {
       "title": "Claude Code",
       "unsupported": "Claude Code 聊天暂不支持此操作。"
+    },
+    "permissionMode": {
+      "current": "权限模式：{{mode}}",
+      "options": "权限模式选项",
+      "modes": {
+        "default": "操作前询问",
+        "acceptEdits": "自动接受编辑",
+        "plan": "仅规划"
+      },
+      "descriptions": {
+        "default": "Claude 修改文件或运行命令前先询问",
+        "acceptEdits": "Claude 直接修改文件，运行命令仍需批准",
+        "plan": "Claude 只探索并提出计划，不做任何修改"
+      }
     }
   }
 }

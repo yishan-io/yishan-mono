@@ -117,6 +117,8 @@ export type AgentSessionEvent =
   | { type: "ui_notify"; message: string; level: "info" | "warning" | "error" }
   | { type: "model_changed"; model: AgentSessionModelInfo }
   | { type: "thinking_level_changed"; level: string }
+  /** A Claude Code session's permission mode changed: switched from a client or by Claude itself. */
+  | { type: "permission_mode_changed"; mode: string }
   | { type: "session_info"; name: string }
   | { type: "session_end"; reason: "stopped" | "crashed" | "host_error"; errorMessage?: string }
   | {

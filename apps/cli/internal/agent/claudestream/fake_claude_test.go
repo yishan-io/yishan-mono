@@ -16,6 +16,9 @@ const (
 	fakeFixtureEnv = "CLAUDESTREAM_FAKE_FIXTURE"
 	fakeArgsEnv    = "CLAUDESTREAM_FAKE_ARGS"
 	fakeCrashEnv   = "CLAUDESTREAM_FAKE_CRASH"
+	// fakeAnswersEnv names a file that gets every control_response the
+	// session writes, one per line.
+	fakeAnswersEnv = "CLAUDESTREAM_FAKE_ANSWERS"
 )
 
 func TestMain(m *testing.M) {
@@ -74,13 +77,16 @@ func runFakeClaude(fixture string) int {
 		_ = json.Unmarshal(in.Bytes(), &msg)
 		_ = json.Unmarshal(in.Bytes(), &input)
 		marker := msg.marker("send")
+		if marker == "send control_response" {
+			recordAnswer(in.Bytes())
+		}
 		if marker == "send user" && os.Getenv(fakeCrashEnv) != "" {
 			fmt.Println(`{"type":"system","subtype":"init","model":"claude-haiku-5-5"}`)
 			fmt.Fprintln(os.Stderr, "fake claude: boom")
 			return 3
 		}
 		for next < len(segments) && segments[next].send != marker {
-			next++ // skip inputs the session does not send, such as permission answers
+			next++ // skip inputs the session does not send
 		}
 		if next == len(segments) {
 			continue
@@ -91,7 +97,22 @@ func runFakeClaude(fixture string) int {
 	return 0
 }
 
-// replay writes the lines, giving the first control response the request's id.
+func recordAnswer(raw []byte) {
+	path := os.Getenv(fakeAnswersEnv)
+	if path == "" {
+		return
+	}
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	_, _ = file.Write(append(append([]byte(nil), raw...), '\n'))
+}
+
+// replay writes the lines, giving the first control response the request's
+// id. The CLI's own control requests (can_use_tool) go out as recorded; the
+// segment of the session's answer replays what followed.
 func replay(lines []json.RawMessage, requestID string) {
 	out := bufio.NewWriter(os.Stdout)
 	defer out.Flush()
@@ -102,9 +123,6 @@ func replay(lines []json.RawMessage, requestID string) {
 		if msg.Type == "control_response" && !answered && requestID != "" {
 			answered = true
 			raw = withRequestID(raw, requestID)
-		}
-		if msg.Type == "control_request" {
-			continue // the CLI's own asks need an answer this fake does not wait for
 		}
 		_, _ = out.Write(append(raw, '\n'))
 	}

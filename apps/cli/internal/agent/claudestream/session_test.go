@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
 type recorder struct {
@@ -29,6 +30,12 @@ func (r *recorder) add(event conversation.Event) {
 	case r.signal <- struct{}{}:
 	default:
 	}
+}
+
+func (r *recorder) snapshot() []conversation.Event {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]conversation.Event(nil), r.events...)
 }
 
 // waitSettled waits until n runs settled.
@@ -57,7 +64,12 @@ func (r *recorder) waitSettled(t *testing.T, n int) []conversation.Event {
 }
 
 type fakeSetup struct {
-	fixture    string
+	fixture string
+	// fixturePath replaces fixture with a file outside testdata.
+	fixturePath string
+	ui          ui.Port
+	// answers gets the control responses the session wrote.
+	answers    string
 	transcript string // returned by Options.Transcript
 	crash      bool
 }
@@ -72,14 +84,20 @@ func openFake(t *testing.T, setup fakeSetup) (*Session, *recorder, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if setup.fixturePath != "" {
+		fixture = setup.fixturePath
+	}
 	argsFile := filepath.Join(t.TempDir(), "args")
 	env := append(os.Environ(), fakeFixtureEnv+"="+fixture, fakeArgsEnv+"="+argsFile, "CLAUDECODE=1")
 	if setup.crash {
 		env = append(env, fakeCrashEnv+"=1")
 	}
+	if setup.answers != "" {
+		env = append(env, fakeAnswersEnv+"="+setup.answers)
+	}
 	session, err := Open(context.Background(), Options{
 		SessionID: "00000000-0000-4000-8000-000000000001", CWD: t.TempDir(), Binary: exe, Env: env,
-		Transcript: func() (string, error) { return setup.transcript, nil },
+		Transcript: func() (string, error) { return setup.transcript, nil }, UI: setup.ui,
 	})
 	if err != nil {
 		t.Fatalf("open: %v", err)

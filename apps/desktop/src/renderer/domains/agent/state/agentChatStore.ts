@@ -63,6 +63,7 @@ export type AgentChatStoreState = {
   setAvailableModels: (tabId: string, models: AgentModel[]) => void;
   setCurrentModel: (tabId: string, model: AgentModel) => void;
   setThinkingLevel: (tabId: string, level: string) => void;
+  setPermissionMode: (tabId: string, mode: string | null) => void;
   recordSessionStatsRequest: (tabId: string, requestId: string) => void;
   setSessionStats: (tabId: string, stats: AgentSessionStats | null, requestId?: string) => void;
   setQueue: (tabId: string, queue: AgentQueueState) => void;
@@ -288,6 +289,14 @@ export const agentChatStore = create<AgentChatStoreState>()(
         const session = state.sessionsByTabId[tabId];
         if (!session) return;
         session.thinkingLevel = level;
+      });
+    },
+
+    setPermissionMode: (tabId, mode) => {
+      set((state) => {
+        const session = state.sessionsByTabId[tabId];
+        if (!session) return;
+        session.permissionMode = mode;
       });
     },
 

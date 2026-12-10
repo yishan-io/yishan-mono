@@ -1,6 +1,7 @@
 import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import { agentSessionStore } from "../state/agentSessionStore";
+import { setClaudePermissionMode } from "./claudeCommands";
 import {
   abortYsRun,
   compactYsSession,
@@ -45,6 +46,8 @@ type AgentChatBackend = {
   compact(id: string): Promise<void>;
   setModel(id: string, provider: string, modelId: string): Promise<void>;
   setThinkingLevel(id: string, level: string): Promise<void>;
+  /** Switches a Claude Code chat's permission mode; the Yishan agent has none. */
+  setPermissionMode(id: string, mode: string): Promise<void>;
   /** Answers the pending question with an option value, a confirmation, or a cancel. */
   respondToUiRequest(id: string, requestId: string, response: UiResponse): Promise<void>;
   /** Answers a pending choice with the user's own text instead of an option. */
@@ -69,6 +72,7 @@ const ysBackend: AgentChatBackend = {
   compact: (id) => compactYsSession(id),
   setModel: (id, provider, modelId) => setYsModel(id, provider, modelId),
   setThinkingLevel: (id, level) => setYsThinkingLevel(id, level),
+  setPermissionMode: () => Promise.reject(new Error("The Yishan agent has no permission mode")),
   respondToUiRequest: (id, requestId, response) => respondToYsUiRequest(id, requestId, response),
   respondWithCustomText: (id, requestId, text) => respondToYsUiRequest(id, requestId, { customText: text }),
   onProviderSaved: (id) => loadYsModels(id),
@@ -93,6 +97,7 @@ const claudeBackend: AgentChatBackend = {
   compact: unsupportedInClaudeChat,
   setModel: unsupportedInClaudeChat,
   setThinkingLevel: unsupportedInClaudeChat,
+  setPermissionMode: (id, mode) => setClaudePermissionMode(id, mode),
   onProviderSaved: async () => undefined,
 };
 

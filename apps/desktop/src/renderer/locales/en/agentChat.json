@@ -321,6 +321,20 @@
     "claude": {
       "title": "Claude Code",
       "unsupported": "This control is not available in a Claude Code chat yet."
+    },
+    "permissionMode": {
+      "current": "Permission mode: {{mode}}",
+      "options": "Permission mode options",
+      "modes": {
+        "default": "Ask before acting",
+        "acceptEdits": "Accept edits",
+        "plan": "Plan only"
+      },
+      "descriptions": {
+        "default": "Claude asks before it edits files or runs commands",
+        "acceptEdits": "Claude edits files without asking; commands still need approval",
+        "plan": "Claude explores and proposes a plan without changing anything"
+      }
     }
   }
 }

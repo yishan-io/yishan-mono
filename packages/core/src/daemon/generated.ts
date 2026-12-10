@@ -290,6 +290,10 @@ export type AgentSessionOpenSubagentParams = {
   tabId?: string;
 };
 
+export type AgentSessionPermissionModeResult = {
+  mode: string;
+};
+
 export type AgentSessionPromptParams = {
   sessionId: string;
   text: string;
@@ -364,6 +368,11 @@ export type AgentSessionSetModelParams = {
 
 export type AgentSessionSetModelResult = {
   model: AgentSessionModelInfo;
+};
+
+export type AgentSessionSetPermissionModeParams = {
+  sessionId: string;
+  mode: string;
 };
 
 export type AgentSessionSetThinkingLevelParams = {
@@ -2097,6 +2106,7 @@ export type DaemonMethods = {
   "agentSession.saveRole": { params: AgentSessionSaveRoleParams; result: AgentSessionSaveRoleResult };
   "agentSession.setDefaultModel": { params: DefaultModel; result: DefaultModel };
   "agentSession.setModel": { params: AgentSessionSetModelParams; result: AgentSessionSetModelResult };
+  "agentSession.setPermissionMode": { params: AgentSessionSetPermissionModeParams; result: AgentSessionPermissionModeResult };
   "agentSession.setThinkingLevel": { params: AgentSessionSetThinkingLevelParams; result: AgentSessionThinkingLevelResult };
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };
   "agentSession.startSubagent": { params: AgentSessionStartSubagentParams; result: AgentSessionStartSubagentResult };

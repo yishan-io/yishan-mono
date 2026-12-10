@@ -39,6 +39,8 @@ export type AgentChatSessionData = {
   availableModels: AgentModel[];
   currentModel: AgentModel | null;
   thinkingLevel: string | null;
+  /** A Claude Code chat's permission mode; null for the Yishan agent, which has none. */
+  permissionMode: string | null;
   sessionStats: AgentSessionStats | null;
   usageLedger: ReturnType<typeof createAgentChatUsageLedger>;
   /** Messages received live that no history response has contained yet. */
@@ -74,6 +76,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     availableModels: [],
     currentModel: null,
     thinkingLevel: null,
+    permissionMode: null,
     sessionStats: null,
     usageLedger: createAgentChatUsageLedger(),
     unconfirmedMessageIds: {},

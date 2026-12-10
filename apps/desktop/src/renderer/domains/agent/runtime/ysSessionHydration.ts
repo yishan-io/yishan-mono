@@ -27,6 +27,7 @@ export function applyYsSnapshot(sessionId: string, snapshot: SessionSnapshot): v
     store.setCurrentModel(sessionId, toAgentModel(snapshot.model));
   }
   store.setThinkingLevel(sessionId, snapshot.thinkingLevel);
+  store.setPermissionMode(sessionId, snapshot.permissionMode ?? null);
   store.setQueue(sessionId, { steering: [...snapshot.queue.steering], followUp: [...snapshot.queue.followUp] });
   const chat = agentSessionStore.getState().sessions[sessionId];
   // The daemon keeps the name; a restored chat knows it only from here.
