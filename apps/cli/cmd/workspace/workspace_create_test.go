@@ -137,7 +137,11 @@ type workspaceCreateFlowClient struct {
 	payload      json.RawMessage
 }
 
-func (c *workspaceCreateFlowClient) Call(method string, _ any, out any) error {
+func (c *workspaceCreateFlowClient) Call(method string, params any, out any) error {
+	return c.CallContext(context.Background(), method, params, out)
+}
+
+func (c *workspaceCreateFlowClient) CallContext(_ context.Context, method string, _ any, out any) error {
 	if method == "workspace.create" {
 		encoded := []byte(`{"id":"ws-flow","status":"creating"}`)
 		if err := json.Unmarshal(encoded, out); err != nil {
@@ -147,7 +151,6 @@ func (c *workspaceCreateFlowClient) Call(method string, _ any, out any) error {
 	}
 	return nil
 }
-func (c *workspaceCreateFlowClient) CallContext(context.Context, string, any, any) error { return nil }
 func (c *workspaceCreateFlowClient) SetNotificationHandler(handler func(string, json.RawMessage)) {
 	c.notification = handler
 }

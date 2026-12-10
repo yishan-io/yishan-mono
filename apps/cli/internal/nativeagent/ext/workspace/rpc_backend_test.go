@@ -7,12 +7,18 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
+
+// frontendEvent is one event of the daemon's frontend event stream.
+type frontendEvent struct {
+	Topic   string          `json:"topic"`
+	Payload json.RawMessage `json:"payload"`
+}
 
 // fakeDaemon answers the workspace methods. On workspace.create it pushes
 // the events of events (in order, before it returns the id) to the
@@ -123,7 +129,7 @@ func TestRPCBackendCreateWaitsForCompletionAndReportsProgress(t *testing.T) {
 	if strings.Join(steps, ",") != "worktree" {
 		t.Fatalf("steps = %v", steps)
 	}
-	command := daemon.params[rpc.MethodWorkspaceCreate].(workspace.CreateCommand)
+	command := daemon.params[rpc.MethodWorkspaceCreate].(daemonrpc.CreateRequest)
 	if command.Branch != "fix" || command.TaskRun == nil || command.TaskRun.AgentKind != "claude" ||
 		command.TaskRun.Prompt != "Execute Task T-1" {
 		t.Fatalf("command = %+v", command)
@@ -137,21 +143,21 @@ func TestRPCBackendCreateReportsAFailedCreation(t *testing.T) {
 	daemon := newFakeDaemon(event(eventbus.TopicWorkspaceCreateFailed,
 		workspace.FailedEvent{WorkspaceID: "w-new", Message: "branch exists"}))
 	_, err := dialing(daemon).Create(t.Context(), CreateRequest{ProjectID: "p1", Branch: "fix"})
-	if err == nil || !strings.Contains(err.Error(), "branch exists") {
+	want := "workspace w-new creation failed: branch exists; inspect workspace and run state before retrying"
+	if err == nil || err.Error() != want {
 		t.Fatalf("err = %v", err)
 	}
-	if command := daemon.params[rpc.MethodWorkspaceCreate].(workspace.CreateCommand); command.TaskRun != nil {
+	if command := daemon.params[rpc.MethodWorkspaceCreate].(daemonrpc.CreateRequest); command.TaskRun != nil {
 		t.Fatalf("task run without a prompt: %+v", command.TaskRun)
 	}
 }
 
+// The daemon is pinged once a second, so this test takes about a second.
 func TestRPCBackendCreateStopsWhenTheDaemonGoesAway(t *testing.T) {
-	pingInterval = time.Millisecond
-	t.Cleanup(func() { pingInterval = 2 * time.Second })
 	daemon := newFakeDaemon()
 	daemon.pingErr = errors.New("connection closed")
 	_, err := dialing(daemon).Create(t.Context(), CreateRequest{ProjectID: "p1", Branch: "fix"})
-	if err == nil || !strings.Contains(err.Error(), "did not finish creating") {
+	if err == nil || !strings.Contains(err.Error(), "completion is unknown") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -159,5 +165,14 @@ func TestRPCBackendCreateStopsWhenTheDaemonGoesAway(t *testing.T) {
 func TestRPCBackendCreateNeedsADialer(t *testing.T) {
 	if _, err := (RPCBackend{Caller: newFakeDaemon()}).Create(t.Context(), CreateRequest{}); err == nil {
 		t.Fatal("created without a way to watch the creation")
+	}
+}
+
+func TestRPCBackendCreateStopsWhenTheContextEnds(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := dialing(newFakeDaemon()).Create(ctx, CreateRequest{ProjectID: "p1", Branch: "fix"})
+	if !errors.Is(err, context.Canceled) || !strings.Contains(err.Error(), "workspace w-new was accepted") {
+		t.Fatalf("err = %v", err)
 	}
 }

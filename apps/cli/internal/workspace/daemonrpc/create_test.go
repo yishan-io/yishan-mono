@@ -117,7 +117,7 @@ type flowConn struct {
 	createdID    string
 }
 
-func (c *flowConn) Call(method string, _ any, out any) error {
+func (c *flowConn) CallContext(_ context.Context, method string, _ any, out any) error {
 	switch method {
 	case "events.frontendStream":
 		return c.subscribeErr
@@ -132,11 +132,9 @@ func (c *flowConn) Call(method string, _ any, out any) error {
 	}
 	return nil
 }
-func (c *flowConn) CallContext(context.Context, string, any, any) error { return nil }
 func (c *flowConn) SetNotificationHandler(handler func(string, json.RawMessage)) {
 	c.notification = handler
 }
-func (c *flowConn) Close() error { return nil }
 
 func TestCreate_ReturnsCompletion(t *testing.T) {
 	conn := &flowConn{createdID: "ws-flow", payload: mustMarshalFrontendEvent(t, "workspace.create.completed",
