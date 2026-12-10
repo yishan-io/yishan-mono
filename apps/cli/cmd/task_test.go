@@ -53,7 +53,7 @@ func (client *fakeTaskDaemonClient) methods() []string {
 func useFakeTaskDaemon(t *testing.T, client *fakeTaskDaemonClient) {
 	t.Helper()
 	original := newTaskDaemonClient
-	newTaskDaemonClient = func(context.Context) (persistentDaemonRPCClient, error) { return client, nil }
+	newTaskDaemonClient = func(context.Context) (daemonclient.Conn, error) { return client, nil }
 	t.Cleanup(func() { newTaskDaemonClient = original })
 }
 

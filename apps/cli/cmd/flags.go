@@ -37,3 +37,16 @@ func nonEmptyValues(values []string) []string {
 	}
 	return kept
 }
+
+// flagStrings reads several string flags with flagString, keyed by name.
+func flagStrings(command *cobra.Command, names ...string) (map[string]string, error) {
+	values := make(map[string]string, len(names))
+	for _, name := range names {
+		value, err := flagString(command, name)
+		if err != nil {
+			return nil, err
+		}
+		values[name] = value
+	}
+	return values, nil
+}

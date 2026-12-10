@@ -2,12 +2,11 @@ package cmd
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net"
 	"os"
-	"strconv"
 	"strings"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/spf13/cobra"
 
@@ -27,23 +26,18 @@ stopped daemon is started first.`,
 // newMemoryDaemonClient connects to the daemon, starting it when no daemon
 // process is running. It skips the health probe, so a busy daemon is used,
 // never replaced. Tests replace it with a fake.
-var newMemoryDaemonClient = func(ctx context.Context) (persistentDaemonRPCClient, error) {
-	wsURL, err := daemonctl.Locate()
-	if errors.Is(err, daemonctl.ErrNotRunning) {
+var newMemoryDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
+	wsURL, err := daemonctl.LocateOrStart(func() (daemonruntime.State, error) {
 		state, _, startErr := startHomeDaemon()
 		if startErr != nil {
-			return nil, fmt.Errorf("start daemon for memory: %w", startErr)
+			return state, fmt.Errorf("start daemon for memory: %w", startErr)
 		}
-		wsURL, err = "ws://"+net.JoinHostPort(state.Host, strconv.Itoa(state.Port))+"/ws", nil
-	}
+		return state, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	client, err := newPersistentDaemonRPCClient(ctx, wsURL)
-	if err != nil {
-		return nil, fmt.Errorf("connect to daemon at %s: %w", wsURL, err)
-	}
-	return client, nil
+	return daemonctl.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
 }
 
 // callMemory makes one memory RPC call.

@@ -3,6 +3,7 @@ package cmd
 import (
 	"slices"
 	"strings"
+	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/spf13/cobra"
 
@@ -273,7 +274,7 @@ func validateTaskStatuses(statuses []string) error {
 
 // loadScopedTask resolves one task by opaque ID or stable key and rejects tasks
 // outside the command's explicit scope.
-func loadScopedTask(client persistentDaemonRPCClient, scope taskScope, identifier string) (localtask.Task, error) {
+func loadScopedTask(client daemonclient.Conn, scope taskScope, identifier string) (localtask.Task, error) {
 	taskIdentifier := strings.TrimSpace(identifier)
 	if taskIdentifier == "" {
 		return localtask.Task{}, newUsageError("task id must not be empty")
@@ -296,7 +297,7 @@ func loadScopedTask(client persistentDaemonRPCClient, scope taskScope, identifie
 	return localtask.Task{}, err
 }
 
-func findTaskByKey(client persistentDaemonRPCClient, scope taskScope, key string) (*localtask.Task, error) {
+func findTaskByKey(client daemonclient.Conn, scope taskScope, key string) (*localtask.Task, error) {
 	var results []localtask.SearchResult
 	request := taskSearchRequest{
 		taskListRequest: taskListRequest{ProjectID: scope.projectID},

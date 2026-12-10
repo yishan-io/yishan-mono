@@ -1,70 +1,21 @@
 package cmd
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
-	"sync"
-	"time"
-	"yishan/apps/cli/internal/daemonclient"
-	eventbus "yishan/apps/cli/internal/events"
-
-	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 
 	"github.com/spf13/cobra"
+
+	"yishan/apps/cli/internal/daemonclient"
+	"yishan/apps/cli/internal/daemonctl"
+	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
 
-type persistentDaemonRPCClient interface {
-	Call(method string, params any, out any) error
-	CallContext(context.Context, string, any, any) error
-	SetNotificationHandler(handler func(method string, params json.RawMessage))
-	Close() error
-}
-
-type workspaceCreateRPCRequest struct {
-	ProjectID     string                   `json:"projectId"`
-	Branch        string                   `json:"branch,omitempty"`
-	SourceBranch  string                   `json:"sourceBranch,omitempty"`
-	WorkspaceName string                   `json:"workspaceName,omitempty"`
-	TaskRun       *workspace.TaskRunConfig `json:"taskRun,omitempty"`
-}
-
-type workspaceCreateAccepted struct {
-	ID     string `json:"id"`
-	Status string `json:"status"`
-}
-
-type workspaceCreateCompletedEvent struct {
-	WorkspaceID             string `json:"workspaceId"`
-	WorktreePath            string `json:"worktreePath"`
-	LifecycleScriptWarnings []any  `json:"lifecycleScriptWarnings,omitempty"`
-	TaskRunStatus           string `json:"taskRunStatus,omitempty"`
-	TaskRunSessionID        string `json:"taskRunSessionId,omitempty"`
-	TaskRunTitle            string `json:"taskRunTitle,omitempty"`
-}
-
-type workspaceCreateFailedEvent struct {
-	WorkspaceID string `json:"workspaceId"`
-	Message     string `json:"message"`
-}
-
-type daemonFrontendEvent struct {
-	Topic   string          `json:"topic"`
-	Payload json.RawMessage `json:"payload"`
-}
-
-type workspaceCreateWaitResult struct {
-	completed *workspaceCreateCompletedEvent
-	failed    *workspaceCreateFailedEvent
-	err       error
-}
-
-var newPersistentDaemonRPCClient = func(ctx context.Context, wsURL string) (persistentDaemonRPCClient, error) {
-	return daemonclient.NewPersistent(ctx, wsURL)
-}
+// newPersistentDaemonRPCClient opens the daemon connection of workspace
+// creation and the task commands.
+var newPersistentDaemonRPCClient daemonctl.Dialer = daemonctl.DialPersistent
 
 func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 	request, err := buildWorkspaceCreateRPCRequest(cmd)
@@ -72,7 +23,11 @@ func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 		return err
 	}
 
-	client, err := resolvePersistentDaemonRPCClient(cmd.Context())
+	wsURL, err := daemonctl.FindForStreaming()
+	if err != nil {
+		return err
+	}
+	client, err := daemonctl.Connect(cmd.Context(), newPersistentDaemonRPCClient, wsURL)
 	if err != nil {
 		return err
 	}
@@ -83,212 +38,56 @@ func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 
 func createWorkspaceWithDaemonClient(
 	cmd *cobra.Command,
-	client persistentDaemonRPCClient,
-	request workspaceCreateRPCRequest,
+	client daemonclient.Conn,
+	request daemonrpc.CreateRequest,
 ) error {
-	watcher := newWorkspaceCreateWatcher(cmd.OutOrStdout())
-	client.SetNotificationHandler(watcher.handleNotification)
-	defer client.SetNotificationHandler(nil)
-
-	if err := client.Call(rpc.MethodFrontendEventsStream, nil, nil); err != nil {
-		return fmt.Errorf("subscribe to daemon event stream: %w", err)
-	}
-
-	fmt.Fprintln(cmd.OutOrStdout(), "Creating workspace...")
-
-	var accepted workspaceCreateAccepted
-	if err := client.Call(rpc.MethodWorkspaceCreate, request, &accepted); err != nil {
-		return err
-	}
-	if accepted.ID == "" {
-		return fmt.Errorf("daemon did not return a workspace id")
-	}
-
-	watcher.setWorkspaceID(accepted.ID)
-
-	result, err := watcher.waitForCompletion(cmd.Context(), client)
+	out := cmd.OutOrStdout()
+	workspaceID, completed, err := daemonrpc.Create(cmd.Context(), client, request, daemonrpc.CreateHooks{
+		Subscribed: func() { fmt.Fprintln(out, "Creating workspace...") },
+		Progress: func(event workspace.CreateProgressEvent) {
+			fmt.Fprintln(out, renderWorkspaceCreateProgress(event))
+		},
+	})
 	if err != nil {
 		return err
 	}
-	if result.failed != nil {
-		return fmt.Errorf(
-			"workspace %s creation failed: %s; inspect workspace and run state before retrying",
-			accepted.ID,
-			result.failed.Message,
-		)
-	}
-	if result.completed == nil {
-		return fmt.Errorf(
-			"workspace %s was accepted but finished without a completion event; inspect workspace and run state "+
-				"before retrying",
-			accepted.ID,
-		)
-	}
-
-	renderWorkspaceCreateCompletion(cmd.OutOrStdout(), accepted.ID, result.completed)
-
+	renderWorkspaceCreateCompletion(out, workspaceID, completed)
 	return nil
 }
 
-func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCRequest, error) {
-	projectID, err := flagString(cmd, "project-id")
+func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (daemonrpc.CreateRequest, error) {
+	values, err := flagStrings(cmd, "project-id", "branch", "source-branch", "name")
 	if err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
-	branch, err := flagString(cmd, "branch")
-	if err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
-	sourceBranch, err := flagString(cmd, "source-branch")
-	if err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
-	name, err := flagString(cmd, "name")
-	if err != nil {
-		return workspaceCreateRPCRequest{}, err
+		return daemonrpc.CreateRequest{}, err
 	}
 	taskRun, err := taskRunFromFlags(cmd)
 	if err != nil {
-		return workspaceCreateRPCRequest{}, err
+		return daemonrpc.CreateRequest{}, err
 	}
 
-	if branch == "" {
-		return workspaceCreateRPCRequest{}, fmt.Errorf("branch is required for worktree workspaces")
+	if values["branch"] == "" {
+		return daemonrpc.CreateRequest{}, fmt.Errorf("branch is required for worktree workspaces")
 	}
-	if sourceBranch == "" {
-		return workspaceCreateRPCRequest{}, fmt.Errorf("source-branch is required for worktree workspaces")
+	if values["source-branch"] == "" {
+		return daemonrpc.CreateRequest{}, fmt.Errorf("source-branch is required for worktree workspaces")
 	}
 
-	return workspaceCreateRPCRequest{
-		ProjectID:     projectID,
-		Branch:        branch,
-		SourceBranch:  sourceBranch,
-		WorkspaceName: name,
+	return daemonrpc.CreateRequest{
+		ProjectID:     values["project-id"],
+		Branch:        values["branch"],
+		SourceBranch:  values["source-branch"],
+		WorkspaceName: values["name"],
 		TaskRun:       taskRun,
 	}, nil
 }
 
 // taskRunFromFlags reads the --task-run-* flags; nil when no prompt is given.
 func taskRunFromFlags(cmd *cobra.Command) (*workspace.TaskRunConfig, error) {
-	values := make(map[string]string, 3)
-	for _, name := range []string{"task-run-prompt", "task-run-model", "task-run-agent"} {
-		value, err := flagString(cmd, name)
-		if err != nil {
-			return nil, err
-		}
-		values[name] = value
-	}
-	return buildTaskRunConfig(values["task-run-prompt"], values["task-run-model"], values["task-run-agent"]), nil
-}
-
-func resolvePersistentDaemonRPCClient(ctx context.Context) (persistentDaemonRPCClient, error) {
-	wsURL, err := findDaemonForStreaming()
+	values, err := flagStrings(cmd, "task-run-prompt", "task-run-model", "task-run-agent")
 	if err != nil {
 		return nil, err
 	}
-	client, err := newPersistentDaemonRPCClient(ctx, wsURL)
-	if err != nil {
-		return nil, fmt.Errorf("connect to daemon at %s: %w", wsURL, err)
-	}
-	return client, nil
-}
-
-type workspaceCreateWatcher struct {
-	mu          sync.Mutex
-	workspaceID string
-	backlog     []daemonFrontendEvent
-	out         io.Writer
-	resultCh    chan workspaceCreateWaitResult
-}
-
-func newWorkspaceCreateWatcher(out io.Writer) *workspaceCreateWatcher {
-	return &workspaceCreateWatcher{
-		out:      out,
-		resultCh: make(chan workspaceCreateWaitResult, 1),
-	}
-}
-
-func (w *workspaceCreateWatcher) setWorkspaceID(workspaceID string) {
-	w.mu.Lock()
-	w.workspaceID = workspaceID
-	backlog := append([]daemonFrontendEvent(nil), w.backlog...)
-	w.backlog = nil
-	targetWorkspaceID := w.workspaceID
-	w.mu.Unlock()
-
-	for _, event := range backlog {
-		w.processEvent(targetWorkspaceID, event)
-	}
-}
-
-func (w *workspaceCreateWatcher) handleNotification(method string, params json.RawMessage) {
-	if method != rpc.MethodFrontendEventsStream {
-		return
-	}
-
-	var event daemonFrontendEvent
-	if err := json.Unmarshal(params, &event); err != nil {
-		return
-	}
-
-	w.mu.Lock()
-	targetWorkspaceID := w.workspaceID
-	if targetWorkspaceID == "" {
-		w.backlog = append(w.backlog, event)
-		w.mu.Unlock()
-		return
-	}
-	w.mu.Unlock()
-
-	w.processEvent(targetWorkspaceID, event)
-}
-
-func (w *workspaceCreateWatcher) wait(ctx context.Context) (workspaceCreateWaitResult, error) {
-	select {
-	case <-ctx.Done():
-		return workspaceCreateWaitResult{}, ctx.Err()
-	case result := <-w.resultCh:
-		return result, result.err
-	}
-}
-
-func (w *workspaceCreateWatcher) processEvent(workspaceID string, event daemonFrontendEvent) {
-	switch event.Topic {
-	case eventbus.TopicWorkspaceCreateProgress:
-		var progress workspace.CreateProgressEvent
-		if err := json.Unmarshal(event.Payload, &progress); err != nil {
-			return
-		}
-		if progress.WorkspaceID != workspaceID {
-			return
-		}
-		fmt.Fprintln(w.out, renderWorkspaceCreateProgress(progress))
-	case eventbus.TopicWorkspaceCreateCompleted:
-		var completed workspaceCreateCompletedEvent
-		if err := json.Unmarshal(event.Payload, &completed); err != nil {
-			return
-		}
-		if completed.WorkspaceID != workspaceID {
-			return
-		}
-		w.publishResult(workspaceCreateWaitResult{completed: &completed})
-	case eventbus.TopicWorkspaceCreateFailed:
-		var failed workspaceCreateFailedEvent
-		if err := json.Unmarshal(event.Payload, &failed); err != nil {
-			return
-		}
-		if failed.WorkspaceID != workspaceID {
-			return
-		}
-		w.publishResult(workspaceCreateWaitResult{failed: &failed})
-	}
-}
-
-func (w *workspaceCreateWatcher) publishResult(result workspaceCreateWaitResult) {
-	select {
-	case w.resultCh <- result:
-	default:
-	}
+	return buildTaskRunConfig(values["task-run-prompt"], values["task-run-model"], values["task-run-agent"]), nil
 }
 
 func renderWorkspaceCreateProgress(event workspace.CreateProgressEvent) string {
@@ -306,7 +105,7 @@ func renderWorkspaceCreateProgress(event workspace.CreateProgressEvent) string {
 	return line
 }
 
-func renderWorkspaceCreateCompletion(out io.Writer, workspaceID string, completed *workspaceCreateCompletedEvent) {
+func renderWorkspaceCreateCompletion(out io.Writer, workspaceID string, completed *daemonrpc.CompletedEvent) {
 	fmt.Fprintf(out, "\nCreated: %s", workspaceID)
 	if path := completed.WorktreePath; path != "" {
 		fmt.Fprintf(out, "  %s", path)
@@ -319,36 +118,6 @@ func renderWorkspaceCreateCompletion(out io.Writer, workspaceID string, complete
 		}
 		if title := completed.TaskRunTitle; title != "" {
 			fmt.Fprintln(out, "Task run title:", strings.Join(strings.Fields(title), " "))
-		}
-	}
-}
-
-func (w *workspaceCreateWatcher) waitForCompletion(ctx context.Context, client interface {
-	CallContext(context.Context, string, any, any) error
-}) (workspaceCreateWaitResult, error) {
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	for {
-		var err error
-		select {
-		case <-ctx.Done():
-			err = ctx.Err()
-		case result := <-w.resultCh:
-			if result.err == nil {
-				return result, nil
-			}
-			err = result.err
-		case <-ticker.C:
-			pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			err = client.CallContext(pingCtx, rpc.MethodDaemonPing, nil, nil)
-			cancel()
-		}
-		if err != nil {
-			return workspaceCreateWaitResult{}, fmt.Errorf(
-				"workspace %s was accepted; completion is unknown: %w; inspect workspace and run state before retrying",
-				w.workspaceID,
-				err,
-			)
 		}
 	}
 }

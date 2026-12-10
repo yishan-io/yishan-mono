@@ -2,10 +2,11 @@ package cmd
 
 import (
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 )
 
 func renderWorkspacesList(
-	response localWorkspaceList,
+	response daemonrpc.LocalWorkspaceList,
 	includeAll bool,
 	includeProjectColumn bool,
 	projectNames map[string]string,

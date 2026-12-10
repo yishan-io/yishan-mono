@@ -29,7 +29,7 @@ var authTokenCmd = &cobra.Command{
 	Short: "Print the current access token, refreshed when needed (for local relay testing)",
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		var daemon accessTokenRPCClient
-		client, locateErr := resolveDaemonClient()
+		client, locateErr := daemonctl.LocateClient()
 		if locateErr == nil {
 			daemon = client
 		}

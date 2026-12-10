@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"strings"
+	"yishan/apps/cli/internal/daemonctl"
 
 	"yishan/apps/cli/internal/daemonclient"
 )
@@ -16,8 +17,12 @@ type taskScope struct {
 }
 
 // clientFactory connects to the daemon; tests replace it with a fake.
-var newTaskDaemonClient = func(ctx context.Context) (persistentDaemonRPCClient, error) {
-	return resolvePersistentDaemonRPCClient(ctx)
+var newTaskDaemonClient = func(ctx context.Context) (daemonclient.Conn, error) {
+	wsURL, err := daemonctl.FindForStreaming()
+	if err != nil {
+		return nil, err
+	}
+	return daemonctl.Connect(ctx, newPersistentDaemonRPCClient, wsURL)
 }
 
 // resolveTaskScope reads the explicit project scope of a command:
@@ -45,7 +50,7 @@ func resolveTaskScope(projectFlag string, globalFlag bool) (taskScope, error) {
 }
 
 // withTaskDaemon runs one command body against a connected daemon client.
-func withTaskDaemon(run func(client persistentDaemonRPCClient) error) error {
+func withTaskDaemon(run func(client daemonclient.Conn) error) error {
 	client, err := newTaskDaemonClient(context.Background())
 	if err != nil {
 		return err

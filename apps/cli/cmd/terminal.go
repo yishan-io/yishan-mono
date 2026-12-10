@@ -3,6 +3,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/terminal"
 )
@@ -31,7 +32,7 @@ var terminalListCmd = &cobra.Command{
 			return err
 		}
 
-		client, err := resolveDaemonClient()
+		client, err := daemonctl.LocateClient()
 		if err != nil {
 			return err
 		}
@@ -66,7 +67,7 @@ var terminalStartCmd = &cobra.Command{
 			return err
 		}
 
-		client, err := resolveDaemonClient()
+		client, err := daemonctl.LocateClient()
 		if err != nil {
 			return err
 		}
@@ -95,7 +96,7 @@ var terminalStopCmd = &cobra.Command{
 			return err
 		}
 
-		client, err := resolveDaemonClient()
+		client, err := daemonctl.LocateClient()
 		if err != nil {
 			return err
 		}
@@ -124,7 +125,7 @@ var terminalPortsCmd = &cobra.Command{
 			return err
 		}
 
-		client, err := resolveDaemonClient()
+		client, err := daemonctl.LocateClient()
 		if err != nil {
 			return err
 		}

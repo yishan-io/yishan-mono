@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"yishan/apps/cli/internal/daemonctl"
 
 	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/nativeagent/mcptools"
@@ -42,7 +43,7 @@ All logs and diagnostics go to stderr.`,
 func runMCPServer(_ *cobra.Command, _ []string) error {
 	log.Logger = zerolog.Nop()
 
-	wsURL, err := findDaemonForStreaming()
+	wsURL, err := daemonctl.FindForStreaming()
 	if err != nil {
 		return err
 	}

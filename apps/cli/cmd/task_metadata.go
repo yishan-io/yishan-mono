@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"strings"
+	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/spf13/cobra"
 
@@ -95,7 +96,7 @@ func runTaskStart(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		var task localtask.Task
 		if err := client.Call(rpc.MethodLocalTaskCreate, input.create, &task); err != nil {
 			return err
@@ -127,7 +128,7 @@ func runTaskList(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		var tasks []localtask.Task
 		if err := client.Call(rpc.MethodLocalTaskList, request, &tasks); err != nil {
 			return err
@@ -145,7 +146,7 @@ func runTaskSearch(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		var results []localtask.SearchResult
 		search := taskSearchRequest{taskListRequest: request, Query: strings.TrimSpace(args[0])}
 		if search.Query == "" {
@@ -171,7 +172,7 @@ func runTaskRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		task, resolveErr := loadScopedTask(client, scope, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -198,7 +199,7 @@ func runTaskUpdate(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		task, resolveErr := loadScopedTask(client, scope, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -224,7 +225,7 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 	if workspaceID == "" {
 		return newUsageError("--workspace-id is required")
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		task, resolveErr := loadScopedTask(client, scope, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -240,7 +241,7 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 }
 
 func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		var templates localtask.TemplatesResult
 		if err := client.Call(rpc.MethodLocalTaskGetTemplates, map[string]any{}, &templates); err != nil {
 			return err

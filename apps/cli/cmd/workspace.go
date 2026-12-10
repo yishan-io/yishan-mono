@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"yishan/apps/cli/internal/daemonctl"
+	"yishan/apps/cli/internal/workspace/daemonrpc"
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/workspace"
@@ -28,7 +30,7 @@ var workspaceListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		response, projectNames := flattenLocalWorkspaces(projects, projectID)
+		response, projectNames := daemonrpc.FlattenWorkspaces(projects, projectID)
 		return output.PrintRenderData(
 			renderWorkspacesList(response, verbose, projectID == "", projectNames),
 		)
@@ -83,7 +85,7 @@ the worktree in the background.`,
 		if _, err := findLocalWorkspace(cmd.Context(), projectID, workspaceID); err != nil {
 			return err
 		}
-		client, err := resolveDaemonClient()
+		client, err := daemonctl.LocateClient()
 		if err != nil {
 			return err
 		}

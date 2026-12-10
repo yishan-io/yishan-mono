@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"github.com/spf13/cobra"
+	"yishan/apps/cli/internal/daemonclient"
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/localtask"
@@ -60,7 +61,7 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		task, resolveErr := loadScopedTask(client, scope, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -84,7 +85,7 @@ func runTaskAppendNote(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		task, resolveErr := loadScopedTask(client, scope, args[0])
 		if resolveErr != nil {
 			return resolveErr
@@ -108,7 +109,7 @@ func runTaskFinish(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
+	return withTaskDaemon(func(client daemonclient.Conn) error {
 		task, resolveErr := loadScopedTask(client, scope, args[0])
 		if resolveErr != nil {
 			return resolveErr

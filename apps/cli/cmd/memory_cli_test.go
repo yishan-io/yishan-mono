@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"yishan/apps/cli/internal/daemonclient"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -15,7 +16,7 @@ import (
 func useFakeMemoryDaemon(t *testing.T, client *fakeTaskDaemonClient) {
 	t.Helper()
 	original := newMemoryDaemonClient
-	newMemoryDaemonClient = func(context.Context) (persistentDaemonRPCClient, error) { return client, nil }
+	newMemoryDaemonClient = func(context.Context) (daemonclient.Conn, error) { return client, nil }
 	t.Cleanup(func() { newMemoryDaemonClient = original })
 }
 
