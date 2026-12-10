@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { useTerminal } from "@/terminal/useTerminal";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import KeyboardAvoidingArea from "@/views/KeyboardAvoidingArea";
 import TerminalInputBar from "@/views/terminal/TerminalInputBar";
 import TerminalScreenView from "@/views/terminal/TerminalScreenView";
 
@@ -20,11 +21,7 @@ export default function TerminalTabView({ sessionId }: { sessionId: string }) {
         : null);
 
   return (
-    <KeyboardAvoidingView
-      style={styles.tab}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={100}
-    >
+    <KeyboardAvoidingArea>
       <TerminalScreenView lines={terminal.lines} onSize={terminal.resize} />
       {notice ? (
         <View style={[styles.notice, { backgroundColor: tokens.colors.backgroundApp }]}>
@@ -36,12 +33,11 @@ export default function TerminalTabView({ sessionId }: { sessionId: string }) {
         </View>
       ) : null}
       <TerminalInputBar isEnabled={terminal.status === "running"} onSend={terminal.send} />
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingArea>
   );
 }
 
 const styles = StyleSheet.create({
-  tab: { flex: 1 },
   notice: { paddingHorizontal: 12, paddingVertical: 6 },
   noticeText: { fontSize: 13 },
 });

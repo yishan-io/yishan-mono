@@ -1,21 +1,13 @@
 import type { TranscriptRow } from "@yishan-io/core/agentChat";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { buildRows, lastTurnError } from "@/agentChat/transcriptRows";
 import { useConversation } from "@/agentChat/useConversation";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import KeyboardAvoidingArea from "@/views/KeyboardAvoidingArea";
 import Composer from "@/views/chat/Composer";
 import PendingRequestPanel from "@/views/chat/PendingRequestPanel";
 import TranscriptRowView from "@/views/chat/TranscriptRowView";
@@ -57,11 +49,7 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
       : turnError;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={100}
-    >
+    <KeyboardAvoidingArea>
       <FlatList<TranscriptRow>
         inverted
         data={rows}
@@ -100,12 +88,11 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
           thinkingLevel={transcript.thinkingLevel}
         />
       )}
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingArea>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   list: { padding: 16, gap: 14 },
   status: { fontSize: 14, textAlign: "center" },
