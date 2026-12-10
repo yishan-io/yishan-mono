@@ -2,7 +2,6 @@
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { requestTabFocus, tabFocusApi } from "@renderer/app/tabs/tabFocus";
-import { sessionStore } from "@renderer/domains/session";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -186,7 +185,6 @@ vi.mock("react-i18next", () => ({
         "agentChat.subagent.title": "Sub-agents",
         "agentChat.subagent.cancelNamed": "Cancel sub-agent {{name}}",
         "agentChat.subagent.states.preparing": "Preparing",
-        "agentChat.voice.start": "Click to record voice input",
         "agentChat.composer.submit": "Submit",
       };
       return (translations[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_match, name) => String(params[name]));
@@ -526,27 +524,6 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(screen.getByText("session not found: session-1")).toBeTruthy();
     });
-  });
-
-  it("renders voice input beside the agent chat submit control when signed in", () => {
-    seedSession();
-    sessionStore.setState({ status: "signed-in" });
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    expect(screen.getByRole("button", { name: "Click to record voice input" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Submit" })).toBeTruthy();
-    sessionStore.setState({ status: "signed-out" });
-  });
-
-  it("leaves voice input out without a cloud account", () => {
-    seedSession();
-    sessionStore.setState({ status: "signed-out" });
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    expect(screen.queryByRole("button", { name: "Click to record voice input" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Submit" })).toBeTruthy();
   });
 
   it("sends the chosen thinking level for the current model", async () => {

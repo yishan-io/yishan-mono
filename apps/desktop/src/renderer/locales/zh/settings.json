@@ -36,15 +36,15 @@
     },
     "account": {
       "title": "云账号（可选）",
-      "description": "登录后可以使用 relay 远程访问和语音输入，其他功能都不需要账号。",
+      "description": "登录后可以使用 relay 远程访问，其他功能都不需要账号。",
       "avatarAlt": "用户头像",
       "profile": {
         "title": "用户资料"
       },
       "organization": {
         "title": "云端组织",
-        "description": "语音输入按这个组织的套餐计算用量。",
-        "empty": "语音输入需要一个云端组织，创建后即可使用。",
+        "description": "这个账号所属的云端组织。",
+        "empty": "这个账号还没有云端组织。",
         "namePlaceholder": "组织名称",
         "create": "创建组织",
         "creating": "创建中…",
@@ -58,15 +58,6 @@
         "plan": "套餐",
         "role": "角色"
       },
-      "usage": {
-        "title": "用量",
-        "description": "跟踪账号功能的每月额度和当前用量。",
-        "voiceInput": "语音输入",
-        "minutes": "{{count}} 分钟",
-        "summary": "已使用 {{used}} / {{total}}（{{percent}}%）",
-        "unavailable": "用量数据不可用。",
-        "loadError": "无法加载用量数据。"
-      },
       "values": {
         "notAvailable": "不可用"
       },
@@ -74,7 +65,7 @@
       "loadError": "无法加载账号。",
       "retry": "重试",
       "signedOut": "未登录。",
-      "expired": "登录已过期。重新登录后才能使用 relay 和语音输入。",
+      "expired": "登录已过期。重新登录后才能使用 relay。",
       "signIn": "使用 Google 登录",
       "signingIn": "登录中…",
       "signInFailed": "登录失败。",

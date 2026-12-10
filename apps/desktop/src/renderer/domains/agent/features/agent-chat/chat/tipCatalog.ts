@@ -14,7 +14,6 @@ export const AGENT_CHAT_TIP_KEYS = [
   "agentChat.tips.planReview",
   "agentChat.tips.thinkingLevel",
   "agentChat.tips.compact",
-  "agentChat.tips.voice",
   "agentChat.tips.history",
   "agentChat.tips.usage",
   "agentChat.tips.modelSwitch",
