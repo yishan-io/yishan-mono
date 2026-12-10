@@ -54,7 +54,7 @@ func exportYishanHome() {
 func exportCLIPath() {
 	executable, err := os.Executable()
 	if err != nil {
-		log.Warn().Err(err).Msg("find the daemon binary for YISHAN_CLI_PATH")
+		log.Warn().Err(err).Msg("find the daemon binary for " + agentenv.CLIPathKey)
 		return
 	}
 	_ = os.Setenv(agentenv.CLIPathKey, executable)

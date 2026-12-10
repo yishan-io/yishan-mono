@@ -10,7 +10,8 @@
 set -u
 
 [ -n "${YISHAN_WORKSPACE_ID:-}" ] || exit 0
-cli="${YISHAN_CLI_PATH:-yishan}"
+# YISHAN_CLI_PATH: what a daemon before YISHAN_DAEMON_CLI_PATH exported.
+cli="${YISHAN_DAEMON_CLI_PATH:-${YISHAN_CLI_PATH:-yishan}}"
 command -v "$cli" >/dev/null 2>&1 || exit 0
 if [ "${1:-}" = "stop" ]; then
   "$cli" memory extract --claude-hook >/dev/null 2>&1

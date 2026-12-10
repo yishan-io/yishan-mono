@@ -8,7 +8,9 @@
 # never fails the session.
 
 if ([string]::IsNullOrEmpty([string]$env:YISHAN_WORKSPACE_ID)) { exit 0 }
-$cli = [string]$env:YISHAN_CLI_PATH
+# YISHAN_CLI_PATH: what a daemon before YISHAN_DAEMON_CLI_PATH exported.
+$cli = [string]$env:YISHAN_DAEMON_CLI_PATH
+if ([string]::IsNullOrEmpty($cli)) { $cli = [string]$env:YISHAN_CLI_PATH }
 if ([string]::IsNullOrEmpty($cli)) { $cli = "yishan" }
 if (-not (Get-Command $cli -ErrorAction SilentlyContinue)) { exit 0 }
 try {
