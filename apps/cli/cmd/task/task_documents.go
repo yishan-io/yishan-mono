@@ -1,0 +1,153 @@
+package task
+
+import (
+	"yishan/apps/cli/internal/localtask/taskclient"
+
+	"github.com/spf13/cobra"
+
+	"yishan/apps/cli/cmd/cmdutil"
+	"yishan/apps/cli/cmd/output"
+)
+
+func (r *runner) newWriteCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "write <id>",
+		Short: "Replace a Task Context document",
+		Long: `Replace one Task Context document with content from --content, --file, or stdin.
+
+Content sources are exclusive: pass either --content or --file (use "--file -" to
+read stdin), not both. Requires a running daemon.`,
+		Example: `  yishan task write <task-id> --document plan --file plan.md
+  cat notes.md | yishan task write <task-id> --document notes --file -`,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskWrite,
+	}
+	registerTaskWriteFlags(command)
+	return command
+}
+
+func (r *runner) newAppendNoteCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "append-note <id>",
+		Short: "Append content to the task notes",
+		Long:  `Append content to the notes document. Requires a running daemon.`,
+		Example: `  yishan task append-note <task-id> --content "Found the root cause."
+  yishan task append-note <task-id> --file -`,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskAppendNote,
+	}
+	registerTaskAppendNoteFlags(command)
+	return command
+}
+
+func (r *runner) newFinishCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "finish <id>",
+		Short: "Write the outcome, then mark the task done",
+		Long: `Store the outcome document first, then mark the task done.
+
+If the status update fails the outcome is already saved; run the same command
+again to mark the task done without losing content.`,
+		Example: `  yishan task finish <task-id> --outcome "Done; tests pass."
+  yishan task finish <task-id> --file outcome.md`,
+		Args: cobra.ExactArgs(1),
+		RunE: r.runTaskFinish,
+	}
+	registerTaskFinishFlags(command)
+	return command
+}
+
+func (r *runner) runTaskWrite(command *cobra.Command, args []string) error {
+	scope, err := readTaskScopeFlags(command)
+	if err != nil {
+		return err
+	}
+	document, err := cmdutil.FlagString(command, "document")
+	if err != nil {
+		return err
+	}
+	if document == "" {
+		return cmdutil.NewUsageError("--document is required: use notes, plan, or outcome")
+	}
+	content, err := cmdutil.ReadContentInput(command, "content")
+	if err != nil {
+		return err
+	}
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
+		if resolveErr != nil {
+			return resolveErr
+		}
+		result, err := client.WriteDocument(task.ID, document, content)
+		if err != nil {
+			return err
+		}
+		return output.PrintAny(result)
+	})
+}
+
+func (r *runner) runTaskAppendNote(command *cobra.Command, args []string) error {
+	scope, err := readTaskScopeFlags(command)
+	if err != nil {
+		return err
+	}
+	content, err := cmdutil.ReadContentInput(command, "content")
+	if err != nil {
+		return err
+	}
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
+		if resolveErr != nil {
+			return resolveErr
+		}
+		result, err := client.AppendNote(task.ID, content)
+		if err != nil {
+			return err
+		}
+		return output.PrintAny(result)
+	})
+}
+
+func (r *runner) runTaskFinish(command *cobra.Command, args []string) error {
+	scope, err := readTaskScopeFlags(command)
+	if err != nil {
+		return err
+	}
+	outcome, err := cmdutil.ReadContentInput(command, "outcome")
+	if err != nil {
+		return err
+	}
+	return r.withTaskDaemon(scope, func(client taskclient.Client) error {
+		task, resolveErr := loadScopedTask(client, args[0])
+		if resolveErr != nil {
+			return resolveErr
+		}
+		result, err := client.Finish(task.ID, outcome)
+		if err != nil {
+			return err
+		}
+		return output.PrintAny(result)
+	})
+}
+
+// registerTaskWriteFlags registers the document replacement flags.
+func registerTaskWriteFlags(command *cobra.Command) {
+	addTaskScopeFlags(command)
+	command.Flags().String("document", "", "document to replace: notes, plan, or outcome")
+	command.Flags().String("content", "", "document content")
+	command.Flags().String("file", "", "read content from a file, or - for stdin")
+}
+
+// registerTaskAppendNoteFlags registers the note append flags.
+func registerTaskAppendNoteFlags(command *cobra.Command) {
+	addTaskScopeFlags(command)
+	command.Flags().String("content", "", "note content")
+	command.Flags().String("file", "", "read content from a file, or - for stdin")
+}
+
+// registerTaskFinishFlags registers the finish flags.
+func registerTaskFinishFlags(command *cobra.Command) {
+	addTaskScopeFlags(command)
+	command.Flags().String("outcome", "", "task outcome content")
+	command.Flags().String("file", "", "read the outcome from a file, or - for stdin")
+}

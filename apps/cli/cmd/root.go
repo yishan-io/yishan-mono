@@ -1,55 +1,80 @@
 package cmd
 
 import (
-	"os"
 	"strings"
-	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/logging"
-	"yishan/apps/cli/internal/platform/version"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
+
+	"yishan/apps/cli/cmd/auth"
+	"yishan/apps/cli/cmd/cmdutil"
+	"yishan/apps/cli/cmd/daemon"
+	"yishan/apps/cli/cmd/mcp"
+	"yishan/apps/cli/cmd/memory"
+	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/cmd/setup"
+	"yishan/apps/cli/cmd/task"
+	"yishan/apps/cli/cmd/terminal"
+	"yishan/apps/cli/cmd/upgrade"
+	"yishan/apps/cli/cmd/workspace"
+	"yishan/apps/cli/internal/platform/logging"
 )
 
-var cfgFile string
-var appConfig config.Config
-var apiClient *cloudapi.Client
-
-var rootCmd = &cobra.Command{
-	Use:   "yishan",
-	Short: "Yishan CLI",
-	Long:  "Yishan CLI is a command-line tool for local developer workflows.",
-	RunE: func(_ *cobra.Command, _ []string) error {
-		log.Debug().Str("log_level", log.Logger.GetLevel().String()).Msg("yishan CLI is running")
-		return nil
-	},
-}
-
+// Execute builds the yishan command tree and runs it.
 func Execute() error {
-	return rootCmd.Execute()
+	deps := cmdutil.NewDeps()
+	cobra.OnInitialize(func() { initConfig(deps) })
+	return newRootCommand(deps).Execute()
 }
 
-func init() {
-	cobra.OnInitialize(initConfig)
-
-	rootCmd.PersistentFlags().
-		StringVar(&cfgFile, "config", "", "credential file (default: cloud/credential.yaml in the Yishan home)")
-	rootCmd.PersistentFlags().String("log-level", "", "log level (debug, info, warn, error)")
-	rootCmd.PersistentFlags().String("log-format", "", "log format (pretty, json)")
-	rootCmd.PersistentFlags().StringP("output", "o", "default", "output format (default, json)")
-	rootCmd.PersistentFlags().String("api-base-url", "https://api.yishan.io", "API service base URL")
-	rootCmd.PersistentFlags().String("api-token", "", "API access token (Bearer)")
-	cobra.CheckErr(viper.BindPFlag("log_level", rootCmd.PersistentFlags().Lookup("log-level")))
-	cobra.CheckErr(viper.BindPFlag("log_format", rootCmd.PersistentFlags().Lookup("log-format")))
-	cobra.CheckErr(viper.BindPFlag("output", rootCmd.PersistentFlags().Lookup("output")))
-	cobra.CheckErr(viper.BindPFlag("api_base_url", rootCmd.PersistentFlags().Lookup("api-base-url")))
-	cobra.CheckErr(viper.BindPFlag("api_token", rootCmd.PersistentFlags().Lookup("api-token")))
+// ClassifyError maps a command error to a short machine-readable code.
+func ClassifyError(err error) string {
+	return cmdutil.ClassifyError(err)
 }
 
-func initConfig() {
+// newRootCommand builds the yishan command with every command group.
+func newRootCommand(deps *cmdutil.Deps) *cobra.Command {
+	command := &cobra.Command{
+		Use:   "yishan",
+		Short: "Yishan CLI",
+		Long:  "Yishan CLI is a command-line tool for local developer workflows.",
+		RunE: func(_ *cobra.Command, _ []string) error {
+			log.Debug().Str("log_level", log.Logger.GetLevel().String()).Msg("yishan CLI is running")
+			return nil
+		},
+	}
+	registerRootFlags(command, deps)
+	command.AddCommand(
+		task.NewCommand(deps), memory.NewCommand(deps), workspace.NewCommand(deps), daemon.NewCommand(deps),
+		mcp.NewCommand(), terminal.NewCommand(), setup.NewCommand(), upgrade.NewCommand(deps),
+	)
+	command.AddCommand(auth.NewCommands(deps)...)
+	command.AddCommand(
+		newVersionCommand(), newHealthCommand(deps), newWhoamiCommand(deps), newProjectCommand(),
+		newSelfUpdateCommand(), newClaudeStatusLineCommand(),
+	)
+	return command
+}
+
+// registerRootFlags adds the global flags and binds them to the config.
+func registerRootFlags(command *cobra.Command, deps *cmdutil.Deps) {
+	flags := command.PersistentFlags()
+	flags.StringVar(&deps.ConfigFile, "config", "",
+		"credential file (default: cloud/credential.yaml in the Yishan home)")
+	flags.String("log-level", "", "log level (debug, info, warn, error)")
+	flags.String("log-format", "", "log format (pretty, json)")
+	flags.StringP("output", "o", "default", "output format (default, json)")
+	flags.String("api-base-url", "https://api.yishan.io", "API service base URL")
+	flags.String("api-token", "", "API access token (Bearer)")
+	cobra.CheckErr(viper.BindPFlag("log_level", flags.Lookup("log-level")))
+	cobra.CheckErr(viper.BindPFlag("log_format", flags.Lookup("log-format")))
+	cobra.CheckErr(viper.BindPFlag("output", flags.Lookup("output")))
+	cobra.CheckErr(viper.BindPFlag("api_base_url", flags.Lookup("api-base-url")))
+	cobra.CheckErr(viper.BindPFlag("api_token", flags.Lookup("api-token")))
+}
+
+func initConfig(deps *cmdutil.Deps) {
 	viper.SetEnvPrefix("YISHAN")
 	viper.SetEnvKeyReplacer(strings.NewReplacer("-", "_"))
 	viper.AutomaticEnv()
@@ -59,13 +84,13 @@ func initConfig() {
 	viper.SetDefault("daemon_relay_enabled", true)
 	viper.SetDefault("daemon_relay_url", "https://relay.yishan.io")
 
-	if err := configureLogger(viper.GetString("log_level"), viper.GetString("log_format")); err != nil {
+	if err := deps.ConfigureLogger(viper.GetString("log_level"), viper.GetString("log_format")); err != nil {
 		cobra.CheckErr(err)
 	}
 
-	cobra.CheckErr(readAppConfig())
+	cobra.CheckErr(deps.ReadConfig())
 
-	if err := configureLogger(appConfig.LogLevel, appConfig.LogFormat); err != nil {
+	if err := deps.ConfigureLogger(deps.Config.LogLevel, deps.Config.LogFormat); err != nil {
 		cobra.CheckErr(err)
 	}
 
@@ -75,75 +100,5 @@ func initConfig() {
 
 	if used := viper.ConfigFileUsed(); used != "" {
 		log.Debug().Str("file", used).Msg("using config file")
-	}
-}
-
-// readAppConfig reads the credential file into appConfig and builds the API
-// client from it.
-func readAppConfig() error {
-	if cfgFile != "" {
-		viper.SetConfigFile(cfgFile)
-	} else {
-		resolvedConfigPath, err := config.DefaultConfigPath()
-		if err != nil {
-			return err
-		}
-		viper.SetConfigFile(resolvedConfigPath)
-	}
-
-	if err := viper.ReadInConfig(); err != nil {
-		if _, ok := err.(viper.ConfigFileNotFoundError); !ok && !os.IsNotExist(err) {
-			return err
-		}
-	}
-
-	loaded, err := config.Load(viper.GetViper(), cfgFile)
-	if err != nil {
-		return err
-	}
-	appConfig = loaded
-	apiClient = cloudapi.NewRuntimeClient(&appConfig)
-	return nil
-}
-
-// activeLogFileWriter holds the current daemon log file writer so it can be
-// closed on shutdown and referenced for status/diagnostics.
-var activeLogFileWriter *logging.FileWriter
-
-func configureLogger(level string, format string) error {
-	cfg := logging.Config{
-		Level:   level,
-		Format:  format,
-		Out:     os.Stderr,
-		Version: version.Version,
-	}
-	if activeLogFileWriter != nil {
-		cfg.FileOut = activeLogFileWriter
-	}
-	return logging.Configure(cfg)
-}
-
-// configureDaemonLogFile opens (or re-uses) a rotating log file writer at the
-// given path and reconfigures the global logger to also write to it.
-func configureDaemonLogFile(path string) error {
-	if activeLogFileWriter != nil {
-		// Already configured (e.g. logger was reconfigured after config load).
-		return nil
-	}
-
-	fw, err := logging.NewFileWriter(logging.FileWriterConfig{Path: path})
-	if err != nil {
-		return err
-	}
-	activeLogFileWriter = fw
-
-	return configureLogger(appConfig.LogLevel, appConfig.LogFormat)
-}
-
-// closeDaemonLogFile closes the active log file writer if one is open.
-func closeDaemonLogFile() {
-	if activeLogFileWriter != nil {
-		_ = activeLogFileWriter.Close()
-		activeLogFileWriter = nil
 	}
 }
