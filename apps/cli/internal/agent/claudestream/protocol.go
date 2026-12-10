@@ -17,12 +17,12 @@ type line struct {
 	ToolUseResult   json.RawMessage `json:"tool_use_result"`
 	Timestamp       string          `json:"timestamp"`
 	// result
-	IsError       bool     `json:"is_error"`
-	Result        *string  `json:"result"`
-	TerminalReason string  `json:"terminal_reason"`
-	TotalCostUSD  float64  `json:"total_cost_usd"`
-	Usage         *usage   `json:"usage"`
-	Errors        []string `json:"errors"`
+	IsError        bool     `json:"is_error"`
+	Result         *string  `json:"result"`
+	TerminalReason string   `json:"terminal_reason"`
+	TotalCostUSD   float64  `json:"total_cost_usd"`
+	Usage          *usage   `json:"usage"`
+	Errors         []string `json:"errors"`
 	// control
 	RequestID string          `json:"request_id"`
 	Request   json.RawMessage `json:"request"`
