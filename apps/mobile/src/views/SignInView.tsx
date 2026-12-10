@@ -1,7 +1,7 @@
 import { errorText } from "@/i18n/errorText";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Image, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 
 import { signIn } from "@/auth/authActions";
 import type { SignInProvider } from "@/auth/signInUrl";
@@ -42,7 +42,9 @@ export default function SignInView({ isExpired }: { isExpired: boolean }) {
       <Text style={[styles.message, { color: tokens.colors.textSecondary }]}>
         {isExpired ? t("signIn.expired") : t("signIn.prompt")}
       </Text>
-      <ActionButton label={t("signIn.google")} onPress={handleGoogle} isDisabled={isSigningIn} />
+      <View style={styles.actions}>
+        <ActionButton label={t("signIn.google")} onPress={handleGoogle} isDisabled={isSigningIn} />
+      </View>
       {isSigningIn ? <ActivityIndicator color={tokens.colors.primary} /> : null}
       {errorMessage ? (
         <Text style={[styles.message, { color: tokens.colors.textSecondary }]}>{errorMessage}</Text>
@@ -52,6 +54,8 @@ export default function SignInView({ isExpired }: { isExpired: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  // The button stands apart from the logo and the text above it.
+  actions: { marginTop: 24 },
   // The app icon with the corners iOS gives it on the home screen.
   logo: { width: 88, height: 88, borderRadius: 20, alignSelf: "center" },
   title: {
