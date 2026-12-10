@@ -79,6 +79,15 @@ export function rememberTabOrder(nodeId: string, workspaceId: string, sessionKey
   if (added.length > 0) saveTabs(nodeId, workspaceId, { ...tabs, order: [...tabs.order, ...added] });
 }
 
+/** Drops a closed tab from the workspace's tab order and selection. */
+export function forgetTab(nodeId: string, workspaceId: string, sessionKey: string): void {
+  const tabs = useWorkspaceStore.getState().tabsByWorkspace[workspaceId] ?? EMPTY_TABS;
+  saveTabs(nodeId, workspaceId, {
+    order: tabs.order.filter((key) => key !== sessionKey),
+    selectedKey: tabs.selectedKey === sessionKey ? null : tabs.selectedKey,
+  });
+}
+
 /** Moves a tab to the front of the workspace's tab order. */
 export function moveTabToFront(nodeId: string, workspaceId: string, sessionKey: string): void {
   const tabs = useWorkspaceStore.getState().tabsByWorkspace[workspaceId] ?? EMPTY_TABS;

@@ -16,7 +16,7 @@ import TabSwitcher from "@/views/workspace/TabSwitcher";
 import WorkspaceDrawer from "@/views/workspace/WorkspaceDrawer";
 import WorkspaceHeader from "@/views/workspace/WorkspaceHeader";
 import { type DrawerProject, indexWorkspaces } from "@/workspaces/drawerSections";
-import { openNewTab } from "@/workspaces/newTabActions";
+import { closeTab, openNewTab } from "@/workspaces/tabActions";
 import {
   moveTabToFront,
   openSession,
@@ -97,6 +97,7 @@ export default function WorkspaceView({ nodeId, projects, sessions, banner }: Pr
             onMoveToFront={(session) => moveTabToFront(nodeId, session.workspaceId, session.key)}
             canOpenTabs={isConnected}
             onNewTab={(kind) => openNewTab(nodeId, entry.workspace, kind)}
+            onCloseTab={(session) => closeTab(nodeId, session)}
           />
         ) : null}
       </View>

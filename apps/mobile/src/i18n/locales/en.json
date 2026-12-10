@@ -137,7 +137,12 @@
       "hint": "Tabs on this phone · long-press to move to the top",
       "new": "New tab",
       "newLabel": "New {{kind}} tab",
-      "waiting": "{{count}} waiting"
+      "waiting": "{{count}} waiting",
+      "closeTitle": "Close {{title}}?",
+      "closeChat": "The chat stops on the computer. On the desktop it stays as an ended chat you can continue.",
+      "closeTerminal": "The terminal and what runs in it end, on the desktop too.",
+      "closeFailed": "Could not close {{title}}",
+      "closeLabel": "Close {{title}}"
     },
     "create": {
       "title": "New workspace",

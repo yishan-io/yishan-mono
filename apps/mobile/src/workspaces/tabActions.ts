@@ -5,8 +5,8 @@ import { getDaemonClient } from "@/connection/connectionActions";
 import { generateId } from "@/ids/generateId";
 import { queryClient } from "@/queryClient";
 import { workspaceQueryKeys } from "@/workspaces/queryKeys";
-import { selectTab } from "@/workspaces/workspaceActions";
-import type { SessionKind } from "@/workspaces/workspaceSessions";
+import { forgetTab, selectTab } from "@/workspaces/workspaceActions";
+import type { SessionKind, WorkspaceSession } from "@/workspaces/workspaceSessions";
 
 /** Claude Code runs in the tab's shell and ends the tab when it quits, as on the desktop. */
 const CLAUDE_LAUNCH_INPUT = "exec claude\r";
@@ -46,4 +46,18 @@ export async function openNewTab(nodeId: string, workspace: WorkspaceRecord, kin
   const sessions = kind === "ys" ? workspaceQueryKeys.ysSessions(nodeId) : workspaceQueryKeys.terminalSessions(nodeId);
   await queryClient.invalidateQueries({ queryKey: sessions });
   selectTab(nodeId, workspace.id, key);
+}
+
+/** Closes a tab: ends its session on the computer, so the desktop closes a terminal's tab too and ends a chat. */
+export async function closeTab(nodeId: string, session: WorkspaceSession): Promise<void> {
+  const client = getDaemonClient();
+  if (session.kind === "ys") {
+    await client.call("agentSession.stop", { sessionId: session.sessionId });
+  } else {
+    await client.call("terminal.stop", { sessionId: session.sessionId });
+  }
+  const sessions =
+    session.kind === "ys" ? workspaceQueryKeys.ysSessions(nodeId) : workspaceQueryKeys.terminalSessions(nodeId);
+  await queryClient.invalidateQueries({ queryKey: sessions });
+  forgetTab(nodeId, session.workspaceId, session.key);
 }

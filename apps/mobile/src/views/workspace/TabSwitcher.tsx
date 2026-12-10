@@ -1,9 +1,10 @@
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, X } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { errorText } from "@/i18n/errorText";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import Icon from "@/views/icon/Icon";
 import NewTabButtons from "@/views/workspace/NewTabButtons";
@@ -19,10 +20,13 @@ type Props = {
   /** New tabs need the connection. */
   canOpenTabs: boolean;
   onNewTab: (kind: SessionKind) => Promise<void>;
+  /** Ends the tab's session on the computer. */
+  onCloseTab: (session: WorkspaceSession) => Promise<void>;
 };
 
 /** The current tab; opening it lists the workspace's sessions in the phone's order, and opens new ones. */
-export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFront, canOpenTabs, onNewTab }: Props) {
+export default function TabSwitcher(props: Props) {
+  const { sessions, selected, onSelect, onMoveToFront, canOpenTabs, onNewTab, onCloseTab } = props;
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -37,6 +41,24 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
   const handleNewTab = async (kind: SessionKind) => {
     await onNewTab(kind);
     setOpen(false);
+  };
+  const handleClose = (session: WorkspaceSession) => {
+    const title = sessionTitle(session, t);
+    Alert.alert(
+      t("workspace.tabs.closeTitle", { title }),
+      session.kind === "ys" ? t("workspace.tabs.closeChat") : t("workspace.tabs.closeTerminal"),
+      [
+        { text: t("common.actions.cancel"), style: "cancel" },
+        {
+          text: t("common.actions.close"),
+          style: "destructive",
+          onPress: () =>
+            void onCloseTab(session).catch((error) =>
+              Alert.alert(t("workspace.tabs.closeFailed", { title }), errorText(error, t)),
+            ),
+        },
+      ],
+    );
   };
 
   return (
@@ -102,6 +124,16 @@ export default function TabSwitcher({ sessions, selected, onSelect, onMoveToFron
                     {kindLabel(session.kind, t)} · {statusLabel(session.status, t)}
                   </Text>
                 </View>
+                <Pressable
+                  style={styles.close}
+                  onPress={() => handleClose(session)}
+                  disabled={!canOpenTabs}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("workspace.tabs.closeLabel", { title: sessionTitle(session, t) })}
+                >
+                  <Icon icon={X} size="sm" color={tokens.colors.textSecondary} />
+                </Pressable>
               </Pressable>
             ))}
           </ScrollView>
@@ -154,6 +186,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   itemText: { flex: 1, minWidth: 0, gap: 2 },
+  close: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   itemTitle: { fontSize: 15, fontWeight: "600" },
   itemMeta: { fontSize: 12 },
 });

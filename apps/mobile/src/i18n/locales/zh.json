@@ -136,7 +136,12 @@
       "hint": "这台手机上的标签页 · 长按移到顶部",
       "new": "新标签页",
       "newLabel": "新建{{kind}}标签页",
-      "waiting": "{{count}} 个等你处理"
+      "waiting": "{{count}} 个等你处理",
+      "closeTitle": "关闭「{{title}}」？",
+      "closeChat": "电脑上的对话会停止。桌面上它会保留为已结束的对话，可以继续。",
+      "closeTerminal": "终端和里面运行的程序都会结束，桌面上也一样。",
+      "closeFailed": "无法关闭「{{title}}」",
+      "closeLabel": "关闭 {{title}}"
     },
     "create": {
       "title": "新建工作区",
