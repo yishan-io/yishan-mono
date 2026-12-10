@@ -81,6 +81,7 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"terminal.listSessions",
 		"terminal.resize",
 		"terminal.send",
+		"terminal.start",
 		"terminal.subscribe",
 		"terminal.unsubscribe",
 		"workspace.create",
@@ -106,7 +107,6 @@ func TestMethodTable_RemoteCallsToLocalMethodsAreForbidden(t *testing.T) {
 	remote := rpc.NewRemoteConnection(nil)
 	for _, method := range []string{
 		rpc.MethodFileWrite,
-		rpc.MethodTerminalStart,
 		rpc.MethodTerminalStop,
 		rpc.MethodTerminalKillProcess,
 		rpc.MethodAppGetAccessToken,
