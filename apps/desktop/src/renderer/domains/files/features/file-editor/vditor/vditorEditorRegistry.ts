@@ -6,6 +6,7 @@ interface VditorRegistryOptions {
   isDark: boolean;
   lang: VditorLang;
   placeholder?: string;
+  onLinkClick?: (url: string, inOppositePane: boolean) => void;
 }
 
 /** Shared state for a single root div, reused across StrictMode remounts. */
@@ -16,6 +17,7 @@ interface RootEditorState {
 
 const rootEditorStates = new WeakMap<HTMLElement, RootEditorState>();
 const rootEmitters = new WeakMap<HTMLElement, (markdown: string) => void>();
+const rootLinkHandlers = new WeakMap<HTMLElement, (url: string, inOppositePane: boolean) => void>();
 
 /**
  * Acquires the shared editor for one root div (get-or-create under
@@ -28,6 +30,8 @@ export function acquireVditorEditor(
   emitContent: (markdown: string) => void,
 ): AcquiredVditorEditor {
   rootEmitters.set(root, emitContent);
+  if (options.onLinkClick) rootLinkHandlers.set(root, options.onLinkClick);
+  else rootLinkHandlers.delete(root);
 
   let state = rootEditorStates.get(root);
   if (!state) {
@@ -38,6 +42,7 @@ export function acquireVditorEditor(
         lang: options.lang,
         placeholder: options.placeholder,
         onMarkdownChange: (md) => rootEmitters.get(root)?.(md),
+        onLinkClick: (url, inOppositePane) => rootLinkHandlers.get(root)?.(url, inOppositePane),
       }),
       refCount: 0,
     };
@@ -55,6 +60,7 @@ export function acquireVditorEditor(
     // Remove this mount's emitter if it is still the current one
     if (rootEmitters.get(root) === emitContent) {
       rootEmitters.delete(root);
+      rootLinkHandlers.delete(root);
     }
 
     const currentState = rootEditorStates.get(root);

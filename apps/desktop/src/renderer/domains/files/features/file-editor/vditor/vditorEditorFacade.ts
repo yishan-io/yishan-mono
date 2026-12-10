@@ -10,6 +10,8 @@ export interface VditorEditorFacadeOptions {
   lang: VditorLang;
   /** Placeholder text shown when the editor is empty. */
   placeholder?: string;
+  /** Opens a clicked link; `inOppositePane` when the click held Cmd/Ctrl. */
+  onLinkClick?: (url: string, inOppositePane: boolean) => void;
 }
 
 /** Public Vditor contract, loaded only by consumers that mount an editor. */

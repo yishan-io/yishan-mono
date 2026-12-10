@@ -33,6 +33,7 @@ export const languages = {
 
 export const editor = {
   defineTheme: noop,
+  registerLinkOpener: () => ({ dispose: noop }),
 };
 
 export const KeyCode = { Escape: 9 };

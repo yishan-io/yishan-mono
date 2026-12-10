@@ -11,6 +11,9 @@ const javascriptDefaults = {
 };
 
 const workerMock = vi.fn();
+const openLinkMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@renderer/domains/browser", () => ({ openLink: openLinkMock }));
 
 vi.stubGlobal("Worker", workerMock);
 vi.stubGlobal("self", globalThis);
@@ -30,6 +33,7 @@ vi.mock("monaco-editor", () => ({
   },
   editor: {
     defineTheme: vi.fn(),
+    registerLinkOpener: vi.fn(),
   },
 }));
 vi.mock("monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution", () => ({}));
@@ -92,5 +96,23 @@ describe("monacoSetup", () => {
     const themeDefinition = yishanDarkCall?.[1] as { base: string; inherit: boolean };
     expect(themeDefinition.base).toBe("vs-dark");
     expect(themeDefinition.inherit).toBe(true);
+  });
+
+  it("opens web and mail links through openLink instead of window.open", async () => {
+    const monaco = await import("monaco-editor");
+    await import("./monacoSetup");
+    const register = monaco.editor.registerLinkOpener as ReturnType<typeof vi.fn>;
+    const opener = register.mock.calls[0]?.[0] as {
+      open: (resource: { scheme: string; toString: (skipEncoding?: boolean) => string }) => boolean;
+    };
+    const uri = (scheme: string, text: string) => ({ scheme, toString: () => text });
+
+    expect(opener.open(uri("https", "https://example.com/a b"))).toBe(true);
+    expect(opener.open(uri("mailto", "mailto:me@example.com"))).toBe(true);
+    expect(opener.open(uri("file", "file:///etc/hosts"))).toBe(false);
+    expect(openLinkMock.mock.calls).toEqual([
+      [{ url: "https://example.com/a%20b" }],
+      [{ url: "mailto:me@example.com" }],
+    ]);
   });
 });

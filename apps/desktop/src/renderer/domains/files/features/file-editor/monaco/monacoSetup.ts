@@ -2,6 +2,7 @@ import * as monaco from "monaco-editor";
 import "monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution";
 import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution";
 import "./monacoFindWidget.css";
+import { openLink } from "@renderer/domains/browser";
 import { CODE_THEME_FAMILIES, getMonacoThemeName } from "@renderer/ui/codeThemes";
 import { buildMonacoThemeRules } from "./monacoThemeRules";
 
@@ -71,6 +72,22 @@ tsDefaults.setDiagnosticsOptions({
 jsDefaults.setDiagnosticsOptions({
   noSemanticValidation: true,
   noSyntaxValidation: false,
+});
+
+// -- Links -----------------------------------------------------------------
+// Monaco's default opener calls window.open for a Cmd+clicked http(s) link,
+// which would ask the main window for a popup. Web and mail links open through
+// openLink instead (browser tab or OS browser, as the link setting says).
+
+const linkSchemes = new Set(["http", "https", "mailto"]);
+
+monaco.editor.registerLinkOpener({
+  open(resource) {
+    if (!linkSchemes.has(resource.scheme)) return false;
+    // The same encoding Monaco's own external opener uses.
+    void openLink({ url: encodeURI(resource.toString(true)) });
+    return true;
+  },
 });
 
 // -- Mermaid language registration -----------------------------------------
