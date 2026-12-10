@@ -45,15 +45,6 @@ Install the older Yishan version afterwards.`,
 	RunE:    restoreUpgrade,
 }
 
-// upgradeHome upgrades the Yishan home before a daemon command runs.
-func upgradeHome(cmd *cobra.Command, _ []string) error {
-	ctx := cmd.Context()
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	return deps.UpgradeHome(ctx)
-}
-
 func runUpgrade(cmd *cobra.Command, _ []string) error {
 	home, err := config.HomeDir()
 	if err != nil {
