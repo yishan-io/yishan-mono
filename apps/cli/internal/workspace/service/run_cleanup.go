@@ -56,7 +56,7 @@ func (s *Service) releaseCleanup(workspaceID string) {
 // It reports whether the cleanup is finished: an error after the worktree is
 // gone (its branch remains) still finishes.
 func (s *Service) cleanUp(ctx context.Context, item workspacestore.PendingCleanup) (bool, error) {
-	s.publishProcessesLeft(ctx, item, s.stopWorkspaceTerminals(item.WorkspaceID))
+	s.publishProcessesLeft(ctx, item, s.stopWorkspaceTerminals(ctx, item.WorkspaceID))
 	handle, err := s.beginAgentCleanup(ctx, item.WorkspaceID)
 	s.scanClosingTokenUsage(item.WorkspaceID)
 	// Agents and terminals start only in an open workspace, so none can start

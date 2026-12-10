@@ -94,11 +94,11 @@ func TestOpenPrimary_OpensMovesAndReleases(t *testing.T) {
 	if s.deps.Watchers.IsWatching(oldPath) || !s.deps.Watchers.IsWatching(newPath) {
 		t.Fatal("expected the watcher to follow the checkout")
 	}
-	s.ReleasePrimary("primary")
+	s.ReleasePrimary(context.Background(), "primary")
 	if _, ok := s.deps.Registry.Get("primary"); ok || s.deps.Watchers.IsWatching(newPath) {
 		t.Fatal("expected the released workspace to be closed")
 	}
-	s.ReleasePrimary("primary")
+	s.ReleasePrimary(context.Background(), "primary")
 }
 
 func TestOpenPrimary_ReopensAFolderUpgradedToGit(t *testing.T) {

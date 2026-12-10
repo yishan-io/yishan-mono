@@ -4,19 +4,20 @@ package terminal
 
 import (
 	"bytes"
-	"os/exec"
+	"context"
 	"strconv"
 	"strings"
 )
 
-func listProcesses() ([]processInfo, error) {
-	out, err := exec.Command(
+func listProcesses(ctx context.Context) ([]processInfo, error) {
+	out, err := runProcessQuery(
+		ctx,
 		"powershell",
 		"-NoProfile",
 		"-Command",
 		"Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | "+
 			"ConvertTo-Csv -NoTypeInformation",
-	).Output()
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -24,7 +25,7 @@ func listProcesses() ([]processInfo, error) {
 	return parseWindowsProcessCSV(out), nil
 }
 
-func listListeningTCPPorts(pids []int) ([]listeningPort, error) {
+func listListeningTCPPorts(ctx context.Context, pids []int) ([]listeningPort, error) {
 	tracked := make(map[int]struct{}, len(pids))
 	for _, pid := range pids {
 		if pid > 0 {
@@ -35,7 +36,7 @@ func listListeningTCPPorts(pids []int) ([]listeningPort, error) {
 		return nil, nil
 	}
 
-	processes, err := listProcesses()
+	processes, err := listProcesses(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +47,7 @@ func listListeningTCPPorts(pids []int) ([]listeningPort, error) {
 		}
 	}
 
-	out, err := exec.Command("netstat", "-ano", "-p", "tcp").Output()
+	out, err := runProcessQuery(ctx, "netstat", "-ano", "-p", "tcp")
 	if err != nil {
 		return nil, err
 	}

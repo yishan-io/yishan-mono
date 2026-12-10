@@ -201,6 +201,10 @@ export class DaemonClient {
     const requestTimeoutMs = timeoutMs ?? RPC_REQUEST_TIMEOUT_MS;
 
     return await new Promise<unknown>((resolvePromise, rejectPromise) => {
+      // A timeout fails this request only. One slow handler says nothing about
+      // the socket: dropping it would fail every other call in flight on it.
+      // A socket that is really dead ends through its close event, or through
+      // reconnect() when a heartbeat is missed.
       const timeout = setTimeout(() => {
         if (!this.pendingRequestsById.has(request.id)) {
           return;
@@ -208,7 +212,6 @@ export class DaemonClient {
 
         this.pendingRequestsById.delete(request.id);
         rejectPromise(new Error(`daemon RPC request timed out for method "${method}"`));
-        this.socketSession.invalidateSocket(socket);
       }, requestTimeoutMs);
 
       this.pendingRequestsById.set(request.id, {

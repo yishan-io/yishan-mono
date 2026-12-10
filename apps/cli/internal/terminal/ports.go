@@ -1,6 +1,12 @@
 package terminal
 
-import "regexp"
+import (
+	"context"
+	"fmt"
+	"os/exec"
+	"regexp"
+	"time"
+)
 
 type processInfo struct {
 	PID  int
@@ -69,4 +75,24 @@ func stripANSI(s string) string {
 // not prevent detection.
 func outputMentionsPorts(chunk string) bool {
 	return portAnnouncementRe.MatchString(stripANSI(chunk))
+}
+
+// processQueryTimeout bounds one ps, lsof, netstat or PowerShell call, so
+// terminal.stop and the port scan cannot hang on a stuck system tool.
+const processQueryTimeout = 5 * time.Second
+
+// runProcessQuery runs one read-only system tool and returns its stdout. It
+// is killed once processQueryTimeout passes or ctx ends.
+func runProcessQuery(ctx context.Context, name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, processQueryTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	// Without WaitDelay, Output keeps waiting after the kill for any child
+	// that still holds the stdout pipe.
+	cmd.WaitDelay = time.Second
+	out, err := cmd.Output()
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("%s: %w", name, ctx.Err())
+	}
+	return out, err
 }

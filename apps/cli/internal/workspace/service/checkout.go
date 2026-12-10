@@ -113,12 +113,12 @@ func (s *Service) openRecord(record workspace.Record, nonGit bool) {
 }
 
 // ReleasePrimary closes an open primary workspace whose row is gone.
-func (s *Service) ReleasePrimary(workspaceID string) {
+func (s *Service) ReleasePrimary(ctx context.Context, workspaceID string) {
 	ws, isOpen := s.deps.Registry.Get(workspaceID)
 	if !isOpen {
 		return
 	}
-	s.deps.Terminals.StopAllForWorkspace(workspaceID)
+	s.deps.Terminals.StopAllForWorkspace(ctx, workspaceID)
 	s.unwatch(ws.Path)
 	s.stopTracking(workspaceID)
 	s.deps.Registry.Remove(workspaceID)

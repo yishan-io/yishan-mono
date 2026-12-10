@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog/log"
@@ -59,6 +60,9 @@ type Server struct {
 	// MaxInFlightPerConnection bounds concurrent JSON-RPC handlers per
 	// connection. Zero uses the default (16).
 	MaxInFlightPerConnection int
+	// SlowHandlerThreshold is how long a handler may run before the daemon
+	// log warns about it. Zero uses the default (5 s).
+	SlowHandlerThreshold time.Duration
 }
 
 // NewServer creates a server around a handler with the default upgrader.
@@ -128,7 +132,9 @@ func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []
 		}
 	}
 
+	finished := s.watchSlowHandler(req.Method, conn.Remote())
 	result, err := s.Handler.Call(ctx, conn, req.Method, req.Params)
+	finished()
 	if err != nil {
 		return &relayprotocol.Response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapError(err)}
 	}

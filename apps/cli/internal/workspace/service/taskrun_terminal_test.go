@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"runtime"
 	"testing"
 
@@ -32,7 +33,7 @@ func TestRunTaskRun_ClaudeOpensATerminalInTheWorkspace(t *testing.T) {
 	followUp := &followUpSpy{}
 	svc := New(Deps{Terminals: terminals, CreateFollowUp: followUp})
 	created := workspace.Workspace{ID: "ws-1", Path: t.TempDir()}
-	t.Cleanup(func() { terminals.StopAllForWorkspace(created.ID) })
+	t.Cleanup(func() { terminals.StopAllForWorkspace(context.Background(), created.ID) })
 
 	result := svc.runTaskRun(claudeTaskRunPlan("fix the build", ""), created)
 

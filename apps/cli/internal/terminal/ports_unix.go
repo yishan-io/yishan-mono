@@ -4,6 +4,7 @@ package terminal
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os/exec"
 	"slices"
@@ -13,15 +14,15 @@ import (
 
 const maxLsofPIDsPerInvocation = 256
 
-func listProcesses() ([]processInfo, error) {
-	out, err := exec.Command("ps", "-axo", "pid=,ppid=").Output()
+func listProcesses(ctx context.Context) ([]processInfo, error) {
+	out, err := runProcessQuery(ctx, "ps", "-axo", "pid=,ppid=")
 	if err != nil {
 		return nil, err
 	}
 	return parseProcesses(out), nil
 }
 
-func listListeningTCPPorts(pids []int) ([]listeningPort, error) {
+func listListeningTCPPorts(ctx context.Context, pids []int) ([]listeningPort, error) {
 	normalized := normalizePositivePIDs(pids)
 	if len(normalized) == 0 {
 		return nil, nil
@@ -31,7 +32,7 @@ func listListeningTCPPorts(pids []int) ([]listeningPort, error) {
 	for start := 0; start < len(normalized); start += maxLsofPIDsPerInvocation {
 		end := min(start+maxLsofPIDsPerInvocation, len(normalized))
 		chunk := normalized[start:end]
-		chunkPorts, err := listListeningTCPPortsForPIDChunk(chunk)
+		chunkPorts, err := listListeningTCPPortsForPIDChunk(ctx, chunk)
 		if err != nil {
 			return nil, err
 		}
@@ -41,7 +42,7 @@ func listListeningTCPPorts(pids []int) ([]listeningPort, error) {
 	return ports, nil
 }
 
-func listListeningTCPPortsForPIDChunk(pids []int) ([]listeningPort, error) {
+func listListeningTCPPortsForPIDChunk(ctx context.Context, pids []int) ([]listeningPort, error) {
 	pidValues := make([]string, 0, len(pids))
 	for _, pid := range pids {
 		pidValues = append(pidValues, strconv.Itoa(pid))
@@ -57,7 +58,7 @@ func listListeningTCPPortsForPIDChunk(pids []int) ([]listeningPort, error) {
 		"-F",
 		"pcn",
 	}
-	out, err := exec.Command("lsof", args...).Output()
+	out, err := runProcessQuery(ctx, "lsof", args...)
 	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {

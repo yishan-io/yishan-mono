@@ -210,7 +210,50 @@ describe("DaemonClient (desktop8 Phase 31 transport)", () => {
     expect(statuses.slice(-3)).toEqual(["disconnected", "connecting", "connected"]);
   });
 
-  it("replaces an unresponsive OPEN socket after timeout, rejects its other calls, and restores subscriptions", async () => {
+  it("fails only the timed-out request and keeps the socket and its other calls", async () => {
+    const first = createFakeSocket();
+    let opened = 0;
+    const { client } = createClient(async () => {
+      opened += 1;
+      return first.socket;
+    });
+    const statuses: string[] = [];
+    client.subscribeConnectionStatus((status) => statuses.push(status));
+
+    const otherCall = client.call("terminal.stop", { sessionId: "s" });
+    const timedOutCall = client.call("git.listChanges", { workspaceId: "w" }, 5_000);
+    const timedOutRejection = expect(timedOutCall).rejects.toThrow(
+      'daemon RPC request timed out for method "git.listChanges"',
+    );
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(5_001);
+    await timedOutRejection;
+    expect(first.socket.close).not.toHaveBeenCalled();
+    expect(opened).toBe(1);
+    expect(statuses.at(-1)).toBe("connected");
+
+    // The other call on the same socket is still answered.
+    const sent = first.socket.send.mock.calls.map((call) => JSON.parse(call[0] as string));
+    const otherRequest = sent.find((request) => request.method === "terminal.stop");
+    first.handlers.message({
+      data: JSON.stringify({ jsonrpc: "2.0", id: otherRequest.id, result: { stopped: true } }),
+    });
+    await expect(otherCall).resolves.toEqual({ stopped: true });
+
+    // A late reply to the timed-out request is ignored.
+    const timedOutRequest = sent.find((request) => request.method === "git.listChanges");
+    first.handlers.message({ data: JSON.stringify({ jsonrpc: "2.0", id: timedOutRequest.id, result: { files: [] } }) });
+
+    // New calls keep using the same socket.
+    const nextCall = client.call("daemon.ping");
+    await vi.advanceTimersByTimeAsync(0);
+    const nextRequest = JSON.parse(first.socket.send.mock.calls.at(-1)?.[0] as string);
+    first.handlers.message({ data: JSON.stringify({ jsonrpc: "2.0", id: nextRequest.id, result: "1.0.0" }) });
+    await expect(nextCall).resolves.toBe("1.0.0");
+  });
+
+  it("still replaces a dead socket after a timeout, once it closes", async () => {
     const first = createFakeSocket();
     const second = createFakeSocket();
     let opened = 0;
@@ -220,19 +263,14 @@ describe("DaemonClient (desktop8 Phase 31 transport)", () => {
     });
 
     client.subscribe("events.frontendStream", undefined, vi.fn());
-    const otherOldSocketCall = client.call("list");
-    const otherOldSocketCallRejection = expect(otherOldSocketCall).rejects.toThrow(
-      'daemon websocket closed while calling method "list"',
-    );
     const timedOutCall = client.call("git.listChanges", { workspaceId: "w" }, 5_000);
-    await vi.advanceTimersByTimeAsync(0);
+    const timedOutRejection = expect(timedOutCall).rejects.toThrow("timed out");
+    await vi.advanceTimersByTimeAsync(5_001);
+    await timedOutRejection;
+    expect(opened).toBe(1);
 
-    vi.advanceTimersByTime(5_001);
-    await expect(timedOutCall).rejects.toThrow('daemon RPC request timed out for method "git.listChanges"');
-    await otherOldSocketCallRejection;
+    first.handlers.close();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(first.socket.close).toHaveBeenCalledTimes(1);
     expect(opened).toBe(2);
     expect(second.socket.send.mock.calls.map((call) => JSON.parse(call[0] as string))).toContainEqual(
       expect.objectContaining({ method: "events.frontendStream" }),

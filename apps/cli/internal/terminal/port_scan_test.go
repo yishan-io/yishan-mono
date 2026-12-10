@@ -1,13 +1,14 @@
 package terminal
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 )
 
 func TestListDetectedPortsEncodesNoPortsAsEmptyArray(t *testing.T) {
 	m := NewManager()
-	encoded, err := json.Marshal(m.ListDetectedPorts())
+	encoded, err := json.Marshal(m.ListDetectedPorts(context.Background()))
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

@@ -34,7 +34,7 @@ type Checkouts interface {
 	// OpenPrimary opens a primary workspace, or moves the open one to its new path.
 	OpenPrimary(record workspace.Record)
 	// ReleasePrimary closes an open primary workspace whose row is gone.
-	ReleasePrimary(workspaceID string)
+	ReleasePrimary(ctx context.Context, workspaceID string)
 	// SyncContextLinks adds or removes the context link in the project's workspaces.
 	SyncContextLinks(project Project, workspaces []workspace.Record)
 }
@@ -132,7 +132,7 @@ func (s *Service) Delete(ctx context.Context, req rpc.ProjectRefParams) (rpc.OKR
 		return rpc.OKResult{}, mapStoreError(err, project.ID)
 	}
 	if record, found := s.primary(workspaces); found {
-		s.deps.Checkouts.ReleasePrimary(record.ID)
+		s.deps.Checkouts.ReleasePrimary(ctx, record.ID)
 	}
 	return rpc.OKResult{OK: true}, nil
 }

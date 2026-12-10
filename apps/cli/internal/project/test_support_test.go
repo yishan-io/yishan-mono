@@ -77,7 +77,7 @@ func (f *fakeCheckouts) OpenPrimary(record workspace.Record) {
 	f.opened = append(f.opened, record.LocalPath)
 }
 
-func (f *fakeCheckouts) ReleasePrimary(workspaceID string) {
+func (f *fakeCheckouts) ReleasePrimary(_ context.Context, workspaceID string) {
 	f.released = append(f.released, workspaceID)
 }
 
