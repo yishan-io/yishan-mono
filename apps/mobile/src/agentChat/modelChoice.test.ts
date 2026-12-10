@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
 
 import {
+  filterModels,
   groupModelsByProvider,
   isSameModel,
   modelLabel,
@@ -71,5 +72,29 @@ describe("thinkingLevelLabel", () => {
     expect(thinkingLevelLabel("xhigh", i18n.getFixedT("en"))).toBe("Extra high");
     expect(thinkingLevelLabel("xhigh", i18n.getFixedT("zh"))).toBe("超高");
     expect(thinkingLevelLabel("turbo", i18n.getFixedT("en"))).toBe("turbo");
+  });
+});
+
+describe("filterModels", () => {
+  const models = [
+    model({ provider: "anthropic", id: "claude-opus-4", name: "Claude Opus 4" }),
+    model({ provider: "openai", id: "gpt-5", name: "GPT-5" }),
+    model({ provider: "litellm", id: "team-opus", name: "", custom: true, providerName: "Team gateway" }),
+  ];
+  const ids = (query: string) => filterModels(models, query).map((entry) => entry.id);
+
+  it("keeps every model for an empty query", () => {
+    expect(ids("  ")).toEqual(["claude-opus-4", "gpt-5", "team-opus"]);
+  });
+
+  it("matches the name, id and provider, case aside, in the computer's order", () => {
+    expect(ids("OPUS")).toEqual(["claude-opus-4", "team-opus"]);
+    expect(ids("openai")).toEqual(["gpt-5"]);
+    expect(ids("gateway")).toEqual(["team-opus"]);
+  });
+
+  it("needs every word of the query", () => {
+    expect(ids("anthropic opus")).toEqual(["claude-opus-4"]);
+    expect(ids("opus gpt")).toEqual([]);
   });
 });

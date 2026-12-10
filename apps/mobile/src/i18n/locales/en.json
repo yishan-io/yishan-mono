@@ -270,7 +270,11 @@
     "model": {
       "title": "Model",
       "chooser": "Model and thinking level",
-      "choose": "Choose a model"
+      "choose": "Choose a model",
+      "searchLabel": "Search models",
+      "searchPlaceholder_one": "Search {{count}} model",
+      "searchPlaceholder_other": "Search {{count}} models",
+      "noMatches": "No matching models"
     },
     "subagentCompletion": {
       "completed": "Completed",

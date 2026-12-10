@@ -33,3 +33,16 @@ export function groupModelsByProvider(models: readonly AgentSessionModelInfo[]):
   }
   return [...groups.entries()];
 }
+
+/**
+ * The models whose provider, name or id hold every word of the query, case aside, in the computer's order. An empty
+ * query keeps them all.
+ */
+export function filterModels(models: readonly AgentSessionModelInfo[], query: string): AgentSessionModelInfo[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...models];
+  return models.filter((model) => {
+    const text = `${modelLabel(model)} ${model.id} ${model.provider}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
