@@ -26,7 +26,7 @@ func (s *Service) Register(router *rpc.Router) {
 		_ context.Context, req StopRequest,
 	) (StopResponse, error) {
 		return s.deps.Terminals.Stop(req)
-	})
+	}, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodTerminalKillProcess, func(
 		_ context.Context, req KillProcessRequest,
 	) (KillProcessResponse, error) {

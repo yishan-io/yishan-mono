@@ -67,6 +67,7 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"agentSession.setModel",
 		"agentSession.setThinkingLevel",
 		"agentSession.start",
+		"agentSession.stop",
 		"daemon.ping",
 		"events.frontendStream",
 		"file.diff",
@@ -82,6 +83,7 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"terminal.resize",
 		"terminal.send",
 		"terminal.start",
+		"terminal.stop",
 		"terminal.subscribe",
 		"terminal.unsubscribe",
 		"workspace.create",
@@ -107,7 +109,6 @@ func TestMethodTable_RemoteCallsToLocalMethodsAreForbidden(t *testing.T) {
 	remote := rpc.NewRemoteConnection(nil)
 	for _, method := range []string{
 		rpc.MethodFileWrite,
-		rpc.MethodTerminalStop,
 		rpc.MethodTerminalKillProcess,
 		rpc.MethodAppGetAccessToken,
 	} {

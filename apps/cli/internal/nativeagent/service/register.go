@@ -70,7 +70,7 @@ func (s *Service) Register(router *rpc.Router) {
 func (s *Service) registerSession(router *rpc.Router) {
 	rpc.RegisterConn(router, MethodAgentSessionStart, withConn(s, (*Service).Start), rpc.AllowRemote)
 	rpc.RegisterConn(router, MethodAgentSessionAttach, withConn(s, (*Service).Attach), rpc.AllowRemote)
-	rpc.Register(router, MethodAgentSessionStop, with(s, (*Service).Stop))
+	rpc.Register(router, MethodAgentSessionStop, with(s, (*Service).Stop), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionPrompt, with(s, (*Service).Prompt), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionAbort, with(s, (*Service).Abort), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionCompact, with(s, (*Service).Compact))
