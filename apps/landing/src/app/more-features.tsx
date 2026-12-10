@@ -8,54 +8,6 @@ import OpenCode from "@lobehub/icons/es/OpenCode/components/Mono";
 import Pi from "@lobehub/icons/es/Pi/components/Mono";
 import { useEffect, useState } from "react";
 
-// ── Visual: Voice input ────────────────────────────────────────────────────
-
-function VoiceVisual() {
-  const bars = [3, 6, 9, 14, 20, 26, 20, 14, 9, 6, 3];
-  return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-5">
-      <div className="relative flex items-center justify-center">
-        <div className="absolute h-32 w-32 animate-ping rounded-full bg-[#8FCB99]/5" />
-        <div className="absolute h-24 w-24 rounded-full border border-[#8FCB99]/20 bg-[#8FCB99]/5" />
-        <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-[#8FCB99]/40 bg-[#151B18]">
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-            <rect x="9" y="3" width="10" height="14" rx="5" stroke="#8FCB99" strokeWidth="1.5" />
-            <path d="M5 14 C5 20 23 20 23 14" stroke="#8FCB99" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-            <line x1="14" y1="20" x2="14" y2="24" stroke="#8FCB99" strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="10" y1="24" x2="18" y2="24" stroke="#8FCB99" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </div>
-      </div>
-      <div className="flex items-center gap-1">
-        {bars.map((h, i) => (
-          <div
-            key={`${i}-${h}`}
-            className="w-1.5 rounded-full bg-[#8FCB99]"
-            style={{
-              height: `${h}px`,
-              opacity: 0.4 + (h / 26) * 0.6,
-              animation: `wave ${0.8 + (i % 3) * 0.2}s ease-in-out ${i * 0.07}s infinite alternate`,
-            }}
-          />
-        ))}
-      </div>
-      <div className="w-full max-w-xs rounded-2xl border border-[#2A342F] bg-[#0F1412] px-4 py-3">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#4A5A4E]">Transcribing...</div>
-        <div className="mt-2 text-sm text-[#A5B0A8]">
-          "Review the auth changes and open a PR against main"
-          <span className="ml-1 inline-block h-3.5 w-0.5 animate-pulse bg-[#8FCB99] align-middle" />
-        </div>
-      </div>
-      <style>{`
-        @keyframes wave {
-          from { transform: scaleY(0.4); }
-          to   { transform: scaleY(1.6); }
-        }
-      `}</style>
-    </div>
-  );
-}
-
 // ── Visual: PR status ──────────────────────────────────────────────────────
 
 function PRVisual() {

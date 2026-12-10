@@ -85,19 +85,6 @@ export function useComposerDraft(input: Input) {
     }
   }, [isManualCompactPending, tabId]);
 
-  const handleVoiceText = useCallback((text: string) => {
-    const normalizedText = text.trim();
-    if (!normalizedText) {
-      return;
-    }
-
-    setDraft((currentDraft) => {
-      const separator =
-        currentDraft.length === 0 || currentDraft.endsWith(" ") || currentDraft.endsWith("\n") ? "" : " ";
-      return `${currentDraft}${separator}${normalizedText}`;
-    });
-  }, []);
-
   return {
     draft,
     setDraft,
@@ -110,6 +97,5 @@ export function useComposerDraft(input: Input) {
     isManualCompactPending,
     handleSubmit,
     handleCompact,
-    handleVoiceText,
   };
 }

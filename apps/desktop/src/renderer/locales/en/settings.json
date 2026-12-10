@@ -36,15 +36,15 @@
     },
     "account": {
       "title": "Cloud account (optional)",
-      "description": "Signing in adds relay remote access and voice input. Everything else works without an account.",
+      "description": "Signing in adds relay remote access. Everything else works without an account.",
       "avatarAlt": "User avatar",
       "profile": {
         "title": "User profile"
       },
       "organization": {
         "title": "Cloud organization",
-        "description": "Voice input counts against this organization's plan.",
-        "empty": "Voice input needs a cloud organization. Create one to use it.",
+        "description": "The cloud organization this account belongs to.",
+        "empty": "This account has no cloud organization yet.",
         "namePlaceholder": "Organization name",
         "create": "Create organization",
         "creating": "Creating…",
@@ -58,15 +58,6 @@
         "plan": "Plan",
         "role": "Role"
       },
-      "usage": {
-        "title": "Usage",
-        "description": "Track monthly quotas and current consumption for account features.",
-        "voiceInput": "Voice input",
-        "minutes": "{{count}} min",
-        "summary": "{{used}} of {{total}} used ({{percent}}%)",
-        "unavailable": "Usage data is not available.",
-        "loadError": "Could not load usage data."
-      },
       "values": {
         "notAvailable": "Not available"
       },
@@ -74,7 +65,7 @@
       "loadError": "Could not load the account.",
       "retry": "Retry",
       "signedOut": "Not signed in.",
-      "expired": "The sign-in has expired. Sign in again to use relay and voice input.",
+      "expired": "The sign-in has expired. Sign in again to use relay.",
       "signIn": "Sign in with Google",
       "signingIn": "Signing in…",
       "signInFailed": "Could not sign in.",

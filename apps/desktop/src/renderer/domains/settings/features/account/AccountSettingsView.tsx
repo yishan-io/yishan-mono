@@ -26,7 +26,7 @@ function getUserInitials(user: SessionUser | null): string {
     .toUpperCase();
 }
 
-/** Shows the optional cloud account: sign-in, or the profile, relay, organization and voice usage. */
+/** Shows the optional cloud account: sign-in, or the profile, relay and organization. */
 export function AccountSettingsView() {
   const { t } = useTranslation();
   const status = sessionStore((state) => state.status);

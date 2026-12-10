@@ -3,7 +3,7 @@ import { createFirstOrganization } from "@renderer/domains/session";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Creates the account's first cloud organization, which voice input needs. */
+/** Creates the account's first cloud organization. */
 export function CreateOrganizationRow() {
   const { t } = useTranslation();
   const [name, setName] = useState("");

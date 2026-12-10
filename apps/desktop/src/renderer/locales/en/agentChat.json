@@ -13,7 +13,6 @@
       "planReview": "you can run /plan-reviewer on your plan before implementing?",
       "thinkingLevel": "you can raise the thinking level for hard problems and lower it for quick tasks?",
       "compact": "you can compact the context when a long session starts to drag?",
-      "voice": "you can use voice input to prompt hands-free?",
       "history": "you can resume past work from session history?",
       "usage": "you can keep token spend in view via the usage summary?",
       "modelSwitch": "you can switch models in the bottom bar to balance speed and quality?",
@@ -35,19 +34,6 @@
       "skills": "Skills",
       "agents": "Agents",
       "selectModel": "Select model"
-    },
-    "voice": {
-      "start": "Click to record voice input",
-      "recording": "Recording voice input",
-      "transcribing": "Transcribing voice",
-      "transcribingProgress": "Transcribing...",
-      "cancel": "Cancel voice input",
-      "submit": "Submit voice input",
-      "unavailableStarting": "Voice input is not available while the agent session is starting.",
-      "noOrganization": "Voice input needs a cloud organization. Create one in Settings > Account.",
-      "unavailable": "Voice input is not available here.",
-      "unsupported": "Voice recording is not supported in this environment.",
-      "noAudio": "No audio was recorded. Check microphone input and permission settings."
     },
     "subagentCommands": {
       "agent": "Run a subagent in the background: /agent <role> <task>",

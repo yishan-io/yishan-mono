@@ -22,7 +22,6 @@ export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions"
 export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSessionSync";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
 export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";
-export { voiceQueries } from "./queries/voiceQueries";
 export { AgentProviderSettingsView } from "./features/providers/AgentProviderSettingsView";
 export { AgentChatWidthSettingsView } from "./features/agent-chat-width/AgentChatWidthSettingsView";
 export { AgentsSettingsView } from "./features/customize/AgentsSettingsView";

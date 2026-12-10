@@ -129,7 +129,6 @@ describe("Compact in usage details", () => {
         isManualCompactPending={pending}
         onCompact={onCompact}
         onSubmit={vi.fn()}
-        onVoiceText={vi.fn()}
       />,
     );
     expect(screen.queryByRole("button", { name: "agentChat.composer.compact" })).toBeNull();

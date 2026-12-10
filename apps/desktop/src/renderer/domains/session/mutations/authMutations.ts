@@ -43,7 +43,7 @@ export async function login(): Promise<LoginResult> {
   }
 }
 
-/** Creates the signed-in account's first cloud organization, which voice input counts against. */
+/** Creates the signed-in account's first cloud organization. */
 export async function createFirstOrganization(name: string): Promise<void> {
   const { organization } = await requestJson<{ organization: SessionOrganization }>("/orgs", {
     method: "POST",

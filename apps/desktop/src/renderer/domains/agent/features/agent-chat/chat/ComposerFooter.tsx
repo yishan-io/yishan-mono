@@ -1,5 +1,4 @@
 import { Box } from "@mui/material";
-import { sessionStore } from "@renderer/domains/session";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp } from "react-icons/lu";
@@ -9,7 +8,6 @@ import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";
 import { RoundButton } from "./RoundButton";
 import { SessionModelSelector } from "./SessionModelSelector";
-import { VoiceButton } from "./VoiceButton";
 
 type Props = {
   tabId: string;
@@ -18,16 +16,13 @@ type Props = {
   isManualCompactPending: boolean;
   onCompact: () => void;
   onSubmit: () => void;
-  onVoiceText: (text: string) => void;
 };
 
-/** The composer action bar: model selector, usage details, voice (signed in only), stop/submit. */
-export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCompact, onSubmit, onVoiceText }: Props) {
+/** The composer action bar: model selector, usage details, stop/submit. */
+export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCompact, onSubmit }: Props) {
   const { t } = useTranslation();
   const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
-  // Voice input is a cloud feature: it counts against the cloud organization's usage.
-  const isSignedIn = sessionStore((state) => state.status === "signed-in");
   const handleAbort = async () => {
     if (!sessionId) return;
     try {
@@ -47,13 +42,6 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
       />
       <Box sx={{ flex: 1 }} />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, overflow: "visible" }}>
-        {isSignedIn ? (
-          <VoiceButton
-            onText={onVoiceText}
-            disabled={sessionState === "starting"}
-            disabledMessage={t("agentChat.voice.unavailableStarting")}
-          />
-        ) : null}
         {isAgentSessionBusy(sessionState) ? (
           <RoundButton label={t("agentChat.composer.stop")} tone="error" size={34} onClick={() => void handleAbort()}>
             <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: "currentColor" }} />

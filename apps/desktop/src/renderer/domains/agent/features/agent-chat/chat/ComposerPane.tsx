@@ -53,7 +53,6 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
     isManualCompactPending,
     handleSubmit,
     handleCompact,
-    handleVoiceText,
   } = useComposerDraft({
     tabId,
     slashCommands,
@@ -150,7 +149,6 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
         isManualCompactPending={isManualCompactPending}
         onCompact={handleCompact}
         onSubmit={() => composerRef.current?.submit()}
-        onVoiceText={handleVoiceText}
       />
     </Box>
   );

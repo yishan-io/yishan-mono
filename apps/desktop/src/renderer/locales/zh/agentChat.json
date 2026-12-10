@@ -13,7 +13,6 @@
       "planReview": "你可以在实现前用 /plan-reviewer 评审方案？",
       "thinkingLevel": "你可以按难度调高或调低思考级别？",
       "compact": "你可以在长会话变卡时压缩上下文？",
-      "voice": "你可以用语音输入，免手操作？",
       "history": "你可以从会话历史恢复之前的工作？",
       "usage": "你可以通过用量摘要掌握 token 消耗？",
       "modelSwitch": "你可以在底部栏切换模型，平衡速度与质量？",
@@ -35,19 +34,6 @@
       "skills": "技能",
       "agents": "代理",
       "selectModel": "选择模型"
-    },
-    "voice": {
-      "start": "点击开始语音输入",
-      "recording": "正在录音",
-      "transcribing": "正在转录语音",
-      "transcribingProgress": "正在转录...",
-      "cancel": "取消语音输入",
-      "submit": "提交语音输入",
-      "unavailableStarting": "Agent 会话启动时无法使用语音输入。",
-      "noOrganization": "语音输入需要一个云端组织，请在设置 > 账号中创建。",
-      "unavailable": "此处无法使用语音输入。",
-      "unsupported": "当前环境不支持录音。",
-      "noAudio": "没有录到声音，请检查麦克风和权限设置。"
     },
     "subagentCommands": {
       "agent": "在后台运行一个子代理：/agent <角色> <任务>",

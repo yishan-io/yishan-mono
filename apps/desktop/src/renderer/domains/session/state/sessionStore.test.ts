@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 describe("sessionStore", () => {
-  it("uses the first organization of the account for voice", () => {
+  it("uses the first organization of the account", () => {
     sessionStore.getState().setAccount({ currentUser: user, organizations });
 
     expect(selectCloudOrganization(sessionStore.getState())?.id).toBe("org-1");

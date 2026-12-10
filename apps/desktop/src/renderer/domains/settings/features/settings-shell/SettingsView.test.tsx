@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 
-import { voiceQueries } from "@renderer/domains/agent";
 import { themePreference } from "@renderer/domains/preferences";
 import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
@@ -376,12 +374,6 @@ describe("SettingsView", () => {
       ],
     });
 
-    rendererQueryClient.setQueryData(voiceQueries.usage(getQueryScope(), "org-1").queryKey, {
-      quotaMinutes: 300,
-      usedSeconds: 120,
-      remainingSeconds: 17_880,
-    });
-
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=account"]}>
         <Routes>
@@ -399,9 +391,7 @@ describe("SettingsView", () => {
     expect(screen.getByText("Pro")).toBeTruthy();
     expect(screen.getByText("admin")).toBeTruthy();
     expect(screen.getByText("settings.account.organization.title")).toBeTruthy();
-    expect(screen.getByText("settings.account.usage.title")).toBeTruthy();
-    expect(screen.getByText("settings.account.usage.voiceInput")).toBeTruthy();
-    expect(screen.getByText("settings.account.usage.summary")).toBeTruthy();
+    expect(screen.queryByText("settings.account.usage.title")).toBeNull();
   });
 
   it("renders the account profile on the account tab", async () => {
