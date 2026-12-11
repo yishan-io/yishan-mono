@@ -267,19 +267,38 @@ type AutomationSchedule struct {
 	CatchUp string `json:"catchUp,omitempty"`
 }
 
-// AutomationTriggerFilters narrow the events of an event trigger. A webhook
-// trigger needs HookIDs: the webhooks that start the automation.
-// EventTypes limits it to requests whose JSON body has one of them in "type";
-// empty takes every request.
+// AutomationTriggerFilters narrow the events of an event trigger; each source
+// takes its own filters and refuses the others. Every list that has values
+// must match.
 type AutomationTriggerFilters struct {
-	HookIDs    []string `json:"hookIds,omitempty"`
+	// HookIDs, for "webhook", are the webhooks that start the automation; it
+	// needs at least one.
+	HookIDs []string `json:"hookIds,omitempty"`
+	// EventTypes, for "webhook", are the "type" values of the request body.
 	EventTypes []string `json:"eventTypes,omitempty"`
+	// Repos, for "github", are "owner/name". Without any, it is the project's
+	// repository, which is also the only one that can match.
+	Repos []string `json:"repos,omitempty"`
+	// Labels, for "github", match when the pull request or issue has one of
+	// them; for github.issue.labeled, the label that was added. Not for
+	// github.ci.failed.
+	Labels []string `json:"labels,omitempty"`
+	// Branches, for "github", are the branches a run failed on; only for
+	// github.ci.failed.
+	Branches []string `json:"branches,omitempty"`
+	// Senders, for "github", are GitHub logins. They narrow the sender
+	// allowlist and never widen it.
+	Senders []string `json:"senders,omitempty"`
 }
 
 // AutomationTriggerInput is a new automation's trigger. Source names the
-// kind: "schedule", which needs Schedule, or "webhook", which needs Filters.
+// kind: "schedule", which needs Schedule, "webhook", which needs Filters, or
+// "github", which needs Type.
 type AutomationTriggerInput struct {
-	Source   string                    `json:"source"`
+	Source string `json:"source"`
+	// Type is the event type, such as "github.pr.opened"; the other sources
+	// have only one, which can be left out.
+	Type     string                    `json:"type,omitempty"`
 	Schedule *AutomationSchedule       `json:"schedule,omitempty"`
 	Filters  *AutomationTriggerFilters `json:"filters,omitempty"`
 }

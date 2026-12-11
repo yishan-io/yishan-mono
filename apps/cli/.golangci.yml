@@ -268,6 +268,11 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/automation/sources/webhook/store
               desc: Inject webhook storage from daemon.
+        github-hook-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/automation/sources/github/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/automation/sources/github/store
+              desc: Inject GitHub webhook storage from daemon.
         nativeagent-ownership:
           files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/nativeagent/**']
           deny:

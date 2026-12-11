@@ -6,6 +6,7 @@ import (
 
 	"yishan/apps/cli/internal/automation/actions/delegation"
 	"yishan/apps/cli/internal/automation/actions/runagent"
+	"yishan/apps/cli/internal/automation/sources/github"
 	"yishan/apps/cli/internal/automation/sources/schedule"
 	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/eventhub"
@@ -33,9 +34,7 @@ func applyDefinition(rule eventhub.Rule, d definition) (eventhub.Rule, error) {
 		}
 	}
 	if in := d.Trigger.Filters; in != nil {
-		if rule.Filters, err = json.Marshal(
-			webhook.Filters{HookIDs: in.HookIDs, EventTypes: in.EventTypes},
-		); err != nil {
+		if rule.Filters, err = json.Marshal(storedFilters(d.Trigger.Source, *in)); err != nil {
 			return eventhub.Rule{}, fmt.Errorf("encode trigger filters: %w", err)
 		}
 	}
@@ -44,6 +43,14 @@ func applyDefinition(rule eventhub.Rule, d definition) (eventhub.Rule, error) {
 		return eventhub.Rule{}, fmt.Errorf("encode %s config: %w", d.Action.Kind, err)
 	}
 	return rule, nil
+}
+
+// storedFilters are the filters of a source as its rules store them.
+func storedFilters(source string, in rpc.AutomationTriggerFilters) any {
+	if source == github.Source {
+		return github.Filters{Repos: in.Repos, Labels: in.Labels, Branches: in.Branches, Senders: in.Senders}
+	}
+	return webhook.Filters{HookIDs: in.HookIDs, EventTypes: in.EventTypes}
 }
 
 // actionConfig is the stored config of an action's kind.
@@ -103,6 +110,14 @@ func triggerOf(rule eventhub.Rule) (Trigger, error) {
 			return Trigger{}, err
 		}
 		trigger.Filters = &rpc.AutomationTriggerFilters{HookIDs: filters.HookIDs, EventTypes: filters.EventTypes}
+	case github.Source:
+		filters, err := github.ParseFilters(rule.Filters)
+		if err != nil {
+			return Trigger{}, err
+		}
+		trigger.Filters = &rpc.AutomationTriggerFilters{
+			Repos: filters.Repos, Labels: filters.Labels, Branches: filters.Branches, Senders: filters.Senders,
+		}
 	}
 	return trigger, nil
 }

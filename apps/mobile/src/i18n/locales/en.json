@@ -426,7 +426,8 @@
       },
       "skipReason": {
         "still_running": "The previous run was still going.",
-        "inactive": "The automation was paused."
+        "inactive": "The automation was paused.",
+        "own_work": "The event comes from a workspace this automation created."
       },
       "outputPending": "The run is still going; its result shows here when it ends.",
       "noOutput": "The run left no output.",

@@ -415,7 +415,8 @@
       },
       "skipReason": {
         "still_running": "上一次运行还没结束。",
-        "inactive": "自动化已暂停。"
+        "inactive": "自动化已暂停。",
+        "own_work": "事件来自这个自动化自己创建的工作区。"
       },
       "outputPending": "还在运行，结束后在这里显示结果。",
       "noOutput": "这次运行没有输出。",

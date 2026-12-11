@@ -121,6 +121,8 @@ func build(cfg Config) (*App, error) {
 		return nil, err
 	}
 	tr := newTransport(cfg, st, in, svc)
+	lc.OnStart("GitHub catch-up", tr.GitHubCatchUp.Start)
+	lc.OnStop(tr.GitHubCatchUp.Close)
 	startPushNotifier(cfg, in, svc, tr.Relay, lc)
 	return &App{lc: lc, infra: in, state: s, svc: svc, transport: tr}, nil
 }

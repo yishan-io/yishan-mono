@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -36,6 +37,22 @@ func (store *Hub) AdvanceCursor(
 		return false, fmt.Errorf("read advanced %s cursor %q: %w", source, key, err)
 	}
 	return affected > 0, nil
+}
+
+// Cursor returns a source cursor, or "" when there is none.
+func (store *Hub) Cursor(ctx context.Context, source, key string) (string, error) {
+	var value string
+	err := store.database.QueryRowContext(ctx, `SELECT value FROM hub_cursors WHERE source = ? AND key = ?`,
+		source, key).Scan(&value)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", fmt.Errorf("get %s cursor %q: %w", source, key, err)
+	}
+	return value, nil
+}
+
+// SetCursor writes a source cursor, whatever its value was.
+func (store *Hub) SetCursor(ctx context.Context, source, key, value string, at time.Time) error {
+	return setCursor(ctx, store.database, source, key, value, eventhub.FormatTime(at))
 }
 
 func setCursor(ctx context.Context, exec sqlExecer, source, key, value, at string) error {

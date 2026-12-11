@@ -40,7 +40,7 @@
       "skipReason": {
         "still_running": "已跳过：上一次运行还没结束。",
         "inactive": "已跳过：自动化已暂停。",
-        "loop_guard": "已跳过以防止循环：同一来源在最近 10 分钟内已启动过一次运行，或 24 小时内已启动 5 次。"
+        "own_work": "已跳过以防止循环：事件来自这个自动化自己创建的工作区。"
       },
       "openWorkspace": "打开工作区 {{name}}",
       "workspaceGone": "这次运行的工作区已不存在。"

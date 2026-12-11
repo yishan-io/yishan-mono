@@ -48,6 +48,8 @@ type testHarness struct {
 	// hooks are the webhooks that exist.
 	hooks   []string
 	changes []string
+	// gitHubRepo is the GitHub repository of every project.
+	gitHubRepo string
 }
 
 func newHarness(t *testing.T) *testHarness {
@@ -82,6 +84,7 @@ func newHarness(t *testing.T) *testHarness {
 		HookExists: func(_ context.Context, id string) (bool, error) {
 			return slices.Contains(h.hooks, id), nil
 		},
+		GitHubRepo:      func(context.Context, string) (string, error) { return h.gitHubRepo, nil },
 		ScheduleChanged: func() { h.refreshes++ },
 		Changed:         func(_ string, change string) { h.record(change) },
 	})

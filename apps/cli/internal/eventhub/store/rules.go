@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"yishan/apps/cli/internal/eventhub"
 )
@@ -127,6 +128,35 @@ func requireRuleAffected(result sql.Result, ruleID string) error {
 		return fmt.Errorf("rule %q: %w", ruleID, eventhub.ErrRuleNotFound)
 	}
 	return nil
+}
+
+// maxQueryValues bounds the values of one IN list.
+const maxQueryValues = 500
+
+// placeholders is the "?, ?, ?" of n values.
+func placeholders(n int) string {
+	return strings.TrimSuffix(strings.Repeat("?, ", n), ", ")
+}
+
+// eachText calls visit with every row of a query that selects one text column.
+func (store *Hub) eachText(ctx context.Context, query string, values []string, visit func(string)) error {
+	arguments := make([]any, 0, len(values))
+	for _, value := range values {
+		arguments = append(arguments, value)
+	}
+	rows, err := store.database.QueryContext(ctx, query, arguments...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var text string
+		if err := rows.Scan(&text); err != nil {
+			return err
+		}
+		visit(text)
+	}
+	return rows.Err()
 }
 
 // jsonText stores an empty JSON document as an empty object.

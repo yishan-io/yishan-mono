@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"yishan/apps/cli/internal/eventhub"
@@ -69,11 +70,11 @@ func planRuns(
 		if !planner.Matches(rule) {
 			continue
 		}
-		activity, err := ruleActivity(ctx, tx, rule.ID, event, planner)
+		isBusy, err := isRuleBusy(ctx, tx, rule.ID, event.Subject)
 		if err != nil {
 			return nil, err
 		}
-		run := planner.Plan(rule, activity)
+		run := planner.Plan(rule, isBusy)
 		if err := insertRun(ctx, tx, run); err != nil {
 			return nil, err
 		}
@@ -85,29 +86,14 @@ func planRuns(
 	return runs, nil
 }
 
-// ruleActivity reads what a rule did for the event's subject: whether it
-// still runs, and how often events of the same source started it lately.
-// Manual and test runs, which a person asked for, are not counted.
-func ruleActivity(
-	ctx context.Context,
-	tx *sql.Tx,
-	ruleID string,
-	event eventhub.Event,
-	planner eventhub.Planner,
-) (eventhub.Activity, error) {
-	var activity eventhub.Activity
+// isRuleBusy reports whether a rule still runs for subject.
+func isRuleBusy(ctx context.Context, tx *sql.Tx, ruleID, subject string) (bool, error) {
+	var isBusy bool
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM hub_runs WHERE rule_id = ? AND subject = ?
-		AND status IN ('pending', 'running'))`, ruleID, event.Subject).Scan(&activity.Busy); err != nil {
-		return eventhub.Activity{}, fmt.Errorf("check running rule %q: %w", ruleID, err)
+		AND status IN ('pending', 'running'))`, ruleID, subject).Scan(&isBusy); err != nil {
+		return false, fmt.Errorf("check running rule %q: %w", ruleID, err)
 	}
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(CASE WHEN r.created_at > ? THEN 1 END)
-		FROM hub_runs r JOIN hub_events e ON e.id = r.event_id
-		WHERE r.rule_id = ? AND r.subject = ? AND r.status != 'skipped' AND r.created_at > ? AND e.source = ?`,
-		eventhub.FormatTime(planner.ShortSince), ruleID, event.Subject, eventhub.FormatTime(planner.LongSince),
-		event.Source).Scan(&activity.LongRuns, &activity.ShortRuns); err != nil {
-		return eventhub.Activity{}, fmt.Errorf("count recent runs of rule %q: %w", ruleID, err)
-	}
-	return activity, nil
+	return isBusy, nil
 }
 
 // matchRules returns the rule an event is addressed to, or else every
@@ -177,6 +163,23 @@ func (store *Hub) GetEvent(ctx context.Context, eventID string) (eventhub.Event,
 		return eventhub.Event{}, fmt.Errorf("get event %q: %w", eventID, err)
 	}
 	return event, nil
+}
+
+// KnownKeys returns which of the dedupe keys belong to a stored event.
+func (store *Hub) KnownKeys(ctx context.Context, dedupeKeys []string) (map[string]bool, error) {
+	known := make(map[string]bool, len(dedupeKeys))
+	for chunk := range slices.Chunk(dedupeKeys, maxQueryValues) {
+		err := store.eachText(
+			ctx,
+			`SELECT dedupe_key FROM hub_events WHERE dedupe_key IN (`+placeholders(len(chunk))+`)`,
+			chunk,
+			func(key string) { known[key] = true },
+		)
+		if err != nil {
+			return nil, fmt.Errorf("find known events: %w", err)
+		}
+	}
+	return known, nil
 }
 
 // RecentEvents returns the newest events of a source and type that were

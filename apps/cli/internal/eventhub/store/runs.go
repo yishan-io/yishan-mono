@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"yishan/apps/cli/internal/eventhub"
@@ -43,6 +44,20 @@ func (store *Hub) ListRuns(ctx context.Context, ruleID string, limit int) ([]eve
 		return nil, fmt.Errorf("iterate runs: %w", err)
 	}
 	return runs, nil
+}
+
+// RulesOfWorkspaces returns the rules that have a run that created one of the
+// workspaces.
+func (store *Hub) RulesOfWorkspaces(ctx context.Context, workspaceIDs []string) ([]string, error) {
+	ruleIDs := []string{}
+	for chunk := range slices.Chunk(workspaceIDs, maxQueryValues) {
+		err := store.eachText(ctx, `SELECT DISTINCT rule_id FROM hub_runs WHERE workspace_id IN (`+
+			placeholders(len(chunk))+`)`, chunk, func(ruleID string) { ruleIDs = append(ruleIDs, ruleID) })
+		if err != nil {
+			return nil, fmt.Errorf("find the rules of workspaces: %w", err)
+		}
+	}
+	return ruleIDs, nil
 }
 
 func scanRun(row scanner) (eventhub.Run, error) {

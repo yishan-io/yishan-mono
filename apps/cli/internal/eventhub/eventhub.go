@@ -1,8 +1,8 @@
 // Package eventhub is the daemon's local event hub. Sources store events,
 // rules match them, and every rule run lands in one run log. The policies
-// (dedupe, filters, the rule switch, skip while running, the loop guard) are
-// applied in one place, when an event is ingested. The hub knows no concrete source or action:
-// Automations (internal/automation) register them.
+// (dedupe, filters, the rule switch, skip while running, skip own work) are
+// applied in one place, when an event is ingested. The hub knows no concrete
+// source or action: Automations (internal/automation) register them.
 package eventhub
 
 import (
@@ -34,9 +34,9 @@ const (
 	SkipStillRunning = "still_running"
 	// SkipInactive: the rule was paused or disabled when its event arrived.
 	SkipInactive = "inactive"
-	// SkipLoopGuard: the rule already ran as often as it may for the same
-	// subject (see loopGuardShortLimit).
-	SkipLoopGuard = "loop_guard"
+	// SkipOwnWork: the event comes from what the rule itself started, so
+	// running again could go on forever.
+	SkipOwnWork = "own_work"
 )
 
 // Built-in sources and event types.
@@ -68,8 +68,8 @@ type Event struct {
 	ID     string
 	Source string
 	Type   string
-	// Subject is what the event is about (a rule for schedule ticks, later a
-	// pull request URL); the skip-while-running policy is per subject.
+	// Subject is what the event is about: a rule for schedule ticks, a pull
+	// request URL. The skip-while-running policy is per subject.
 	Subject string
 	// RuleID addresses the event to one rule, whatever its filters; empty
 	// matches every active rule of the source and type whose filters match.
@@ -78,6 +78,15 @@ type Event struct {
 	Payload    json.RawMessage
 	OccurredAt string
 	ReceivedAt string
+
+	// ProjectIDs limits the event to the rules of these projects; empty
+	// matches the rules of every project. It only matters while the event is
+	// ingested and is not stored.
+	ProjectIDs []string
+	// OriginRuleIDs are the rules whose own runs led to the event (a pull
+	// request from a workspace a rule created); these rules skip it. Not
+	// stored either.
+	OriginRuleIDs []string
 }
 
 // Rule is a trigger (source, type, filters) and an action, with a switch.

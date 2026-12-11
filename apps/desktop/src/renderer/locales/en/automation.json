@@ -40,7 +40,7 @@
       "skipReason": {
         "still_running": "Skipped: the previous run was still going.",
         "inactive": "Skipped: the automation was paused.",
-        "loop_guard": "Skipped to prevent a loop: the same source already started a run in the last 10 minutes, or 5 in the last 24 hours."
+        "own_work": "Skipped to prevent a loop: the event comes from a workspace this automation created."
       },
       "openWorkspace": "Open workspace {{name}}",
       "workspaceGone": "The workspace of this run no longer exists."

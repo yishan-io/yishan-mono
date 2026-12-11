@@ -6,13 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"yishan/apps/cli/internal/automation/sources/forwarded"
 	"yishan/apps/cli/internal/automation/sources/webhook"
 )
 
 func TestReceive_StoresASignedRequestOnce(t *testing.T) {
 	h := newHarness(t)
 	hook := h.create(t, "Alerts")
-	for i, want := range []webhook.Status{webhook.Accepted, webhook.Duplicate} {
+	for i, want := range []forwarded.Status{forwarded.Accepted, forwarded.Duplicate} {
 		status, _, err := h.service.Receive(context.Background(), signed(hook.ID, "d1", `{"a":1}`))
 		if err != nil || status != want {
 			t.Fatalf("request %d = %s, %v; want %s", i, status, err, want)
@@ -35,11 +36,11 @@ func TestReceive_DedupesPerWebhookAndFallsBackToTheRelayID(t *testing.T) {
 	first, second := h.create(t, "One"), h.create(t, "Two")
 	retried := signed(first.ID, "", "x")
 	retried.ID = "relay-2"
-	for i, request := range []webhook.Request{
+	for i, request := range []forwarded.Request{
 		signed(first.ID, "d1", "x"), signed(second.ID, "d1", "x"), signed(first.ID, "", "x"), retried,
 	} {
 		status, _, err := h.service.Receive(context.Background(), request)
-		if err != nil || status != webhook.Accepted {
+		if err != nil || status != forwarded.Accepted {
 			t.Fatalf("request %d = %s, %v; want accepted", i, status, err)
 		}
 	}
@@ -51,14 +52,14 @@ func TestReceive_RejectsWithoutStoring(t *testing.T) {
 	if _, err := h.service.Revoke(context.Background(), webhook.RefParams{WebhookID: revoked.ID}); err != nil {
 		t.Fatalf("revoke: %v", err)
 	}
-	withSignature := func(signature string) webhook.Request {
+	withSignature := func(signature string) forwarded.Request {
 		request := signed(hook.ID, "d1", "body")
 		request.Headers["x-yishan-signature-256"] = signature
 		return request
 	}
 	changed := signed(hook.ID, "d1", "body")
 	changed.Body = []byte("other body")
-	for name, request := range map[string]webhook.Request{
+	for name, request := range map[string]forwarded.Request{
 		"unknown webhook":  signed("missing", "d1", "body"),
 		"revoked webhook":  signed(revoked.ID, "d1", "body"),
 		"changed body":     changed,
@@ -69,7 +70,7 @@ func TestReceive_RejectsWithoutStoring(t *testing.T) {
 		"another's digest": withSignature("sha256=" + strings.Repeat("a", 64)),
 	} {
 		status, reason, err := h.service.Receive(context.Background(), request)
-		if err != nil || status != webhook.Rejected || reason == "" {
+		if err != nil || status != forwarded.Rejected || reason == "" {
 			t.Errorf("%s = %s (%q), %v; want rejected with a reason", name, status, reason, err)
 		}
 	}

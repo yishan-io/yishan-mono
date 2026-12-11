@@ -2,7 +2,9 @@ package automation
 
 import (
 	"context"
+	"strings"
 
+	"yishan/apps/cli/internal/automation/sources/github"
 	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/rpc"
 
@@ -48,21 +50,37 @@ func (s *Service) RecentEvents(ctx context.Context, req rpc.AutomationListRunsPa
 	limit := listLimit(req.Limit)
 	result := make([]Event, 0, limit)
 	for _, event := range events {
-		if len(result) < limit && passesFilters(rule, event) {
+		if len(result) == limit {
+			break
+		}
+		canStart, err := s.canStart(ctx, rule, event)
+		if err != nil {
+			return nil, err
+		}
+		if canStart {
 			result = append(result, eventOf(event))
 		}
 	}
 	return result, nil
 }
 
-// passesFilters reports whether the hub would let event start rule.
-func passesFilters(rule eventhub.Rule, event eventhub.Event) bool {
-	filter := Filters[event.Source]
-	if filter == nil {
-		return true
+// canStart reports whether the hub would let event start rule: its filters
+// let the event through, and a GitHub event is of the project's repository.
+func (s *Service) canStart(ctx context.Context, rule eventhub.Rule, event eventhub.Event) (bool, error) {
+	if filter := Filters[event.Source]; filter != nil {
+		if matched, err := filter(rule, event); err != nil || !matched {
+			return false, nil // as in the hub, unreadable filters match nothing
+		}
 	}
-	matched, err := filter(rule, event)
-	return err == nil && matched
+	if event.Source != github.Source {
+		return true, nil
+	}
+	repo, err := s.gitHubRepo(ctx, rule.ProjectID)
+	if err != nil {
+		return false, err
+	}
+	eventRepo, err := github.RepoOf(event)
+	return err == nil && repo != "" && strings.EqualFold(eventRepo, repo), nil
 }
 
 // RunNow sends a manual event to the automation; the hub records the run
@@ -90,8 +108,12 @@ func (s *Service) Test(ctx context.Context, req rpc.AutomationTestParams) (RunNo
 	if err != nil {
 		return RunNowResult{}, toRPCError(err, automation.ID)
 	}
+	canStart, err := s.canStart(ctx, rule, original)
+	if err != nil {
+		return RunNowResult{}, err
+	}
 	if original.RuleID != "" || original.Source != automation.Trigger.Source ||
-		original.Type != automation.Trigger.Type || !passesFilters(rule, original) {
+		original.Type != automation.Trigger.Type || !canStart {
 		return RunNowResult{}, invalidParams("event " + original.ID + " is not a recent event of this " +
 			"automation's trigger; list them with automation.recentEvents")
 	}
