@@ -77,16 +77,17 @@ func extensionNames(extensions []extension.InlineExtension) []string {
 	return names
 }
 
-// A session an automation started, or a subagent of one, cannot create automations.
+// A session an automation started, or a subagent of one, cannot create automations: it has no automation tools,
+// and the guard blocks the `yishan automation` CLI's changes.
 func TestScheduledSessionsHaveNoAutomationTools(t *testing.T) {
 	var automations automationtool.Backend = (*automation.Service)(nil)
 	agent := &Agent{opts: Options{AgentDir: t.TempDir(), Tools: Tools{Automations: automations}}}
-	if names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1"})); !slices.Contains(names,
-		"automation") {
+	names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1"}))
+	if !slices.Contains(names, "automation") || slices.Contains(names, "automation-guard") {
 		t.Fatalf("a user's session has %v", names)
 	}
-	if names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1", Scheduled: true})); slices.Contains(
-		names, "automation") {
+	names = extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1", Scheduled: true}))
+	if slices.Contains(names, "automation") || !slices.Contains(names, "automation-guard") {
 		t.Fatalf("a scheduled session has %v", names)
 	}
 }

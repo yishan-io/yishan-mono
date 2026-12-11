@@ -3,6 +3,7 @@ package automation
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/cmdtest"
+	"yishan/apps/cli/cmd/cmdutil"
 	automationsvc "yishan/apps/cli/internal/automation"
 	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/rpc"
@@ -111,5 +113,32 @@ func TestListRows_SummarizesTheSchedule(t *testing.T) {
 	}}).Rows
 	if rows[0]["trigger"] != "0 9 * * * (UTC)" || rows[0]["nextFireAt"] != next {
 		t.Fatalf("rows = %+v", rows)
+	}
+}
+
+func TestWriteCommands_RefuseInsideAnAutomationRun(t *testing.T) {
+	t.Setenv("YISHAN_AUTOMATION_RUN", "1")
+	command := NewCommand(&cmdutil.Deps{})
+	for _, name := range []string{"create", "update", "pause", "resume", "delete", "run"} {
+		sub, _, err := command.Find([]string{name})
+		if err != nil || sub.PreRunE == nil {
+			t.Fatalf("%s: no guard (%v)", name, err)
+		}
+		if err := sub.PreRunE(sub, nil); !errors.Is(err, errInAutomationRun) {
+			t.Fatalf("%s: err = %v, want errInAutomationRun", name, err)
+		}
+	}
+	for _, name := range []string{"list", "show", "runs"} {
+		if sub, _, _ := command.Find([]string{name}); sub.PreRunE != nil {
+			t.Fatalf("%s reads only and must not be guarded", name)
+		}
+	}
+}
+
+func TestWriteCommands_RunOutsideAnAutomationRun(t *testing.T) {
+	t.Setenv("YISHAN_AUTOMATION_RUN", "")
+	sub, _, _ := NewCommand(&cmdutil.Deps{}).Find([]string{"delete"})
+	if err := sub.PreRunE(sub, nil); err != nil {
+		t.Fatalf("err = %v", err)
 	}
 }

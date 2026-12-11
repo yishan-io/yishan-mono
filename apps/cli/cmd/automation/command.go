@@ -5,6 +5,7 @@ package automation
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 
@@ -14,8 +15,22 @@ import (
 	"yishan/apps/cli/cmd/output"
 	automationsvc "yishan/apps/cli/internal/automation"
 	"yishan/apps/cli/internal/daemonclient"
+	"yishan/apps/cli/internal/nativeagent/mcptools"
 	"yishan/apps/cli/internal/rpc"
 )
+
+// errInAutomationRun refuses a change from an automation's own run, so an
+// automation cannot create, change or start automations; reading is allowed.
+var errInAutomationRun = errors.New("an automation's run cannot create, change, delete or run automations")
+
+// refuseInAutomationRun stops a command that changes automations when it
+// runs inside an automation's run (YISHAN_AUTOMATION_RUN is set).
+func refuseInAutomationRun(*cobra.Command, []string) error {
+	if !mcptools.OffersAutomations() {
+		return errInAutomationRun
+	}
+	return nil
+}
 
 // runner runs the automation commands against the daemon.
 type runner struct {
@@ -31,12 +46,17 @@ func NewCommand(deps *cmdutil.Deps) *cobra.Command {
 		Aliases: []string{"automations"},
 		Short:   "Manage automations (scheduled agent runs)",
 	}
-	command.AddCommand(r.newListCommand(), r.newShowCommand(), r.newCreateCommand(), r.newUpdateCommand())
-	command.AddCommand(
+	writes := []*cobra.Command{
+		r.newCreateCommand(), r.newUpdateCommand(),
 		r.newStatusCommand("pause", automationsvc.StatusPaused, "Stop an automation from running on its own"),
 		r.newStatusCommand("resume", automationsvc.StatusActive, "Let a paused automation run on its own again"),
-	)
-	command.AddCommand(r.newDeleteCommand(), r.newRunCommand(), r.newRunsCommand())
+		r.newDeleteCommand(), r.newRunCommand(),
+	}
+	for _, write := range writes {
+		write.PreRunE = refuseInAutomationRun
+	}
+	command.AddCommand(r.newListCommand(), r.newShowCommand(), r.newRunsCommand())
+	command.AddCommand(writes...)
 	return command
 }
 

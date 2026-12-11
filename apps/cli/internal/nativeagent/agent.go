@@ -279,7 +279,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.Tools.Memory != nil {
 		extensions = append(extensions, memorytool.Extension(a.opts.Tools.Memory, sc))
 	}
-	if a.opts.Tools.Automations != nil && !sc.Scheduled {
+	if sc.Scheduled {
+		extensions = append(extensions, automationtool.Guard())
+	} else if a.opts.Tools.Automations != nil {
 		extensions = append(extensions, automationtool.Extension(a.opts.Tools.Automations, sc))
 	}
 	if a.opts.Tools.Browser != nil {
