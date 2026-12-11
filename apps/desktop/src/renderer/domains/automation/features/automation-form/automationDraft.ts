@@ -90,6 +90,7 @@ function actionFields({ action }: Automation): Partial<AutomationDraft> {
       timeoutMinutes: String(Math.max(1, Math.round(agentRun.timeoutSeconds / 60))),
     });
   }
+
   if (delegate) {
     Object.assign(fields, {
       prompt: delegate.prompt,
@@ -98,6 +99,7 @@ function actionFields({ action }: Automation): Partial<AutomationDraft> {
       sourceBranch: delegate.sourceBranch ?? DEFAULT_SOURCE_BRANCH,
     });
   }
+
   if (notify) Object.assign(fields, { notifyTitle: notify.title ?? "", notifyMessage: notify.message ?? "" });
   return fields;
 }
