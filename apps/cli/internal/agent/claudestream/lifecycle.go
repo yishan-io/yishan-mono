@@ -75,8 +75,8 @@ func sessionEnv(env []string) []string {
 }
 
 // handshakeLocked sends initialize, then reads the model and effort in
-// effect. The initialize reply holds the account; only the permission mode
-// and the models are read from it.
+// effect. The initialize reply holds the account; only the permission mode,
+// the models, the commands and the agents are read from it.
 func (s *Session) handshakeLocked(ctx context.Context, proc *process) error {
 	ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancel()
@@ -91,6 +91,12 @@ func (s *Session) handshakeLocked(ctx context.Context, proc *process) error {
 	_ = json.Unmarshal(reply, &init)
 	if models := init.models(); len(models) > 0 {
 		s.models = models
+	}
+	if commands := init.commands(); commands != nil {
+		s.commands = commands
+	}
+	if agents := init.agents(); agents != nil {
+		s.agents = agents
 	}
 	if err := s.startModeLocked(ctx, proc, init.PermissionMode); err != nil {
 		return fmt.Errorf("start claude session: %w", err)

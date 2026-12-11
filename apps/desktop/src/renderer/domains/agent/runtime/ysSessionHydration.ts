@@ -22,11 +22,13 @@ const statsSequenceBySessionId = new Map<string, number>();
 
 /**
  * Applies a start or attach snapshot: model, thinking level, run state, queue, any pending question, and what
- * the session's agent supports. A Claude Code session also brings the models it can switch to.
+ * the session's agent supports. A Claude Code session also brings the models it can switch to, and its own
+ * slash commands and subagents.
  */
 export function applyYsSnapshot(sessionId: string, snapshot: SessionSnapshot): void {
   const store = agentChatStore.getState();
   store.setUnsupportedMethods(sessionId, snapshot.unsupported ?? []);
+  store.setAgentCatalog(sessionId, { commands: snapshot.commands ?? [], subagents: snapshot.subagents ?? [] });
   if (snapshot.models) {
     store.setAvailableModels(sessionId, snapshot.models.map(toAgentModel));
   }

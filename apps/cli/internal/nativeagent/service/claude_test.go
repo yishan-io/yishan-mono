@@ -23,7 +23,9 @@ while IFS= read -r line; do
 	`"response":{"current_permission_mode":"default","models":[{"value":"default","resolvedModel":` +
 	`"claude-haiku-5-5","displayName":"Default","supportsEffort":true,"supportedEffortLevels":["low","high"]},` +
 	`{"value":"opus","resolvedModel":"claude-opus-5-5","displayName":"Opus","supportsEffort":true,` +
-	`"supportedEffortLevels":["low","high","max"]}]}}}\n' "$id";;
+	`"supportedEffortLevels":["low","high","max"]}],"commands":[{"name":"clear","builtin":true},` +
+	`{"name":"shout","description":"Shout (project)","argumentHint":"<text>"}],` +
+	`"agents":[{"name":"pirate","description":"Talks like a pirate"}]}}}\n' "$id";;
     *'"subtype":"set_permission_mode"'*)
       id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       mode=$(printf '%s' "$line" | sed 's/.*"mode":"\([^"]*\)".*/\1/')
@@ -230,6 +232,11 @@ func TestClaudeSession_switchesModelAndEffort(t *testing.T) {
 		snapshot.Model.ContextWindow != 200000 ||
 		!slices.Equal(snapshot.Unsupported, claudeUnsupported) {
 		t.Fatalf("snapshot = %+v", snapshot)
+	}
+	wantCommands := []SessionCommand{{Name: "shout", Description: "Shout (project)", ArgumentHint: "<text>"}}
+	wantSubagents := []SessionSubagent{{Name: "pirate", Description: "Talks like a pirate"}}
+	if !slices.Equal(snapshot.Commands, wantCommands) || !slices.Equal(snapshot.Subagents, wantSubagents) {
+		t.Fatalf("commands = %+v, subagents = %+v", snapshot.Commands, snapshot.Subagents)
 	}
 	sink := &recordingSink{}
 	open, _ := f.service.lookup("c1")

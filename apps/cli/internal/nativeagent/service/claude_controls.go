@@ -61,6 +61,16 @@ func (r claudeRuntime) snapshot(id string) SessionSnapshot {
 	for _, model := range r.s.Models() {
 		snapshot.Models = append(snapshot.Models, toClaudeModelInfo(model))
 	}
+	for _, command := range r.s.Commands() {
+		snapshot.Commands = append(snapshot.Commands, SessionCommand{
+			Name: command.Name, Description: command.Description,
+			ArgumentHint: command.ArgumentHint, Builtin: command.Builtin,
+		})
+	}
+	for _, agent := range r.s.Agents() {
+		subagent := SessionSubagent{Name: agent.Name, Description: agent.Description}
+		snapshot.Subagents = append(snapshot.Subagents, subagent)
+	}
 	return snapshot
 }
 

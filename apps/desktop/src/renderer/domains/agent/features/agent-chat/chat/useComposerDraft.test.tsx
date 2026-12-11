@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sendYsPrompt } from "../../../runtime/ysCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 import { composerInboxStore } from "../../../state/composerInboxStore";
 import { useComposerDraft } from "./useComposerDraft";
 
@@ -158,4 +159,27 @@ it("takes page elements sent to the chat and sends them with the prompt", async 
     message: "Fix this\n\nPage elements:\nElement `button.save`",
     images: [],
   });
+});
+
+it("sends a Claude chat's commands and mentions as typed", async () => {
+  const sessionId = agentSessionStore.getState().open({ workspaceId: "w", cwd: "repo", agent: "claude" });
+  agentChatStore.getState().initSession(sessionId, sessionId);
+  agentChatStore.setState((state) => ({
+    sessionsByTabId: {
+      ...state.sessionsByTabId,
+      [sessionId]: { ...state.sessionsByTabId[sessionId], messages: [{ role: "user", content: "earlier" }] } as never,
+    },
+  }));
+  const skill = { id: "skill:shout", category: "skill" as const, title: "/shout" };
+  const { result } = renderHook(() => useComposerDraft({ tabId: sessionId, slashCommands: [skill] }));
+  vi.mocked(sendYsPrompt).mockResolvedValue(undefined);
+
+  for (const prompt of ["/shout hello", "/agents", "@agent-pirate what is 2+2?"]) {
+    await act(async () => {
+      expect(await result.current.handleSubmit(prompt)).toBe(true);
+    });
+    expect(sendYsPrompt).toHaveBeenLastCalledWith({ sessionId, message: prompt, images: [] });
+  }
+  agentSessionStore.getState().remove(sessionId);
+  agentChatStore.getState().removeSession(sessionId);
 });

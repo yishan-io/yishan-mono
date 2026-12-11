@@ -22,6 +22,7 @@ import {
   matchesHistoryRequest,
 } from "./agentChatStoreHistory";
 import {
+  type AgentCatalog,
   type AgentChatSessionData,
   createAgentChatSession,
   createSessionRemovalActions,
@@ -62,6 +63,7 @@ export type AgentChatStoreState = {
   finalizeActiveCoreTurnAssistant: (tabId: string, endedAtMs: number) => void;
   setAvailableModels: (tabId: string, models: AgentModel[]) => void;
   setUnsupportedMethods: (tabId: string, methods: readonly string[]) => void;
+  setAgentCatalog: (tabId: string, catalog: AgentCatalog) => void;
   setCurrentModel: (tabId: string, model: AgentModel) => void;
   setThinkingLevel: (tabId: string, level: string) => void;
   setPermissionMode: (tabId: string, mode: string | null) => void;
@@ -281,6 +283,13 @@ export const agentChatStore = create<AgentChatStoreState>()(
       set((state) => {
         const session = state.sessionsByTabId[tabId];
         if (session) session.unsupportedMethods = [...methods];
+      });
+    },
+
+    setAgentCatalog: (tabId, catalog) => {
+      set((state) => {
+        const session = state.sessionsByTabId[tabId];
+        if (session) session.agentCatalog = castDraft(catalog);
       });
     },
 

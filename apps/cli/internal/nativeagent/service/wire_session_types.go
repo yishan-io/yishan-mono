@@ -108,6 +108,27 @@ type SessionSnapshot struct {
 	// Unsupported names the agentSession methods the session's agent does not
 	// serve, so clients hide their controls.
 	Unsupported []string `json:"unsupported,omitempty"`
+	// Commands are the slash commands a Claude Code session offers, sent as
+	// "/<name> <args>"; a ys session's come from its skills.
+	Commands []SessionCommand `json:"commands,omitempty"`
+	// Subagents are the subagents a Claude Code session offers, run by
+	// "@agent-<name>" in a prompt.
+	Subagents []SessionSubagent `json:"subagents,omitempty"`
+}
+
+// SessionCommand is a slash command a session's agent offers.
+type SessionCommand struct {
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	ArgumentHint string `json:"argumentHint,omitempty"`
+	// Builtin says the agent itself provides it, not a user, project or plugin.
+	Builtin bool `json:"builtin,omitempty"`
+}
+
+// SessionSubagent is a subagent a session's agent offers.
+type SessionSubagent struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
 }
 
 type CompactionResult struct {

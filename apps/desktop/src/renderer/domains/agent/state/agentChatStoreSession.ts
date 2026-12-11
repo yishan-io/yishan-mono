@@ -1,4 +1,5 @@
 import type { ToolExecutionState, TranscriptRow } from "@yishan-io/core/agentChat";
+import type { SessionCommand, SessionSubagent } from "@yishan-io/core/daemon/generated";
 import type { Draft } from "immer";
 import type { RunningSubagent, SubagentRuns } from "../chat/subagentRuns";
 import type {
@@ -19,6 +20,9 @@ import { createAgentChatUsageLedger } from "./agentChatUsageLedger";
 
 /** Display state for a live sub-agent progress row. */
 /** Mutable state for one agent-chat tab. */
+/** The slash commands and subagents a session's agent reported. */
+export type AgentCatalog = { commands: readonly SessionCommand[]; subagents: readonly SessionSubagent[] };
+
 export type AgentChatSessionData = {
   sessionId: string;
   historyRequestGeneration: number;
@@ -39,6 +43,8 @@ export type AgentChatSessionData = {
   availableModels: AgentModel[];
   /** The agentSession methods the session's agent does not serve; their controls are hidden. */
   unsupportedMethods: readonly string[];
+  /** A Claude Code chat's own slash commands and subagents; empty for the Yishan agent. */
+  agentCatalog: AgentCatalog;
   currentModel: AgentModel | null;
   thinkingLevel: string | null;
   /** A Claude Code chat's permission mode; null for the Yishan agent, which has none. */
@@ -77,6 +83,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     streamingMessage: null,
     availableModels: [],
     unsupportedMethods: [],
+    agentCatalog: { commands: [], subagents: [] },
     currentModel: null,
     thinkingLevel: null,
     permissionMode: null,

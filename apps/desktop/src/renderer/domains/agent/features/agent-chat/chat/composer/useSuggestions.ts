@@ -5,7 +5,7 @@ import { focusComposer, getComposerText, setComposerCaretOffset, setComposerCont
 import { type SlashCommand, type SuggestionToken, findSuggestionToken } from "./composerText";
 import { useFileMentions } from "./useFileMentions";
 
-/** What the menu offers: commands for a slash token, files for a mention. */
+/** What the menu offers: commands for a slash token; subagents and files for a mention. */
 export type Suggestion = SlashCommand | FileSearchResult;
 
 type Input = {
@@ -13,6 +13,7 @@ type Input = {
   disabled: boolean;
   slashCommands: SlashCommand[];
   mentionWorkspaceId?: string;
+  mentionSubagents: SlashCommand[];
   onChange?: (value: string) => void;
   onMentionFile?: (path: string, isDirectory: boolean) => void;
 };
@@ -23,6 +24,7 @@ export function useSuggestions({
   disabled,
   slashCommands,
   mentionWorkspaceId,
+  mentionSubagents,
   onChange,
   onMentionFile,
 }: Input) {
@@ -31,9 +33,9 @@ export function useSuggestions({
     selectedIndex: 0,
   });
   const mentions = useFileMentions(mentionWorkspaceId, token?.trigger === "@" ? token.query : "");
-  const suggestions = getSuggestions(token, slashCommands, mentions.files);
+  const suggestions = getSuggestions(token, slashCommands, mentionSubagents, mentions.files);
   const hasCommands = slashCommands.length > 0;
-  const hasMentions = Boolean(mentionWorkspaceId && onMentionFile);
+  const hasMentions = Boolean(mentionWorkspaceId && onMentionFile) || mentionSubagents.length > 0;
 
   const close = useCallback(() => setState({ token: null, selectedIndex: 0 }), []);
 
@@ -59,7 +61,7 @@ export function useSuggestions({
     if (!editable || !token) return;
     const isFile = "path" in suggestion;
     const value = getComposerText(editable);
-    // A file becomes an attachment, so its token is removed; a command completes its token.
+    // A file becomes an attachment, so its token is removed; a command or subagent completes its token.
     const inserted = isFile ? "" : `${suggestion.title} `;
     const nextValue = value.slice(0, token.start) + inserted + value.slice(token.end);
     setComposerContent(editable, nextValue, slashCommands);
@@ -109,8 +111,10 @@ export function useSuggestions({
 function getSuggestions(
   token: SuggestionToken | null,
   slashCommands: SlashCommand[],
+  subagents: SlashCommand[],
   files: FileSearchResult[],
 ): Suggestion[] {
-  if (token?.trigger !== "/") return files;
-  return slashCommands.filter((command) => command.title.toLowerCase().includes(token.query));
+  const matches = (command: SlashCommand) => command.title.toLowerCase().includes(token?.query ?? "");
+  if (token?.trigger !== "/") return [...subagents.filter(matches), ...files];
+  return slashCommands.filter(matches);
 }
