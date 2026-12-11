@@ -1,30 +1,79 @@
 import { useQueryScope } from "@renderer/domains/session";
 import { useQuery } from "@tanstack/react-query";
+import type { SessionCommand } from "@yishan-io/core/daemon/generated";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { customizeQueries } from "../../../queries/customizeQueries";
+import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import type { SlashCommand } from "./composer/composerText";
 
 const LEADING_COMMAND_REGEX = /^\/([a-zA-Z][\w-]*)(?=\s|$)([\s\S]*)$/;
 
-/** A chat's slash commands: the skills its folder loads and the subagent commands. */
+/** A chat's slash commands: a Claude Code chat's own, else its folder's skills and the subagent commands. */
 export function useSlashCommands(sessionId: string): SlashCommand[] {
   const scope = useQueryScope();
+  const isClaude = useIsClaudeChat(sessionId);
   const cwd = agentSessionStore((state) => state.sessions[sessionId]?.cwd ?? "");
-  const { data: skills } = useQuery({ ...customizeQueries.sessionSkills(scope, cwd), enabled: cwd !== "" });
+  const { data: skills } = useQuery({
+    ...customizeQueries.sessionSkills(scope, cwd),
+    enabled: cwd !== "" && !isClaude,
+  });
+  const claudeCommands = agentChatStore((state) => state.sessionsByTabId[sessionId]?.agentCatalog.commands);
 
   const { t } = useTranslation();
-  return useMemo(
-    () => [
+  return useMemo(() => {
+    if (isClaude) return toClaudeCommands(claudeCommands ?? []);
+    return [
       ...toCommands("agent", [
         { name: "agent", description: t("agentChat.subagentCommands.agent") },
         { name: "agents", description: t("agentChat.subagentCommands.agents") },
       ]),
       ...toCommands("skill", skills),
-    ],
-    [skills, t],
+    ];
+  }, [claudeCommands, isClaude, skills, t]);
+}
+
+/** A Claude Code chat's subagents, offered as `@agent-<name>` mentions; none for the Yishan agent. */
+export function useMentionSubagents(sessionId: string): SlashCommand[] {
+  const subagents = agentChatStore((state) => state.sessionsByTabId[sessionId]?.agentCatalog.subagents);
+  return useMemo(
+    () =>
+      (subagents ?? []).map(({ name, description }) => ({
+        id: `subagent:${name}`,
+        category: "subagent" as const,
+        title: `@agent-${name}`,
+        description,
+      })),
+    [subagents],
   );
+}
+
+/** Whether Claude Code runs the chat. */
+export function useIsClaudeChat(sessionId: string): boolean {
+  return agentSessionStore((state) => state.sessions[sessionId]?.agent === "claude");
+}
+
+/** Claude's custom commands and skills first, then its built-ins; each sent as typed. */
+function toClaudeCommands(commands: readonly SessionCommand[]): SlashCommand[] {
+  const toCommand = ({ name, description, argumentHint, builtin }: SessionCommand): SlashCommand => ({
+    id: `${builtin ? "command" : "skill"}:${name}`,
+    category: builtin ? "command" : "skill",
+    title: `/${name}`,
+    description,
+    ...(argumentHint ? { argumentHint } : {}),
+  });
+  const byTitle = (left: SlashCommand, right: SlashCommand) => left.title.localeCompare(right.title);
+  return [
+    ...commands
+      .filter((command) => !command.builtin)
+      .map(toCommand)
+      .sort(byTitle),
+    ...commands
+      .filter((command) => command.builtin)
+      .map(toCommand)
+      .sort(byTitle),
+  ];
 }
 
 function toCommands(

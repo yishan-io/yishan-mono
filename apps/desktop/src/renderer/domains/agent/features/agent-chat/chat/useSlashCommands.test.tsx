@@ -5,8 +5,9 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
-import { useSlashCommands } from "./slashCommands";
+import { useMentionSubagents, useSlashCommands } from "./slashCommands";
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
@@ -36,4 +37,29 @@ it("offers the subagent commands and the skills of the chat's folder", async () 
   renderWithQueryClient(<Commands sessionId={open()} />);
 
   expect(await screen.findByText("agent /agent, agent /agents, skill /review-repo")).toBeTruthy();
+});
+
+it("offers a Claude chat's own commands, custom ones first, and its subagents as mentions", async () => {
+  const sessionId = agentSessionStore.getState().open({ workspaceId: "w", cwd: "repo", agent: "claude" });
+  agentChatStore.getState().initSession(sessionId, sessionId);
+  agentChatStore.getState().setAgentCatalog(sessionId, {
+    commands: [
+      { name: "context", description: "Show context", builtin: true },
+      { name: "shout", description: "Shout (project)", argumentHint: "<text>" },
+      { name: "compact", description: "Compact", argumentHint: "<instructions>", builtin: true },
+    ],
+    subagents: [{ name: "pirate", description: "Talks like a pirate" }],
+  });
+  function Mentions() {
+    const commands = useSlashCommands(sessionId);
+    const mentions = useMentionSubagents(sessionId);
+    return <p>{[...commands, ...mentions].map((item) => `${item.category} ${item.title}`).join(", ")}</p>;
+  }
+
+  renderWithQueryClient(<Mentions />);
+
+  expect(
+    await screen.findByText("skill /shout, command /compact, command /context, subagent @agent-pirate"),
+  ).toBeTruthy();
+  agentChatStore.getState().removeSession(sessionId);
 });

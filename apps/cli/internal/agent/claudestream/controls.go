@@ -40,7 +40,9 @@ type Model struct {
 // initReply is the part of the initialize reply the session reads. The reply
 // also holds the account; it is never decoded or logged.
 type initReply struct {
-	PermissionMode string `json:"current_permission_mode"`
+	PermissionMode string        `json:"current_permission_mode"`
+	Commands       []initCommand `json:"commands"`
+	Agents         []initAgent   `json:"agents"`
 	Models         []struct {
 		Value                 string   `json:"value"`
 		ResolvedModel         string   `json:"resolvedModel"`

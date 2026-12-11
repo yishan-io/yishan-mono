@@ -33,6 +33,8 @@
       "noCommands": "No matching commands",
       "skills": "Skills",
       "agents": "Agents",
+      "commands": "Commands",
+      "subagents": "Subagents",
       "selectModel": "Select model"
     },
     "subagentCommands": {

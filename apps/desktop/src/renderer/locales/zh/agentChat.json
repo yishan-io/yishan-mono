@@ -33,6 +33,8 @@
       "noCommands": "没有匹配的命令",
       "skills": "技能",
       "agents": "代理",
+      "commands": "命令",
+      "subagents": "子代理",
       "selectModel": "选择模型"
     },
     "subagentCommands": {

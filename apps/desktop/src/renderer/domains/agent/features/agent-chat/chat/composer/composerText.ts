@@ -1,8 +1,14 @@
+/**
+ * A suggestion that completes a token as text: a slash command (`skill`; a Yishan
+ * subagent command `agent`; a Claude Code built-in `command`) or a Claude Code
+ * subagent mention (`subagent`, titled `@agent-<name>`).
+ */
 export type SlashCommand = {
   id: string;
-  category: "skill" | "agent";
+  category: "skill" | "agent" | "command" | "subagent";
   title: string;
   description?: string;
+  argumentHint?: string;
 };
 
 /** The word under the caret that asks for suggestions: a slash command or a file mention. */

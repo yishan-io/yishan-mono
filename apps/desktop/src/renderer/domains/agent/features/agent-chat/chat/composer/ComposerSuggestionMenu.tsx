@@ -9,6 +9,13 @@ const COMMANDS_WIDTH_PX = 620;
 const FILES_WIDTH_PX = 480;
 const MAX_HEIGHT_PX = 280;
 
+const CATEGORY_LABEL_KEYS = {
+  skill: "agentChat.composer.skills",
+  agent: "agentChat.composer.agents",
+  command: "agentChat.composer.commands",
+  subagent: "agentChat.composer.subagents",
+} as const;
+
 type ComposerSuggestionMenuProps = {
   anchorEl: HTMLElement | null;
   menu: ReturnType<typeof useSuggestions>;
@@ -78,7 +85,7 @@ export function ComposerSuggestionMenu({ anchorEl, menu }: ComposerSuggestionMen
             variant="overline"
             sx={{ color: "text.secondary", px: 1, py: 0.5, display: "block" }}
           >
-            {category === "skill" ? t("agentChat.composer.skills") : t("agentChat.composer.agents")}
+            {t(CATEGORY_LABEL_KEYS[category])}
           </Typography>,
           row,
         ];
@@ -103,6 +110,11 @@ function SuggestionContent({ suggestion }: { suggestion: Suggestion }) {
       <Typography variant="body2" sx={{ flex: "0 1 auto", minWidth: 0 }}>
         {suggestion.title}
       </Typography>
+      {suggestion.argumentHint ? (
+        <Typography variant="caption" noWrap sx={{ color: "text.secondary", flex: "0 1 auto", minWidth: 0 }}>
+          {suggestion.argumentHint}
+        </Typography>
+      ) : null}
       <Typography variant="caption" noWrap sx={{ color: "text.disabled", minWidth: 0, flex: 1, textAlign: "left" }}>
         {suggestion.description ?? ""}
       </Typography>

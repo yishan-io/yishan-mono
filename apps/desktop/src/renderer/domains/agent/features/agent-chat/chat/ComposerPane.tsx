@@ -12,7 +12,7 @@ import { ComposerFooter } from "./ComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 import { SubagentList } from "./SubagentList";
 import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
-import { useSlashCommands } from "./slashCommands";
+import { useMentionSubagents, useSlashCommands } from "./slashCommands";
 import { useComposerDraft } from "./useComposerDraft";
 
 type Props = {
@@ -26,6 +26,7 @@ type Props = {
 function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAutoFocus }: Props) {
   const { t } = useTranslation();
   const slashCommands = useSlashCommands(tabId);
+  const mentionSubagents = useMentionSubagents(tabId);
   const { width } = useDisplayPreference(chatPreference);
   const isFixedWidth = width === "fixed";
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
@@ -135,6 +136,7 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
         onImagesPaste={addImages}
         mentionWorkspaceId={workspaceId}
         onMentionFile={addFile}
+        mentionSubagents={mentionSubagents}
       />
       {attachments.length > 0 && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, px: 0.5 }}>

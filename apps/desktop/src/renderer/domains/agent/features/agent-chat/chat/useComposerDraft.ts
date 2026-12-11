@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { renameAgentSession } from "../../../runtime/agentSessions";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 import { formatAgentSessionTitle } from "../skillText";
 import type { SlashCommand } from "./composer/composerText";
 import { expandSkillCommand } from "./slashCommands";
@@ -37,7 +38,9 @@ export function useComposerDraft(input: Input) {
       if (!sessionId || (!prompt && attachments.length === 0)) return false;
       // An image that is still read, or could not be, must not be dropped silently.
       if (attachments.some((a) => a.kind === "image" && !a.data)) return false;
-      const commandResult = await runSubagentCommand(prompt);
+      // Claude Code runs its own commands and mentions, so a Claude chat sends the prompt as typed.
+      const isClaude = agentSessionStore.getState().sessions[tabId]?.agent === "claude";
+      const commandResult = isClaude ? null : await runSubagentCommand(prompt);
       if (commandResult !== null) return commandResult;
 
       if (prompt && session.messages.length === 0 && !session.streamingMessage) {
@@ -45,7 +48,7 @@ export function useComposerDraft(input: Input) {
         void renameAgentSession(tabId, formatAgentSessionTitle(prompt), { byUser: false });
       }
 
-      const nextMessage = expandSkillCommand(prompt, slashCommands);
+      const nextMessage = isClaude ? prompt : expandSkillCommand(prompt, slashCommands);
 
       const fileParts = attachments.filter((a) => a.kind === "file").map((a) => a.path);
       const pasteParts = attachments.filter((a) => a.kind === "paste").map((a) => a.content);

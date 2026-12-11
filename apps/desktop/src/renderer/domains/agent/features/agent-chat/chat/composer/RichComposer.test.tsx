@@ -783,6 +783,31 @@ describe("RichComposer", () => {
       expect(mocks.searchFiles).toHaveBeenCalledWith("main");
     });
 
+    it("offers subagents before files and inserts the picked one as text", async () => {
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
+      const onMentionFile = vi.fn();
+      const onChange = vi.fn();
+      const pirate = { id: "subagent:pirate", category: "subagent" as const, title: "@agent-pirate" };
+      render(
+        <RichComposer
+          placeholder="Type a message…"
+          onChange={onChange}
+          mentionWorkspaceId="workspace-1"
+          onMentionFile={onMentionFile}
+          mentionSubagents={[pirate]}
+        />,
+      );
+
+      const textbox = screen.getByRole("textbox", { name: "Type a message…" });
+      textbox.innerText = "ask @pir";
+      fireEvent.input(textbox);
+      await screen.findByRole("button", { name: "@agent-pirate" });
+      fireEvent.keyDown(textbox, { key: "Enter" });
+
+      expect(onMentionFile).not.toHaveBeenCalled();
+      expect(onChange).toHaveBeenLastCalledWith("ask @agent-pirate ");
+    });
+
     it("does not open the mention menu when no provider is wired", () => {
       render(<RichComposer placeholder="Type a message…" />);
 

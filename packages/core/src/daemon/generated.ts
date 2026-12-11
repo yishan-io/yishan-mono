@@ -1613,6 +1613,13 @@ export type SendResponse = {
   written: number;
 };
 
+export type SessionCommand = {
+  name: string;
+  description: string;
+  argumentHint?: string;
+  builtin?: boolean;
+};
+
 export type SessionSnapshot = {
   protocol: number;
   sessionId: string;
@@ -1632,6 +1639,8 @@ export type SessionSnapshot = {
   permissionMode?: string;
   models?: AgentSessionModelInfo[];
   unsupported?: string[];
+  commands?: SessionCommand[];
+  subagents?: SessionSubagent[];
 };
 
 export type SessionStats = {
@@ -1641,6 +1650,11 @@ export type SessionStats = {
   toolCalls: number;
   tokens: Usage;
   contextWindowUsed?: number;
+};
+
+export type SessionSubagent = {
+  name: string;
+  description: string;
 };
 
 export type SessionSummary = {

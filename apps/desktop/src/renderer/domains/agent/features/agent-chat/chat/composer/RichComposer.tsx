@@ -18,6 +18,8 @@ export type RichComposerHandle = {
   submit: () => void;
 };
 
+const NO_SUBAGENTS: SlashCommand[] = [];
+
 type RichComposerProps = {
   placeholder: string;
   value?: string;
@@ -36,6 +38,8 @@ type RichComposerProps = {
   mentionWorkspaceId?: string;
   /** Called with the selected file path when a mention is inserted. */
   onMentionFile?: (path: string, isDirectory: boolean) => void;
+  /** Subagents offered with @ before the files, inserted as text. */
+  mentionSubagents?: SlashCommand[];
 };
 
 /** Rich text-like contenteditable composer with token highlighting and slash command completion. */
@@ -55,6 +59,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     onImagesPaste,
     mentionWorkspaceId,
     onMentionFile,
+    mentionSubagents = NO_SUBAGENTS,
   },
   ref,
 ) {
@@ -66,6 +71,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     disabled,
     slashCommands,
     mentionWorkspaceId,
+    mentionSubagents,
     onChange,
     onMentionFile,
   });
