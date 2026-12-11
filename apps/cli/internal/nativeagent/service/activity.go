@@ -3,23 +3,16 @@ package service
 import (
 	"sync"
 	"time"
-)
 
-// RunState is where a session's run is.
-type RunState string
-
-const (
-	RunStarted  RunState = "started"
-	RunWaiting  RunState = "waiting" // a question waits for the user
-	RunFinished RunState = "finished"
-	RunFailed   RunState = "failed"
+	"yishan/apps/cli/internal/agent/runstate"
 )
 
 // RunChange is one change of a session's run state.
 type RunChange struct {
 	WorkspaceID string
 	SessionID   string
-	State       RunState
+	// State is the standard run state (waiting: a question waits for the user).
+	State runstate.State
 	// ParentSessionID is set for a subagent's run: its parent shows the run,
 	// and the parent's own transcript holds what to remember of it.
 	ParentSessionID string
@@ -112,31 +105,31 @@ func countToolCalls(content []ContentBlock) int {
 	return count
 }
 
-func (w *runWatcher) next(event SessionEvent) (RunState, bool) {
+func (w *runWatcher) next(event SessionEvent) (runstate.State, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	switch event := event.(type) {
 	case AgentStartEvent:
 		w.running, w.lastFailed = true, false
-		return RunStarted, true
+		return runstate.Started, true
 	case MessageEndEvent:
 		if message, ok := event.Message.(AssistantMessage); ok {
 			w.lastFailed = message.StopReason == "error"
 		}
 	case UIRequestEvent:
-		return RunWaiting, true
+		return runstate.Waiting, true
 	case UIRequestEndEvent:
-		return RunStarted, w.running
+		return runstate.Started, w.running
 	case AgentSettledEvent:
 		w.running = false
 		if w.lastFailed {
-			return RunFailed, true
+			return runstate.Failed, true
 		}
-		return RunFinished, true
+		return runstate.Finished, true
 	case SessionEndEvent:
 		// A stop is the user's (or a closing workspace's) and needs no notice.
 		w.running = false
-		return RunFailed, event.Reason != "stopped"
+		return runstate.Failed, event.Reason != "stopped"
 	}
 	return "", false
 }

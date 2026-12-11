@@ -53,7 +53,8 @@
           "runFinished": "运行完成",
           "runFailed": "运行失败",
           "pendingQuestion": "待处理问题",
-          "pullRequest": "PR 状态变化"
+          "pullRequest": "PR 状态变化",
+          "automation": "自动化通知"
         },
         "errors": {
           "previewFailed": "通知预览失败。",
@@ -72,7 +73,8 @@
           "runFinished": "运行完成",
           "body": "通知示例",
           "eventTypeLabel": "通知类型",
-          "pullRequest": "#42 检查失败"
+          "pullRequest": "#42 检查失败",
+          "automation": "每晚审查已运行"
         },
         "searchKeywords": {
           "enabled": "通知 关闭通知 静音 notifications mute",
@@ -86,7 +88,9 @@
           "eventRunFailed": "触发事件 失败事件 run failed",
           "eventPendingQuestion": "触发事件 待处理问题 输入 审批 确认 pending question",
           "soundPullRequest": "声音 pull request PR 检查 审查 合并",
-          "eventPullRequest": "触发事件 pull request PR 检查 审查 合并"
+          "eventPullRequest": "触发事件 pull request PR 检查 审查 合并",
+          "soundAutomation": "声音 自动化 规则 通知 automation",
+          "eventAutomation": "触发事件 自动化 规则 通知 automation"
         },
         "saved": "通知设置已保存。"
       }

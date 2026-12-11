@@ -12,7 +12,7 @@ import (
 
 const runColumns = `r.id, r.rule_id, r.event_id, r.project_id, r.node_id, r.subject, r.status, r.skip_reason,
 	r.started_at, r.finished_at, r.response_body, r.error_code, r.error_message, r.error_details, r.session_id,
-	r.agent_kind, r.prompt, r.created_at, e.source, e.type, e.payload, e.occurred_at`
+	r.agent_kind, r.prompt, r.workspace_id, r.created_at, e.source, e.type, e.payload, e.occurred_at`
 
 // keptRunsPerRule bounds the history of runs that were not skipped.
 const keptRunsPerRule = 200
@@ -50,7 +50,8 @@ func scanRun(row scanner) (eventhub.Run, error) {
 	var payload string
 	if err := row.Scan(&run.ID, &run.RuleID, &run.EventID, &run.ProjectID, &run.NodeID, &run.Subject,
 		&run.Status, &run.SkipReason, &run.StartedAt, &run.FinishedAt, &run.ResponseBody, &run.ErrorCode,
-		&run.ErrorMessage, &run.ErrorDetails, &run.SessionID, &run.AgentKind, &run.Prompt, &run.CreatedAt,
+		&run.ErrorMessage, &run.ErrorDetails, &run.SessionID, &run.AgentKind, &run.Prompt, &run.WorkspaceID,
+		&run.CreatedAt,
 		&run.Source, &run.EventType, &payload, &run.OccurredAt); err != nil {
 		return eventhub.Run{}, fmt.Errorf("scan run: %w", err)
 	}
@@ -80,11 +81,12 @@ func (store *Hub) CompleteRun(ctx context.Context, runID string, result eventhub
 			return fmt.Errorf("find run %q: %w", runID, err)
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE hub_runs SET status = ?, finished_at = ?, response_body = ?,
-			error_code = ?, error_message = ?, session_id = ?, agent_kind = ?, prompt = ?
+			error_code = ?, error_message = ?, session_id = ?, agent_kind = ?, prompt = ?,
+			workspace_id = ?
 			WHERE id = ? AND status IN ('pending', 'running')`, result.Status, eventhub.FormatTime(at),
 			nullableText(result.ResponseBody), nullableText(result.ErrorCode), nullableText(result.ErrorMessage),
 			nullableText(result.SessionID), nullableText(result.AgentKind), nullableText(result.Prompt),
-			runID); err != nil {
+			nullableText(result.WorkspaceID), runID); err != nil {
 			return fmt.Errorf("complete run: %w", err)
 		}
 		return pruneRuns(ctx, tx, ruleID)

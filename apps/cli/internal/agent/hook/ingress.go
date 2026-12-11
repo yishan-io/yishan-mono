@@ -1,6 +1,6 @@
 // Package hook owns the agent hook HTTP ingress (the pi notify bridge): it
 // normalizes hook payloads, triggers token-usage collection, and publishes
-// frontend notifications. It is the transport adapter for hook events; the
+// agent run state changes. It is the transport adapter for hook events; the
 // node.Service delegates its ServeAgentHook handler here.
 package hook
 
@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+
+	"yishan/apps/cli/internal/agent/runstate"
 	"yishan/apps/cli/internal/terminal"
 
 	"yishan/apps/cli/internal/events"
@@ -170,8 +172,8 @@ func (i *Ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		i.tokenUsage.Trigger(event.agent, "hook-stop")
 	}
 
-	if notification := buildHookNotificationPayload(event); notification != nil {
-		i.events.Publish(eventbus.Event{Topic: eventbus.TopicNotificationEvent, Payload: notification})
+	if changed, ok := runEventOf(event); ok {
+		runstate.Publish(i.events, changed)
 	}
 
 	i.recordAgentTurn(event)

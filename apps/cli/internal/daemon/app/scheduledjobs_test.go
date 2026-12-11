@@ -10,13 +10,13 @@ import (
 	"testing"
 
 	agentrun "yishan/apps/cli/internal/agent/run"
-	"yishan/apps/cli/internal/eventhub/agentaction"
+	"yishan/apps/cli/internal/automation/actions/runagent"
 )
 
 func TestScheduledAgents_FailsTheYishanAgentWhileItIsOff(t *testing.T) {
 	agents := scheduledAgents{}
-	_, err := agents.run(context.Background(), agentaction.Request{AgentKind: "ys", Prompt: "p"})
-	if !errors.Is(err, agentaction.ErrUnavailable) {
+	_, err := agents.run(context.Background(), runagent.Request{AgentKind: "ys", Prompt: "p"})
+	if !errors.Is(err, runagent.ErrUnavailable) {
 		t.Fatalf("err = %v, want ErrAgentUnavailable", err)
 	}
 }
@@ -35,7 +35,7 @@ func TestScheduledAgents_RunsClaudeUnderTheSessionItReports(t *testing.T) {
 	t.Setenv("SHELL", "/bin/sh")
 
 	agents := scheduledAgents{cli: agentrun.Runner{Scheduled: true}}
-	ran, err := agents.run(context.Background(), agentaction.Request{
+	ran, err := agents.run(context.Background(), runagent.Request{
 		AgentKind: "claude", Prompt: "check the build", ProjectPath: t.TempDir(),
 	})
 	if err != nil {

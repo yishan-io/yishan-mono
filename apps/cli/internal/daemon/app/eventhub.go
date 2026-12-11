@@ -6,9 +6,11 @@ import (
 
 	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/automation"
+	"yishan/apps/cli/internal/automation/actions/delegation"
+	"yishan/apps/cli/internal/automation/actions/notification"
+	"yishan/apps/cli/internal/automation/actions/runagent"
+	"yishan/apps/cli/internal/automation/sources/schedule"
 	"yishan/apps/cli/internal/eventhub"
-	"yishan/apps/cli/internal/eventhub/agentaction"
-	"yishan/apps/cli/internal/eventhub/schedule"
 	eventbus "yishan/apps/cli/internal/events"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 )
@@ -32,9 +34,9 @@ func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *aut
 	changed := publishAutomationChange(in.Events)
 	hub := eventhub.New(eventhub.Deps{
 		Store: st.Hub, NodeID: cfg.NodeID,
-		Actions: map[string]eventhub.Action{agentaction.Kind: agentaction.New(agentaction.Deps{
+		Actions: hubActions(in, svc, runagent.New(runagent.Deps{
 			ProjectPath: primaryPath(st, cfg.NodeID), RunAgent: agents.run,
-		})},
+		})),
 		Changed: func(ruleID string) {
 			if changed != nil {
 				changed(ruleID, automation.ChangeRun)
@@ -53,6 +55,16 @@ func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *aut
 		},
 	})
 	return localHub{hub: hub, schedule: source}, automations, nil
+}
+
+// hubActions are the actions automations can take.
+func hubActions(in infra, svc *services, agentRun eventhub.Action) map[string]eventhub.Action {
+	workspaces := delegateWorkspaces{workspaces: svc.Workspaces, events: in.Events}
+	return map[string]eventhub.Action{
+		runagent.Kind:     agentRun,
+		delegation.Kind:   delegation.New(delegation.Deps{Create: workspaces.create}),
+		notification.Kind: notification.New(in.Events),
+	}
 }
 
 // primaryPath returns a project's primary checkout on this node, or "".

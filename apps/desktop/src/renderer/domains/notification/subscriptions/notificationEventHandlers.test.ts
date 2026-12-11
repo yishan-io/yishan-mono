@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { agentSessionStore } from "@renderer/domains/agent";
+import { agentSessionStore, resetAgentStatuses } from "@renderer/domains/agent";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
 import {
@@ -8,15 +8,16 @@ import {
   seedProjects,
   seedWorkspaces,
 } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { i18n, initI18n } from "@renderer/i18n";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import type { DaemonEventPayload } from "@yishan-io/core/daemon";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationPreference } from "../queries/notificationPreference";
 import { startNotificationEventHandlers } from "./notificationEventHandlers";
 
 type Settings = ReturnType<typeof notificationPreference.parse>;
-type Event = DaemonEventPayload<"notification.event">;
+type Event = DaemonEventPayload<"agent.run.changed">;
 
 const mocks = vi.hoisted(() => ({
   show: vi.fn(async () => ({ sent: true })),
@@ -33,20 +34,16 @@ const markUnread = vi.fn();
 const setAgentStatuses = vi.fn();
 let bus = createDaemonEventTestBus();
 let stop = () => {};
-let nextId = 0;
+let nextSession = 0;
 
 function emit(event: Partial<Event>) {
-  nextId += 1;
-  bus.emit("notification.event", {
-    id: `event-${nextId}`,
-    title: "Run Completed",
-    body: "Workspace workspace-1 has completed successfully.",
-    tone: "success",
-    createdAt: "2026-04-03T10:00:00.000Z",
+  nextSession += 1;
+  bus.emit("agent.run.changed", {
+    agent: "claude",
     workspaceId: "workspace-1",
-    silent: false,
-    notificationEventType: "run-finished",
-    observerStatus: { sessionKey: "workspace-1:tab-1:pane-1", normalizedEventType: "stop" },
+    sessionId: `tab-${nextSession}`,
+    state: "finished",
+    occurredAt: "2026-04-03T10:00:00.000Z",
     ...event,
   });
 }
@@ -56,9 +53,20 @@ const preferences = (patch: Partial<Settings>) =>
   seedPreference(notificationPreference, {
     volume: 0.4,
     enabledEventTypes: ["run-finished", "pending-question"],
-    eventSounds: { "run-finished": "zip", "run-failed": "alert", "pending-question": "ping", "pull-request": "pop" },
+    eventSounds: {
+      "run-finished": "zip",
+      "run-failed": "alert",
+      "pending-question": "ping",
+      "pull-request": "pop",
+      automation: "chime",
+    },
     ...patch,
   });
+
+beforeAll(async () => {
+  initI18n();
+  await i18n.changeLanguage("en");
+});
 
 beforeEach(() => {
   preferences({});
@@ -69,6 +77,7 @@ beforeEach(() => {
 
 afterEach(() => {
   stop();
+  resetAgentStatuses();
   workspaceStore.setState(initialWorkspaceState, true);
   agentSessionStore.setState(initialAgentSessions, true);
   rendererQueryClient.clear();
@@ -78,12 +87,12 @@ afterEach(() => {
 
 describe("startNotificationEventHandlers", () => {
   it("shows the OS notification and plays the event's sound", async () => {
-    emit({ notificationEventType: "pending-question", title: "Input Required", tone: "error" });
+    emit({ state: "waiting" });
     await settle();
 
     expect(mocks.show).toHaveBeenCalledExactlyOnceWith({
-      title: "Input Required",
-      body: "Workspace workspace-1 has completed successfully.",
+      title: "Input required",
+      body: "Claude Code in workspace-1 is waiting for your input.",
       silent: true,
     });
     expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith({ soundId: "ping", volume: 0.4 });
@@ -106,29 +115,26 @@ describe("startNotificationEventHandlers", () => {
     expect(markUnread).toHaveBeenCalledOnce();
   });
 
-  it("only records the agent status of a silent event", async () => {
-    emit({
-      silent: true,
-      notificationEventType: undefined,
-      observerStatus: { sessionKey: "workspace-1:tab-1:pane-1", normalizedEventType: "start" },
-    });
+  it("only records the agent status of a started run", async () => {
+    emit({ state: "started", sessionId: "tab-a" });
     await settle();
 
     expect(setAgentStatuses).toHaveBeenCalledWith({ "workspace-1": "running" });
     expect(markUnread).not.toHaveBeenCalled();
     expect(mocks.show).not.toHaveBeenCalled();
-    emit({});
+    emit({ sessionId: "tab-a" });
     expect(setAgentStatuses).toHaveBeenLastCalledWith({});
+    await settle();
   });
 
   it("marks nothing unread without a workspace", () => {
-    emit({ workspaceId: undefined });
+    emit({ workspaceId: "" });
     expect(markUnread).not.toHaveBeenCalled();
   });
 
   it("handles a repeated event once", async () => {
-    emit({ id: "same" });
-    emit({ id: "same" });
+    emit({ sessionId: "same" });
+    emit({ sessionId: "same" });
     await settle();
 
     expect(mocks.show).toHaveBeenCalledOnce();
@@ -143,7 +149,7 @@ describe("startNotificationEventHandlers", () => {
     await settle();
 
     expect(mocks.show).toHaveBeenCalledWith(
-      expect.objectContaining({ body: "Workspace Orders / Payments has completed successfully." }),
+      expect.objectContaining({ title: "Run finished", body: "Claude Code in Orders / Payments has finished." }),
     );
   });
 
@@ -154,12 +160,23 @@ describe("startNotificationEventHandlers", () => {
   ])("%s", async (_name, hasFocus, viewedTabId, shown) => {
     vi.spyOn(document, "hasFocus").mockReturnValue(hasFocus);
     agentSessionStore.getState().setViewed(viewedTabId, true);
-    emit({});
+    emit({ sessionId: "tab-1" });
     await settle();
 
     expect(mocks.show).toHaveBeenCalledTimes(shown);
     expect(mocks.playSound).toHaveBeenCalledTimes(shown);
     expect(markUnread).toHaveBeenCalledOnce();
+  });
+
+  it("shows an automation's notification with its own title and body", async () => {
+    preferences({ enabledEventTypes: ["automation"] });
+    const notification = { automationId: "a1", automationName: "Nightly", runId: "r1", title: "Done", body: "" };
+    bus.emit("automation.notification", notification);
+    bus.emit("automation.notification", notification);
+    await settle();
+
+    expect(mocks.show).toHaveBeenCalledExactlyOnceWith({ title: "Done", body: undefined, silent: true });
+    expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith({ soundId: "chime", volume: 0.4 });
   });
 
   it("stops listening after teardown", () => {

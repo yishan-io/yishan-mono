@@ -1,10 +1,11 @@
-import { Alert, Box, Typography } from "@mui/material";
+import { Alert, Box, Button, Typography } from "@mui/material";
 import { ScheduledRunChat } from "@renderer/domains/agent";
-import { projectPrimaryWorkspace, useProject } from "@renderer/domains/workspace";
+import { projectPrimaryWorkspace, useProject, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { RunStatusIcon } from "@renderer/ui/automation/RunStatusIcon";
 import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import type { Automation, AutomationRun } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
+import { LuFolderOpen } from "react-icons/lu";
 import { ResumeInTerminalButton } from "./ResumeInTerminalButton";
 import { RunEventSummary } from "./RunEventSummary";
 
@@ -23,6 +24,9 @@ export function RunDetail({ automation, run, onClose }: Props) {
   // Where the run ran: the project's primary workspace.
   const project = useProject(automation.projectId);
   const primary = project ? projectPrimaryWorkspace(project) : undefined;
+  // A delegated run ran in the workspace it created, while it exists; the others in the primary workspace.
+  const runWorkspace = useWorkspace(run.workspaceId);
+  const where = runWorkspace ?? primary;
   const occurredAt = new Date(run.event.occurredAt).toLocaleString();
   // The agent the run ran: the automation may have changed agent since. Older runs did not keep it.
   const agentKind = run.agentKind ?? automation.action.agentRun?.agentKind;
@@ -44,12 +48,30 @@ export function RunDetail({ automation, run, onClose }: Props) {
       onClose={onClose}
     >
       <RunEventSummary run={run} />
-      {run.sessionId && primary && agentKind === "claude" ? (
+      {runWorkspace ? (
+        <Box sx={{ px: 1.5, pt: 1.5 }}>
+          <Button
+            size="small"
+            startIcon={<LuFolderOpen size={14} />}
+            onClick={() => {
+              workspaceStore.getState().activateWorkspace({ workspaceId: runWorkspace.id, projectId: run.projectId });
+              onClose();
+            }}
+          >
+            {t("automation.runs.openWorkspace", { name: runWorkspace.name })}
+          </Button>
+        </Box>
+      ) : run.workspaceId ? (
+        <Typography variant="caption" color="textSecondary" sx={{ display: "block", px: 1.5, pt: 1.5 }}>
+          {t("automation.runs.workspaceGone")}
+        </Typography>
+      ) : null}
+      {run.sessionId && where && agentKind === "claude" ? (
         <Box sx={{ px: 1.5, pt: 1.5 }}>
           <ResumeInTerminalButton
             sessionId={run.sessionId}
-            workspaceId={primary.id}
-            projectId={primary.projectId}
+            workspaceId={where.id}
+            projectId={where.projectId}
             title={automation.name}
           />
         </Box>
@@ -60,11 +82,11 @@ export function RunDetail({ automation, run, onClose }: Props) {
         </Alert>
       ) : null}
       <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-        {run.sessionId && primary && agentKind !== "claude" ? (
+        {run.sessionId && where && agentKind !== "claude" ? (
           <ScheduledRunChat
             sessionId={run.sessionId}
-            workspaceId={primary.id}
-            cwd={primary.localPath}
+            workspaceId={where.id}
+            cwd={where.localPath}
             title={automation.name}
           />
         ) : (

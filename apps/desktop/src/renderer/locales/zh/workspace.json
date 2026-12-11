@@ -9,7 +9,12 @@
       "runningIndicator": "任务进行中",
       "waitingInputIndicator": "等待你的输入",
       "doneIndicator": "任务已完成",
-      "failedIndicator": "任务失败"
+      "failedIndicator": "任务失败",
+      "agentRun": {
+        "waiting": { "title": "需要你处理", "body": "{{place}} 中的 {{agent}} 在等你的输入。" },
+        "finished": { "title": "运行完成", "body": "{{place}} 中的 {{agent}} 已完成。" },
+        "failed": { "title": "运行失败", "body": "{{place}} 中的 {{agent}} 出错停止。" }
+      }
     },
     "actions": {
       "create": "创建工作区",

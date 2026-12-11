@@ -7,8 +7,10 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/eventhub/agentaction"
-	"yishan/apps/cli/internal/eventhub/schedule"
+	"yishan/apps/cli/internal/automation/actions/delegation"
+	"yishan/apps/cli/internal/automation/actions/runagent"
+	"yishan/apps/cli/internal/automation/sources/schedule"
+	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -20,62 +22,87 @@ const (
 	maxCommandLength  = 2048
 	maxCronLength     = 120
 	maxTimezoneLength = 120
+	maxBranchLength   = 200
+	maxTitleLength    = 200
+	maxMessageLength  = 1000
 	maxTimeoutSeconds = 24 * 60 * 60
 )
 
-// definition holds the user-editable fields of an automation with a
-// schedule trigger and an agent_run action, the only kinds there are yet.
+// definition holds the user-editable fields of an automation: its name,
+// trigger and action, in the wire shape.
 type definition struct {
-	Name     string
-	Schedule Schedule
-	Agent    AgentRun
+	Name    string
+	Trigger Trigger
+	Action  Action
 }
 
 // definitionOf reads a create request.
-func definitionOf(req rpc.AutomationCreateParams) (definition, error) {
-	if req.Trigger.Source != TriggerSchedule || req.Trigger.Schedule == nil {
-		return definition{}, fmt.Errorf("trigger.source must be %q, with trigger.schedule", TriggerSchedule)
+func definitionOf(req rpc.AutomationCreateParams) definition {
+	d := definition{
+		Name:    req.Name,
+		Trigger: Trigger{Source: req.Trigger.Source},
+		Action:  Action{Kind: req.Action.Kind, Delegate: req.Action.Delegate, Notify: req.Action.Notify},
 	}
-	if req.Action.Kind != ActionAgentRun || req.Action.AgentRun == nil {
-		return definition{}, fmt.Errorf("action.kind must be %q, with action.agentRun", ActionAgentRun)
+	if in := req.Trigger.Schedule; in != nil {
+		d.Trigger.Schedule = &Schedule{CronExpression: in.CronExpression, Timezone: in.Timezone, CatchUp: in.CatchUp}
 	}
-	in, agent := req.Trigger.Schedule, req.Action.AgentRun
-	return definition{
-		Name: req.Name,
-		Schedule: Schedule{
-			CronExpression: in.CronExpression, Timezone: in.Timezone, CatchUp: in.CatchUp,
-		},
-		Agent: AgentRun{
+	if agent := req.Action.AgentRun; agent != nil {
+		d.Action.AgentRun = &AgentRun{
 			AgentKind: agent.AgentKind, Prompt: agent.Prompt, Model: agent.Model, Command: agent.Command,
 			TimeoutSeconds: agent.TimeoutSeconds,
-		},
-	}, nil
+		}
+	}
+	return d
 }
 
 // definitionFrom reads the editable fields of a stored automation.
-func definitionFrom(automation Automation) (definition, error) {
-	if automation.Trigger.Schedule == nil || automation.Action.AgentRun == nil {
-		return definition{}, fmt.Errorf("automation %q has a trigger or action this daemon cannot edit",
-			automation.ID)
-	}
-	return definition{
-		Name: automation.Name, Schedule: *automation.Trigger.Schedule, Agent: *automation.Action.AgentRun,
-	}, nil
+func definitionFrom(automation Automation) definition {
+	return definition{Name: automation.Name, Trigger: automation.Trigger, Action: automation.Action}
 }
 
 // patch applies an update request; nil fields are kept.
 func (d definition) patch(req rpc.AutomationUpdateParams) definition {
 	setString(&d.Name, req.Name)
-	if req.Trigger != nil && req.Trigger.Schedule != nil {
-		in := req.Trigger.Schedule
-		setString(&d.Schedule.CronExpression, in.CronExpression)
-		setString(&d.Schedule.Timezone, in.Timezone)
-		setString(&d.Schedule.CatchUp, in.CatchUp)
+	if req.Trigger != nil {
+		d.Trigger = patchTrigger(d.Trigger, *req.Trigger)
 	}
-	if req.Action != nil && req.Action.AgentRun != nil {
-		d.Agent = patchAgent(d.Agent, *req.Action.AgentRun)
+	if req.Action != nil {
+		d.Action = patchAction(d.Action, *req.Action)
 	}
 	return d
+}
+
+func patchTrigger(trigger Trigger, in rpc.AutomationTriggerPatch) Trigger {
+	if in.Schedule != nil {
+		next := Schedule{}
+		if trigger.Schedule != nil {
+			next = *trigger.Schedule
+		}
+		setString(&next.CronExpression, in.Schedule.CronExpression)
+		setString(&next.Timezone, in.Schedule.Timezone)
+		setString(&next.CatchUp, in.Schedule.CatchUp)
+		trigger.Schedule = &next
+	}
+	return trigger
+}
+
+func patchAction(action Action, in rpc.AutomationActionPatch) Action {
+	setString(&action.Kind, in.Kind)
+	if in.AgentRun != nil {
+		next := AgentRun{}
+		if action.AgentRun != nil {
+			next = *action.AgentRun
+		}
+		next = patchAgent(next, *in.AgentRun)
+		action.AgentRun = &next
+	}
+	if in.Delegate != nil {
+		action.Delegate = in.Delegate
+	}
+	if in.Notify != nil {
+		action.Notify = in.Notify
+	}
+	return action
 }
 
 func patchAgent(agent AgentRun, in rpc.AutomationAgentRunPatch) AgentRun {
@@ -99,65 +126,148 @@ func setString(target *string, value *string) {
 	}
 }
 
-// normalize trims the definition, applies defaults and validates it.
+// normalize trims the definition, applies defaults, drops the settings of
+// kinds it does not have, and validates it.
 func (d definition) normalize() (definition, error) {
 	d.Name = strings.TrimSpace(d.Name)
-	d.Schedule.CronExpression = strings.TrimSpace(d.Schedule.CronExpression)
-	d.Schedule.Timezone = strings.TrimSpace(d.Schedule.Timezone)
-	d.Agent.Prompt = strings.TrimSpace(d.Agent.Prompt)
-	d.Agent.Model, d.Agent.Command = trimOptional(d.Agent.Model), trimOptional(d.Agent.Command)
-	if d.Schedule.Timezone == "" {
-		d.Schedule.Timezone = "UTC"
+	if err := checkLength("name", d.Name, maxNameLength); err != nil {
+		return d, err
 	}
-	if d.Schedule.CatchUp == "" {
-		d.Schedule.CatchUp = schedule.CatchUpNone
+	trigger, err := normalizeTrigger(d.Trigger)
+	if err != nil {
+		return d, err
 	}
-	if d.Agent.AgentKind == "" {
-		d.Agent.AgentKind = DefaultAgentKind
+	action, err := normalizeAction(d.Action)
+	if err != nil {
+		return d, err
 	}
-	if d.Agent.TimeoutSeconds == 0 {
-		d.Agent.TimeoutSeconds = int(agentaction.DefaultTimeout / time.Second)
-	}
-	return d, d.validate()
+	d.Trigger, d.Action = trigger, action
+	return d, nil
 }
 
-func (d definition) validate() error {
-	for _, field := range []struct {
-		label string
-		value string
-		max   int
-	}{
-		{"name", d.Name, maxNameLength},
-		{"prompt", d.Agent.Prompt, maxPromptLength},
-		{"cronExpression", d.Schedule.CronExpression, maxCronLength},
-		{"timezone", d.Schedule.Timezone, maxTimezoneLength},
-	} {
-		if field.value == "" || len([]rune(field.value)) > field.max {
-			return fmt.Errorf("%s must be 1-%d characters", field.label, field.max)
+func normalizeTrigger(trigger Trigger) (Trigger, error) {
+	switch trigger.Source {
+	case TriggerSchedule:
+		if trigger.Schedule == nil {
+			return trigger, fmt.Errorf("a %q trigger needs trigger.schedule", TriggerSchedule)
 		}
+		next, err := normalizeSchedule(*trigger.Schedule)
+		return Trigger{Source: TriggerSchedule, Type: eventhub.TypeScheduleDue, Schedule: &next}, err
 	}
-	if err := d.validateAgent(); err != nil {
-		return err
-	}
-	if d.Schedule.CatchUp != schedule.CatchUpNone && d.Schedule.CatchUp != schedule.CatchUpLatest {
-		return fmt.Errorf("catchUp must be %q or %q", schedule.CatchUpNone, schedule.CatchUpLatest)
-	}
-	_, err := schedule.NextRunAt(d.Schedule.CronExpression, d.Schedule.Timezone, time.Now())
-	return err
+	return trigger, fmt.Errorf("trigger.source must be %q", TriggerSchedule)
 }
 
-func (d definition) validateAgent() error {
-	if err := validateOptional("model", d.Agent.Model, maxModelLength); err != nil {
-		return err
+func normalizeSchedule(in Schedule) (Schedule, error) {
+	in.CronExpression, in.Timezone = strings.TrimSpace(in.CronExpression), strings.TrimSpace(in.Timezone)
+	if in.Timezone == "" {
+		in.Timezone = "UTC"
 	}
-	if err := validateOptional("command", d.Agent.Command, maxCommandLength); err != nil {
-		return err
+	if in.CatchUp == "" {
+		in.CatchUp = schedule.CatchUpNone
 	}
-	if d.Agent.AgentKind != agentkind.Yishan && !slices.Contains(agentkind.All, d.Agent.AgentKind) {
-		return fmt.Errorf("unsupported agent kind %q", d.Agent.AgentKind)
+	if err := checkLength("cronExpression", in.CronExpression, maxCronLength); err != nil {
+		return in, err
 	}
-	if d.Agent.TimeoutSeconds < 1 || d.Agent.TimeoutSeconds > maxTimeoutSeconds {
-		return fmt.Errorf("timeoutSeconds must be 1-%d", maxTimeoutSeconds)
+	if err := checkLength("timezone", in.Timezone, maxTimezoneLength); err != nil {
+		return in, err
+	}
+	if in.CatchUp != schedule.CatchUpNone && in.CatchUp != schedule.CatchUpLatest {
+		return in, fmt.Errorf("catchUp must be %q or %q", schedule.CatchUpNone, schedule.CatchUpLatest)
+	}
+	_, err := schedule.NextRunAt(in.CronExpression, in.Timezone, time.Now())
+	return in, err
+}
+
+func normalizeAction(action Action) (Action, error) {
+	switch action.Kind {
+	case ActionAgentRun:
+		if action.AgentRun == nil {
+			return action, fmt.Errorf("an %q action needs action.agentRun", ActionAgentRun)
+		}
+		agent, err := normalizeAgent(*action.AgentRun)
+		return Action{Kind: ActionAgentRun, AgentRun: &agent}, err
+	case ActionDelegate:
+		if action.Delegate == nil {
+			return action, fmt.Errorf("a %q action needs action.delegate", ActionDelegate)
+		}
+		delegate, err := normalizeDelegate(*action.Delegate)
+		return Action{Kind: ActionDelegate, Delegate: &delegate}, err
+	case ActionNotify:
+		if action.Notify == nil {
+			return action, fmt.Errorf("a %q action needs action.notify", ActionNotify)
+		}
+		notify, err := normalizeNotify(*action.Notify)
+		return Action{Kind: ActionNotify, Notify: &notify}, err
+	}
+	return action, fmt.Errorf("action.kind must be %q, %q or %q", ActionAgentRun, ActionDelegate, ActionNotify)
+}
+
+func normalizeAgent(agent AgentRun) (AgentRun, error) {
+	agent.Prompt = strings.TrimSpace(agent.Prompt)
+	agent.Model, agent.Command = trimOptional(agent.Model), trimOptional(agent.Command)
+	if agent.AgentKind == "" {
+		agent.AgentKind = DefaultAgentKind
+	}
+	if agent.TimeoutSeconds == 0 {
+		agent.TimeoutSeconds = int(runagent.DefaultTimeout / time.Second)
+	}
+	if err := checkLength("prompt", agent.Prompt, maxPromptLength); err != nil {
+		return agent, err
+	}
+	if err := validateOptional("model", agent.Model, maxModelLength); err != nil {
+		return agent, err
+	}
+	if err := validateOptional("command", agent.Command, maxCommandLength); err != nil {
+		return agent, err
+	}
+	if !supportedAgent(agent.AgentKind) {
+		return agent, fmt.Errorf("unsupported agent kind %q", agent.AgentKind)
+	}
+	if agent.TimeoutSeconds < 1 || agent.TimeoutSeconds > maxTimeoutSeconds {
+		return agent, fmt.Errorf("timeoutSeconds must be 1-%d", maxTimeoutSeconds)
+	}
+	return agent, nil
+}
+
+func normalizeDelegate(delegate rpc.AutomationDelegate) (rpc.AutomationDelegate, error) {
+	delegate.Prompt, delegate.Model = strings.TrimSpace(delegate.Prompt), trimOptional(delegate.Model)
+	delegate.SourceBranch = strings.TrimSpace(delegate.SourceBranch)
+	if delegate.AgentKind == "" {
+		delegate.AgentKind = DefaultAgentKind
+	}
+	if delegate.SourceBranch == "" {
+		delegate.SourceBranch = delegation.DefaultSourceBranch
+	}
+	if delegate.AgentKind != agentkind.Yishan && delegate.AgentKind != agentkind.Claude {
+		return delegate, fmt.Errorf("a delegated agent must be %q or %q", agentkind.Yishan, agentkind.Claude)
+	}
+	if err := checkLength("prompt", delegate.Prompt, maxPromptLength); err != nil {
+		return delegate, err
+	}
+	if err := validateOptional("model", delegate.Model, maxModelLength); err != nil {
+		return delegate, err
+	}
+	return delegate, checkLength("sourceBranch", delegate.SourceBranch, maxBranchLength)
+}
+
+func normalizeNotify(notify rpc.AutomationNotify) (rpc.AutomationNotify, error) {
+	notify.Title, notify.Message = strings.TrimSpace(notify.Title), strings.TrimSpace(notify.Message)
+	if notify.Title == "" && notify.Message == "" {
+		return notify, fmt.Errorf("a notification needs a title or a message")
+	}
+	if err := validateOptional("title", &notify.Title, maxTitleLength); err != nil {
+		return notify, err
+	}
+	return notify, validateOptional("message", &notify.Message, maxMessageLength)
+}
+
+func supportedAgent(kind string) bool {
+	return kind == agentkind.Yishan || slices.Contains(agentkind.All, kind)
+}
+
+func checkLength(label, value string, maxLength int) error {
+	if value == "" || len([]rune(value)) > maxLength {
+		return fmt.Errorf("%s must be 1-%d characters", label, maxLength)
 	}
 	return nil
 }

@@ -5,13 +5,11 @@
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { restoreAgentChatSessionsFromDaemon } from "../runtime/agentChatRestore";
 import { agentSessionStore } from "../state/agentSessionStore";
-import { getStatusSessionId } from "../state/agentStatus";
 
 /** Starts adopting chats; `subscribe` is the daemon event source (tests pass a fake). */
 export function startAgentChatAdoption(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
-  return subscribe("notification.event", ({ agent, observerStatus }) => {
-    if (agent !== "ys" || observerStatus?.normalizedEventType !== "start") return;
-    const sessionId = getStatusSessionId(observerStatus.sessionKey.trim());
+  return subscribe("agent.run.changed", ({ agent, state, sessionId }) => {
+    if (agent !== "ys" || state !== "started") return;
     if (!sessionId || agentSessionStore.getState().sessions[sessionId]) return;
     void restoreAgentChatSessionsFromDaemon();
   });

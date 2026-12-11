@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { makeAutomation } from "../../testing/automationFixtures.testUtils";
+import { type AutomationDraft, initialDraft } from "./automationDraft";
+import { toCreateParams, toUpdateParams } from "./automationRequests";
+import { actionProblem, isDraftComplete } from "./automationValidation";
+
+const draftOf = (patch: Partial<AutomationDraft>): AutomationDraft => ({
+  ...initialDraft(undefined, "project-1"),
+  name: "Rule",
+  ...patch,
+});
+
+describe("toCreateParams", () => {
+  it("sends the schedule, and a delegate action with the branch", () => {
+    const draft = draftOf({
+      cronExpression: "0 9 * * 1",
+      actionKind: "delegate",
+      prompt: " Upgrade the deps ",
+      agentKind: "claude",
+      sourceBranch: " ",
+    });
+
+    expect(toCreateParams(draft, "project-1", "node-1", 5)).toEqual({
+      projectId: "project-1",
+      nodeId: "node-1",
+      name: "Rule",
+      trigger: { source: "schedule", schedule: { cronExpression: "0 9 * * 1", timezone: "UTC", catchUp: "none" } },
+      action: {
+        kind: "delegate",
+        delegate: { agentKind: "claude", prompt: "Upgrade the deps", model: undefined, sourceBranch: undefined },
+      },
+    });
+  });
+
+  it("sends a notify action without empty fields", () => {
+    expect(toCreateParams(draftOf({ actionKind: "notify", notifyTitle: "Stand-up" }), "p", "n", 5)).toMatchObject({
+      action: { kind: "notify", notify: { title: "Stand-up", message: undefined } },
+    });
+  });
+
+  it("sends nothing for a trigger or action this app does not know", () => {
+    expect(toCreateParams(draftOf({ triggerSource: "github", triggerType: "github.pr" }), "p", "n", 5)).toBeNull();
+  });
+});
+
+describe("toUpdateParams", () => {
+  const saved = makeAutomation();
+  const initial = initialDraft(saved, "project-1");
+
+  it("sends the name alone when the trigger and the action are as saved", () => {
+    expect(toUpdateParams({ ...initial, name: "Renamed" }, initial, 5)).toEqual({ name: "Renamed" });
+  });
+
+  it("sends the changed trigger whole, and an agent run as a patch that clears an empty model", () => {
+    const draft = { ...initial, cronExpression: "0 6 * * *", prompt: "New", model: "" };
+    expect(toUpdateParams(draft, initial, 5)).toEqual({
+      name: "Nightly digest",
+      trigger: { source: "schedule", schedule: { cronExpression: "0 6 * * *", timezone: "UTC", catchUp: "none" } },
+      action: { kind: "agent_run", agentRun: { agentKind: "ys", prompt: "New", model: null, timeoutSeconds: 300 } },
+    });
+  });
+
+  it("keeps a trigger and an action this app does not know when only the name changes", () => {
+    const unknown = makeAutomation({
+      trigger: { source: "github", type: "github.pr" },
+      action: { kind: "webhook" },
+    });
+    const start = initialDraft(unknown, "project-1");
+    expect(toUpdateParams({ ...start, name: "Renamed" }, start, 5)).toEqual({ name: "Renamed" });
+    expect(isDraftComplete({ ...start, name: "Renamed" }, "project-1")).toBe(true);
+  });
+
+  it("replaces the settings of a changed notify action", () => {
+    const start = initialDraft(
+      makeAutomation({ action: { kind: "notify", notify: { title: "Old", message: "Old text" } } }),
+      "p",
+    );
+    expect(toUpdateParams({ ...start, notifyMessage: "" }, start, 5).action).toEqual({
+      kind: "notify",
+      notify: { title: "Old", message: undefined },
+    });
+  });
+});
+
+describe("actionProblem", () => {
+  it("mirrors the daemon: a notification needs a title or a message", () => {
+    expect(actionProblem(draftOf({ actionKind: "notify" }))).toBe("automation.form.problem.notify");
+    expect(actionProblem(draftOf({ actionKind: "notify", notifyMessage: "x" }))).toBeNull();
+  });
+
+  it("needs a prompt for an agent run or a delegate, and a delegated agent must be ys or claude", () => {
+    expect(actionProblem(draftOf({ actionKind: "delegate" }))).toBe("automation.form.problem.prompt");
+    expect(actionProblem(draftOf({ actionKind: "delegate", prompt: "x", agentKind: "opencode" }))).toBe(
+      "automation.form.problem.delegateAgent",
+    );
+    expect(actionProblem(draftOf({ actionKind: "agent_run", prompt: "x", timeoutMinutes: "0" }))).not.toBeNull();
+    expect(actionProblem(draftOf({ actionKind: "agent_run", prompt: "x" }))).toBeNull();
+  });
+});

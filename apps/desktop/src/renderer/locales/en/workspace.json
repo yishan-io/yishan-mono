@@ -9,7 +9,12 @@
       "runningIndicator": "Task running",
       "waitingInputIndicator": "Waiting for your input",
       "doneIndicator": "Task completed",
-      "failedIndicator": "Task failed"
+      "failedIndicator": "Task failed",
+      "agentRun": {
+        "waiting": { "title": "Input required", "body": "{{agent}} in {{place}} is waiting for your input." },
+        "finished": { "title": "Run finished", "body": "{{agent}} in {{place}} has finished." },
+        "failed": { "title": "Run failed", "body": "{{agent}} in {{place}} stopped with an error." }
+      }
     },
     "actions": {
       "create": "Create workspace",

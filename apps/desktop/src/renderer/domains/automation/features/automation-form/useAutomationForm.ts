@@ -11,7 +11,8 @@ export type AutomationForm = ReturnType<typeof useAutomationForm>;
 /** Draft of a new automation, or of an edit to `automation`, with its schedule preview. */
 export function useAutomationForm(automation: Automation | undefined, defaultProjectId: string) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(() => initialDraft(automation, defaultProjectId));
+  const [initial] = useState(() => initialDraft(automation, defaultProjectId));
+  const [draft, setDraft] = useState(initial);
 
   const update = (patch: Partial<AutomationDraft>) =>
     setDraft((previous) => {
@@ -35,5 +36,5 @@ export function useAutomationForm(automation: Automation | undefined, defaultPro
 
   const timeoutMinutes = parseTimeoutMinutes(draft.timeoutMinutes);
 
-  return { draft, update, nextRunEstimate, cronDescription, timeoutMinutes };
+  return { draft, initial, update, nextRunEstimate, cronDescription, timeoutMinutes };
 }

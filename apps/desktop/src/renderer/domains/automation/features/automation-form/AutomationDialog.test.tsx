@@ -96,7 +96,10 @@ describe("AutomationDialog", () => {
         name: "Morning summary",
         projectId: "project-2",
         nodeId: "node-daemon",
-        trigger: { source: "schedule", schedule: { cronExpression: "0 9 * * 1-5", timezone: "UTC", catchUp: "none" } },
+        trigger: {
+          source: "schedule",
+          schedule: { cronExpression: "0 9 * * 1-5", timezone: "UTC", catchUp: "none" },
+        },
         action: {
           kind: "agent_run",
           agentRun: { agentKind: "ys", prompt: "Summarize project status", timeoutSeconds: 300 },
@@ -148,7 +151,7 @@ describe("AutomationDialog", () => {
     });
   });
 
-  it("submits the existing editable defaults for the current automation", async () => {
+  it("saves only the name of an automation whose trigger and action did not change", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     seedWorkspaces([]);
@@ -163,15 +166,37 @@ describe("AutomationDialog", () => {
       expect(mocked.updateAutomation).toHaveBeenCalledWith({
         automationId: "a-1",
         name: "Tuesday digest",
-        trigger: { schedule: { cronExpression: "30 14 * * 2", timezone: "UTC", catchUp: "latest" } },
-        action: {
-          agentRun: { agentKind: "opencode", prompt: "Prepare the digest", model: null, timeoutSeconds: 300 },
-        },
       });
     });
 
     expect(screen.getByText(/^automation.form.nextRunEstimate:/)).toBeTruthy();
     expect(consoleErrorSpy).not.toHaveBeenCalledWith(expect.stringContaining("out-of-range value"));
     consoleErrorSpy.mockRestore();
+  });
+
+  it("creates a scheduled automation that notifies me", async () => {
+    sessionStore.setState({ daemonId: "node-daemon" });
+    workspaceStore.setState({ activeProjectId: "project-2" });
+    mocked.createAutomation.mockResolvedValue(makeAutomation({ id: "a-new" }));
+    renderDialog();
+
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "automation.form.action" }));
+    fireEvent.click(screen.getByRole("option", { name: "automation.action.kind.notify" }));
+    fireEvent.change(screen.getByPlaceholderText("automation.form.namePlaceholder"), { target: { value: "Ping me" } });
+
+    // A notification needs a title or a message: not savable yet.
+    expect(screen.getByRole("button", { name: "automation.form.submit" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByLabelText("automation.form.notifyTitle"), { target: { value: "Done" } });
+    fireEvent.click(screen.getByRole("button", { name: "automation.form.submit" }));
+
+    await waitFor(() => {
+      expect(mocked.createAutomation).toHaveBeenCalledWith({
+        name: "Ping me",
+        projectId: "project-2",
+        nodeId: "node-daemon",
+        trigger: expect.objectContaining({ source: "schedule" }),
+        action: { kind: "notify", notify: { title: "Done" } },
+      });
+    });
   });
 });

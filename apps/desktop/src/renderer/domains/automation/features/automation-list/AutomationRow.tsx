@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
 import { useAutomationActions, useIsAutomationBusy } from "../../hooks/useAutomations";
+import { describeAction, triggerTypeLabel } from "../../triggers/triggerDisplay";
 
 import { AutomationStatusIndicator } from "@renderer/ui/automation/AutomationStatusIndicator";
 import { RunStatusIcon } from "@renderer/ui/automation/RunStatusIcon";
@@ -76,6 +77,9 @@ export function AutomationRow({ automation, onOpenDetails }: Props) {
         <Typography variant="body2" sx={{ fontWeight: 500 }}>
           {automation.name}
         </Typography>
+        <Typography variant="caption" color="textDisabled" sx={{ display: "block" }}>
+          {describeAction(automation.action, t)}
+        </Typography>
       </Box>
       {/* Project */}
       <Box component="td" sx={tdSx}>
@@ -90,7 +94,7 @@ export function AutomationRow({ automation, onOpenDetails }: Props) {
       {/* Trigger */}
       <Box component="td" sx={tdSx}>
         <Typography variant="body2" color="textSecondary">
-          {schedule ? schedule.cronExpression : t(`automation.trigger.${automation.trigger.source}`)}
+          {schedule ? schedule.cronExpression : triggerTypeLabel(automation.trigger, t)}
         </Typography>
         {schedule ? (
           <Typography variant="caption" color="textDisabled">
@@ -120,7 +124,7 @@ export function AutomationRow({ automation, onOpenDetails }: Props) {
       {/* Next run */}
       <Box component="td" sx={tdSx}>
         <Typography variant="body2" color="textSecondary">
-          {automation.status === "active" ? formatOptionalDate(automation.nextFireAt) : "—"}
+          {automation.status === "active" && automation.nextFireAt ? formatOptionalDate(automation.nextFireAt) : "—"}
         </Typography>
       </Box>
       {/* Actions — stop click propagation so row click doesn't fire */}

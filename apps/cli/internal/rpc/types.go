@@ -285,11 +285,31 @@ type AutomationAgentRun struct {
 	TimeoutSeconds int `json:"timeoutSeconds,omitempty"`
 }
 
-// AutomationActionInput is a new automation's action. Kind names it; only
-// "agent_run" exists yet.
+// AutomationDelegate is a delegate action's settings: create a workspace
+// off SourceBranch and hand Prompt to an agent there.
+type AutomationDelegate struct {
+	AgentKind string `json:"agentKind,omitempty"`
+	// Prompt may use event variables.
+	Prompt string  `json:"prompt"`
+	Model  *string `json:"model,omitempty"`
+	// SourceBranch is the branch the workspace starts from; empty is "main".
+	SourceBranch string `json:"sourceBranch,omitempty"`
+}
+
+// AutomationNotify is a notify action's settings, shown in the desktop
+// notification; both may use event variables.
+type AutomationNotify struct {
+	Title   string `json:"title,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+// AutomationActionInput is a new automation's action. Kind names it:
+// "agent_run", "delegate" or "notify"; its settings field is set.
 type AutomationActionInput struct {
 	Kind     string              `json:"kind"`
 	AgentRun *AutomationAgentRun `json:"agentRun,omitempty"`
+	Delegate *AutomationDelegate `json:"delegate,omitempty"`
+	Notify   *AutomationNotify   `json:"notify,omitempty"`
 }
 
 // AutomationCreateParams creates an automation that runs on this daemon's
@@ -324,9 +344,13 @@ type AutomationAgentRunPatch struct {
 	TimeoutSeconds *int             `json:"timeoutSeconds,omitempty"`
 }
 
-// AutomationActionPatch changes the action's settings, not its kind.
+// AutomationActionPatch changes the action. Kind changes its kind; the
+// settings of delegate and notify replace the old ones.
 type AutomationActionPatch struct {
+	Kind     *string                  `json:"kind,omitempty"`
 	AgentRun *AutomationAgentRunPatch `json:"agentRun,omitempty"`
+	Delegate *AutomationDelegate      `json:"delegate,omitempty"`
+	Notify   *AutomationNotify        `json:"notify,omitempty"`
 }
 
 // AutomationUpdateParams changes an automation; nil fields are kept.

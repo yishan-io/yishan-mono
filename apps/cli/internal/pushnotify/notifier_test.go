@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/agent/hook"
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/agent/runstate"
+	"yishan/apps/cli/internal/automation/actions/notification"
 	eventbus "yishan/apps/cli/internal/events"
 )
 
@@ -45,12 +46,8 @@ func startHarness(t *testing.T) *harness {
 	return h
 }
 
-func (h *harness) publish(agent, workspaceID, tabID, eventType string, failed bool) {
-	payload := hook.StatusNotification(hook.RunStatus{
-		Agent: agent, WorkspaceID: workspaceID, SessionKey: workspaceID + ":" + tabID + ":pane-" + tabID,
-		EventType: eventType, Failed: failed,
-	})
-	h.hub.Publish(eventbus.Event{Topic: eventbus.TopicNotificationEvent, Payload: payload})
+func (h *harness) publish(agent, workspaceID, tabID string, state runstate.State) {
+	runstate.Publish(h.hub, runstate.Event{Agent: agent, WorkspaceID: workspaceID, SessionID: tabID, State: state})
 }
 
 func (h *harness) expectSent(t *testing.T) Notification {
@@ -75,7 +72,7 @@ func (h *harness) expectNone(t *testing.T) {
 
 func TestNotifierSendsWaitFinishAndFailWithTheSessionToOpen(t *testing.T) {
 	h := startHarness(t)
-	h.publish(agentkind.Yishan, "ws-1", "chat-1", "wait_input", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-1", runstate.Waiting)
 	got := h.expectSent(t)
 	want := Notification{
 		Event: EventWaitInput, AgentKind: "ys", WorkspaceName: "mobile-polish", ProjectName: "yishan-mono",
@@ -84,11 +81,11 @@ func TestNotifierSendsWaitFinishAndFailWithTheSessionToOpen(t *testing.T) {
 	if got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
-	h.publish(agentkind.Claude, "ws-1", "tab-9", "stop", true)
+	h.publish(agentkind.Claude, "ws-1", "tab-9", runstate.Failed)
 	if got := h.expectSent(t); got.Event != EventFailed || got.SessionID != "term-tab-9" {
 		t.Fatalf("claude failure: got %+v", got)
 	}
-	h.publish(agentkind.Yishan, "ws-1", "chat-2", "stop", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-2", runstate.Finished)
 	if got := h.expectSent(t); got.Event != EventFinished {
 		t.Fatalf("finish: got %+v", got)
 	}
@@ -96,31 +93,43 @@ func TestNotifierSendsWaitFinishAndFailWithTheSessionToOpen(t *testing.T) {
 
 func TestNotifierLeavesOutStartsOtherAgentsAndGoneWorkspaces(t *testing.T) {
 	h := startHarness(t)
-	h.publish(agentkind.Yishan, "ws-1", "chat-1", "start", false)
-	h.publish(agentkind.Codex, "ws-1", "tab-1", "wait_input", false)
-	h.publish(agentkind.Yishan, "gone", "chat-1", "wait_input", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-1", runstate.Started)
+	h.publish(agentkind.Codex, "ws-1", "tab-1", runstate.Waiting)
+	h.publish(agentkind.Yishan, "gone", "chat-1", runstate.Waiting)
 	h.expectNone(t)
 }
 
 func TestNotifierDropsRepeatsWithinTheWindow(t *testing.T) {
 	h := startHarness(t)
-	h.publish(agentkind.Yishan, "ws-1", "chat-1", "wait_input", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-1", runstate.Waiting)
 	h.expectSent(t)
-	h.publish(agentkind.Yishan, "ws-1", "chat-1", "wait_input", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-1", runstate.Waiting)
 	h.expectNone(t)
 	h.now.Add(int64(dedupeWindow))
-	h.publish(agentkind.Yishan, "ws-1", "chat-1", "wait_input", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-1", runstate.Waiting)
 	h.expectSent(t)
 }
 
 func TestNotifierStaysQuietWhileDisabledOrAtTheDesk(t *testing.T) {
 	h := startHarness(t)
 	h.enabled.Store(false)
-	h.publish(agentkind.Yishan, "ws-1", "chat-1", "wait_input", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-1", runstate.Waiting)
 	h.expectNone(t)
 
 	h.enabled.Store(true)
 	h.idle.Store(int64(30 * time.Second))
-	h.publish(agentkind.Yishan, "ws-1", "chat-2", "wait_input", false)
+	h.publish(agentkind.Yishan, "ws-1", "chat-2", runstate.Waiting)
 	h.expectNone(t)
+}
+
+func TestNotifierPushesAnAutomationNotificationByName(t *testing.T) {
+	h := startHarness(t)
+	h.hub.Publish(eventbus.Event{Topic: eventbus.TopicAutomationNotification, Payload: notification.Notification{
+		AutomationID: "a1", AutomationName: "Nightly\nreview", RunID: "r1", Title: "secret title", Body: "secret",
+	}})
+	got := h.expectSent(t)
+	want := Notification{Event: EventAutomation, NodeID: "node-1", AutomationName: "Nightly review"}
+	if got != want {
+		t.Fatalf("sent %+v, want %+v", got, want)
+	}
 }

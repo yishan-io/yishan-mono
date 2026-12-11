@@ -40,7 +40,9 @@
       "skipReason": {
         "still_running": "Skipped: the previous run was still going.",
         "inactive": "Skipped: the automation was paused."
-      }
+      },
+      "openWorkspace": "Open workspace {{name}}",
+      "workspaceGone": "The workspace of this run no longer exists."
     },
     "detail": {
       "back": "Back to automations",
@@ -58,7 +60,12 @@
         "lastRunAt": "Last run",
         "lastError": "Last error",
         "createdAt": "Created",
-        "updatedAt": "Updated"
+        "updatedAt": "Updated",
+        "action": "Action",
+        "agent": "Agent",
+        "sourceBranch": "Source branch",
+        "notifyTitle": "Notification title",
+        "notifyMessage": "Notification message"
       }
     },
     "delete": {
@@ -127,7 +134,23 @@
         "none": "Skip them",
         "latest": "Run once to catch up"
       },
-      "insertVariable": "Insert variable"
+      "insertVariable": "Insert variable",
+      "action": "Action",
+      "unsupportedTrigger": "This app cannot edit this trigger. It stays as it is unless you pick another one.",
+      "unsupportedAction": "This app cannot edit this action. It stays as it is unless you pick another one.",
+      "delegatePromptHint": "Given to the agent in the new workspace",
+      "sourceBranch": "Source branch",
+      "sourceBranchHelp": "The new workspace is a worktree created from this branch.",
+      "notifyTitle": "Title",
+      "notifyMessage": "Message",
+      "notifyHelp": "Shown as a notification on this computer. The phone only shows the automation's name.",
+      "problem": {
+        "prompt": "Needs a prompt.",
+        "delegateAgent": "A delegated agent must be the Yishan agent or Claude Code.",
+        "branch": "The branch name is too long.",
+        "notify": "Needs a title or a message.",
+        "notifyLength": "The title or the message is too long."
+      }
     },
     "schedule": {
       "custom": "Custom schedule",
@@ -137,7 +160,8 @@
       "daily": "Daily at {{time}}"
     },
     "trigger": {
-      "schedule": "Schedule"
+      "schedule": "Schedule",
+      "unsupported": "Unsupported trigger ({{name}})"
     },
     "event": {
       "source": {
@@ -148,11 +172,23 @@
       "startedBy": "Started by {{source}} at {{time}}",
       "replayOf": "Replays event {{id}}",
       "showPrompt": "Show prompt",
-      "hidePrompt": "Hide prompt"
+      "hidePrompt": "Hide prompt",
+      "payload": {
+        "title": "Title",
+        "occurredAt": "Time"
+      }
     },
     "test": {
       "runNowHint": "Start a run now, without event data",
       "replayHeading": "Replay a recent event"
+    },
+    "action": {
+      "kind": {
+        "agent_run": "Run an agent in the project",
+        "delegate": "Delegate to a new workspace",
+        "notify": "Notify me"
+      },
+      "unsupported": "Unsupported action ({{name}})"
     }
   }
 }

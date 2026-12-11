@@ -10,8 +10,9 @@ import (
 	"time"
 
 	domain "yishan/apps/cli/internal/automation"
+	"yishan/apps/cli/internal/automation/actions/notification"
+	"yishan/apps/cli/internal/automation/actions/runagent"
 	"yishan/apps/cli/internal/eventhub"
-	"yishan/apps/cli/internal/eventhub/agentaction"
 	eventhubstore "yishan/apps/cli/internal/eventhub/store"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/project"
@@ -55,16 +56,19 @@ func newHarness(t *testing.T) *testHarness {
 	workspaces := workspacestore.NewWorkspaces(database)
 	h.hub = eventhub.New(eventhub.Deps{
 		Store: h.store, NodeID: "node-1", Now: h.clock.Now, Changed: func(string) { h.record(domain.ChangeRun) },
-		Actions: map[string]eventhub.Action{agentaction.Kind: agentaction.New(agentaction.Deps{
-			RunAgent: h.runAgent,
-			ProjectPath: func(ctx context.Context, projectID string) string {
-				primary, found, err := workspaces.Primary(ctx, projectID, "node-1")
-				if err != nil || !found {
-					return ""
-				}
-				return primary.LocalPath
-			},
-		})},
+		Actions: map[string]eventhub.Action{
+			runagent.Kind: runagent.New(runagent.Deps{
+				RunAgent: h.runAgent,
+				ProjectPath: func(ctx context.Context, projectID string) string {
+					primary, found, err := workspaces.Primary(ctx, projectID, "node-1")
+					if err != nil || !found {
+						return ""
+					}
+					return primary.LocalPath
+				},
+			}),
+			notification.Kind: notification.New(nil),
+		},
 	})
 	t.Cleanup(h.hub.Close)
 	h.svc = domain.NewService(domain.Deps{
@@ -114,22 +118,22 @@ func (h *testHarness) record(change string) {
 // runAgent fakes the agent by prompt: "fail" fails with partial output,
 // "slow" waits for ctx to end, "session" reports a session, "unavailable"
 // has no agent; others succeed.
-func (h *testHarness) runAgent(ctx context.Context, req agentaction.Request) (agentaction.Output, error) {
+func (h *testHarness) runAgent(ctx context.Context, req runagent.Request) (runagent.Output, error) {
 	h.mu.Lock()
 	h.agentRuns = append(h.agentRuns, req.AgentKind+":"+req.Prompt+"@"+req.ProjectPath)
 	h.mu.Unlock()
 	switch req.Prompt {
 	case "fail":
-		return agentaction.Output{Output: "partial"}, errors.New("exit status 1")
+		return runagent.Output{Output: "partial"}, errors.New("exit status 1")
 	case "slow":
 		<-ctx.Done()
-		return agentaction.Output{Output: "so far", SessionID: "session-" + req.RunID}, ctx.Err()
+		return runagent.Output{Output: "so far", SessionID: "session-" + req.RunID}, ctx.Err()
 	case "unavailable":
-		return agentaction.Output{}, fmt.Errorf("run: %w", agentaction.ErrUnavailable)
+		return runagent.Output{}, fmt.Errorf("run: %w", runagent.ErrUnavailable)
 	case "session":
-		return agentaction.Output{Output: "done", SessionID: "session-" + req.RunID}, nil
+		return runagent.Output{Output: "done", SessionID: "session-" + req.RunID}, nil
 	}
-	return agentaction.Output{Output: "done"}, nil
+	return runagent.Output{Output: "done"}, nil
 }
 
 // spec is the short form of a create request: a schedule trigger and an

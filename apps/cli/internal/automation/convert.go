@@ -4,39 +4,58 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"yishan/apps/cli/internal/automation/actions/delegation"
+	"yishan/apps/cli/internal/automation/actions/notification"
+	"yishan/apps/cli/internal/automation/actions/runagent"
+	"yishan/apps/cli/internal/automation/sources/schedule"
 	"yishan/apps/cli/internal/eventhub"
-	"yishan/apps/cli/internal/eventhub/agentaction"
-	"yishan/apps/cli/internal/eventhub/schedule"
+	"yishan/apps/cli/internal/rpc"
 )
 
 // replayOfField is the payload field a test event names its original in.
 const replayOfField = "replayOf"
 
-// newRule builds the rule of a new automation with a schedule trigger and
-// an agent_run action.
+// newRule builds the rule of a new automation.
 func newRule(base eventhub.Rule, d definition) (eventhub.Rule, error) {
-	base.TriggerSource, base.TriggerType = eventhub.SourceSchedule, eventhub.TypeScheduleDue
-	base.ActionKind = agentaction.Kind
 	return applyDefinition(base, d)
 }
 
-// applyDefinition writes d into rule's name, trigger and action settings.
+// applyDefinition writes d into rule's name, trigger and action.
 func applyDefinition(rule eventhub.Rule, d definition) (eventhub.Rule, error) {
-	trigger := schedule.Config{Cron: d.Schedule.CronExpression, Timezone: d.Schedule.Timezone,
-		CatchUp: d.Schedule.CatchUp}
-	action := agentaction.Config{
-		AgentKind: d.Agent.AgentKind, Prompt: d.Agent.Prompt, Model: d.Agent.Model, Command: d.Agent.Command,
-		TimeoutSeconds: d.Agent.TimeoutSeconds,
-	}
 	var err error
-	if rule.TriggerConfig, err = json.Marshal(trigger); err != nil {
-		return eventhub.Rule{}, fmt.Errorf("encode schedule config: %w", err)
-	}
-	if rule.ActionConfig, err = json.Marshal(action); err != nil {
-		return eventhub.Rule{}, fmt.Errorf("encode agent config: %w", err)
-	}
 	rule.Name = d.Name
+	rule.TriggerSource, rule.TriggerType = d.Trigger.Source, d.Trigger.Type
+	rule.TriggerConfig, rule.Filters = json.RawMessage(`{}`), json.RawMessage(`{}`)
+	if in := d.Trigger.Schedule; in != nil {
+		trigger := schedule.Config{Cron: in.CronExpression, Timezone: in.Timezone, CatchUp: in.CatchUp}
+		if rule.TriggerConfig, err = json.Marshal(trigger); err != nil {
+			return eventhub.Rule{}, fmt.Errorf("encode schedule config: %w", err)
+		}
+	}
+	rule.ActionKind = d.Action.Kind
+	if rule.ActionConfig, err = json.Marshal(actionConfig(d.Action)); err != nil {
+		return eventhub.Rule{}, fmt.Errorf("encode %s config: %w", d.Action.Kind, err)
+	}
 	return rule, nil
+}
+
+// actionConfig is the stored config of an action's kind.
+func actionConfig(action Action) any {
+	switch {
+	case action.AgentRun != nil:
+		agent := action.AgentRun
+		return runagent.Config{
+			AgentKind: agent.AgentKind, Prompt: agent.Prompt, Model: agent.Model, Command: agent.Command,
+			TimeoutSeconds: agent.TimeoutSeconds,
+		}
+	case action.Delegate != nil:
+		in := action.Delegate
+		return delegation.Config{AgentKind: in.AgentKind, Prompt: in.Prompt, Model: in.Model,
+			SourceBranch: in.SourceBranch}
+	case action.Notify != nil:
+		return notification.Config{Title: action.Notify.Title, Message: action.Notify.Message}
+	}
+	return struct{}{}
 }
 
 // automationOf reads an automation from a hub rule and its state. Settings
@@ -49,27 +68,54 @@ func automationOf(state eventhub.RuleState) (Automation, error) {
 		Action:     Action{Kind: rule.ActionKind},
 		NextFireAt: state.Cursor, LastFiredAt: state.LastFiredAt, CreatedAt: rule.CreatedAt, UpdatedAt: rule.UpdatedAt,
 	}
-	if rule.TriggerSource == eventhub.SourceSchedule {
-		config, err := schedule.ParseConfig(rule.TriggerConfig)
-		if err != nil {
-			return Automation{}, fmt.Errorf("automation %q: %w", rule.ID, err)
-		}
-		automation.Trigger.Schedule = &Schedule{CronExpression: config.Cron, Timezone: config.Timezone,
-			CatchUp: catchUpOf(config.CatchUp)}
+	var err error
+	if automation.Trigger, err = triggerOf(rule); err != nil {
+		return Automation{}, fmt.Errorf("automation %q: %w", rule.ID, err)
 	}
-	if rule.ActionKind == agentaction.Kind {
-		var config agentaction.Config
-		if err := json.Unmarshal(rule.ActionConfig, &config); err != nil {
-			return Automation{}, fmt.Errorf("read agent config of automation %q: %w", rule.ID, err)
-		}
-		automation.Action.AgentRun = &AgentRun{AgentKind: config.AgentKind, Prompt: config.Prompt,
-			Model: config.Model, Command: config.Command, TimeoutSeconds: config.TimeoutSeconds}
+	if automation.Action, err = actionOf(rule); err != nil {
+		return Automation{}, fmt.Errorf("read the action of automation %q: %w", rule.ID, err)
 	}
 	if last := state.LastRun; last != nil {
 		automation.LastRun = &LastRun{Status: lastRunStatus(last.Status), FinishedAt: last.FinishedAt,
 			ErrorCode: last.ErrorCode, ErrorMessage: last.ErrorMessage}
 	}
 	return automation, nil
+}
+
+func triggerOf(rule eventhub.Rule) (Trigger, error) {
+	trigger := Trigger{Source: rule.TriggerSource, Type: rule.TriggerType}
+	switch rule.TriggerSource {
+	case eventhub.SourceSchedule:
+		config, err := schedule.ParseConfig(rule.TriggerConfig)
+		if err != nil {
+			return Trigger{}, err
+		}
+		trigger.Schedule = &Schedule{CronExpression: config.Cron, Timezone: config.Timezone,
+			CatchUp: catchUpOf(config.CatchUp)}
+	}
+	return trigger, nil
+}
+
+func actionOf(rule eventhub.Rule) (Action, error) {
+	action := Action{Kind: rule.ActionKind}
+	var err error
+	switch rule.ActionKind {
+	case ActionAgentRun:
+		var config runagent.Config
+		err = json.Unmarshal(rule.ActionConfig, &config)
+		action.AgentRun = &AgentRun{AgentKind: config.AgentKind, Prompt: config.Prompt,
+			Model: config.Model, Command: config.Command, TimeoutSeconds: config.TimeoutSeconds}
+	case ActionDelegate:
+		var config delegation.Config
+		err = json.Unmarshal(rule.ActionConfig, &config)
+		action.Delegate = &rpc.AutomationDelegate{AgentKind: config.AgentKind, Prompt: config.Prompt,
+			Model: config.Model, SourceBranch: config.SourceBranch}
+	case ActionNotify:
+		var config notification.Config
+		err = json.Unmarshal(rule.ActionConfig, &config)
+		action.Notify = &rpc.AutomationNotify{Title: config.Title, Message: config.Message}
+	}
+	return action, err
 }
 
 func catchUpOf(value string) string {
@@ -93,7 +139,8 @@ func runOf(run eventhub.Run) Run {
 		ID: run.ID, AutomationID: run.RuleID, ProjectID: run.ProjectID, NodeID: run.NodeID, Status: run.Status,
 		SkipReason: run.SkipReason, Prompt: run.Prompt, StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
 		ResponseBody: run.ResponseBody, ErrorCode: run.ErrorCode, ErrorMessage: run.ErrorMessage,
-		ErrorDetails: run.ErrorDetails, SessionID: run.SessionID, AgentKind: run.AgentKind, CreatedAt: run.CreatedAt,
+		ErrorDetails: run.ErrorDetails, SessionID: run.SessionID, WorkspaceID: run.WorkspaceID,
+		AgentKind: run.AgentKind, CreatedAt: run.CreatedAt,
 		Event: eventOf(eventhub.Event{
 			ID: run.EventID, Source: run.Source, Type: run.EventType, Subject: run.Subject,
 			OccurredAt: run.OccurredAt, Payload: run.Payload,

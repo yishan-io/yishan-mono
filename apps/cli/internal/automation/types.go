@@ -4,8 +4,11 @@ import (
 	"encoding/json"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/automation/actions/delegation"
+	"yishan/apps/cli/internal/automation/actions/notification"
+	"yishan/apps/cli/internal/automation/actions/runagent"
 	"yishan/apps/cli/internal/eventhub"
-	"yishan/apps/cli/internal/eventhub/agentaction"
+	"yishan/apps/cli/internal/rpc"
 )
 
 // Automation statuses are the rule switch. Deleted automations are removed
@@ -29,7 +32,9 @@ const (
 // Trigger sources and action kinds an automation can have.
 const (
 	TriggerSchedule = eventhub.SourceSchedule
-	ActionAgentRun  = agentaction.Kind
+	ActionAgentRun  = runagent.Kind
+	ActionDelegate  = delegation.Kind
+	ActionNotify    = notification.Kind
 )
 
 // DefaultAgentKind is the agent used when an automation names none.
@@ -76,8 +81,10 @@ type Schedule struct {
 
 // Action is what an automation does; one settings field per kind is set.
 type Action struct {
-	Kind     string    `json:"kind"`
-	AgentRun *AgentRun `json:"agentRun,omitempty"`
+	Kind     string                  `json:"kind"`
+	AgentRun *AgentRun               `json:"agentRun,omitempty"`
+	Delegate *rpc.AutomationDelegate `json:"delegate,omitempty"`
+	Notify   *rpc.AutomationNotify   `json:"notify,omitempty"`
 }
 
 // AgentRun is an agent_run action's settings.
@@ -132,6 +139,8 @@ type Run struct {
 	// SessionID names the agent session the run ran in, for agents whose
 	// sessions can be opened (the Yishan agent, Claude Code); nil for the others.
 	SessionID *string `json:"sessionId"`
+	// WorkspaceID is the workspace a delegate run created; nil for others.
+	WorkspaceID *string `json:"workspaceId"`
 	// AgentKind is the agent the run ran, which the automation may since
 	// have changed; nil until the run finishes.
 	AgentKind *string `json:"agentKind"`
