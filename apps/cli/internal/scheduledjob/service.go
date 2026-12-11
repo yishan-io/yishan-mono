@@ -1,8 +1,8 @@
 // Package scheduledjob is the Node application service for the scheduledJob.*
-// RPC namespace. Scheduled jobs run on the daemon that owns them: definitions
-// and runs live in the local database, the scheduler claims due
-// occurrences from it, and runs execute an agent in the project's primary
-// checkout on this node.
+// RPC namespace. A scheduled job is a rule of the local event hub: its
+// trigger is the schedule source and its action runs an agent in the
+// project's primary checkout on this node. This package maps the hub's
+// rules and runs to the wire shape the desktop, CLI and MCP tools use.
 package scheduledjob
 
 import (
@@ -11,64 +11,25 @@ import (
 	"fmt"
 	"time"
 
+	"yishan/apps/cli/internal/eventhub"
+	"yishan/apps/cli/internal/eventhub/schedule"
 	"yishan/apps/cli/internal/rpc"
 
 	"github.com/google/uuid"
 )
 
-// NextRunFunc computes a job's next occurrence after from.
-type NextRunFunc func(job Job, from time.Time) (time.Time, error)
-
-// Store persists scheduled jobs and the lifecycle of their runs.
+// Store persists the hub rules and runs behind scheduled jobs.
 type Store interface {
-	CreateJob(ctx context.Context, job Job) error
-	GetJob(ctx context.Context, jobID string) (Job, error)
-	ListJobs(ctx context.Context, projectID string) ([]Job, error)
-	ListActiveJobs(ctx context.Context, nodeID string) ([]Job, error)
-	SaveJob(ctx context.Context, job Job) error
-	DeleteJob(ctx context.Context, jobID string) error
-	ClaimOccurrence(
-		ctx context.Context,
-		jobID string,
-		expected, now time.Time,
-		runID string,
-		next NextRunFunc,
-	) (Job, Run, error)
-	FastForwardOverdue(
-		ctx context.Context,
-		nodeID string,
-		now time.Time,
-		protected map[string]bool,
-		next NextRunFunc,
-	) error
-	CreateRun(ctx context.Context, run Run) error
-	ListRuns(ctx context.Context, jobID string, limit int) ([]Run, error)
-	MarkRunStarted(ctx context.Context, runID string, at time.Time) (bool, error)
-	CompleteRun(ctx context.Context, runID string, result Result, at time.Time) error
-	InterruptUnfinishedRuns(ctx context.Context, nodeID string, at time.Time) error
+	CreateRule(ctx context.Context, rule eventhub.Rule, cursor string) error
+	RuleState(ctx context.Context, ruleID string) (eventhub.RuleState, error)
+	ListRuleStates(ctx context.Context, source, projectID string) ([]eventhub.RuleState, error)
+	SaveRule(ctx context.Context, rule eventhub.Rule, cursor string) error
+	DeleteRule(ctx context.Context, ruleID string) error
+	ListRuns(ctx context.Context, ruleID string, limit int) ([]eventhub.Run, error)
 }
 
-// AgentRequest is one agent prompt a run executes.
-type AgentRequest struct {
-	RunID       string
-	JobName     string
-	ProjectID   string
-	ProjectPath string
-	AgentKind   string
-	Prompt      string
-	Model       string
-}
-
-// AgentRun is what an agent left after a run: its last reply or output, and
-// the session it ran in when the agent keeps one that can be opened.
-type AgentRun struct {
-	Output    string
-	SessionID string
-}
-
-// RunAgentFunc runs one agent prompt and stops when ctx ends; the run's
-// timeout reaches it as ctx's deadline.
-type RunAgentFunc func(ctx context.Context, req AgentRequest) (AgentRun, error)
+// IngestFunc sends an event to the hub, which records and starts its runs.
+type IngestFunc func(ctx context.Context, event eventhub.Event) ([]eventhub.Run, error)
 
 // Job changes a Changed callback reports.
 const (
@@ -83,24 +44,20 @@ const (
 type Deps struct {
 	Store         Store
 	ProjectExists func(ctx context.Context, projectID string) (bool, error)
-	ProjectPath   func(ctx context.Context, projectID string) string
 	// NodeID identifies this daemon; jobs only run on their own node.
 	NodeID string
-	// RunAgent executes a run's agent.
-	RunAgent RunAgentFunc
-	// ScheduleChanged tells the scheduler to re-read the active jobs.
+	// Ingest sends manual runs to the event hub; nil when the hub is not
+	// running.
+	Ingest IngestFunc
+	// ScheduleChanged tells the schedule source to re-read the active jobs.
 	ScheduleChanged func()
-	// Changed reports a change to a job or its runs, whoever made it, so
-	// views of them can refresh. Optional.
+	// Changed reports a change to a job, whoever made it, so views of it can
+	// refresh. Changes to its runs come from the hub. Optional.
 	Changed func(jobID, change string)
-	// LaunchRun executes a manual run in the background, bound to the
-	// daemon's lifetime.
-	LaunchRun func(Claim)
-	Now       func() time.Time
+	Now     func() time.Time
 }
 
-// Service implements the scheduledJob.* RPC namespace and the scheduler
-// callbacks.
+// Service implements the scheduledJob.* RPC namespace.
 type Service struct {
 	deps Deps
 }
@@ -131,12 +88,25 @@ func (s *Service) changed(jobID, change string) {
 
 // List returns the jobs, optionally for one project.
 func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]Job, error) {
-	return s.deps.Store.ListJobs(ctx, req.ProjectID)
+	states, err := s.deps.Store.ListRuleStates(ctx, eventhub.SourceSchedule, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	jobs := make([]Job, 0, len(states))
+	for _, state := range states {
+		job, err := jobOf(state)
+		if err != nil {
+			return nil, err
+		}
+		jobs = append(jobs, job)
+	}
+	return jobs, nil
 }
 
 // Get returns one job.
 func (s *Service) Get(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
-	return s.storedJob(ctx, req.JobID)
+	job, _, err := s.storedJob(ctx, req.JobID)
+	return job, err
 }
 
 // Create adds a job for a project of this node and schedules its first run.
@@ -159,14 +129,18 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 		ProjectID: req.ProjectID,
 		NodeID:    s.deps.NodeID,
 		Status:    StatusActive,
-		CreatedAt: FormatTime(now),
-		UpdatedAt: FormatTime(now),
+		CreatedAt: eventhub.FormatTime(now),
+		UpdatedAt: eventhub.FormatTime(now),
 	}
 	applyDefinition(&job, definition)
 	if err := s.scheduleNext(&job, now); err != nil {
 		return Job{}, err
 	}
-	if err := s.deps.Store.CreateJob(ctx, job); err != nil {
+	rule, err := newRule(job)
+	if err != nil {
+		return Job{}, err
+	}
+	if err := s.deps.Store.CreateRule(ctx, rule, job.NextRunAt); err != nil {
 		return Job{}, err
 	}
 	s.scheduleChanged()
@@ -177,7 +151,7 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 // Update edits a job's definition. The next run is recomputed when the
 // schedule changed or the job is active.
 func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) (Job, error) {
-	job, err := s.storedJob(ctx, req.JobID)
+	job, rule, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return Job{}, err
 	}
@@ -197,22 +171,22 @@ func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) 
 			return Job{}, err
 		}
 	}
-	return s.save(ctx, job)
+	return s.save(ctx, rule, job)
 }
 
 // Pause stops a job from being scheduled; manual runs stay possible.
 func (s *Service) Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
-	job, err := s.storedJob(ctx, req.JobID)
+	job, rule, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return Job{}, err
 	}
 	job.Status = StatusPaused
-	return s.save(ctx, job)
+	return s.save(ctx, rule, job)
 }
 
 // Resume reactivates a job from its next future occurrence.
 func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
-	job, err := s.storedJob(ctx, req.JobID)
+	job, rule, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return Job{}, err
 	}
@@ -220,16 +194,16 @@ func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (Jo
 	if err := s.scheduleNext(&job, s.now()); err != nil {
 		return Job{}, err
 	}
-	return s.save(ctx, job)
+	return s.save(ctx, rule, job)
 }
 
 // Delete removes a job and its runs.
 func (s *Service) Delete(ctx context.Context, req rpc.ScheduledJobRefParams) (rpc.OKResult, error) {
-	job, err := s.storedJob(ctx, req.JobID)
+	job, _, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return rpc.OKResult{}, err
 	}
-	if err := s.deps.Store.DeleteJob(ctx, job.ID); err != nil {
+	if err := s.deps.Store.DeleteRule(ctx, job.ID); err != nil {
 		return rpc.OKResult{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
@@ -237,9 +211,13 @@ func (s *Service) Delete(ctx context.Context, req rpc.ScheduledJobRefParams) (rp
 	return rpc.OKResult{OK: true}, nil
 }
 
-func (s *Service) save(ctx context.Context, job Job) (Job, error) {
-	job.UpdatedAt = FormatTime(s.now())
-	if err := s.deps.Store.SaveJob(ctx, job); err != nil {
+func (s *Service) save(ctx context.Context, rule eventhub.Rule, job Job) (Job, error) {
+	job.UpdatedAt = eventhub.FormatTime(s.now())
+	rule, err := applyJob(rule, job)
+	if err != nil {
+		return Job{}, err
+	}
+	if err := s.deps.Store.SaveRule(ctx, rule, job.NextRunAt); err != nil {
 		return Job{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
@@ -248,11 +226,11 @@ func (s *Service) save(ctx context.Context, job Job) (Job, error) {
 }
 
 func (s *Service) scheduleNext(job *Job, from time.Time) error {
-	next, err := NextRunAt(job.CronExpression, job.Timezone, from)
+	next, err := schedule.NextRunAt(job.CronExpression, job.Timezone, from)
 	if err != nil {
 		return invalidParams(err.Error())
 	}
-	job.NextRunAt = FormatTime(next)
+	job.NextRunAt = eventhub.FormatTime(next)
 	return nil
 }
 
@@ -308,13 +286,17 @@ func (s *Service) requireProject(ctx context.Context, projectID string) error {
 	return err
 }
 
-// storedJob loads a job.
-func (s *Service) storedJob(ctx context.Context, jobID string) (Job, error) {
-	job, err := s.deps.Store.GetJob(ctx, jobID)
-	if err != nil {
-		return Job{}, toRPCError(err, jobID)
+// storedJob loads a job and the rule it is stored as.
+func (s *Service) storedJob(ctx context.Context, jobID string) (Job, eventhub.Rule, error) {
+	state, err := s.deps.Store.RuleState(ctx, jobID)
+	if err == nil && state.Rule.TriggerSource != eventhub.SourceSchedule {
+		err = ErrJobNotFound
 	}
-	return job, nil
+	if err != nil {
+		return Job{}, eventhub.Rule{}, toRPCError(err, jobID)
+	}
+	job, err := jobOf(state)
+	return job, state.Rule, err
 }
 
 func invalidParams(message string) error {

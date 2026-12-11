@@ -30,8 +30,10 @@ func TestOpenAndMigrate_CreatesSchemaAndConfiguresDatabase(t *testing.T) {
 	assertTableExists(t, database, "local_tasks_fts")
 	assertTableExists(t, database, "projects")
 	assertTableExists(t, database, "task_key_counters")
-	assertTableExists(t, database, "scheduled_jobs")
-	assertTableExists(t, database, "scheduled_job_runs")
+	assertTableExists(t, database, "hub_rules")
+	assertTableExists(t, database, "hub_events")
+	assertTableExists(t, database, "hub_runs")
+	assertTableExists(t, database, "hub_cursors")
 	assertTableExists(t, database, "_migrations")
 }
 

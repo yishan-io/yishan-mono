@@ -240,11 +240,11 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/project/store
               desc: Inject project storage from daemon.
-        scheduledjob-ownership:
-          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/scheduledjob/**']
+        eventhub-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/eventhub/**']
           deny:
-            - pkg: yishan/apps/cli/internal/scheduledjob/store
-              desc: Inject scheduled job storage from daemon.
+            - pkg: yishan/apps/cli/internal/eventhub/store
+              desc: Inject event hub storage from daemon.
         nativeagent-ownership:
           files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/nativeagent/**']
           deny:

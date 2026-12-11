@@ -152,8 +152,12 @@ func (store *Projects) Delete(ctx context.Context, projectID string) error {
 		); err != nil {
 			return fmt.Errorf("delete task key counter: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM scheduled_jobs WHERE project_id = ?`, projectID); err != nil {
-			return fmt.Errorf("delete project scheduled jobs: %w", err)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM hub_cursors WHERE key IN (
+			SELECT id FROM hub_rules WHERE project_id = ?)`, projectID); err != nil {
+			return fmt.Errorf("delete project rule cursors: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM hub_rules WHERE project_id = ?`, projectID); err != nil {
+			return fmt.Errorf("delete project rules: %w", err)
 		}
 		return nil
 	})
