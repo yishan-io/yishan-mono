@@ -47,6 +47,7 @@ const task: Task = {
   createdAt: "created",
   updatedAt: "updated",
   completedAt: null,
+  externalUrl: null,
   hasActiveWorkspace: false,
   tags: [],
   tagRefs: [],

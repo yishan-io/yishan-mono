@@ -48,7 +48,8 @@
       "project": "项目",
       "workspace": "工作区",
       "tags": "标签",
-      "updatedAt": "更新时间"
+      "updatedAt": "更新时间",
+      "externalUrl": "链接"
     },
     "search": {
       "label": "搜索任务"
@@ -179,6 +180,13 @@
       "provisioning": "正在准备",
       "active": "活跃",
       "closed": "已关闭"
+    },
+    "externalUrl": {
+      "placeholder": "https://…（Jira、Linear、GitHub issue）",
+      "invalid": "请输入 http 或 https 链接。",
+      "clearHint": "留空即可移除链接。",
+      "add": "添加链接",
+      "edit": "编辑链接"
     }
   }
 }
