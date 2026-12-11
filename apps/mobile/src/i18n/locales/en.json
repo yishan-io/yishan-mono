@@ -348,11 +348,99 @@
     "workspaceClosed": "closed",
     "notFound": "This task is no longer on the computer."
   },
+  "automations": {
+    "title": "Automations",
+    "empty": "No automations in this project. Create one on the computer.",
+    "noProjects": "No projects on this computer.",
+    "notFound": "This automation is no longer on the computer.",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "disabled": "Disabled"
+    },
+    "trigger": {
+      "schedule": "Schedule",
+      "unsupported": "Other trigger ({{name}})"
+    },
+    "action": {
+      "kind": {
+        "agent_run": "Run an agent in the project",
+        "delegate": "Delegate to a new workspace",
+        "notify": "Notify me"
+      },
+      "unsupported": "Other action ({{name}})"
+    },
+    "schedule": {
+      "custom": "Custom schedule",
+      "hourly": "Every hour",
+      "weekdays": "Weekdays at {{time}}",
+      "weekly": "Weekly on {{day}} at {{time}}",
+      "daily": "Daily at {{time}}"
+    },
+    "weekdays": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "nextRun": "Next run {{time}}",
+    "lastRun": "Last run: {{status}} · {{time}}",
+    "neverRun": "Not run yet",
+    "fields": {
+      "trigger": "Trigger",
+      "action": "Action",
+      "prompt": "Prompt",
+      "model": "Model",
+      "agent": "Agent",
+      "command": "Command",
+      "sourceBranch": "Source branch",
+      "notifyTitle": "Notification title",
+      "notifyMessage": "Notification message"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "runNow": "Run now",
+      "starting": "Starting…",
+      "pauseFailed": "Could not pause the automation",
+      "resumeFailed": "Could not resume the automation",
+      "runFailed": "Could not run the automation"
+    },
+    "runs": {
+      "title": "Recent runs",
+      "empty": "No runs yet.",
+      "status": {
+        "pending": "Pending",
+        "running": "Running",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "source": {
+        "schedule": "Schedule",
+        "manual": "Run now",
+        "test": "Test"
+      },
+      "skipReason": {
+        "still_running": "The previous run was still going.",
+        "inactive": "The automation was paused."
+      },
+      "outputPending": "The run is still going; its result shows here when it ends.",
+      "noOutput": "The run left no output.",
+      "notRun": "This run was skipped; no agent ran.",
+      "openChat": "Open chat",
+      "openWorkspace": "Open workspace"
+    }
+  },
   "errors": {
     "sessionExpired": "Your sign-in has expired. Sign in again.",
     "noNodeChosen": "No computer is chosen",
     "relayUnreachable": "The relay connection could not be opened",
     "thinkingLevelUnavailable": "Update Yishan on the computer to change the thinking level from the phone.",
-    "tasksUnavailable": "Update Yishan on the computer to see its tasks from the phone."
+    "tasksUnavailable": "Update Yishan on the computer to see its tasks from the phone.",
+    "automationsUnavailable": "Update Yishan on the computer to see its automations from the phone."
   }
 }

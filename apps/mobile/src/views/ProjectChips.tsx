@@ -6,7 +6,7 @@ import ProjectIcon from "@/views/icon/ProjectIcon";
 
 type Props = { projects: ProjectWithWorkspaces[]; pickedId: string | null; onPick: (projectId: string) => void };
 
-/** The computer's projects as one scrolling row; the picked one is the project whose tasks are shown. */
+/** The computer's projects as one scrolling row; the picked one is the project the list below shows. */
 export default function ProjectChips({ projects, pickedId, onPick }: Props) {
   const tokens = useThemeTokens();
   return (
