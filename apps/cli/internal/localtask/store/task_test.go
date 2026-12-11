@@ -53,6 +53,31 @@ func TestTasks_CreateUpdateAndSearch(t *testing.T) {
 	}
 }
 
+func TestTasks_ExternalURLPersistsAndClears(t *testing.T) {
+	ctx := context.Background()
+	store, _ := openTestTasks(t)
+	link := "https://linear.app/acme/issue/ENG-1"
+	task, err := store.Create(ctx, localtask.Task{
+		Title: "Linked task", Status: localtask.StatusNew, Priority: localtask.PriorityLow, ExternalURL: &link,
+	})
+	if err != nil || task.ExternalURL == nil || *task.ExternalURL != link {
+		t.Fatalf("create = %#v, %v", task, err)
+	}
+	results, err := store.Search(ctx, "linked", localtask.TaskFilter{})
+	if err != nil || len(results) != 1 || results[0].ExternalURL == nil || *results[0].ExternalURL != link {
+		t.Fatalf("search = %#v, %v", results, err)
+	}
+	clear := ""
+	updated, err := store.Update(ctx, task.ID, localtask.TaskUpdate{ExternalURL: &clear})
+	if err != nil || updated.ExternalURL != nil {
+		t.Fatalf("clear = %#v, %v", updated, err)
+	}
+	listed, err := store.List(ctx, localtask.TaskFilter{})
+	if err != nil || len(listed) != 1 || listed[0].ExternalURL != nil {
+		t.Fatalf("list = %#v, %v", listed, err)
+	}
+}
+
 func TestTasks_CreateDefaultsToNew(t *testing.T) {
 	store, _ := openTestTasks(t)
 	task, err := store.Create(

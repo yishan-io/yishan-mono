@@ -35,6 +35,12 @@
         "high"
       ]
     },
+    "externalUrl": {
+      "type": "string",
+      "description": "New http(s) link to the issue the task came from; an empty string removes it.",
+      "minLength": 0,
+      "maxLength": 2048
+    },
     "tags": {
       "type": "array",
       "maxItems": 12,

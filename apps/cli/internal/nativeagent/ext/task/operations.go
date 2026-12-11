@@ -55,7 +55,7 @@ func (o operations) start(ctx context.Context, in startInput) (localtask.Task, e
 	}
 	params := localtask.CreateParams{
 		Title: strings.TrimSpace(in.Title), Description: description,
-		Priority: localtask.Priority(in.Priority), Tags: in.Tags,
+		Priority: localtask.Priority(in.Priority), ExternalURL: in.ExternalURL, Tags: in.Tags,
 	}
 	if o.projectID != "" {
 		params.ProjectID = &o.projectID

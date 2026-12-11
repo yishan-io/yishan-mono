@@ -46,6 +46,12 @@
         "high"
       ]
     },
+    "externalUrl": {
+      "type": "string",
+      "description": "Optional http(s) link to the issue the task came from (Jira, Linear, GitHub). Display only: nothing is synced.",
+      "minLength": 1,
+      "maxLength": 2048
+    },
     "tags": {
       "type": "array",
       "maxItems": 12,

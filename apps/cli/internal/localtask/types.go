@@ -67,6 +67,7 @@ type Task struct {
 	CreatedAt          string   `json:"createdAt"`
 	UpdatedAt          string   `json:"updatedAt"`
 	CompletedAt        *string  `json:"completedAt"`
+	ExternalURL        *string  `json:"externalUrl"`
 	HasActiveWorkspace bool     `json:"hasActiveWorkspace"`
 	Tags               []string `json:"tags"`
 	TagRefs            []TagRef `json:"tagRefs"`
@@ -142,6 +143,8 @@ type TaskUpdate struct {
 	Description *string
 	Status      *Status
 	Priority    *Priority
+	// ExternalURL replaces the source link; an empty string clears it.
+	ExternalURL *string
 	Tags        *[]string
 	TagRefs     *[]TagRef
 }
@@ -182,6 +185,11 @@ func ValidateTask(task Task) error {
 	if !isValidStatus(task.Status) || !isValidPriority(task.Priority) {
 		return ErrInvalidTask
 	}
+	if task.ExternalURL != nil {
+		if err := ValidateExternalURL(*task.ExternalURL); err != nil {
+			return err
+		}
+	}
 	if err := validateTaskTagAssociations(task.Tags, task.TagRefs); err != nil {
 		return err
 	}
@@ -198,6 +206,11 @@ func ValidateTaskUpdate(update TaskUpdate) error {
 	}
 	if update.Priority != nil && !isValidPriority(*update.Priority) {
 		return ErrInvalidTask
+	}
+	if update.ExternalURL != nil && *update.ExternalURL != "" {
+		if err := ValidateExternalURL(*update.ExternalURL); err != nil {
+			return err
+		}
 	}
 	var tags []string
 	if update.Tags != nil {

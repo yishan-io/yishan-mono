@@ -103,6 +103,21 @@ func TestBuildTaskUpdateRequest_RejectsDoneAndEmptyUpdates(t *testing.T) {
 	}
 }
 
+func TestBuildTaskUpdateRequest_ExternalURLSetsAndClears(t *testing.T) {
+	r := &runner{}
+	command := cmdtest.NewCommand("update", r.runTaskUpdate, registerTaskUpdateFlags)
+	command.Flags().Set("external-url", "")
+	update, err := buildTaskUpdateRequest(command)
+	if err != nil || update.ExternalURL == nil || *update.ExternalURL != "" {
+		t.Fatalf("clear update = %#v, %v", update, err)
+	}
+	command.Flags().Set("external-url", "https://github.com/acme/app/issues/7")
+	update, err = buildTaskUpdateRequest(command)
+	if err != nil || update.ExternalURL == nil || *update.ExternalURL != "https://github.com/acme/app/issues/7" {
+		t.Fatalf("set update = %#v, %v", update, err)
+	}
+}
+
 func TestBuildTaskListRequest_PassesScopeAndRejectsInvalidStatus(t *testing.T) {
 	r := &runner{}
 	t.Setenv("YISHAN_PROJECT_ID", "env-project")
@@ -194,6 +209,7 @@ func TestRunTaskStart_SendsCreateRequestAndLinksWorkspace(t *testing.T) {
 	command.Flags().Set("title", "  Repair login  ")
 	command.Flags().Set("goal", "Repair login")
 	command.Flags().Set("priority", "high")
+	command.Flags().Set("external-url", "https://linear.app/acme/issue/ENG-1")
 	command.Flags().Set("workspace-id", "workspace-1")
 
 	if err := r.runTaskStart(command, nil); err != nil {
@@ -205,7 +221,8 @@ func TestRunTaskStart_SendsCreateRequestAndLinksWorkspace(t *testing.T) {
 	}
 	create := client.Calls[0].Params.(localtask.CreateParams)
 	if create.Title != "Repair login" || create.Description != "## Goal\n\nRepair login" ||
-		create.ProjectID == nil || *create.ProjectID != "project-1" || create.Priority != localtask.PriorityHigh {
+		create.ProjectID == nil || *create.ProjectID != "project-1" || create.Priority != localtask.PriorityHigh ||
+		create.ExternalURL != "https://linear.app/acme/issue/ENG-1" {
 		t.Fatalf("create params = %#v", create)
 	}
 	link := client.Calls[1].Params.(localtask.LinkWorkspaceParams)

@@ -41,10 +41,11 @@ func (o operations) tools() []extension.ToolDefinition {
 		{"task_search", "Search Tasks", "Search the Local Tasks of the current project by text, with the " +
 			"same filters as task_list. Use it to find a related task before starting a new one.", o.runSearch},
 		{"task_read", "Read Task", "Read a Local Task. Without document, or with document task, it returns " +
-			"the read-only brief: title, status, priority, tags, project and description. With plan, notes or " +
-			"outcome it returns that document.", o.runRead},
-		{"task_update", "Update Task", "Change a Local Task's title, description, priority or tags, or set " +
-			"its status to new, progressing or cancelled. It cannot set done: use task_finish.", o.runUpdate},
+			"the read-only brief: title, status, priority, tags, project, external link and description. " +
+			"With plan, notes or outcome it returns that document.", o.runRead},
+		{"task_update", "Update Task", "Change a Local Task's title, description, priority, external link or " +
+			"tags, or set its status to new, progressing or cancelled. It cannot set done: use task_finish.",
+			o.runUpdate},
 		{"task_write", "Write Task Document", "Replace a Local Task's plan, notes or outcome document with " +
 			"the given Markdown. Use it to revise the plan, or to reorganize notes when the user asks.", o.runWrite},
 		{

@@ -16,6 +16,11 @@ func TestFormatBrief(t *testing.T) {
 	if got != want {
 		t.Fatalf("FormatBrief =\n%q\nwant\n%q", got, want)
 	}
+	link := "https://linear.app/acme/issue/ENG-1"
+	linked := FormatBrief(Task{ID: "t3", Title: "T", ExternalURL: &link})
+	if !strings.Contains(linked, "**Tags:** none\n**External link:** "+link+"\n\n## Description") {
+		t.Fatalf("linked brief %q missing external link", linked)
+	}
 	global := FormatBrief(Task{ID: "t2", Title: "T"})
 	for _, part := range []string{"**Project:** global", "**Tags:** none", "No description provided."} {
 		if !strings.Contains(global, part) {
