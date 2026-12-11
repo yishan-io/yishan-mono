@@ -1,4 +1,4 @@
-package relayprotocol
+package protocol
 
 import (
 	"errors"
@@ -6,7 +6,8 @@ import (
 	"testing"
 )
 
-// eventFixtures mirrors the event sections of testdata/v2-fixtures.json.
+// eventFixtures mirrors the event sections of the fixtures file at
+// fixturesPath.
 type eventFixtures struct {
 	EventFrames []struct {
 		Name  string     `json:"name"`
@@ -53,7 +54,7 @@ func TestEventFrameFixtures(t *testing.T) {
 				t.Fatalf("decode: %v", err)
 			}
 			want := fx.Frame
-			want.V, want.Kind = ProtocolVersion, KindEvent
+			want.V, want.Kind = Version, KindEvent
 			if !reflect.DeepEqual(decoded, want) {
 				t.Errorf("decode = %+v, want %+v", decoded, want)
 			}
@@ -76,7 +77,7 @@ func TestEventAckFixtures(t *testing.T) {
 				t.Fatalf("decode: %v", err)
 			}
 			want := fx.Ack
-			want.V, want.Kind = ProtocolVersion, KindEventAck
+			want.V, want.Kind = Version, KindEventAck
 			if decoded != want {
 				t.Errorf("decode = %+v, want %+v", decoded, want)
 			}

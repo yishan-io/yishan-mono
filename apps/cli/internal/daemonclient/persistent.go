@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	relayprotocol "yishan/packages/relay-protocol-go"
+
+	"yishan/apps/cli/internal/rpc/jsonrpc"
 )
 
 // PersistentClient holds a long-lived WebSocket connection to the daemon and
@@ -35,9 +36,9 @@ type PersistentClient struct {
 }
 
 type daemonResponse struct {
-	ID     int64                   `json:"id"`
-	Result json.RawMessage         `json:"result,omitempty"`
-	Error  *relayprotocol.RPCError `json:"error,omitempty"`
+	ID     int64           `json:"id"`
+	Result json.RawMessage `json:"result,omitempty"`
+	Error  *jsonrpc.Error  `json:"error,omitempty"`
 }
 
 const daemonWriteTimeout = 5 * time.Second
@@ -175,7 +176,7 @@ func (c *PersistentClient) writeRequest(id int64, method string, params any) err
 			return fmt.Errorf("encode request params: %w", err)
 		}
 	}
-	return c.conn.WriteJSON(relayprotocol.Request{
+	return c.conn.WriteJSON(jsonrpc.Request{
 		JSONRPC: "2.0", ID: idJSON, Method: method, Params: paramsJSON,
 	})
 }
@@ -197,11 +198,11 @@ func (c *PersistentClient) readLoop() {
 
 func (c *PersistentClient) dispatchResponse(payload []byte) {
 	var msg struct {
-		ID     *int64                  `json:"id"`
-		Result json.RawMessage         `json:"result"`
-		Error  *relayprotocol.RPCError `json:"error"`
-		Method string                  `json:"method"`
-		Params json.RawMessage         `json:"params"`
+		ID     *int64          `json:"id"`
+		Result json.RawMessage `json:"result"`
+		Error  *jsonrpc.Error  `json:"error"`
+		Method string          `json:"method"`
+		Params json.RawMessage `json:"params"`
 	}
 	if err := json.Unmarshal(payload, &msg); err != nil {
 		return

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 // sizeLimitedTransport refuses text frames above limit like the relay does.
@@ -18,7 +18,7 @@ type sizeLimitedTransport struct {
 
 func (s *sizeLimitedTransport) WriteText(data []byte) error {
 	if len(data) > s.limit {
-		return fmt.Errorf("%w: %d bytes", relayprotocol.ErrFrameTooLarge, len(data))
+		return fmt.Errorf("%w: %d bytes", protocol.ErrFrameTooLarge, len(data))
 	}
 	s.frames <- append([]byte(nil), data...)
 	return nil
@@ -52,7 +52,7 @@ func TestDispatcher_TooLargeReplyAnswersFrameTooLarge(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("no reply")
 	}
-	if response.ID != 7 || response.Error.Code != relayprotocol.CodeFrameTooLarge {
+	if response.ID != 7 || response.Error.Code != protocol.CodeFrameTooLarge {
 		t.Fatalf("response = %+v, want frame too large for id 7", response)
 	}
 	if !connection.IsOpen() {

@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
-
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -202,7 +200,7 @@ func (b *outputBatcher) flush(conn *rpc.Connection) error {
 		return nil
 	}
 
-	frames := relayprotocol.EncodeBinaryFrame(relayprotocol.BinaryFrameOpcodeOutput, b.sessionID, b.pendingPayload)
+	frames := rpc.EncodeBinaryFrame(rpc.BinaryFrameOpcodeOutput, b.sessionID, b.pendingPayload)
 	b.pendingPayload = b.pendingPayload[:0]
 	return conn.WriteBinary(frames)
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"yishan/apps/cli/internal/rpc"
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 type nameParams struct {
@@ -76,7 +76,7 @@ func (h *sessionHarness) notify(t *testing.T, name string) {
 }
 
 func (h *sessionHarness) call(clientID, id, method, name string) {
-	h.peer.send(relayprotocol.KindMsg, clientID,
+	h.peer.send(protocol.KindMsg, clientID,
 		`{"jsonrpc":"2.0","id":"`+id+`","method":"`+method+`","params":{"name":"`+name+`"}}`)
 }
 
@@ -91,14 +91,14 @@ type binaryFrame struct {
 type binaryRecorder struct{ frames chan<- binaryFrame }
 
 func (b binaryRecorder) HandleBinaryFrame(connection *rpc.Connection, opcode byte, sessionID string, payload []byte) {
-	_, _, data, _ := relayprotocol.DecodeBinaryFrame(payload)
+	_, _, data, _ := rpc.DecodeBinaryFrame(payload)
 	b.frames <- binaryFrame{connection: connection, opcode: opcode, sessionID: sessionID, data: data}
 }
 
 func TestSession_ClientsGetOnlyTheirOwnRepliesAndEvents(t *testing.T) {
 	h := newSessionHarness(t, 0)
-	h.peer.send(relayprotocol.KindOpen, "c_a", "")
-	h.peer.send(relayprotocol.KindOpen, "c_b", "")
+	h.peer.send(protocol.KindOpen, "c_a", "")
+	h.peer.send(protocol.KindOpen, "c_b", "")
 	for _, clientID := range []string{"c_a", "c_b"} {
 		h.call(clientID, "sub-"+clientID, "test.subscribe", clientID)
 		envelope := h.peer.next()
@@ -140,8 +140,8 @@ func assertMessages(t *testing.T, got []string, want ...string) {
 
 func TestSession_SlowRequestDoesNotBlockOtherClient(t *testing.T) {
 	h := newSessionHarness(t, 0)
-	h.peer.send(relayprotocol.KindOpen, "c_slow", "")
-	h.peer.send(relayprotocol.KindOpen, "c_fast", "")
+	h.peer.send(protocol.KindOpen, "c_slow", "")
+	h.peer.send(protocol.KindOpen, "c_fast", "")
 	h.call("c_slow", "1", "test.slow", "slow")
 	h.call("c_fast", "2", "test.echo", "fast")
 
@@ -153,7 +153,7 @@ func TestSession_SlowRequestDoesNotBlockOtherClient(t *testing.T) {
 
 func TestSession_FullClientGetsBusyReply(t *testing.T) {
 	h := newSessionHarness(t, 1)
-	h.peer.send(relayprotocol.KindOpen, "c_a", "")
+	h.peer.send(protocol.KindOpen, "c_a", "")
 	h.call("c_a", "1", "test.slow", "slow")
 	// The first request may not hold its slot yet; retry until the busy reply.
 	deadline := time.Now().Add(testTimeout)
@@ -171,7 +171,7 @@ func TestSession_FullClientGetsBusyReply(t *testing.T) {
 
 func TestSession_LocalMethodIsForbiddenOverTheRelay(t *testing.T) {
 	h := newSessionHarness(t, 0)
-	h.peer.send(relayprotocol.KindOpen, "c_a", "")
+	h.peer.send(protocol.KindOpen, "c_a", "")
 	h.call("c_a", "1", "test.local", "x")
 	message := decodeReply(t, h.peer.next())
 	if message.Error == nil || message.Error.Code != rpc.CodeForbidden {
@@ -181,8 +181,8 @@ func TestSession_LocalMethodIsForbiddenOverTheRelay(t *testing.T) {
 
 func (h *sessionHarness) sendBinary(t *testing.T, clientID, sessionID, data string) {
 	t.Helper()
-	frame, err := relayprotocol.EncodeClientBinary(
-		clientID, relayprotocol.EncodeBinaryFrame(relayprotocol.BinaryFrameOpcodeInput, sessionID, []byte(data)),
+	frame, err := protocol.EncodeClientBinary(
+		clientID, rpc.EncodeBinaryFrame(rpc.BinaryFrameOpcodeInput, sessionID, []byte(data)),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -195,7 +195,7 @@ func (h *sessionHarness) sendBinary(t *testing.T, clientID, sessionID, data stri
 func TestSession_BinaryFramesReachTheHandlerOnTheClientsConnection(t *testing.T) {
 	h := newSessionHarness(t, 0)
 	for _, clientID := range []string{"c_a", "c_b"} {
-		h.peer.send(relayprotocol.KindOpen, clientID, "")
+		h.peer.send(protocol.KindOpen, clientID, "")
 		h.call(clientID, "sub", "test.subscribe", clientID)
 		h.peer.next()
 	}
@@ -209,7 +209,7 @@ func TestSession_BinaryFramesReachTheHandlerOnTheClientsConnection(t *testing.T)
 		want := h.subscribers["c_b"]
 		h.mu.Unlock()
 		if frame.connection != want || frame.sessionID != "session" || string(frame.data) != "ls\n" ||
-			frame.opcode != relayprotocol.BinaryFrameOpcodeInput {
+			frame.opcode != rpc.BinaryFrameOpcodeInput {
 			t.Fatalf("frame = %+v, want input %q for session on c_b's connection", frame, "ls\n")
 		}
 	case <-time.After(5 * time.Second):
@@ -225,11 +225,11 @@ func TestSession_BinaryFramesReachTheHandlerOnTheClientsConnection(t *testing.T)
 func TestSession_CloseEnvelopeClosesOnlyThatClient(t *testing.T) {
 	h := newSessionHarness(t, 0)
 	for _, clientID := range []string{"c_a", "c_b"} {
-		h.peer.send(relayprotocol.KindOpen, clientID, "")
+		h.peer.send(protocol.KindOpen, clientID, "")
 		h.call(clientID, "1", "test.subscribe", clientID)
 		h.peer.next()
 	}
-	h.peer.send(relayprotocol.KindClose, "c_a", "")
+	h.peer.send(protocol.KindClose, "c_a", "")
 	if got := waitClosed(t, h); got != "c_a" {
 		t.Fatalf("closed %q, want c_a", got)
 	}
@@ -242,7 +242,7 @@ func TestSession_CloseEnvelopeClosesOnlyThatClient(t *testing.T) {
 func TestSession_RelayDisconnectClosesEveryClient(t *testing.T) {
 	h := newSessionHarness(t, 0)
 	for _, clientID := range []string{"c_a", "c_b"} {
-		h.peer.send(relayprotocol.KindOpen, clientID, "")
+		h.peer.send(protocol.KindOpen, clientID, "")
 		h.call(clientID, "1", "test.subscribe", clientID)
 		h.peer.next()
 	}

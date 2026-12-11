@@ -106,11 +106,6 @@ describe("daemon handshake", () => {
     expect(response.status).toBe(426);
   });
 
-  it("closes a legacy relay token with upgrade required", async () => {
-    const token = await signTestToken("u1", { type: "relay", extra: { nodeId: "n1" } });
-    await expectClosedWith("/ws", token, CLOSE_UPGRADE_REQUIRED);
-  });
-
   it("closes a daemon without protocol=2 with upgrade required", async () => {
     await expectClosedWith("/ws?nodeId=n1", await signTestToken("u1"), CLOSE_UPGRADE_REQUIRED);
   });

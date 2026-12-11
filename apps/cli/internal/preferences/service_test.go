@@ -5,15 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-
 	"strings"
 	"testing"
-	relayprotocol "yishan/packages/relay-protocol-go"
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/preferences"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/rpc/jsonrpc"
 )
 
 func preferenceTestRouter(t *testing.T) *rpc.Router {
@@ -121,7 +120,7 @@ func TestPreferences_StoredValueResponseSerialization(t *testing.T) {
 
 func assertStoredPreferenceResponse(t *testing.T, raw string, result any, err error) {
 	t.Helper()
-	response := relayprotocol.Response{JSONRPC: "2.0", ID: 1}
+	response := jsonrpc.Response{JSONRPC: "2.0", ID: 1}
 	if json.Valid([]byte(raw)) {
 		if err != nil {
 			t.Fatal(err)

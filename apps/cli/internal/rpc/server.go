@@ -10,7 +10,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog/log"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/jsonrpc"
 )
 
 const maxInFlightPerConnection = 16
@@ -115,20 +115,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // HandleMessage decodes one JSON-RPC request, calls the handler, and builds
 // the response. Returns nil for notifications (no id).
-func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []byte) *relayprotocol.Response {
-	var req relayprotocol.Request
+func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []byte) *jsonrpc.Response {
+	var req jsonrpc.Request
 	if err := json.Unmarshal(payload, &req); err != nil {
-		return &relayprotocol.Response{
+		return &jsonrpc.Response{
 			JSONRPC: "2.0",
-			Error:   &relayprotocol.RPCError{Code: CodeParseError, Message: "parse error"},
+			Error:   &jsonrpc.Error{Code: CodeParseError, Message: "parse error"},
 		}
 	}
 
 	if req.JSONRPC != "2.0" {
-		return &relayprotocol.Response{
+		return &jsonrpc.Response{
 			JSONRPC: "2.0",
 			ID:      asJSONID(req.ID),
-			Error:   &relayprotocol.RPCError{Code: CodeInvalidRequest, Message: "invalid request"},
+			Error:   &jsonrpc.Error{Code: CodeInvalidRequest, Message: "invalid request"},
 		}
 	}
 
@@ -136,7 +136,7 @@ func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []
 	result, err := s.Handler.Call(ctx, conn, req.Method, req.Params)
 	finished()
 	if err != nil {
-		return &relayprotocol.Response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapError(err)}
+		return &jsonrpc.Response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapError(err)}
 	}
 
 	if len(req.ID) == 0 {
@@ -146,13 +146,13 @@ func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []
 	encoded, err := EncodeResult(result)
 	if err != nil {
 		log.Error().Err(err).Str("method", req.Method).Msg("rpc result encoding failed")
-		return &relayprotocol.Response{
+		return &jsonrpc.Response{
 			JSONRPC: "2.0",
 			ID:      asJSONID(req.ID),
 			Error:   MapError(fmt.Errorf("encode result: %w", err)),
 		}
 	}
-	return &relayprotocol.Response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: encoded}
+	return &jsonrpc.Response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: encoded}
 }
 
 // HandleBinaryFrame parses a binary WebSocket frame for terminal I/O.
@@ -162,7 +162,7 @@ func (s *Server) HandleBinaryFrame(conn *Connection, payload []byte) {
 		return
 	}
 
-	opcode, sessionID, _, ok := relayprotocol.DecodeBinaryFrame(payload)
+	opcode, sessionID, _, ok := DecodeBinaryFrame(payload)
 	if !ok {
 		return
 	}

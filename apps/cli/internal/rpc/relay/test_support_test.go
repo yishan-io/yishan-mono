@@ -12,7 +12,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"yishan/apps/cli/internal/rpc"
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 const testTimeout = 2 * time.Second
@@ -63,9 +63,9 @@ type relayPeer struct {
 	conn *websocket.Conn
 }
 
-func (p *relayPeer) send(kind relayprotocol.EnvelopeKind, clientID string, payload string) {
+func (p *relayPeer) send(kind protocol.EnvelopeKind, clientID string, payload string) {
 	p.t.Helper()
-	frame, err := relayprotocol.EncodeEnvelope(relayprotocol.Envelope{Kind: kind, ClientID: clientID, Payload: payload})
+	frame, err := protocol.EncodeEnvelope(protocol.Envelope{Kind: kind, ClientID: clientID, Payload: payload})
 	if err != nil {
 		p.t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func (p *relayPeer) send(kind relayprotocol.EnvelopeKind, clientID string, paylo
 }
 
 // next returns the next envelope from the daemon, skipping heartbeats.
-func (p *relayPeer) next() relayprotocol.Envelope {
+func (p *relayPeer) next() protocol.Envelope {
 	p.t.Helper()
 	for {
 		_ = p.conn.SetReadDeadline(time.Now().Add(testTimeout))
@@ -83,10 +83,10 @@ func (p *relayPeer) next() relayprotocol.Envelope {
 		if err != nil {
 			p.t.Fatalf("read from daemon: %v", err)
 		}
-		if messageType != websocket.TextMessage || string(data) == relayprotocol.PingFrame {
+		if messageType != websocket.TextMessage || string(data) == protocol.PingFrame {
 			continue
 		}
-		envelope, err := relayprotocol.DecodeEnvelope(data)
+		envelope, err := protocol.DecodeEnvelope(data)
 		if err != nil {
 			p.t.Fatalf("decode %s: %v", data, err)
 		}
@@ -104,7 +104,7 @@ type reply struct {
 	} `json:"error"`
 }
 
-func decodeReply(t *testing.T, envelope relayprotocol.Envelope) reply {
+func decodeReply(t *testing.T, envelope protocol.Envelope) reply {
 	t.Helper()
 	var decoded reply
 	if err := json.Unmarshal([]byte(envelope.Payload), &decoded); err != nil {

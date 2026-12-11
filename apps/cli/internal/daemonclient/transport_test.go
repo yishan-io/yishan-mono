@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	relayprotocol "yishan/packages/relay-protocol-go"
+
+	"yishan/apps/cli/internal/rpc/jsonrpc"
 )
 
 func TestDaemonClientSharedTransport(t *testing.T) {
@@ -67,20 +68,20 @@ func serveTestDaemonRPC(t *testing.T) string {
 		}
 		defer conn.Close()
 		for {
-			var req relayprotocol.Request
+			var req jsonrpc.Request
 			if err := conn.ReadJSON(&req); err != nil {
 				return
 			}
-			response := relayprotocol.Response{JSONRPC: "2.0", ID: req.ID}
+			response := jsonrpc.Response{JSONRPC: "2.0", ID: req.ID}
 			switch req.Method {
 			case "test.result":
-				notification := relayprotocol.Notification{JSONRPC: "2.0", Method: "test.progress"}
+				notification := jsonrpc.Notification{JSONRPC: "2.0", Method: "test.progress"}
 				if err := conn.WriteJSON(notification); err != nil {
 					return
 				}
 				response.Result = "done"
 			case "test.error":
-				response.Error = &relayprotocol.RPCError{Code: -32000, Message: "test failure"}
+				response.Error = &jsonrpc.Error{Code: -32000, Message: "test failure"}
 			case "test.wait":
 				continue
 			}

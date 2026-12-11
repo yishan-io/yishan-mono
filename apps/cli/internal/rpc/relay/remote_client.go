@@ -6,7 +6,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"yishan/apps/cli/internal/rpc"
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 // remoteClient is one client multiplexed over the relay session. It is the
@@ -23,8 +23,8 @@ type remoteClient struct {
 }
 
 func (r *remoteClient) WriteText(data []byte) error {
-	frame, err := relayprotocol.EncodeEnvelope(relayprotocol.Envelope{
-		Kind: relayprotocol.KindMsg, ClientID: r.id, Payload: string(data),
+	frame, err := protocol.EncodeEnvelope(protocol.Envelope{
+		Kind: protocol.KindMsg, ClientID: r.id, Payload: string(data),
 	})
 	if err != nil {
 		return err
@@ -33,7 +33,7 @@ func (r *remoteClient) WriteText(data []byte) error {
 }
 
 func (r *remoteClient) WriteBinary(data []byte) error {
-	frame, err := relayprotocol.EncodeClientBinary(r.id, data)
+	frame, err := protocol.EncodeClientBinary(r.id, data)
 	if err != nil {
 		return err
 	}
@@ -47,7 +47,7 @@ func (r *remoteClient) Close() error {
 	if r.gone.Load() {
 		return nil
 	}
-	frame, err := relayprotocol.EncodeEnvelope(relayprotocol.Envelope{Kind: relayprotocol.KindClose, ClientID: r.id})
+	frame, err := protocol.EncodeEnvelope(protocol.Envelope{Kind: protocol.KindClose, ClientID: r.id})
 	if err != nil {
 		return err
 	}

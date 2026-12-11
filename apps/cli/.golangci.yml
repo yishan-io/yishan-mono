@@ -37,6 +37,8 @@ linters:
           allow:
             # The Yishan home (config.HomeDir) places the managed bin and shell dirs.
             - yishan/apps/cli/internal/platform/config$
+            # JSON-RPC wire types; a leaf itself (wire-protocol below).
+            - yishan/apps/cli/internal/rpc/jsonrpc$
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Keep platform and leaf packages independent of other CLI packages.
@@ -46,6 +48,8 @@ linters:
           allow:
             - yishan/apps/cli/internal/apperror$
             - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/rpc/jsonrpc$
+            - yishan/apps/cli/internal/rpc/relay/protocol$
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Register feature handlers from the owning packages, not the RPC transport.
@@ -56,9 +60,22 @@ linters:
             - yishan/apps/cli/internal/cloudapi$
             - yishan/apps/cli/internal/platform/version$
             - yishan/apps/cli/internal/rpc$
+            - yishan/apps/cli/internal/rpc/jsonrpc$
+            - yishan/apps/cli/internal/rpc/relay/protocol$
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Pass feature behavior into the relay client from daemon.
+        wire-protocol:
+          list-mode: lax
+          files:
+            - '**/internal/rpc/jsonrpc/*.go'
+            - '**/internal/rpc/relay/protocol/*.go'
+            - '!$test'
+          allow:
+            - yishan/apps/cli/internal/rpc/jsonrpc$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Keep the wire protocol packages free of CLI behavior.
         github-client:
           list-mode: lax
           files: ['**/internal/github/*.go', '!$test']

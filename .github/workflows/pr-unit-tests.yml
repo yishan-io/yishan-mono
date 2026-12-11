@@ -44,13 +44,14 @@ jobs:
               - 'apps/cli/**'
               # The drift test in apps/cli/tools/tsgen compares this generated file.
               - 'apps/desktop/src/shared/contracts/generated/**'
-              - 'packages/relay-protocol-go/**'
+              # Shared protocol v2 fixtures, read by internal/rpc/relay/protocol.
+              - 'packages/relay-protocol/**'
             mobile:
               - 'apps/mobile/**'
             relay_worker:
               - 'apps/relay-worker/**'
-              # Shared protocol v2 fixtures (testdata/v2-fixtures.json).
-              - 'packages/relay-protocol-go/**'
+              # Shared protocol v2 fixtures (v2-fixtures.json).
+              - 'packages/relay-protocol/**'
 
       - name: Build test matrix
         id: build-matrix
@@ -154,10 +155,6 @@ jobs:
         working-directory: apps/cli
         env:
           CGO_ENABLED: '0'
-        run: go test ./...
-
-      - name: Run relay protocol unit tests
-        working-directory: packages/relay-protocol-go
         run: go test ./...
 
   go-lint:

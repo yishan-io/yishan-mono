@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fixtures from "../../../packages/relay-protocol-go/testdata/v2-fixtures.json";
+import fixtures from "../../../packages/relay-protocol/v2-fixtures.json";
 import {
   EVENT_ACK_PREFIX,
   type EventAck,
@@ -13,7 +13,7 @@ import {
 // JSON imports type each fixture's headers separately; the frames are EventFrames.
 const eventFrames = fixtures.eventFrames as unknown as { name: string; frame: EventFrame; wire: string }[];
 
-describe("event frame fixtures (shared with packages/relay-protocol-go)", () => {
+describe("event frame fixtures (shared with apps/cli/internal/rpc/relay/protocol)", () => {
   it.each(eventFrames)("encodes and decodes event frame: $name", ({ frame, wire }) => {
     expect(encodeEventFrame(frame)).toBe(wire);
     expect(decodeEventFrame(wire)).toEqual({ ok: true, value: frame });

@@ -1,5 +1,5 @@
 // The client side of relay protocol v2 (apps/relay-worker/src/protocol.ts,
-// packages/relay-protocol-go). A client speaks plain JSON-RPC to the daemon
+// apps/cli/internal/rpc/relay/protocol). A client speaks plain JSON-RPC to the daemon
 // through the relay; these are the few frames the relay itself sends or answers.
 
 /** Heartbeat request; the relay answers RELAY_PONG_FRAME by exact text match. */

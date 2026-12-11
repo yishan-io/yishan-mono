@@ -1,6 +1,6 @@
-// Relay protocol v2, the TypeScript side of packages/relay-protocol-go (v2.go,
-// v2_codec.go). Both implementations pass the shared fixtures in
-// packages/relay-protocol-go/testdata/v2-fixtures.json.
+// Relay protocol v2, the TypeScript side of apps/cli/internal/rpc/relay/protocol
+// (v2.go, v2_codec.go). Both implementations pass the shared fixtures in
+// packages/relay-protocol/v2-fixtures.json.
 //
 // The relay wraps each client text frame in an envelope for the daemon and
 // unwraps the daemon's envelopes for clients. The envelope payload is opaque:

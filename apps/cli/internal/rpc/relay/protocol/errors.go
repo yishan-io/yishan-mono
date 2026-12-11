@@ -1,4 +1,4 @@
-package relayprotocol
+package protocol
 
 // Relay-specific JSON-RPC error codes, the same as apps/relay-worker/src/protocol.ts.
 const (

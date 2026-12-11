@@ -1,4 +1,4 @@
-package relayprotocol
+package protocol
 
 import (
 	"bytes"
@@ -19,10 +19,10 @@ var ErrFrameTooLarge = errors.New("relay frame too large")
 const clientIDTerminator = 0x00
 
 // EncodeEnvelope validates env and encodes it with the canonical field order.
-// It sets V to ProtocolVersion. Like JavaScript's JSON.stringify, it does not
+// It sets V to Version. Like JavaScript's JSON.stringify, it does not
 // escape HTML characters, so both implementations produce the same bytes.
 func EncodeEnvelope(env Envelope) ([]byte, error) {
-	env.V = ProtocolVersion
+	env.V = Version
 	if err := validateEnvelope(env); err != nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func DecodeEnvelope(data []byte) (Envelope, error) {
 }
 
 func validateEnvelope(env Envelope) error {
-	if env.V != ProtocolVersion {
+	if env.V != Version {
 		return fmt.Errorf("%w: version %d", ErrInvalidEnvelope, env.V)
 	}
 	switch env.Kind {
