@@ -52,7 +52,7 @@ func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir 
 	proc := exec.CommandContext(ctx, cmd.ResolvedBinary, cmd.Args...)
 	proc.Dir = workDir
 	if r.Scheduled {
-		proc.Env = agentenv.ScheduledJob(cmd.Env, r.DaemonWSEndpoint)
+		proc.Env = agentenv.AutomationRun(cmd.Env, r.DaemonWSEndpoint)
 	} else {
 		proc.Env = agentenv.OverrideDaemonWSEndpoint(append(cmd.Env, cmd.ExtraEnv...), r.DaemonWSEndpoint)
 	}

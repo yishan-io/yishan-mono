@@ -12,12 +12,12 @@ import {
   startAgentTerminalSessionSync,
   startAgentWorkspaceSync,
 } from "@renderer/domains/agent";
+import { startAutomationEventHandlers } from "@renderer/domains/automation";
 import { startBrowserAgentHost, startBrowserSessionSync } from "@renderer/domains/browser";
 import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers, startPullRequestNotifications } from "@renderer/domains/git";
 import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
 import { startNotificationEventHandlers } from "@renderer/domains/notification";
-import { startScheduledJobEventHandlers } from "@renderer/domains/scheduled-job";
 import { startAuthExpiredSync } from "@renderer/domains/session";
 import { startSubscriptionUsageSync } from "@renderer/domains/subscription-usage";
 import { startTerminalSessionSync } from "@renderer/domains/terminal";
@@ -54,7 +54,7 @@ export function startEvents() {
   const stopBrowserAgentHost = startBrowserAgentHost();
 
   const stopLocalTaskEventHandlers = startLocalTaskEventHandlers();
-  const stopScheduledJobEventHandlers = startScheduledJobEventHandlers();
+  const stopAutomationEventHandlers = startAutomationEventHandlers();
   const stopSubscriptionUsageSync = startSubscriptionUsageSync();
   const stopWorkspaceListSync = startWorkspaceListSync();
   const stopWorkspaceTabSync = startWorkspaceTabSync();
@@ -70,7 +70,7 @@ export function startEvents() {
   return () => {
     stopBrowserAgentHost();
     stopLocalTaskEventHandlers();
-    stopScheduledJobEventHandlers();
+    stopAutomationEventHandlers();
     stopSubscriptionUsageSync();
     stopWorkspaceListSync();
     stopWorkspaceTabSync();

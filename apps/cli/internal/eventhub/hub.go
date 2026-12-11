@@ -118,7 +118,8 @@ func newRun(rule Rule, event Event, busy bool, now time.Time) Run {
 	run := Run{
 		ID: uuid.Must(uuid.NewV7()).String(), RuleID: rule.ID, EventID: event.ID,
 		ProjectID: rule.ProjectID, NodeID: rule.NodeID, Subject: event.Subject, Status: status,
-		CreatedAt: FormatTime(now), Source: event.Source, OccurredAt: event.OccurredAt,
+		CreatedAt: FormatTime(now), Source: event.Source, EventType: event.Type, Payload: event.Payload,
+		OccurredAt: event.OccurredAt,
 	}
 	if reason != "" {
 		run.SkipReason, run.FinishedAt = &reason, &run.CreatedAt

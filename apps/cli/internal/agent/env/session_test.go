@@ -82,10 +82,10 @@ func assertSingleEnvEntry(t *testing.T, env []string, want string) {
 	}
 }
 
-func TestScheduledJob_MarksTheRunAndClearsTheHookContext(t *testing.T) {
-	got := ScheduledJob([]string{"YISHAN_WORKSPACE_ID=w1"}, "")
+func TestAutomationRun_MarksTheRunAndClearsTheHookContext(t *testing.T) {
+	got := AutomationRun([]string{"YISHAN_WORKSPACE_ID=w1"}, "")
 	joined := strings.Join(got, "\n")
-	for _, expected := range []string{"YISHAN_SCHEDULED_JOB=1", "YISHAN_WORKSPACE_ID=\n", "YISHAN_HOOK_INGRESS_URL="} {
+	for _, expected := range []string{"YISHAN_AUTOMATION_RUN=1", "YISHAN_WORKSPACE_ID=\n", "YISHAN_HOOK_INGRESS_URL="} {
 		if !strings.Contains(joined+"\n", expected) {
 			t.Fatalf("expected %q in env, got %v", expected, got)
 		}

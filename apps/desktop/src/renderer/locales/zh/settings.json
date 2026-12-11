@@ -131,7 +131,7 @@
       "claudeOpenIn": {
         "title": "Claude Code",
         "label": "Claude Code 打开方式",
-        "description": "新建的 Claude Code 标签、任务运行和历史记录都按此方式打开。聊天：在 Yishan 的聊天视图中运行 Claude Code；终端：在终端标签中运行 claude。定时任务始终运行 claude -p。",
+        "description": "新建的 Claude Code 标签、任务运行和历史记录都按此方式打开。聊天：在 Yishan 的聊天视图中运行 Claude Code；终端：在终端标签中运行 claude。自动化始终运行 claude -p。",
         "options": {
           "chat": "聊天",
           "terminal": "终端"

@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+
+import { workspaceStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Automation } from "@yishan-io/core/daemon/generated";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sessionStore } from "../../../../domains/session/state/sessionStore";
+import { makeAutomation } from "../../testing/automationFixtures.testUtils";
+import { AutomationDialog } from "./AutomationDialog";
+
+const mocked = vi.hoisted(() => ({
+  createAutomation: vi.fn(),
+  updateAutomation: vi.fn(),
+  listCliStatuses: vi.fn(async () => [] as unknown[]),
+  listAgentModels: vi.fn(),
+  triggerTypes: vi.fn(async () => [] as unknown[]),
+}));
+
+vi.mock("react-i18next", () => ({
+  initReactI18next: {
+    type: "3rdParty",
+    init: () => undefined,
+  },
+  useTranslation: () => ({
+    t: (key: string, options?: { value?: string }) => (options?.value ? `${key}:${options.value}` : key),
+  }),
+}));
+
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "automation.create": mocked.createAutomation,
+    "automation.update": mocked.updateAutomation,
+    "cliTools.listStatuses": mocked.listCliStatuses,
+    "agent.listModels": mocked.listAgentModels,
+    "automation.triggerTypes": mocked.triggerTypes,
+  });
+});
+
+const initialSessionState = sessionStore.getState();
+
+const baseAutomation = makeAutomation({
+  nodeId: "node-2",
+  name: "Tuesday digest",
+  trigger: {
+    source: "schedule",
+    type: "schedule.due",
+    schedule: { cronExpression: "30 14 * * 2", timezone: "UTC", catchUp: "latest" },
+  },
+  action: {
+    kind: "agent_run",
+    agentRun: { agentKind: "opencode", prompt: "Prepare the digest", model: null, command: null, timeoutSeconds: 300 },
+  },
+});
+
+function renderDialog(automation?: Automation) {
+  const queryClient = new QueryClient();
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AutomationDialog automation={automation} open onClose={() => {}} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("AutomationDialog", () => {
+  afterEach(() => {
+    sessionStore.setState(initialSessionState, true);
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("submits with the selected project default on this daemon's node", async () => {
+    sessionStore.setState({ daemonId: "node-daemon" });
+    workspaceStore.setState({
+      activeProjectId: "project-2",
+    });
+    mocked.createAutomation.mockResolvedValue(makeAutomation({ id: "a-new" }));
+    renderDialog();
+
+    // Automations always run on this machine, so there is no node picker.
+    expect(screen.queryByText("automation.form.node")).toBeNull();
+
+    fireEvent.change(screen.getByPlaceholderText("automation.form.namePlaceholder"), {
+      target: { value: "Morning summary" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("automation.form.promptPlaceholder"), {
+      target: { value: "Summarize project status" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "automation.form.submit" }));
+
+    await waitFor(() => {
+      expect(mocked.createAutomation).toHaveBeenCalledWith({
+        name: "Morning summary",
+        projectId: "project-2",
+        nodeId: "node-daemon",
+        trigger: { source: "schedule", schedule: { cronExpression: "0 9 * * 1-5", timezone: "UTC", catchUp: "none" } },
+        action: {
+          kind: "agent_run",
+          agentRun: { agentKind: "ys", prompt: "Summarize project status", timeoutSeconds: 300 },
+        },
+      });
+    });
+
+    expect(screen.getByText(/^automation.form.nextRunEstimate:/)).toBeTruthy();
+  });
+
+  it("runs a new automation with Claude Code and one of its models when it is installed", async () => {
+    sessionStore.setState({ daemonId: "node-daemon" });
+    workspaceStore.setState({ activeProjectId: "project-2" });
+    mocked.listCliStatuses.mockResolvedValue([
+      { toolId: "claude", category: "agent", label: "Claude Code", installed: true, statusDetail: "" },
+    ]);
+    mocked.listAgentModels.mockResolvedValue({
+      agentKind: "claude",
+      models: [{ id: "opus", name: "Opus", reasoning: false }],
+      source: "static",
+      fetchedAt: 0,
+      cacheExpiry: 0,
+    });
+    mocked.createAutomation.mockResolvedValue(makeAutomation({ id: "a-new" }));
+    renderDialog();
+
+    fireEvent.mouseDown(await screen.findByRole("combobox", { name: "automation.form.agent" }));
+    fireEvent.click(screen.getByRole("option", { name: "common.agents.claude" }));
+    await waitFor(() => expect(mocked.listAgentModels).toHaveBeenCalledWith({ agentKind: "claude" }));
+    fireEvent.click(await screen.findByRole("combobox", { name: "automation.form.model" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Opus" }));
+    fireEvent.change(screen.getByPlaceholderText("automation.form.namePlaceholder"), {
+      target: { value: "Nightly check" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("automation.form.promptPlaceholder"), {
+      target: { value: "Check the build" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "automation.form.submit" }));
+
+    await waitFor(() => {
+      expect(mocked.createAutomation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: {
+            kind: "agent_run",
+            agentRun: expect.objectContaining({ agentKind: "claude", model: "opus", prompt: "Check the build" }),
+          },
+        }),
+      );
+    });
+  });
+
+  it("submits the existing editable defaults for the current automation", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    seedWorkspaces([]);
+
+    mocked.updateAutomation.mockResolvedValue(baseAutomation);
+    renderDialog(baseAutomation);
+    expect(screen.queryByText("automation.form.node")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "automation.edit.save" }));
+
+    await waitFor(() => {
+      expect(mocked.updateAutomation).toHaveBeenCalledWith({
+        automationId: "a-1",
+        name: "Tuesday digest",
+        trigger: { schedule: { cronExpression: "30 14 * * 2", timezone: "UTC", catchUp: "latest" } },
+        action: {
+          agentRun: { agentKind: "opencode", prompt: "Prepare the digest", model: null, timeoutSeconds: 300 },
+        },
+      });
+    });
+
+    expect(screen.getByText(/^automation.form.nextRunEstimate:/)).toBeTruthy();
+    expect(consoleErrorSpy).not.toHaveBeenCalledWith(expect.stringContaining("out-of-range value"));
+    consoleErrorSpy.mockRestore();
+  });
+});

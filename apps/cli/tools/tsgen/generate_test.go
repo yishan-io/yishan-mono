@@ -236,8 +236,8 @@ func TestGenerate_TypeTag(t *testing.T) {
 	}
 }
 
-func TestGenerate_ScheduledJobNullableUpdates(t *testing.T) {
-	out := mustGenerate(t, reflect.TypeFor[rpc.ScheduledJobUpdateParams](), nil)
+func TestGenerate_AutomationNullableUpdates(t *testing.T) {
+	out := mustGenerate(t, reflect.TypeFor[rpc.AutomationAgentRunPatch](), nil)
 	for _, want := range []string{"model?: string | null;", "command?: string | null;"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)

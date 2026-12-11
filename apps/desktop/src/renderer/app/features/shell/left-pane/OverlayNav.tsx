@@ -8,7 +8,7 @@ import { NavItem } from "./NavItem";
 import { toggleTaskHub } from "./taskHub";
 import { toggleOverlayPanel } from "./toggleOverlayPanel";
 
-/** Renders the overview, tasks, and scheduled-job entries that toggle overlay panels. */
+/** Renders the overview, tasks, and automation entries that toggle overlay panels. */
 export function OverlayNav() {
   const { t } = useTranslation();
   const overlayPanel = layoutStore((state) => state.overlayPanel);
@@ -51,9 +51,9 @@ export function OverlayNav() {
       />
       <NavItem
         icon={LuClock3}
-        label={t("scheduledJob.title")}
-        isSelected={overlayPanel === "scheduledJob"}
-        onClick={() => toggleOverlayPanel("scheduledJob")}
+        label={t("automation.title")}
+        isSelected={overlayPanel === "automations"}
+        onClick={() => toggleOverlayPanel("automations")}
       />
     </Stack>
   );

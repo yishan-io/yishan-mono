@@ -120,7 +120,7 @@
       "submit": "Add"
     },
     "upgradeToGit": {
-      "confirm": "Upgrade '{{name}}' to a Git project? Run git init in its folder and commit once first. The project keeps its tasks, scheduled jobs and memory, and gains workspaces, branches and pull requests.",
+      "confirm": "Upgrade '{{name}}' to a Git project? Run git init in its folder and commit once first. The project keeps its tasks, automations and memory, and gains workspaces, branches and pull requests.",
       "upgrading": "Upgrading..."
     }
   }

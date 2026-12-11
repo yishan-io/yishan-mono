@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 
 const runColumns = `r.id, r.rule_id, r.event_id, r.project_id, r.node_id, r.subject, r.status, r.skip_reason,
 	r.started_at, r.finished_at, r.response_body, r.error_code, r.error_message, r.error_details, r.session_id,
-	r.agent_kind, r.created_at, e.source, e.occurred_at`
+	r.agent_kind, r.prompt, r.created_at, e.source, e.type, e.payload, e.occurred_at`
 
 // keptRunsPerRule bounds the history of runs that were not skipped.
 const keptRunsPerRule = 200
@@ -19,12 +20,12 @@ const keptRunsPerRule = 200
 // interruptedErrorCode marks runs a daemon stop left unfinished.
 const interruptedErrorCode = "DAEMON_INTERRUPTED"
 
-// ListRuns returns a rule's most recent runs that were not skipped, newest
+// ListRuns returns a rule's most recent runs, skipped ones included, newest
 // event first.
 func (store *Hub) ListRuns(ctx context.Context, ruleID string, limit int) ([]eventhub.Run, error) {
 	rows, err := store.database.QueryContext(ctx, `SELECT `+runColumns+`
 		FROM hub_runs r JOIN hub_events e ON e.id = r.event_id
-		WHERE r.rule_id = ? AND r.status != 'skipped'
+		WHERE r.rule_id = ?
 		ORDER BY e.occurred_at DESC, r.created_at DESC LIMIT ?`, ruleID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list runs: %w", err)
@@ -32,12 +33,9 @@ func (store *Hub) ListRuns(ctx context.Context, ruleID string, limit int) ([]eve
 	defer rows.Close()
 	runs := make([]eventhub.Run, 0)
 	for rows.Next() {
-		var run eventhub.Run
-		if err := rows.Scan(&run.ID, &run.RuleID, &run.EventID, &run.ProjectID, &run.NodeID, &run.Subject,
-			&run.Status, &run.SkipReason, &run.StartedAt, &run.FinishedAt, &run.ResponseBody, &run.ErrorCode,
-			&run.ErrorMessage, &run.ErrorDetails, &run.SessionID, &run.AgentKind, &run.CreatedAt, &run.Source,
-			&run.OccurredAt); err != nil {
-			return nil, fmt.Errorf("scan run: %w", err)
+		run, err := scanRun(rows)
+		if err != nil {
+			return nil, err
 		}
 		runs = append(runs, run)
 	}
@@ -45,6 +43,19 @@ func (store *Hub) ListRuns(ctx context.Context, ruleID string, limit int) ([]eve
 		return nil, fmt.Errorf("iterate runs: %w", err)
 	}
 	return runs, nil
+}
+
+func scanRun(row scanner) (eventhub.Run, error) {
+	var run eventhub.Run
+	var payload string
+	if err := row.Scan(&run.ID, &run.RuleID, &run.EventID, &run.ProjectID, &run.NodeID, &run.Subject,
+		&run.Status, &run.SkipReason, &run.StartedAt, &run.FinishedAt, &run.ResponseBody, &run.ErrorCode,
+		&run.ErrorMessage, &run.ErrorDetails, &run.SessionID, &run.AgentKind, &run.Prompt, &run.CreatedAt,
+		&run.Source, &run.EventType, &payload, &run.OccurredAt); err != nil {
+		return eventhub.Run{}, fmt.Errorf("scan run: %w", err)
+	}
+	run.Payload = json.RawMessage(payload)
+	return run, nil
 }
 
 // StartRun moves a pending run to running. It reports false when the run is
@@ -69,10 +80,11 @@ func (store *Hub) CompleteRun(ctx context.Context, runID string, result eventhub
 			return fmt.Errorf("find run %q: %w", runID, err)
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE hub_runs SET status = ?, finished_at = ?, response_body = ?,
-			error_code = ?, error_message = ?, session_id = ?, agent_kind = ?
+			error_code = ?, error_message = ?, session_id = ?, agent_kind = ?, prompt = ?
 			WHERE id = ? AND status IN ('pending', 'running')`, result.Status, eventhub.FormatTime(at),
 			nullableText(result.ResponseBody), nullableText(result.ErrorCode), nullableText(result.ErrorMessage),
-			nullableText(result.SessionID), nullableText(result.AgentKind), runID); err != nil {
+			nullableText(result.SessionID), nullableText(result.AgentKind), nullableText(result.Prompt),
+			runID); err != nil {
 			return fmt.Errorf("complete run: %w", err)
 		}
 		return pruneRuns(ctx, tx, ruleID)

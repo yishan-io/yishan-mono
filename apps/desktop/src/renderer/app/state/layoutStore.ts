@@ -10,7 +10,7 @@ export const DEFAULT_RIGHT_WIDTH = 400;
 const DEFAULT_RIGHT_PANE_TAB = "files";
 
 /** Which overlay panel (if any) is shown in place of the main pane. */
-export type OverlayPanel = "overview" | "tasks" | "scheduledJob";
+export type OverlayPanel = "overview" | "tasks" | "automations";
 
 export type LayoutState = {
   // Persisted.

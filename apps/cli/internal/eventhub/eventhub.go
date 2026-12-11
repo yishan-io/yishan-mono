@@ -1,8 +1,8 @@
 // Package eventhub is the daemon's local event hub. Sources store events,
 // rules match them, and every rule run lands in one run log. The policies
 // (dedupe, the rule switch, skip while running) are applied in one place,
-// when an event is ingested. Scheduled jobs are the first rules: their
-// trigger is the schedule source and their action runs an agent.
+// when an event is ingested. Automations are its rules; so far their trigger
+// is the schedule source and their action runs an agent.
 package eventhub
 
 import (
@@ -38,8 +38,11 @@ const (
 
 // Built-in sources and event types.
 const (
-	SourceSchedule  = "schedule"
-	SourceManual    = "manual"
+	SourceSchedule = "schedule"
+	SourceManual   = "manual"
+	// SourceTest marks a replayed copy of an event, sent to one rule to test
+	// it; the copy keeps the original's type, subject and payload.
+	SourceTest      = "test"
 	TypeScheduleDue = "schedule.due"
 	TypeManualRun   = "manual.run"
 )
@@ -51,6 +54,8 @@ const TimeLayout = "2006-01-02T15:04:05.000Z"
 var (
 	// ErrRuleNotFound reports a missing rule.
 	ErrRuleNotFound = errors.New("rule not found")
+	// ErrEventNotFound reports a missing event.
+	ErrEventNotFound = errors.New("event not found")
 	// ErrMissingDedupeKey reports an event without a dedupe key.
 	ErrMissingDedupeKey = errors.New("event has no dedupe key")
 )
@@ -109,8 +114,13 @@ type Run struct {
 	SessionID    *string
 	AgentKind    *string
 	CreatedAt    string
-	// Source and OccurredAt come from the run's event.
+	// Prompt is what the action ran, after event variables; nil until the
+	// run finishes, and for actions without a prompt.
+	Prompt *string
+	// Source, EventType, Payload and OccurredAt come from the run's event.
 	Source     string
+	EventType  string
+	Payload    json.RawMessage
 	OccurredAt string
 }
 
@@ -134,6 +144,8 @@ type Result struct {
 	ErrorMessage string
 	SessionID    string
 	AgentKind    string
+	// Prompt is what the action ran, after event variables.
+	Prompt string
 }
 
 // FormatTime renders t in TimeLayout.

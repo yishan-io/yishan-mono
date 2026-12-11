@@ -22,7 +22,7 @@ type stores struct {
 	Projects     *projectstore.Projects
 	Preferences  *preferencestore.Preferences
 	Tasks        *localtaskstore.Tasks
-	// Hub persists the event hub: rules (scheduled jobs), events and runs.
+	// Hub persists the event hub: rules (automations), events and runs.
 	Hub        *eventhubstore.Hub
 	TokenUsage *tokenusagestore.Usage
 	Analytics  *analyticsstore.Analytics

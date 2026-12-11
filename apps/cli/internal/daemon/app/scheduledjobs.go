@@ -13,8 +13,8 @@ import (
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 )
 
-// scheduledTitlePrefix starts the name of a scheduled run's session.
-const scheduledTitlePrefix = "Scheduled: "
+// scheduledTitlePrefix starts the name of an automation run's session.
+const scheduledTitlePrefix = "Automation: "
 
 // scheduledAgents runs the agent of an agent_run rule (a scheduled job): the
 // Yishan agent in a session of the daemon's own, any other as a CLI process.

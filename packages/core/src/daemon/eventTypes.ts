@@ -165,9 +165,9 @@ export type DaemonEvents = {
     agent: string;
   };
 
-  /** A scheduled job or one of its runs changed, whoever changed it (the desktop, an agent, the scheduler). */
-  "scheduledJob.changed": {
-    jobId: string;
+  /** An automation or one of its runs changed, whoever changed it (the desktop, an agent, the hub). */
+  "automation.changed": {
+    automationId: string;
     change: "created" | "updated" | "deleted" | "run";
   };
   "localTask.changed": {

@@ -29,7 +29,7 @@ type contextCaller interface {
 }
 
 // Session is where an MCP session works: the project of its tasks, memory
-// and scheduled jobs, and the workspace of its browser tabs and pull
+// and automations, and the workspace of its browser tabs and pull
 // requests. Either may be empty.
 type Session struct {
 	ProjectID   string

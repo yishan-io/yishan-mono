@@ -10,13 +10,13 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/automation"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/nativeagent/conversation"
-	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
+	"yishan/apps/cli/internal/nativeagent/ext/automationtool"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
-	"yishan/apps/cli/internal/scheduledjob"
 )
 
 type listedTasks struct {
@@ -77,16 +77,16 @@ func extensionNames(extensions []extension.InlineExtension) []string {
 	return names
 }
 
-// A session that runs a scheduled job, or a subagent of one, cannot schedule jobs.
-func TestScheduledSessionsHaveNoScheduledJobTools(t *testing.T) {
-	var jobs schedulejob.Backend = (*scheduledjob.Service)(nil)
-	agent := &Agent{opts: Options{AgentDir: t.TempDir(), Tools: Tools{ScheduledJobs: jobs}}}
+// A session an automation started, or a subagent of one, cannot create automations.
+func TestScheduledSessionsHaveNoAutomationTools(t *testing.T) {
+	var automations automationtool.Backend = (*automation.Service)(nil)
+	agent := &Agent{opts: Options{AgentDir: t.TempDir(), Tools: Tools{Automations: automations}}}
 	if names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1"})); !slices.Contains(names,
-		"schedule-job") {
+		"automation") {
 		t.Fatalf("a user's session has %v", names)
 	}
 	if names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1", Scheduled: true})); slices.Contains(
-		names, "schedule-job") {
+		names, "automation") {
 		t.Fatalf("a scheduled session has %v", names)
 	}
 }

@@ -34,6 +34,17 @@ var tsNames = map[string]string{
 	// workspace: types renamed to drop the Workspace prefix keep their TS names.
 	"yishan/apps/cli/internal/workspace.PullRequest": "WorkspacePullRequest",
 	"yishan/apps/cli/internal/project.CreateResult":  "ProjectCreateResult",
+	// automation: the hub's rules as clients see them.
+	"yishan/apps/cli/internal/automation.Trigger":      "AutomationTrigger",
+	"yishan/apps/cli/internal/automation.Schedule":     "AutomationScheduleSettings",
+	"yishan/apps/cli/internal/automation.Action":       "AutomationAction",
+	"yishan/apps/cli/internal/automation.AgentRun":     "AutomationAgentRunSettings",
+	"yishan/apps/cli/internal/automation.LastRun":      "AutomationLastRun",
+	"yishan/apps/cli/internal/automation.Event":        "AutomationEvent",
+	"yishan/apps/cli/internal/automation.Run":          "AutomationRun",
+	"yishan/apps/cli/internal/automation.RunNowResult": "AutomationRunNowResult",
+	"yishan/apps/cli/internal/automation.TriggerType":  "AutomationTriggerType",
+	"yishan/apps/cli/internal/automation.Variable":     "AutomationVariable",
 	// browser: the browser host protocol.
 	"yishan/apps/cli/internal/browser.AttachHostResult": "BrowserAttachHostResult",
 	"yishan/apps/cli/internal/browser.RespondParams":    "BrowserRespondParams",

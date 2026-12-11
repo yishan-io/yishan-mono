@@ -2,6 +2,7 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import enAgentChat from "./locales/en/agentChat.json";
 import enApp from "./locales/en/app.json";
+import enAutomation from "./locales/en/automation.json";
 import enCommon from "./locales/en/common.json";
 import enComposer from "./locales/en/composer.json";
 import enDaemon from "./locales/en/daemon.json";
@@ -17,7 +18,6 @@ import enOverview from "./locales/en/overview.json";
 import enProject from "./locales/en/project.json";
 import enRepo from "./locales/en/repo.json";
 import enRouting from "./locales/en/routing.json";
-import enScheduledJob from "./locales/en/scheduledJob.json";
 import enSettings from "./locales/en/settings.json";
 import enSubscriptionUsage from "./locales/en/subscriptionUsage.json";
 import enTabs from "./locales/en/tabs.json";
@@ -25,6 +25,7 @@ import enTerminal from "./locales/en/terminal.json";
 import enWorkspace from "./locales/en/workspace.json";
 import zhAgentChat from "./locales/zh/agentChat.json";
 import zhApp from "./locales/zh/app.json";
+import zhAutomation from "./locales/zh/automation.json";
 import zhCommon from "./locales/zh/common.json";
 import zhComposer from "./locales/zh/composer.json";
 import zhDaemon from "./locales/zh/daemon.json";
@@ -40,7 +41,6 @@ import zhOverview from "./locales/zh/overview.json";
 import zhProject from "./locales/zh/project.json";
 import zhRepo from "./locales/zh/repo.json";
 import zhRouting from "./locales/zh/routing.json";
-import zhScheduledJob from "./locales/zh/scheduledJob.json";
 import zhSettings from "./locales/zh/settings.json";
 import zhSubscriptionUsage from "./locales/zh/subscriptionUsage.json";
 import zhTabs from "./locales/zh/tabs.json";
@@ -74,7 +74,7 @@ const I18N_NAMESPACES = [
   "project",
   "repo",
   "routing",
-  "scheduledJob",
+  "automation",
   "settings",
   "subscriptionUsage",
   "tabs",
@@ -103,7 +103,7 @@ export const resources = {
     project: enProject,
     repo: enRepo,
     routing: enRouting,
-    scheduledJob: enScheduledJob,
+    automation: enAutomation,
     settings: enSettings,
     subscriptionUsage: enSubscriptionUsage,
     tabs: enTabs,
@@ -128,7 +128,7 @@ export const resources = {
     project: zhProject,
     repo: zhRepo,
     routing: zhRouting,
-    scheduledJob: zhScheduledJob,
+    automation: zhAutomation,
     settings: zhSettings,
     subscriptionUsage: zhSubscriptionUsage,
     tabs: zhTabs,

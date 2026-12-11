@@ -51,8 +51,8 @@ func newNativeAgent(
 	if svc.Memory != nil {
 		tools.Memory = svc.Memory
 	}
-	if svc.Jobs != nil {
-		tools.ScheduledJobs = svc.Jobs
+	if svc.Automations != nil {
+		tools.Automations = svc.Automations
 	}
 	if svc.Browser != nil {
 		tools.Browser = svc.Browser

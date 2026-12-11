@@ -32,7 +32,7 @@ const (
 )
 
 // ErrUnavailable reports an agent that cannot run on this daemon.
-var ErrUnavailable = errors.New("the job's agent is unavailable")
+var ErrUnavailable = errors.New("the automation's agent is unavailable")
 
 // Config is the action_config of an agent_run rule.
 type Config struct {
@@ -89,18 +89,19 @@ func (a *Action) Run(ctx context.Context, rule eventhub.Rule, run eventhub.Run) 
 	if err := json.Unmarshal(rule.ActionConfig, &config); err != nil {
 		return failure(errorCodeConfig, "the rule's agent settings cannot be read: "+err.Error())
 	}
+	config.Prompt = Render(config.Prompt, run)
 	result := normalize(a.runAgent(ctx, rule, run, config))
-	result.AgentKind = config.AgentKind
+	result.AgentKind, result.Prompt = config.AgentKind, config.Prompt
 	return result
 }
 
 func (a *Action) runAgent(ctx context.Context, rule eventhub.Rule, run eventhub.Run, config Config) eventhub.Result {
 	projectPath := a.deps.ProjectPath(ctx, rule.ProjectID)
 	if projectPath == "" {
-		return failure(errorCodePathMissing, "scheduled job project path is missing")
+		return failure(errorCodePathMissing, "the project has no primary checkout on this machine")
 	}
 	if _, err := os.Stat(projectPath); errors.Is(err, os.ErrNotExist) {
-		return failure(errorCodePathNotFound, "scheduled job project path does not exist")
+		return failure(errorCodePathNotFound, "the project's primary checkout does not exist")
 	}
 	timeout := config.timeout()
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
@@ -117,7 +118,7 @@ func (a *Action) runAgent(ctx context.Context, rule eventhub.Rule, run eventhub.
 	switch {
 	case errors.Is(runCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil:
 		result.Status, result.ErrorCode = eventhub.RunFailed, errorCodeTimeout
-		result.ErrorMessage = "the agent ran past the job's timeout (" + timeout.String() + ")"
+		result.ErrorMessage = "the agent ran past the automation's timeout (" + timeout.String() + ")"
 	case errors.Is(err, ErrUnavailable):
 		result.Status, result.ErrorCode, result.ErrorMessage = eventhub.RunFailed, errorCodeUnavailable, err.Error()
 	case err != nil:

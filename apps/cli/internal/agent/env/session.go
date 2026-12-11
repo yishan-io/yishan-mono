@@ -86,17 +86,17 @@ const CLIPathKey = "YISHAN_DAEMON_CLI_PATH"
 // HookIngressURLKey carries the agent hook HTTP endpoint.
 const HookIngressURLKey = "YISHAN_HOOK_INGRESS_URL"
 
-// ScheduledJobEnvKey is set to "1" in a scheduled job's agent process, so the
-// tools it reaches (such as `yishan mcp`) can leave out what a scheduled run
-// must not do, like scheduling more jobs.
-const ScheduledJobEnvKey = "YISHAN_SCHEDULED_JOB"
+// AutomationRunEnvKey is set to "1" in the agent process of an automation's
+// run, so the tools it reaches (such as `yishan mcp`) can leave out what such
+// a run must not do, like creating more automations.
+const AutomationRunEnvKey = "YISHAN_AUTOMATION_RUN"
 
-// ScheduledJob clears the hook context so scheduled jobs do not notify the
-// desktop, and marks the process as a scheduled run.
-func ScheduledJob(baseEnv []string, endpoint string) []string {
+// AutomationRun clears the hook context so automation runs do not notify
+// the desktop, and marks the process as an automation's run.
+func AutomationRun(baseEnv []string, endpoint string) []string {
 	return OverrideDaemonWSEndpoint(append(baseEnv,
 		workspaceIDEnvKey+"=", tabIDEnvKey+"=", paneIDEnvKey+"=",
-		HookIngressURLKey+"=", "YISHAN_OBSERVER_TOKEN=", ScheduledJobEnvKey+"=1",
+		HookIngressURLKey+"=", "YISHAN_OBSERVER_TOKEN=", AutomationRunEnvKey+"=1",
 	), endpoint)
 }
 

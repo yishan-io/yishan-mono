@@ -1,0 +1,158 @@
+{
+  "automation": {
+    "title": "Automations",
+    "loadError": "Failed to load automations.",
+    "empty": "No automations yet. An automation starts an agent when its trigger fires.",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "disabled": "Disabled"
+    },
+    "lastRun": {
+      "succeeded": "Last run succeeded",
+      "failed": "Last run failed"
+    },
+    "columns": {
+      "name": "Name",
+      "project": "Project",
+      "trigger": "Trigger",
+      "status": "Status",
+      "lastRun": "Last run",
+      "nextRun": "Next run"
+    },
+    "runs": {
+      "title": "Run History",
+      "refresh": "Refresh",
+      "empty": "No runs yet.",
+      "resizeLabel": "Resize run history panel",
+      "nextRun": "Next run",
+      "status": {
+        "pending": "Pending",
+        "running": "Running",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "noOutput": "The run left no output.",
+      "outputPending": "The run is still going; its result shows here when it ends.",
+      "resumeInTerminal": "Continue in terminal",
+      "notRun": "This run was skipped; no agent ran.",
+      "skipReason": {
+        "still_running": "Skipped: the previous run was still going.",
+        "inactive": "Skipped: the automation was paused."
+      }
+    },
+    "detail": {
+      "back": "Back to automations",
+      "fields": {
+        "name": "Name",
+        "status": "Status",
+        "project": "Project",
+        "trigger": "Trigger",
+        "cronExpression": "Schedule",
+        "timezone": "Timezone",
+        "nextRunAt": "Next run",
+        "prompt": "Prompt",
+        "model": "Model",
+        "command": "Command",
+        "lastRunAt": "Last run",
+        "lastError": "Last error",
+        "createdAt": "Created",
+        "updatedAt": "Updated"
+      }
+    },
+    "delete": {
+      "title": "Delete automation?",
+      "description": "\"{{name}}\" will stop and its run history goes with it. This cannot be undone.",
+      "confirm": "Delete"
+    },
+    "edit": {
+      "title": "Edit automation",
+      "save": "Save"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "retry": "Retry",
+      "new": "New",
+      "edit": "Edit",
+      "runNow": "Run now",
+      "delete": "Delete",
+      "close": "Close",
+      "openDetails": "Open details for {{name}}",
+      "test": "Test"
+    },
+    "form": {
+      "title": "New automation",
+      "name": "Name",
+      "namePlaceholder": "My daily task",
+      "runbookHint": "Read by the agent on every run",
+      "quickSchedule": "Quick schedule",
+      "time": "Time",
+      "weekday": "Weekday",
+      "scheduleTypes": {
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "weekday": "Weekday",
+        "hourly": "Hourly",
+        "custom": "Custom"
+      },
+      "weekdays": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
+      },
+      "project": "Project",
+      "cronExpression": "Schedule (cron)",
+      "cronExpressionPlaceholder": "0 9 * * 1-5",
+      "timezone": "Timezone",
+      "nextRunEstimate": "Next run: {{value}}",
+      "nextRunEstimateUnavailable": "Next run: unavailable",
+      "prompt": "Prompt",
+      "promptPlaceholder": "Describe what the agent should do...",
+      "submit": "Create",
+      "agent": "Agent",
+      "model": "Model",
+      "defaultModel": "Default model",
+      "timeout": "Timeout (minutes)",
+      "timeoutInvalid": "Enter whole minutes from 1 to {{max}}",
+      "trigger": "Trigger",
+      "triggerSection": "Trigger",
+      "catchUpLabel": "Missed runs",
+      "catchUp": {
+        "none": "Skip them",
+        "latest": "Run once to catch up"
+      },
+      "insertVariable": "Insert variable"
+    },
+    "schedule": {
+      "custom": "Custom schedule",
+      "hourly": "Every hour",
+      "weekdays": "Weekdays at {{time}}",
+      "weekly": "Weekly on {{day}} at {{time}}",
+      "daily": "Daily at {{time}}"
+    },
+    "trigger": {
+      "schedule": "Schedule"
+    },
+    "event": {
+      "source": {
+        "schedule": "Schedule",
+        "manual": "Run now",
+        "test": "Test"
+      },
+      "startedBy": "Started by {{source}} at {{time}}",
+      "replayOf": "Replays event {{id}}",
+      "showPrompt": "Show prompt",
+      "hidePrompt": "Hide prompt"
+    },
+    "test": {
+      "runNowHint": "Start a run now, without event data",
+      "replayHeading": "Replay a recent event"
+    }
+  }
+}

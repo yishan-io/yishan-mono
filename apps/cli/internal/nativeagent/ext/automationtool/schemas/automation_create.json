@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "required": [
+    "name",
+    "trigger",
+    "action"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Project id, or a local folder's workspace id. Defaults to the session's project or folder."
+    },
+    "name": {
+      "type": "string",
+      "description": "Short name of the automation, up to 120 characters."
+    },
+    "trigger": {
+      "type": "object",
+      "required": [
+        "schedule"
+      ],
+      "description": "What starts the automation.",
+      "properties": {
+        "schedule": {
+          "type": "object",
+          "description": "Run on a cron schedule.",
+          "required": [
+            "cronExpression"
+          ],
+          "properties": {
+            "cronExpression": {
+              "type": "string",
+              "description": "Five-field cron schedule: minute hour day-of-month month day-of-week, such as 0 9 * * MON-FRI."
+            },
+            "timezone": {
+              "type": "string",
+              "description": "IANA time zone the schedule is read in, such as Europe/Berlin. Defaults to this machine's time zone."
+            },
+            "catchUp": {
+              "type": "string",
+              "enum": [
+                "none",
+                "latest"
+              ],
+              "description": "What happens to occurrences missed while the computer was off: none skips them (the default), latest runs the newest one once."
+            }
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "agentRun"
+      ],
+      "description": "What each run does.",
+      "properties": {
+        "agentRun": {
+          "type": "object",
+          "description": "Run a prompt with the Yishan agent.",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "The self-contained prompt each run sends to a new Yishan agent session, up to 4096 characters. It may use {{event.occurredAt}}."
+            },
+            "model": {
+              "type": "string",
+              "description": "Model as provider/id. Defaults to the Yishan agent's default model."
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400,
+              "description": "How long one run may take before it is stopped and fails. Defaults to 300."
+            }
+          }
+        }
+      }
+    }
+  }
+}

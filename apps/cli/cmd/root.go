@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/viper"
 
 	"yishan/apps/cli/cmd/auth"
+	"yishan/apps/cli/cmd/automation"
 	"yishan/apps/cli/cmd/cmdutil"
 	"yishan/apps/cli/cmd/daemon"
 	"yishan/apps/cli/cmd/mcp"
@@ -46,7 +47,8 @@ func newRootCommand(deps *cmdutil.Deps) *cobra.Command {
 	}
 	registerRootFlags(command, deps)
 	command.AddCommand(
-		task.NewCommand(deps), memory.NewCommand(deps), workspace.NewCommand(deps), daemon.NewCommand(deps),
+		task.NewCommand(deps), automation.NewCommand(deps), memory.NewCommand(deps), workspace.NewCommand(deps),
+		daemon.NewCommand(deps),
 		mcp.NewCommand(), terminal.NewCommand(), setup.NewCommand(), upgrade.NewCommand(deps),
 	)
 	command.AddCommand(auth.NewCommands(deps)...)

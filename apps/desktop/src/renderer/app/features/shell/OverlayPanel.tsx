@@ -1,6 +1,6 @@
+import { AutomationView } from "@renderer/domains/automation";
 import { TaskHubView } from "@renderer/domains/local-task";
 import { OverviewView } from "@renderer/domains/overview";
-import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { OverlayPage } from "@renderer/ui/common/OverlayPage";
 import { layoutStore } from "../../state/layoutStore";
 
@@ -13,7 +13,7 @@ export function OverlayPanel() {
 
   return (
     <OverlayPage>
-      {panel === "scheduledJob" ? <ScheduledJobView /> : null}
+      {panel === "automations" ? <AutomationView /> : null}
       {panel === "overview" ? <OverviewView onClose={closeOverlay} /> : null}
       {panel === "tasks" ? <TaskHubView /> : null}
     </OverlayPage>

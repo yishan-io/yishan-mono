@@ -5,12 +5,12 @@ import (
 	"fmt"
 
 	agentrun "yishan/apps/cli/internal/agent/run"
+	"yishan/apps/cli/internal/automation"
 	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/eventhub/agentaction"
 	"yishan/apps/cli/internal/eventhub/schedule"
 	eventbus "yishan/apps/cli/internal/events"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
-	"yishan/apps/cli/internal/scheduledjob"
 )
 
 // localHub is the local event hub and its sources for one daemon lifetime.
@@ -20,16 +20,16 @@ type localHub struct {
 }
 
 // newEventHub composes the event hub, its schedule source and the
-// scheduled job service on top. It is built before the Yishan agent, whose
-// scheduled job tools use the service, and started by startEventHub once
-// the agent is.
-func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *scheduledjob.Service, error) {
+// automation service on top. It is built before the Yishan agent, whose
+// automation tools use the service, and started by startEventHub once the
+// agent is.
+func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *automation.Service, error) {
 	agents := scheduledAgents{
 		// The rule's timeout reaches the runner as ctx's deadline.
 		cli: agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true},
 		st:  st, nodeID: cfg.NodeID, native: func() *nativeagentsvc.Service { return svc.NativeAgent },
 	}
-	changed := publishJobChange(in.Events)
+	changed := publishAutomationChange(in.Events)
 	hub := eventhub.New(eventhub.Deps{
 		Store: st.Hub, NodeID: cfg.NodeID,
 		Actions: map[string]eventhub.Action{agentaction.Kind: agentaction.New(agentaction.Deps{
@@ -37,7 +37,7 @@ func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *sch
 		})},
 		Changed: func(ruleID string) {
 			if changed != nil {
-				changed(ruleID, scheduledjob.ChangeRun)
+				changed(ruleID, automation.ChangeRun)
 			}
 		},
 	})
@@ -45,14 +45,14 @@ func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *sch
 	if err != nil {
 		return localHub{}, nil, fmt.Errorf("compose the schedule source: %w", err)
 	}
-	jobs := scheduledjob.NewService(scheduledjob.Deps{
+	automations := automation.NewService(automation.Deps{
 		Store: st.Hub, NodeID: cfg.NodeID, Ingest: hub.Ingest, ScheduleChanged: source.Refresh, Changed: changed,
 		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
 			_, ok, err := svc.Projects.Project(ctx, projectID)
 			return ok, err
 		},
 	})
-	return localHub{hub: hub, schedule: source}, jobs, nil
+	return localHub{hub: hub, schedule: source}, automations, nil
 }
 
 // primaryPath returns a project's primary checkout on this node, or "".
@@ -66,15 +66,16 @@ func primaryPath(st stores, nodeID string) func(ctx context.Context, projectID s
 	}
 }
 
-// publishJobChange tells the desktop that a job or its runs changed; nil
-// without an event hub.
-func publishJobChange(events *eventbus.Hub) func(jobID, change string) {
+// publishAutomationChange tells the desktop that an automation or its runs
+// changed; nil without an event hub.
+func publishAutomationChange(events *eventbus.Hub) func(automationID, change string) {
 	if events == nil {
 		return nil
 	}
-	return func(jobID, change string) {
+	return func(automationID, change string) {
 		events.Publish(eventbus.Event{
-			Topic: eventbus.TopicScheduledJobChanged, Payload: map[string]any{"jobId": jobID, "change": change},
+			Topic:   eventbus.TopicAutomationChanged,
+			Payload: map[string]any{"automationId": automationID, "change": change},
 		})
 	}
 }

@@ -16,15 +16,15 @@ import (
 func NewServer(ctx context.Context, client *daemonclient.PersistentClient, daemonURL string) *mcp.Server {
 	server := mcp.NewServer(
 		&mcp.Implementation{Name: "yishan", Version: "0.1.0"},
-		&mcp.ServerOptions{Instructions: Instructions(OffersScheduledJobs())},
+		&mcp.ServerOptions{Instructions: Instructions(OffersAutomations())},
 	)
 	session := ResolveSession(ctx, client)
 	RegisterTasks(server, client, session.ProjectID)
 	RegisterMemory(server, client, session.ProjectID)
 	RegisterBrowser(server, client, session.WorkspaceID)
 	RegisterPullRequests(server, client, session.WorkspaceID)
-	if OffersScheduledJobs() {
-		RegisterScheduledJobs(server, client, session.ProjectID)
+	if OffersAutomations() {
+		RegisterAutomations(server, client, session.ProjectID)
 	}
 	RegisterWorkspaces(server, client, daemonURL, session.ProjectID, session.WorkspaceID)
 	registerProjects(server, client)
