@@ -168,6 +168,8 @@
         "readMemory": "读取记忆",
         "searchMemory": "搜索记忆",
         "saveMemory": "保存记忆",
+        "loadTools": "加载工具",
+        "searchTools": "搜索工具",
         "diagnostics": "诊断",
         "fix": "修复",
         "listWorkspaces": "列出工作区",

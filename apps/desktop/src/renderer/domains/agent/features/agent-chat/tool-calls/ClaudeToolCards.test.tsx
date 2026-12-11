@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ToolCardFixture } from "./__tests__/toolCardFixtures";
 
@@ -45,5 +45,49 @@ describe("Claude Code tool cards", () => {
     } as const;
     renderWithAppTheme(<ToolCardFixture toolCall={call} />);
     expect(screen.getByText("Explore")).toBeTruthy();
+  });
+
+  describe("ToolSearch", () => {
+    const search = (query?: string, isStreaming = false) =>
+      ({ type: "toolCall", id: "search", name: "ToolSearch", arguments: query ? { query } : {}, isStreaming }) as const;
+
+    it("names the tools it loads, and lists the matches when expanded", () => {
+      const matches = ["mcp__yishan__memory_search", "mcp__yishan__task_read"];
+      renderWithAppTheme(
+        <ToolCardFixture
+          toolCall={search(`select:${matches.join(",")}`)}
+          result={{ ...result(""), details: { matches, total_deferred_tools: 85 } }}
+        />,
+      );
+      expect(screen.getByText("agentChat.toolCard.actions.loadTools")).toBeTruthy();
+      expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
+      fireEvent.click(screen.getByText("memory_search, task_read"));
+      expect(screen.getByText(/mcp__yishan__memory_search\s+mcp__yishan__task_read/)).toBeTruthy();
+    });
+
+    it("shows the keywords it searches for, and the text of a search that found nothing", () => {
+      renderWithAppTheme(
+        <ToolCardFixture
+          toolCall={search("+slack send")}
+          result={{ ...result("No matching deferred tools found"), details: { matches: [] } }}
+        />,
+      );
+      expect(screen.getByText("agentChat.toolCard.actions.searchTools")).toBeTruthy();
+      expect(screen.getByText("+slack send")).toBeTruthy();
+      expect(screen.getByText("No matching deferred tools found")).toBeTruthy();
+    });
+
+    it("has nothing to expand while its query is still streaming", () => {
+      renderWithAppTheme(<ToolCardFixture toolCall={search(undefined, true)} />);
+      expect(screen.getByText("agentChat.toolCard.actions.searchTools")).toBeTruthy();
+      expect(screen.queryByRole("button")).toBeNull();
+    });
+
+    it("shows the error of a failed call", () => {
+      renderWithAppTheme(<ToolCardFixture toolCall={search("select:WebSearch")} result={result("Timed out", true)} />);
+      expect(screen.getByText("WebSearch")).toBeTruthy();
+      expect(screen.getByText("Timed out")).toBeTruthy();
+      expect(screen.getByLabelText("agentChat.toolCard.failed")).toBeTruthy();
+    });
   });
 });

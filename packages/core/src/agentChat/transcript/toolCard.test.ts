@@ -107,7 +107,22 @@ describe("buildToolCard", () => {
     expect(streaming("edit")).toEqual({ kind: "diff", path: "" });
     expect(streaming("grep")).toEqual({ kind: "grep", pattern: "" });
     expect(streaming("web_fetch")).toEqual({ kind: "webFetch", urls: [""] });
+    expect(streaming("ToolSearch")).toEqual({ kind: "toolSearch", mode: "search", subject: "" });
     expect(streaming("unknown_tool")).toEqual({ kind: "generic" });
     expect(build("bash").renderer).toEqual({ kind: "generic" });
+    expect(build("ToolSearch").renderer).toEqual({ kind: "generic" });
+  });
+
+  it("gives Claude's ToolSearch its own card", () => {
+    expect(build("ToolSearch", {}, { query: "select:mcp__yishan__task_read,WebSearch" }).renderer).toEqual({
+      kind: "toolSearch",
+      mode: "load",
+      subject: "task_read, WebSearch",
+    });
+    expect(build("ToolSearch", {}, { query: "+slack send" }).renderer).toEqual({
+      kind: "toolSearch",
+      mode: "search",
+      subject: "+slack send",
+    });
   });
 });

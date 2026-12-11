@@ -19,6 +19,8 @@ export type ToolRenderer =
   | { readonly kind: "find"; readonly pattern: string }
   | { readonly kind: "ls" }
   | { readonly kind: "memorySearch"; readonly query: string }
+  /** Claude Code's ToolSearch: the tools it loads by name, or the keywords it searches for. */
+  | { readonly kind: "toolSearch"; readonly mode: "load" | "search"; readonly subject: string }
   | { readonly kind: "webFetch"; readonly urls: readonly [string, ...string[]] }
   | { readonly kind: "mcp" | "computerUse"; readonly server: string; readonly tool: string };
 

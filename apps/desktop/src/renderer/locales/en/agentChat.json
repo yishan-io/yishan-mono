@@ -175,6 +175,8 @@
         "readMemory": "Read memory",
         "searchMemory": "Search memory",
         "saveMemory": "Save memory",
+        "loadTools": "Load tools",
+        "searchTools": "Search tools",
         "diagnostics": "Diagnostics",
         "fix": "Fix",
         "listWorkspaces": "List workspaces",

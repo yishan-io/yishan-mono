@@ -12,6 +12,7 @@ import { McpToolCard } from "@renderer/ui/agent/tool-cards/McpToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
+import { ToolSearchToolCard } from "@renderer/ui/agent/tool-cards/ToolSearchToolCard";
 import { WebFetchToolCard } from "@renderer/ui/agent/tool-cards/WebFetchToolCard";
 import { WorkspaceCreateToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceCreateToolCard";
 import { WorkspaceListToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceListToolCard";
@@ -34,6 +35,7 @@ import { parseMcpCall } from "./mcp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { getToolActionKey } from "./toolAction";
 import { type AgentToolCallCardProps, getString } from "./toolCall";
+import { getToolSearchOutput } from "./toolSearch";
 import { getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
 
 /** Picks the card for one agent tool call and fills it from the call. */
@@ -97,6 +99,15 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
       );
     case "memorySearch":
       return <MemorySearchToolCall {...props} query={renderer.query} action={action} />;
+    case "toolSearch":
+      return (
+        <ToolSearchToolCard
+          mode={renderer.mode}
+          subject={renderer.subject}
+          output={getToolSearchOutput(result)}
+          isError={isError}
+        />
+      );
     case "memorySave":
       return <MemorySaveToolCard {...parseMemorySave(args, result)} {...outcome} action={action} />;
     case "askUser":

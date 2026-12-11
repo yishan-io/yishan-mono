@@ -4,6 +4,7 @@ import { isNonBlank, isRecord } from "../payload";
 import type { SubagentRun } from "../subagentRun";
 import { normalizeClaudeToolCall } from "./claudeTools";
 import { isComputerUseTool, parseMcpToolName } from "./mcpToolName";
+import { parseToolSearchQuery } from "./toolSearch";
 import type { ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
 
 type ToolCall = Extract<AgentContentBlock, { type: "toolCall" }>;
@@ -127,6 +128,11 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>, i
     case "memory_search": {
       const query = required(args.query);
       if (query !== undefined) return { kind: "memorySearch", query };
+      break;
+    }
+    case "ToolSearch": {
+      const query = required(args.query);
+      if (query !== undefined) return { kind: "toolSearch", ...parseToolSearchQuery(query) };
       break;
     }
     case "web_fetch": {
