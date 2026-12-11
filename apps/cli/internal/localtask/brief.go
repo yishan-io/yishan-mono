@@ -17,11 +17,15 @@ func FormatBrief(task Task) string {
 	if description == "" {
 		description = "No description provided."
 	}
-	return strings.Join([]string{
+	lines := []string{
 		"# " + task.Title, "",
 		"**ID:** " + task.ID, "**Project:** " + project, "**Created:** " + task.CreatedAt,
 		"**Updated:** " + task.UpdatedAt, "**Status:** " + string(task.Status),
-		"**Priority:** " + string(task.Priority), "**Tags:** " + tags, "",
-		"## Description", "", description, "",
-	}, "\n")
+		"**Priority:** " + string(task.Priority), "**Tags:** " + tags,
+	}
+	if task.ExternalURL != nil {
+		lines = append(lines, "**External link:** "+*task.ExternalURL)
+	}
+	lines = append(lines, "", "## Description", "", description, "")
+	return strings.Join(lines, "\n")
 }

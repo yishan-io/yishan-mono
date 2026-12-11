@@ -54,7 +54,7 @@ func TestLocalTaskWirePayloads_MatchDesktopContract(t *testing.T) {
 				Tags:        []string{"first", "second"},
 				TagRefs:     []TagRef{},
 			},
-			expected: `{"id":"task-1","projectId":"project-1","title":"Imported","description":"Legacy metadata","status":"done","priority":"medium","createdAt":"2026-08-24","updatedAt":"2026-08-26","completedAt":"2026-08-25","hasActiveWorkspace":false,"tags":["first","second"],"tagRefs":[]}`,
+			expected: `{"id":"task-1","projectId":"project-1","title":"Imported","description":"Legacy metadata","status":"done","priority":"medium","createdAt":"2026-08-24","updatedAt":"2026-08-26","completedAt":"2026-08-25","externalUrl":null,"hasActiveWorkspace":false,"tags":["first","second"],"tagRefs":[]}`,
 		},
 		{
 			name: "task without tags",
@@ -66,7 +66,7 @@ func TestLocalTaskWirePayloads_MatchDesktopContract(t *testing.T) {
 				Tags:     []string{},
 				TagRefs:  []TagRef{},
 			},
-			expected: `{"id":"task-2","projectId":null,"title":"Empty","description":"","status":"progressing","priority":"medium","createdAt":"","updatedAt":"","completedAt":null,"hasActiveWorkspace":false,"tags":[],"tagRefs":[]}`,
+			expected: `{"id":"task-2","projectId":null,"title":"Empty","description":"","status":"progressing","priority":"medium","createdAt":"","updatedAt":"","completedAt":null,"externalUrl":null,"hasActiveWorkspace":false,"tags":[],"tagRefs":[]}`,
 		},
 		{
 			name: "workspace link",

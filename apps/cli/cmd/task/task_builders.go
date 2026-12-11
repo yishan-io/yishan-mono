@@ -43,20 +43,25 @@ func buildTaskStartInput(command *cobra.Command, scope taskclient.Scope) (taskSt
 	if err != nil {
 		return taskStartInput{}, err
 	}
-	workspaceID, err := cmdutil.FlagString(command, "workspace-id")
+	input := taskStartInput{create: localtask.CreateParams{
+		ProjectID:   scope.ProjectID,
+		Title:       title,
+		Description: description,
+		Priority:    priority,
+		Tags:        cmdutil.NonEmptyValues(tags),
+	}}
+	return input, readTaskStartLinks(command, &input)
+}
+
+// readTaskStartLinks reads the optional external URL and workspace to link.
+func readTaskStartLinks(command *cobra.Command, input *taskStartInput) error {
+	externalURL, err := cmdutil.FlagString(command, "external-url")
 	if err != nil {
-		return taskStartInput{}, err
+		return err
 	}
-	return taskStartInput{
-		create: localtask.CreateParams{
-			ProjectID:   scope.ProjectID,
-			Title:       title,
-			Description: description,
-			Priority:    priority,
-			Tags:        cmdutil.NonEmptyValues(tags),
-		},
-		workspaceID: workspaceID,
-	}, nil
+	input.create.ExternalURL = externalURL
+	input.workspaceID, err = cmdutil.FlagString(command, "workspace-id")
+	return err
 }
 
 // buildTaskDescription builds the same description sections Pi task tools use.
@@ -131,7 +136,7 @@ func buildTaskUpdateRequest(command *cobra.Command) (localtask.UpdateParams, err
 	}
 	if !hasChange {
 		return update, cmdutil.NewUsageError(
-			"no update fields given: pass --title, --description, --status, --priority, or --tag",
+			"no update fields given: pass --title, --description, --status, --priority, --external-url, or --tag",
 		)
 	}
 	return update, nil
@@ -141,7 +146,7 @@ func buildTaskUpdateRequest(command *cobra.Command) (localtask.UpdateParams, err
 func taskUpdateApplyFunctions() []func(*cobra.Command, *localtask.UpdateParams) (bool, error) {
 	return []func(*cobra.Command, *localtask.UpdateParams) (bool, error){
 		applyTaskTitleUpdate, applyTaskDescriptionUpdate, applyTaskStatusUpdate,
-		applyTaskPriorityUpdate, applyTaskTagsUpdate,
+		applyTaskPriorityUpdate, applyTaskExternalURLUpdate, applyTaskTagsUpdate,
 	}
 }
 
@@ -193,6 +198,19 @@ func applyTaskPriorityUpdate(command *cobra.Command, update *localtask.UpdatePar
 		return false, err
 	}
 	update.Priority = &priority
+	return true, nil
+}
+
+// applyTaskExternalURLUpdate sets the source link; an empty value clears it.
+func applyTaskExternalURLUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
+	if !command.Flags().Changed("external-url") {
+		return false, nil
+	}
+	externalURL, err := cmdutil.FlagString(command, "external-url")
+	if err != nil {
+		return false, err
+	}
+	update.ExternalURL = &externalURL
 	return true, nil
 }
 

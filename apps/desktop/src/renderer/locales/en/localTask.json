@@ -48,7 +48,8 @@
       "project": "Project",
       "workspace": "Workspace",
       "tags": "Tags",
-      "updatedAt": "Updated"
+      "updatedAt": "Updated",
+      "externalUrl": "Link"
     },
     "search": {
       "label": "Search tasks"
@@ -179,6 +180,13 @@
       "provisioning": "Provisioning",
       "active": "Active",
       "closed": "Closed"
+    },
+    "externalUrl": {
+      "placeholder": "https://… (Jira, Linear, GitHub issue)",
+      "invalid": "Enter an http or https URL.",
+      "clearHint": "Leave empty to remove the link.",
+      "add": "Add link",
+      "edit": "Edit link"
     }
   }
 }

@@ -9,6 +9,7 @@ import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { updateLocalTask } from "../../mutations/taskMutations";
 import { ContextFiles } from "./ContextFiles";
+import { ExternalLinkField } from "./ExternalLinkField";
 import { LocationFields } from "./LocationFields";
 import { TagsField } from "./TagsField";
 import type { TaskDetailsLayout } from "./TaskDetails";
@@ -62,6 +63,7 @@ export function DetailsSidebar({ task, layout }: Props) {
           <LocationFields task={task} />
         </>
       ) : null}
+      <ExternalLinkField task={task} />
       <MetadataField label={t("localTask.fields.updatedAt")}>
         <Typography variant="body2">{updatedAt}</Typography>
       </MetadataField>

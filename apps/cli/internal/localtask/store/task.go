@@ -16,13 +16,14 @@ import (
 // taskColumns are the columns a task is read from; the organization_id column
 // of older versions stays NULL.
 const taskColumns = `id, task_key, project_id, title, description, ` +
-	`status, priority, created_at, updated_at, completed_at`
+	`status, priority, created_at, updated_at, completed_at, external_url`
 
 func taskSelectColumns(table string) string {
 	return table + `.id, ` + table + `.task_key, ` + table + `.project_id, ` + table + `.title, ` + table +
 		`.description, ` + table + `.status, ` + table + `.priority, ` + table + `.created_at, ` +
 		table + `.updated_at, ` +
-		table + `.completed_at, EXISTS (SELECT 1 FROM local_task_workspace_links WHERE local_task_id = ` + table +
+		table + `.completed_at, ` + table + `.external_url, ` +
+		`EXISTS (SELECT 1 FROM local_task_workspace_links WHERE local_task_id = ` + table +
 		`.id AND unlinked_at IS NULL)`
 }
 
@@ -68,7 +69,7 @@ func (store *Tasks) insertTask(ctx context.Context, task localtask.Task) (localt
 		ctx,
 		`INSERT INTO local_tasks (`+taskColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(NULLIF(?, ''), datetime('now')), datetime('now'),
-		CASE WHEN ? = 'done' THEN COALESCE(NULLIF(?, ''), datetime('now')) ELSE NULL END)`,
+		CASE WHEN ? = 'done' THEN COALESCE(NULLIF(?, ''), datetime('now')) ELSE NULL END, NULLIF(?, ''))`,
 		task.ID,
 		task.TaskKey,
 		task.ProjectID,
@@ -79,6 +80,7 @@ func (store *Tasks) insertTask(ctx context.Context, task localtask.Task) (localt
 		task.CreatedAt,
 		task.Status,
 		task.CompletedAt,
+		task.ExternalURL,
 	); err != nil {
 		_ = transaction.Rollback() // best-effort cleanup; the operation error is authoritative
 		if isIDConflict(err) {

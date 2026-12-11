@@ -272,6 +272,24 @@ describe("CreateTaskDialog", () => {
     );
   });
 
+  it("sends an optional http(s) external link and blocks other schemes", async () => {
+    renderDialog();
+    fireEvent.change(getTitleInput(), { target: { value: "Linked task" } });
+    const linkInput = screen.getByRole("textbox", { name: "localTask.fields.externalUrl" });
+    fireEvent.change(linkInput, { target: { value: "file:///etc/passwd" } });
+    expect(screen.getByText("localTask.externalUrl.invalid")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "localTask.actions.create" }).hasAttribute("disabled")).toBe(true);
+
+    fireEvent.change(linkInput, { target: { value: " https://linear.app/acme/issue/ENG-1 " } });
+    submitDialog();
+
+    await waitFor(() =>
+      expect(commands.createLocalTask).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Linked task", externalUrl: "https://linear.app/acme/issue/ENG-1" }),
+      ),
+    );
+  });
+
   it("offers only a template picker, which replaces the description", async () => {
     renderDialog();
     await waitFor(() =>

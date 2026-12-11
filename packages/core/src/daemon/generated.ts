@@ -904,6 +904,7 @@ export type LocalTaskCreateParams = {
   title: string;
   description?: string;
   priority?: string;
+  externalUrl?: string;
   tags?: string[];
   tagRefs?: TagRef[];
 };
@@ -1021,6 +1022,7 @@ export type LocalTaskUpdateParams = {
   description?: string;
   status?: string;
   priority?: string;
+  externalUrl?: string;
   tags?: string[];
   tagRefs?: TagRef[];
 };
@@ -1595,6 +1597,7 @@ export type SearchResult = {
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
+  externalUrl: string | null;
   hasActiveWorkspace: boolean;
   tags: string[];
   tagRefs: TagRef[];
@@ -1851,6 +1854,7 @@ export type Task = {
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
+  externalUrl: string | null;
   hasActiveWorkspace: boolean;
   tags: string[];
   tagRefs: TagRef[];

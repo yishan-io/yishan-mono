@@ -269,6 +269,7 @@ func registerTaskStartFlags(command *cobra.Command) {
 	command.Flags().String("context", "", "context section of the task description")
 	command.Flags().StringArray("acceptance-criterion", nil, "acceptance criterion (repeatable)")
 	command.Flags().String("priority", "", "task priority: low, medium, or high")
+	command.Flags().String("external-url", "", "http(s) link to the issue the task came from (Jira, Linear, GitHub)")
 	command.Flags().StringArray("tag", nil, "task tag (repeatable)")
 	command.Flags().String("workspace-id", "", "workspace ID to link after creation")
 }
@@ -295,6 +296,7 @@ func registerTaskUpdateFlags(command *cobra.Command) {
 	command.Flags().String("description", "", "new task description")
 	command.Flags().String("status", "", "new status: new, progressing, or cancelled")
 	command.Flags().String("priority", "", "new priority: low, medium, or high")
+	command.Flags().String("external-url", "", "new http(s) issue link; pass \"\" to clear it")
 	command.Flags().StringArray("tag", nil, "replacement tag set (repeatable)")
 }
 

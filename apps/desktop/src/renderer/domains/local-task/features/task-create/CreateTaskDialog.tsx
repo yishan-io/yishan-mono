@@ -11,6 +11,7 @@ import { generateId } from "@shared/ids/generateId";
 import type { Task } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isExternalUrl } from "../../externalUrl";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { createAndLinkLocalTask, createLocalTask, linkLocalTaskWorkspace } from "../../mutations/taskMutations";
@@ -39,6 +40,8 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Task["priority"]>("medium");
   const [tagIds, setTagIds] = useState<string[]>([]);
+  const [externalUrl, setExternalUrl] = useState("");
+  const isExternalUrlInvalid = externalUrl.trim() !== "" && !isExternalUrl(externalUrl.trim());
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdTask, setCreatedTask] = useState<Task | null>(null);
   const [partialLinkError, setPartialLinkError] = useState<string | null>(null);
@@ -82,6 +85,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
     setDescription("");
     setPriority("medium");
     setTagIds([]);
+    setExternalUrl("");
     setSubmitError(null);
     setCreatedTask(null);
     setPartialLinkError(null);
@@ -89,7 +93,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   }, [onClose]);
   const handleSubmit = useCallback(async () => {
     const trimmedTitle = title.trim();
-    if (!trimmedTitle || isMutationLoading) return;
+    if (!trimmedTitle || isExternalUrlInvalid || isMutationLoading) return;
     setSubmitError(null);
     setPartialLinkError(null);
     try {
@@ -106,6 +110,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
         title: trimmedTitle,
         description: description.trim(),
         priority,
+        externalUrl: externalUrl.trim() || undefined,
         tagIds,
       };
       if (!workspaceId) {
@@ -132,6 +137,8 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
     createTask,
     createdTask,
     description,
+    externalUrl,
+    isExternalUrlInvalid,
     isMutationLoading,
     linkWorkspace,
     priority,
@@ -148,7 +155,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
       title={t("localTask.create.title")}
       error={submitError}
       submitLabel={createdTask ? t("localTask.actions.retryLink") : t("localTask.actions.create")}
-      canSubmit={Boolean(title.trim())}
+      canSubmit={Boolean(title.trim()) && !isExternalUrlInvalid}
       busy={isMutationLoading}
       maxWidth="md"
       onSubmit={() => void handleSubmit()}
@@ -207,6 +214,20 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
           disabled={isMutationLoading || Boolean(createdTask)}
           ariaLabel={t("localTask.fields.description")}
         />
+      </FormField>
+      <FormField label={t("localTask.fields.externalUrl")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            fullWidth
+            disabled={isMutationLoading || Boolean(createdTask)}
+            value={externalUrl}
+            placeholder={t("localTask.externalUrl.placeholder")}
+            error={isExternalUrlInvalid}
+            helperText={isExternalUrlInvalid ? t("localTask.externalUrl.invalid") : undefined}
+            onChange={(event) => setExternalUrl(event.target.value)}
+          />
+        )}
       </FormField>
       <FormField label={t("localTask.fields.tags")}>
         <TagsEditor

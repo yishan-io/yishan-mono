@@ -53,6 +53,7 @@ type startInput struct {
 	Context            *string  `json:"context"`
 	AcceptanceCriteria []string `json:"acceptanceCriteria"`
 	Priority           string   `json:"priority"`
+	ExternalURL        string   `json:"externalUrl"`
 	Tags               []string `json:"tags"`
 	WorkspaceID        string   `json:"workspaceId"`
 }
@@ -95,11 +96,14 @@ type updateInput struct {
 	Description *string   `json:"description"`
 	Status      *string   `json:"status"`
 	Priority    *string   `json:"priority"`
+	ExternalURL *string   `json:"externalUrl"`
 	Tags        *[]string `json:"tags"`
 }
 
 func (in updateInput) params(taskID string) localtask.UpdateParams {
-	params := localtask.UpdateParams{ID: taskID, Title: in.Title, Description: in.Description, Tags: in.Tags}
+	params := localtask.UpdateParams{
+		ID: taskID, Title: in.Title, Description: in.Description, ExternalURL: in.ExternalURL, Tags: in.Tags,
+	}
 	if in.Status != nil {
 		status := localtask.Status(*in.Status)
 		params.Status = &status

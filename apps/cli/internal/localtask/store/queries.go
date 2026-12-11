@@ -95,6 +95,10 @@ func buildUpdate(update localtask.TaskUpdate) (string, []any) {
 	appendTextUpdate(&assignments, &arguments, "description", update.Description)
 	appendStatusUpdate(&assignments, &arguments, update.Status)
 	appendPriorityUpdate(&assignments, &arguments, update.Priority)
+	if update.ExternalURL != nil {
+		assignments = append(assignments, "external_url = NULLIF(?, '')")
+		arguments = append(arguments, *update.ExternalURL)
+	}
 	if len(assignments) == 0 {
 		return "", nil
 	}
@@ -145,7 +149,7 @@ func scanTasks(rows *sql.Rows) ([]localtask.Task, error) {
 
 func scanTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
 	task := localtask.Task{Tags: make([]string, 0)}
-	var taskKey, projectID, completedAt sql.NullString
+	var taskKey, projectID, completedAt, externalURL sql.NullString
 	err := scanner.Scan(
 		&task.ID,
 		&taskKey,
@@ -157,6 +161,7 @@ func scanTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
 		&task.CreatedAt,
 		&task.UpdatedAt,
 		&completedAt,
+		&externalURL,
 		&task.HasActiveWorkspace,
 	)
 	if err != nil {
@@ -170,6 +175,9 @@ func scanTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
 	}
 	if completedAt.Valid {
 		task.CompletedAt = stringPointer(completedAt.String)
+	}
+	if externalURL.Valid {
+		task.ExternalURL = stringPointer(externalURL.String)
 	}
 	return task, nil
 }
@@ -191,7 +199,7 @@ func scanSearchResults(rows *sql.Rows) ([]localtask.SearchResult, error) {
 
 func scanSearchResult(scanner interface{ Scan(...any) error }) (localtask.SearchResult, error) {
 	var result localtask.SearchResult
-	var taskKey, projectID, completedAt sql.NullString
+	var taskKey, projectID, completedAt, externalURL sql.NullString
 	err := scanner.Scan(
 		&result.ID,
 		&taskKey,
@@ -203,6 +211,7 @@ func scanSearchResult(scanner interface{ Scan(...any) error }) (localtask.Search
 		&result.CreatedAt,
 		&result.UpdatedAt,
 		&completedAt,
+		&externalURL,
 		&result.HasActiveWorkspace,
 		&result.Rank,
 	)
@@ -217,6 +226,9 @@ func scanSearchResult(scanner interface{ Scan(...any) error }) (localtask.Search
 	}
 	if completedAt.Valid {
 		result.CompletedAt = stringPointer(completedAt.String)
+	}
+	if externalURL.Valid {
+		result.ExternalURL = stringPointer(externalURL.String)
 	}
 	return result, nil
 }

@@ -28,6 +28,8 @@ type CreateParams struct {
 	Title       string   `json:"title"`
 	Description string   `json:"description,omitempty"`
 	Priority    Priority `json:"priority,omitempty"`
+	// ExternalURL optionally points at the issue the task came from (http or https).
+	ExternalURL string   `json:"externalUrl,omitempty"`
 	Tags        []string `json:"tags,omitempty"`
 	TagRefs     []TagRef `json:"tagRefs,omitempty"`
 }
@@ -154,6 +156,8 @@ type UpdateParams struct {
 	Description *string   `json:"description,omitempty"`
 	Status      *Status   `json:"status,omitempty"`
 	Priority    *Priority `json:"priority,omitempty"`
+	// ExternalURL replaces the source link; an empty string clears it.
+	ExternalURL *string   `json:"externalUrl,omitempty"`
 	Tags        *[]string `json:"tags,omitempty"`
 	TagRefs     *[]TagRef `json:"tagRefs,omitempty"`
 }

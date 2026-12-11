@@ -105,6 +105,7 @@ func buildNewTask(req CreateParams) (Task, error) {
 		Description: req.Description,
 		Status:      StatusNew,
 		Priority:    req.Priority,
+		ExternalURL: optionalExternalURL(req.ExternalURL),
 		Tags:        req.Tags,
 		TagRefs:     req.TagRefs,
 	}
@@ -152,6 +153,7 @@ func (s *Service) Update(ctx context.Context, req UpdateParams) (Task, error) {
 		Description: req.Description,
 		Status:      req.Status,
 		Priority:    req.Priority,
+		ExternalURL: trimmedExternalURL(req.ExternalURL),
 		Tags:        req.Tags,
 		TagRefs:     req.TagRefs,
 	}
