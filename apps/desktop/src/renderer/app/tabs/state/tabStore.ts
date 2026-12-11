@@ -24,6 +24,8 @@ export type TabState = {
   /** Resolves and applies the correct selectedTabId for the given workspace. */
   selectWorkspaceTab: (workspaceId: string) => void;
   selectTab: (tabId: string) => void;
+  /** Makes the tab its workspace's selected tab, leaving the tab on screen (`selectedTabId`) as it is. */
+  selectTabInBackground: (tabId: string) => void;
   retainWorkspaceTabs: (workspaceIds: string[], activeWorkspaceId: string) => string[];
   /**
    * Adds a tab that follows a Domain session (app/tabs/tabSessionSync); it becomes its
@@ -84,6 +86,12 @@ export const tabStore = create<TabState>()(
               [nextTab.workspaceId]: tabId,
             },
           };
+        });
+      },
+      selectTabInBackground: (tabId) => {
+        set((state) => {
+          const tab = state.tabs.find((item) => item.id === tabId);
+          if (tab) state.selectedTabIdByWorkspaceId[tab.workspaceId] = tabId;
         });
       },
       retainWorkspaceTabs: (workspaceIds, activeWorkspaceId) => {

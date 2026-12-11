@@ -2,6 +2,7 @@ import type { TabKind, TabSession } from "@renderer/app/contracts/tabs";
 import { splitPaneStore } from "@renderer/app/tabs/state/splitPaneStore";
 import type { Tab } from "@renderer/app/tabs/state/tab-list";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { removeTab } from "./removeTab";
 import { requestTabFocus } from "./tabFocus";
 
@@ -25,8 +26,17 @@ function toTab(kind: string, session: TabSession): Tab {
   };
 }
 
-/** Selects the tab and, a frame later, asks its content to take focus when the kind has something to focus. */
+/**
+ * Selects the tab and, a frame later, asks its content to take focus when the kind has something to focus.
+ * A tab in a workspace that is not on screen only becomes that workspace's selected tab: the tab on screen
+ * and the focus stay, so shortcuts keep acting on the workspace the user sees.
+ */
 function reveal(def: TabKind, key: string): void {
+  const tab = tabStore.getState().tabs.find((item) => item.id === key);
+  if (tab && tab.workspaceId !== workspaceStore.getState().activeWorkspaceId) {
+    tabStore.getState().selectTabInBackground(key);
+    return;
+  }
   tabStore.getState().selectTab(key);
   const target = def.focusTarget;
   if (!target) return;
@@ -56,9 +66,7 @@ function addInPlaceOf(tab: Tab, old: Tab, shouldSelect: boolean): void {
   const state = tabStore.getState();
   if (state.selectedTabId === old.id) tabStore.getState().selectTab(tab.id);
   else if (state.selectedTabIdByWorkspaceId[old.workspaceId] === old.id) {
-    tabStore.setState((current) => ({
-      selectedTabIdByWorkspaceId: { ...current.selectedTabIdByWorkspaceId, [old.workspaceId]: tab.id },
-    }));
+    tabStore.getState().selectTabInBackground(tab.id);
   }
 }
 

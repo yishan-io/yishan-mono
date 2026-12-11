@@ -3,12 +3,14 @@
 import type { TabKind, TabSession } from "@renderer/app/contracts/tabs";
 import { splitPaneStore } from "@renderer/app/tabs/state/splitPaneStore";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetTabFocusForTests, tabFocusApi } from "./tabFocus";
 import { startTabSessionSync } from "./tabSessionSync";
 
 const initialTabs = tabStore.getState();
 const initialPanes = splitPaneStore.getState();
+const initialWorkspaces = workspaceStore.getState();
 
 /** A fake terminal kind over an in-memory session list. */
 function createKind(kindName = "terminal", focusTarget?: TabKind["focusTarget"]) {
@@ -58,12 +60,14 @@ describe("startTabSessionSync", () => {
       return 1;
     });
     tabStore.setState({ tabs: [], selectedTabId: "", selectedTabIdByWorkspaceId: {} });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-1" });
   });
 
   afterEach(() => {
     stop();
     tabStore.setState(initialTabs, true);
     splitPaneStore.setState(initialPanes, true);
+    workspaceStore.setState(initialWorkspaces, true);
     resetTabFocusForTests();
     vi.unstubAllGlobals();
   });
@@ -121,6 +125,24 @@ describe("startTabSessionSync", () => {
     expect(frame).toBeUndefined();
     expect(tabFocusApi.get("child")).toBeUndefined();
     expect(tabs().find((tab) => tab.id === "child")).toMatchObject({ kind: "agent-subagent" });
+  });
+
+  it("selects a session revealed in a workspace not on screen only within that workspace", () => {
+    const chat = createKind("agent-chat", "agent-composer");
+    stop = startTabSessionSync([chat.def]);
+    chat.set([session("shown")]);
+    tabStore.getState().selectTab("shown");
+
+    chat.set([session("shown"), session("run", { workspaceId: "workspace-2", shouldSelect: true })]);
+    frame?.(0);
+
+    expect(tabStore.getState().selectedTabId).toBe("shown");
+    expect(tabStore.getState().selectedTabIdByWorkspaceId).toEqual({ "workspace-1": "shown", "workspace-2": "run" });
+    expect(chat.onRevealed).toHaveBeenCalledWith("run");
+    expect(tabFocusApi.get("run")).toBeUndefined();
+
+    tabStore.getState().selectWorkspaceTab("workspace-2");
+    expect(tabStore.getState().selectedTabId).toBe("run");
   });
 
   it("reveals a session that is already shown when it asks to reveal again", () => {
