@@ -2,10 +2,11 @@ import { getMessageText } from "../messageText";
 import type { AgentContentBlock, AgentMessage } from "../messageTypes";
 import { isNonBlank, isRecord } from "../payload";
 import type { SubagentRun } from "../subagentRun";
+import { describeClaudeTool, isClaudeToolName } from "./claudeToolCard";
 import { normalizeClaudeToolCall } from "./claudeTools";
 import { isComputerUseTool, parseMcpToolName } from "./mcpToolName";
 import { parseToolSearchQuery } from "./toolSearch";
-import type { ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
+import type { ResultDisplay, ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
 
 type ToolCall = Extract<AgentContentBlock, { type: "toolCall" }>;
 
@@ -27,12 +28,14 @@ export function buildToolCard({ call: rawCall, result, reported, runs, isTurnWor
   const state = isAgent ? getAgentState(executionState, result, runs) : executionState;
   const isError = result?.isError === true || state === "failed";
   const text = result ? getMessageText(result.content) : "";
+  const shownResult: ResultDisplay | null =
+    result && (text || result.details) ? { text, details: result.details, isError } : null;
   return {
     kind: "card",
     callId: call.id,
     toolCall: { id: call.id, name: call.name, arguments: call.arguments },
-    renderer: selectRenderer(call.name, call.arguments, call.isStreaming === true),
-    result: result && (text || result.details) ? { text, details: result.details, isError } : null,
+    renderer: selectRenderer(call.name, call.arguments, call.isStreaming === true, shownResult),
+    result: shownResult,
     executionState,
     isError,
     isPending:
@@ -90,7 +93,13 @@ function getAgentFields(
  * A finished call without the arguments its card needs is shown by the generic card; a call whose arguments the
  * model is still writing gets its own card, filled in when they come.
  */
-function selectRenderer(name: string, args: Readonly<Record<string, unknown>>, isStreaming: boolean): ToolRenderer {
+function selectRenderer(
+  name: string,
+  args: Readonly<Record<string, unknown>>,
+  isStreaming: boolean,
+  result: ResultDisplay | null,
+): ToolRenderer {
+  if (isClaudeToolName(name)) return describeClaudeTool(name, args, isStreaming, result) ?? { kind: "generic" };
   // A required argument: its value, "" while the arguments stream, else undefined (the generic card).
   const required = (value: unknown): string | undefined => (isNonBlank(value) ? value : isStreaming ? "" : undefined);
   switch (name) {

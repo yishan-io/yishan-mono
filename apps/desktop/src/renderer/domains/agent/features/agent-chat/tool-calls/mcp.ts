@@ -18,15 +18,20 @@ export function parseMcpCall(tool: string, args: Readonly<Record<string, unknown
     name,
     typeof value === "string" ? value : JSON.stringify(value, null, 2),
   ]);
-  const values = Object.values(args)
-    .filter((value) => (typeof value === "string" && value.trim() !== "") || typeof value === "number")
-    .slice(0, SUMMARY_VALUES)
-    .map((value) => truncate(String(value)));
   return {
     action: humanize(tool),
-    target: values.join(" · "),
+    target: getArgumentsSummary(args),
     entries,
   };
+}
+
+/** A call's first text and number arguments in brief, on one line. */
+export function getArgumentsSummary(args: Readonly<Record<string, unknown>>): string {
+  return Object.values(args)
+    .filter((value) => (typeof value === "string" && value.trim() !== "") || typeof value === "number")
+    .slice(0, SUMMARY_VALUES)
+    .map((value) => truncate(String(value)))
+    .join(" · ");
 }
 
 /**

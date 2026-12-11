@@ -98,7 +98,7 @@ describe("optional cards slice B: explicit state and generic fallback", () => {
     const view = renderWithAppTheme(<AgentToolCallCard {...agent} />);
     view.rerender(<AgentToolCallCard {...generic} result={{ text: "retained output", isError: false }} />);
     expect(screen.getByText("custom_tool")).toBeTruthy();
-    expect(screen.getByText(/retained argument/)).toBeTruthy();
+    expect(screen.getByText("retained argument")).toBeTruthy();
     fireEvent.click(screen.getByTestId("tool-chevron-right"));
     expect(screen.getByText("retained output")).toBeTruthy();
     view.rerender(<AgentToolCallCard {...agent} />);

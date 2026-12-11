@@ -2,7 +2,7 @@ import type { ToolCardModel } from "@yishan-io/core/agentChat";
 import { Check, LoaderCircle, X } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
-import { summarizeToolArguments } from "@/agentChat/toolSummary";
+import { summarizeToolCall } from "@/agentChat/toolSummary";
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import Icon from "@/views/icon/Icon";
@@ -10,7 +10,7 @@ import Icon from "@/views/icon/Icon";
 /** One tool call in a group: its state, its name and what it acted on. */
 export default function ToolCallRow({ card }: { card: ToolCardModel }) {
   const tokens = useThemeTokens();
-  const summary = summarizeToolArguments(card.toolCall.arguments);
+  const summary = summarizeToolCall(card);
   const name = card.agentLabel ? `${card.toolCall.name} · ${card.agentLabel}` : card.toolCall.name;
   return (
     <View style={styles.row}>
