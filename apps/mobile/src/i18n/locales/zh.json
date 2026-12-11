@@ -303,10 +303,45 @@
       }
     }
   },
+  "tasks": {
+    "title": "任务",
+    "filters": {
+      "open": "进行中",
+      "done": "已结束"
+    },
+    "status": {
+      "new": "新建",
+      "progressing": "进行中",
+      "done": "已完成",
+      "cancelled": "已取消"
+    },
+    "priority": {
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    },
+    "empty": {
+      "open": "这个项目没有进行中的任务。",
+      "done": "这个项目没有已结束的任务。"
+    },
+    "noProjects": "这台电脑上没有项目。",
+    "documents": {
+      "description": "描述",
+      "plan": "计划",
+      "notes": "笔记",
+      "outcome": "结果"
+    },
+    "documentEmpty": "还没有写。",
+    "externalLink": "Issue",
+    "workspaces": "工作区",
+    "workspaceClosed": "已关闭",
+    "notFound": "电脑上已经没有这个任务。"
+  },
   "errors": {
     "sessionExpired": "登录已过期，请重新登录。",
     "noNodeChosen": "还没有选择电脑",
     "relayUnreachable": "无法打开中继连接",
-    "thinkingLevelUnavailable": "请先更新电脑上的 Yishan，才能在手机上切换思考级别。"
+    "thinkingLevelUnavailable": "请先更新电脑上的 Yishan，才能在手机上切换思考级别。",
+    "tasksUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看任务。"
   }
 }
