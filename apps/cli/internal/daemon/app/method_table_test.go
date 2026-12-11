@@ -69,6 +69,11 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"agentSession.setThinkingLevel",
 		"agentSession.start",
 		"agentSession.stop",
+		"automation.get",
+		"automation.list",
+		"automation.listRuns",
+		"automation.runNow",
+		"automation.setStatus",
 		"daemon.ping",
 		"events.frontendStream",
 		"file.diff",
@@ -119,6 +124,12 @@ func TestMethodTable_RemoteCallsToLocalMethodsAreForbidden(t *testing.T) {
 		rpc.MethodFileWrite,
 		rpc.MethodTerminalKillProcess,
 		rpc.MethodAppGetAccessToken,
+		rpc.MethodAutomationCreate,
+		rpc.MethodAutomationUpdate,
+		rpc.MethodAutomationDelete,
+		rpc.MethodAutomationTest,
+		rpc.MethodAutomationRecentEvents,
+		rpc.MethodAutomationTriggerTypes,
 	} {
 		_, err := router.Call(context.Background(), remote, method, nil)
 		if got := rpc.MapError(err); got == nil || got.Code != rpc.CodeForbidden {
