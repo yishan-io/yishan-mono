@@ -3,6 +3,7 @@
 export { AccountSettingsView } from "../account/AccountSettingsView";
 export { AgentChatWidthSettingsView, ClaudeOpenInSettingsView } from "@renderer/domains/agent";
 export { DaemonSettingsView } from "../daemon/DaemonSettingsView";
+export { EventSourcesSettingsView } from "../event-sources/EventSourcesSettingsView";
 export { EditorSettingsView } from "../editor/EditorSettingsView";
 export { KeybindingsSettingsView } from "../keybindings/KeybindingsSettingsView";
 export { LanguageSettingsView } from "../language/LanguageSettingsView";

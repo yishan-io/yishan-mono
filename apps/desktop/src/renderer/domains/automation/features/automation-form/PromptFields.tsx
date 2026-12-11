@@ -2,13 +2,12 @@ import { Stack, TextField } from "@mui/material";
 import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { MAX_PROMPT_LENGTH } from "../../triggers/triggerRules";
-import { NotifyFields } from "./NotifyFields";
 import { VariableTextField } from "./VariableTextField";
 import type { AutomationForm } from "./useAutomationForm";
 
 type Props = { form: AutomationForm; disabled: boolean };
 
-/** Name of an automation, then the text its action takes (the prompt, the notification, the task note). */
+/** Name of an automation, then the prompt its action takes. */
 export function PromptFields({ form, disabled }: Props) {
   const { t } = useTranslation();
   const { draft, update } = form;
@@ -29,7 +28,6 @@ export function PromptFields({ form, disabled }: Props) {
           />
         )}
       </FormField>
-      {draft.actionKind === "notify" ? <NotifyFields form={form} disabled={disabled} /> : null}
       {draft.actionKind === "agent_run" || draft.actionKind === "delegate" ? (
         <VariableTextField
           label={t("automation.form.prompt")}

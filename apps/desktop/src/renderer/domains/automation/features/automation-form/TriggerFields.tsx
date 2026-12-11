@@ -1,14 +1,19 @@
-import { MenuItem, TextField, Typography } from "@mui/material";
+import { MenuItem, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { FormField } from "@renderer/ui/common/FormField";
 import type { AutomationTriggerType } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
+import type { IconType } from "react-icons";
+import { LuCalendarClock, LuWebhook } from "react-icons/lu";
 import { useTriggerTypesQuery } from "../../hooks/useAutomations";
-import { TRIGGER_CHOICES, TRIGGER_LABEL_KEYS, isKnownTrigger } from "../../triggers/triggerRules";
+import { TRIGGER_CHOICES, TRIGGER_LABEL_KEYS, type TriggerSource, isKnownTrigger } from "../../triggers/triggerRules";
 import { ScheduleFields } from "./ScheduleFields";
-import type { CatchUp } from "./automationDraft";
+import { WebhookFields } from "./WebhookFields";
+import { type CatchUp, triggerChange } from "./automationDraft";
 import type { AutomationForm } from "./useAutomationForm";
 
 type Props = { form: AutomationForm; disabled: boolean };
+
+const TRIGGER_ICONS: Record<TriggerSource, IconType> = { schedule: LuCalendarClock, webhook: LuWebhook };
 
 const CATCH_UP_OPTIONS: { value: CatchUp; labelKey: string }[] = [
   { value: "none", labelKey: "automation.form.catchUp.none" },
@@ -24,68 +29,79 @@ function offeredTriggers(catalog: AutomationTriggerType[] | undefined) {
 /** What starts the automation: the trigger type, then its settings. */
 export function TriggerFields({ form, disabled }: Props) {
   const { t } = useTranslation();
-  const { draft, update } = form;
+  const { draft, update, isEdit } = form;
   const catalog = useTriggerTypesQuery().data;
   const known = isKnownTrigger(draft.triggerSource, draft.triggerType);
   const offered = offeredTriggers(catalog);
 
   return (
     <>
-      <FormField label={t("automation.form.trigger")}>
-        {({ labelId }) => (
-          <TextField
-            select
-            fullWidth
-            // With one trigger to offer, it is shown so the choice is visible, not editable.
-            disabled={disabled || (known && offered.length < 2)}
-            value={draft.triggerType}
-            onChange={(event) => {
-              const choice = TRIGGER_CHOICES.find((item) => item.type === event.target.value);
-              if (choice) update({ triggerSource: choice.source, triggerType: choice.type });
-            }}
-            slotProps={{ select: { labelId } }}
-          >
-            {offered.map((choice) => (
-              <MenuItem key={choice.type} value={choice.type}>
-                {t(TRIGGER_LABEL_KEYS[choice.type] ?? "")}
-              </MenuItem>
-            ))}
-            {known ? null : (
-              <MenuItem value={draft.triggerType} disabled>
-                {t("automation.trigger.unsupported", { name: draft.triggerType || draft.triggerSource })}
-              </MenuItem>
-            )}
-          </TextField>
-        )}
-      </FormField>
       {known ? (
-        <>
-          <ScheduleFields form={form} disabled={disabled} />
-          <FormField label={t("automation.form.catchUpLabel")}>
-            {({ labelId }) => (
-              <TextField
-                select
-                fullWidth
-                disabled={disabled}
-                value={draft.catchUp}
-                onChange={(event) => update({ catchUp: event.target.value as CatchUp })}
-                slotProps={{ select: { labelId } }}
-              >
-                {CATCH_UP_OPTIONS.map((option) => (
-                  <MenuItem key={option.value} value={option.value}>
-                    {t(option.labelKey)}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-          </FormField>
-        </>
-      ) : null}
+        <ToggleButtonGroup
+          fullWidth
+          exclusive
+          size="small"
+          aria-label={t("automation.form.trigger")}
+          // An automation keeps its kind of trigger. With one trigger to offer, it is shown, not editable.
+          disabled={disabled || isEdit || offered.length < 2}
+          value={draft.triggerType}
+          onChange={(_event, type: string | null) => {
+            const choice = TRIGGER_CHOICES.find((item) => item.type === type);
+            if (choice) update(triggerChange(draft, choice));
+          }}
+          sx={{ "& .MuiToggleButton-root": { gap: 1 } }}
+        >
+          {offered.map((choice) => {
+            const Icon = TRIGGER_ICONS[choice.source];
+            return (
+              <ToggleButton key={choice.type} value={choice.type}>
+                <Icon size={14} />
+                {t(TRIGGER_LABEL_KEYS[choice.type] ?? "")}
+              </ToggleButton>
+            );
+          })}
+        </ToggleButtonGroup>
+      ) : (
+        <Typography variant="body2">
+          {t("automation.trigger.unsupported", { name: draft.triggerType || draft.triggerSource })}
+        </Typography>
+      )}
+      {draft.triggerSource === "schedule" ? <ScheduleTriggerFields form={form} disabled={disabled} /> : null}
+      {draft.triggerSource === "webhook" ? <WebhookFields form={form} disabled={disabled} /> : null}
       {known ? null : (
         <Typography variant="caption" color="textSecondary">
           {t("automation.form.unsupportedTrigger")}
         </Typography>
       )}
+    </>
+  );
+}
+
+/** A schedule: when it fires, and what happens to the occurrences it missed. */
+function ScheduleTriggerFields({ form, disabled }: Props) {
+  const { t } = useTranslation();
+  const { draft, update } = form;
+  return (
+    <>
+      <ScheduleFields form={form} disabled={disabled} />
+      <FormField label={t("automation.form.catchUpLabel")}>
+        {({ labelId }) => (
+          <TextField
+            select
+            fullWidth
+            disabled={disabled}
+            value={draft.catchUp}
+            onChange={(event) => update({ catchUp: event.target.value as CatchUp })}
+            slotProps={{ select: { labelId } }}
+          >
+            {CATCH_UP_OPTIONS.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {t(option.labelKey)}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+      </FormField>
     </>
   );
 }

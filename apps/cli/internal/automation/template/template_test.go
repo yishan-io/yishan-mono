@@ -28,3 +28,18 @@ func TestRender_PayloadCannotOverrideEventFields(t *testing.T) {
 		t.Fatalf("Render = %q, want schedule", got)
 	}
 }
+
+func TestRender_MarksAOneLineBodyAsUntrustedData(t *testing.T) {
+	run := eventhub.Run{Payload: json.RawMessage("{\"body\":\"{\\\"a\\\":\\\"```\\\"}\"}")}
+	want := "Read:\n````event-data (untrusted)\n{\"a\":\"```\"}\n````"
+	if got := Render("Read:\n{{event.body}}", run); got != want {
+		t.Fatalf("Render =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestRender_QuotesTheTypeARequestGivesItself(t *testing.T) {
+	run := eventhub.Run{EventType: "webhook.received", Payload: json.RawMessage(`{"type":"build.failed"}`)}
+	if got := Render("{{event.type}}", run); got != `"build.failed"` {
+		t.Fatalf("Render = %s, want the request's type, quoted", got)
+	}
+}

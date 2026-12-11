@@ -64,7 +64,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `daemonctl` | Background daemon control and discovery through the state file and health checks |
 | `daemonclient` | JSON-RPC calls and notifications over WebSocket |
 | `rpc` | JSON-RPC protocol, WebSocket server, typed method registration, binary frame transport, and wire error mapping |
-| `rpc/relay` | Relay client and envelope handling |
+| `rpc/relay` | Relay client and envelope handling, forwarded webhook events (handed to an injected handler and acked), and the HTTP call for a webhook's secret |
 | `events` | Event hub for frontend and internal subscribers |
 | `apperror` | Shared application error categories |
 
@@ -79,8 +79,8 @@ restored; stop runs in reverse build order, and the database closes last.
 | `workspace/instance`, `workspace/pr`, `workspace/worktree` | Open workspace registry, PR tracking, and Git worktrees |
 | `project`, `project/store` | Projects, primary workspace transactions, and SQLite project records |
 | `localtask`, `localtask/store` | Local task lifecycle, workspace links, task templates (`task-templates.json` with an embedded built-in), SQLite records, and key counters |
-| `eventhub` | The local event hub, infrastructure only: sources ingest events, rules match them, and every rule run lands in one run log, with the policies (dedupe, rule switch, skip while running) applied at ingest. `store` keeps rules, events, runs and source cursors in SQLite. It knows no concrete source or action |
-| `automation` | `automation.*` RPCs: Automations as rules of the event hub, in the wire shape the desktop, CLI and MCP tools use. `sources/schedule` is the cron clock with its catch-up rule; `actions/runagent`, `actions/delegation` and `actions/notification` are the actions; `template` renders an action's text, filling `{{event.x}}` from the event |
+| `eventhub` | The local event hub, infrastructure only: sources ingest events, rules match them, and every rule run lands in one run log, with the policies (dedupe, filters, rule switch, skip while running, loop guard) applied at ingest. `store` keeps rules, events, runs and source cursors in SQLite. It knows no concrete source or action |
+| `automation` | `automation.*` RPCs: Automations as rules of the event hub, in the wire shape the desktop, CLI and MCP tools use. `sources/schedule` is the cron clock with its catch-up rule; `sources/webhook` serves `webhook.*` RPCs, keeps this machine's webhooks and their secrets (`store`), and verifies the requests the relay forwards; `actions/runagent` and `actions/delegation` are the actions; `template` renders an action's prompt, filling `{{event.x}}` from the event |
 | `memory` | Memory service and configuration RPCs. `entry` owns the entry file format (one fact per Markdown file) and the generated `INDEX.md`; `index` is the rebuildable search index; `store` keeps the change history used for undo; `legacy` reads the 0.27 `MEMORY.md` and `PERSONA.md` for the one-time migration; `file` reads context files |
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `collect`, and `store` handle costs, transcript scans, the background collector (`tokenusage.Collector`), and SQLite persistence |
 | `subscriptionusage` | `subscriptionUsage.*` RPCs: the newest Claude and Codex subscription usage snapshots, merged from every source, kept in a cache file, and polled when stale. `claude` reads Claude Code's status line feed, its chats after each turn (`get_usage`) and `/usage` (and serves `yishan claude-statusline`); `codex` reads the Yishan agent's replies (the `codex.rate_limits` stream event, or response headers over SSE) and ChatGPT's usage endpoint with the agent's own sign-in |

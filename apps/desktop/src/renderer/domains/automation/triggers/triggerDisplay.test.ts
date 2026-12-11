@@ -16,7 +16,7 @@ describe("triggerTypeLabel", () => {
 
 describe("describeAction", () => {
   it("names the kind, and an unknown kind as unsupported", () => {
-    expect(describeAction({ kind: "notify" }, t)).toBe("automation.action.kind.notify");
+    expect(describeAction({ kind: "delegate" }, t)).toBe("automation.action.kind.delegate");
     expect(describeAction({ kind: "webhook" }, t)).toBe("automation.action.unsupported:webhook");
   });
 });

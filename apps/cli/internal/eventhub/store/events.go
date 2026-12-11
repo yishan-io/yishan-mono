@@ -15,12 +15,12 @@ import (
 const keptSkippedRunsPerRule = 20
 
 // Ingest stores event unless its dedupe key is known and inserts the run
-// plan builds for each matched rule, in one transaction. It reports false,
+// planner builds for each matched rule, in one transaction. It reports false,
 // and inserts nothing, for a known event.
 func (store *Hub) Ingest(
 	ctx context.Context,
 	event eventhub.Event,
-	plan eventhub.PlanFunc,
+	planner eventhub.Planner,
 ) (bool, []eventhub.Run, error) {
 	var runs []eventhub.Run
 	inserted := false
@@ -30,7 +30,7 @@ func (store *Hub) Ingest(
 		if err != nil || !inserted {
 			return err
 		}
-		runs, err = planRuns(ctx, tx, event, plan)
+		runs, err = planRuns(ctx, tx, event, planner)
 		return err
 	})
 	if err != nil {
@@ -58,7 +58,7 @@ func planRuns(
 	ctx context.Context,
 	tx *sql.Tx,
 	event eventhub.Event,
-	plan eventhub.PlanFunc,
+	planner eventhub.Planner,
 ) ([]eventhub.Run, error) {
 	rules, err := matchRules(ctx, tx, event)
 	if err != nil {
@@ -66,12 +66,14 @@ func planRuns(
 	}
 	runs := make([]eventhub.Run, 0, len(rules))
 	for _, rule := range rules {
-		var busy bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM hub_runs WHERE rule_id = ? AND subject = ?
-			AND status IN ('pending', 'running'))`, rule.ID, event.Subject).Scan(&busy); err != nil {
-			return nil, fmt.Errorf("check running rule %q: %w", rule.ID, err)
+		if !planner.Matches(rule) {
+			continue
 		}
-		run := plan(rule, busy)
+		activity, err := ruleActivity(ctx, tx, rule.ID, event, planner)
+		if err != nil {
+			return nil, err
+		}
+		run := planner.Plan(rule, activity)
 		if err := insertRun(ctx, tx, run); err != nil {
 			return nil, err
 		}
@@ -83,9 +85,33 @@ func planRuns(
 	return runs, nil
 }
 
+// ruleActivity reads what a rule did for the event's subject: whether it
+// still runs, and how often events of the same source started it lately.
+// Manual and test runs, which a person asked for, are not counted.
+func ruleActivity(
+	ctx context.Context,
+	tx *sql.Tx,
+	ruleID string,
+	event eventhub.Event,
+	planner eventhub.Planner,
+) (eventhub.Activity, error) {
+	var activity eventhub.Activity
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM hub_runs WHERE rule_id = ? AND subject = ?
+		AND status IN ('pending', 'running'))`, ruleID, event.Subject).Scan(&activity.Busy); err != nil {
+		return eventhub.Activity{}, fmt.Errorf("check running rule %q: %w", ruleID, err)
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(CASE WHEN r.created_at > ? THEN 1 END)
+		FROM hub_runs r JOIN hub_events e ON e.id = r.event_id
+		WHERE r.rule_id = ? AND r.subject = ? AND r.status != 'skipped' AND r.created_at > ? AND e.source = ?`,
+		eventhub.FormatTime(planner.ShortSince), ruleID, event.Subject, eventhub.FormatTime(planner.LongSince),
+		event.Source).Scan(&activity.LongRuns, &activity.ShortRuns); err != nil {
+		return eventhub.Activity{}, fmt.Errorf("count recent runs of rule %q: %w", ruleID, err)
+	}
+	return activity, nil
+}
+
 // matchRules returns the rule an event is addressed to, or else every
-// active rule of its source and type. Filters are not matched yet: no rule
-// of the current sources has any.
+// active rule of its source and type. The planner applies their filters.
 func matchRules(ctx context.Context, tx *sql.Tx, event eventhub.Event) ([]eventhub.Rule, error) {
 	if event.RuleID != "" {
 		rule, err := scanRule(tx.QueryRowContext(ctx, `SELECT `+ruleColumns+` FROM hub_rules WHERE id = ?`,

@@ -19,6 +19,7 @@ import {
   ComputerUseSettingsView,
   DaemonSettingsView,
   EditorSettingsView,
+  EventSourcesSettingsView,
   KeybindingsSettingsView,
   LanguageSettingsView,
   LinkSettingsView,
@@ -113,6 +114,8 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
       return <TaskTagsSettingsView />;
     case "taskTemplates":
       return <TaskTemplatesSettingsView />;
+    case "eventSources":
+      return <EventSourcesSettingsView />;
     case "daemon":
       return <DaemonSettingsView />;
     case "cli":

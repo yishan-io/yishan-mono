@@ -1,8 +1,10 @@
 import { Typography } from "@mui/material";
+import { ModelLabel } from "@renderer/domains/model";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { AutomationAction } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { isAutomationAgent } from "../../schedule/scheduleRules";
 import { describeAction } from "../../triggers/triggerDisplay";
 import { FieldRow } from "./FieldRow";
 
@@ -22,10 +24,20 @@ function TextRow({ label, children, mono }: { label: string; children: ReactNode
   );
 }
 
+/** The model the agent runs with its provider's icon, or nothing when it runs its default model. */
+function ModelRow({ label, agentKind, model }: { label: string; agentKind?: string; model?: string | null }) {
+  if (!model) return null;
+  return (
+    <FieldRow label={label}>
+      <ModelLabel modelId={model} agent={agentKind && isAutomationAgent(agentKind) ? agentKind : undefined} />
+    </FieldRow>
+  );
+}
+
 /** The action of an automation, read-only: its kind and the settings of that kind. */
 export function ActionSummaryFields({ action }: Props) {
   const { t } = useTranslation();
-  const { agentRun, delegate, notify } = action;
+  const { agentRun, delegate } = action;
   const agentName = (kind: string | undefined) => (kind ? t(`common.agents.${kind}`, { defaultValue: kind }) : "");
   const field = (key: string) => t(`automation.detail.fields.${key}`);
 
@@ -34,7 +46,7 @@ export function ActionSummaryFields({ action }: Props) {
       <FieldRow label={field("action")}>
         <Typography variant="body2">{describeAction(action, t)}</Typography>
       </FieldRow>
-      {agentRun ? <TextRow label={field("model")}>{agentRun.model}</TextRow> : null}
+      {agentRun ? <ModelRow label={field("model")} agentKind={agentRun.agentKind} model={agentRun.model} /> : null}
       {agentRun ? (
         <TextRow label={field("command")} mono>
           {agentRun.command}
@@ -44,15 +56,9 @@ export function ActionSummaryFields({ action }: Props) {
       {delegate ? (
         <>
           <TextRow label={field("agent")}>{agentName(delegate.agentKind)}</TextRow>
-          <TextRow label={field("model")}>{delegate.model}</TextRow>
+          <ModelRow label={field("model")} agentKind={delegate.agentKind} model={delegate.model} />
           <TextRow label={field("sourceBranch")}>{delegate.sourceBranch}</TextRow>
           <TextRow label={field("prompt")}>{delegate.prompt}</TextRow>
-        </>
-      ) : null}
-      {notify ? (
-        <>
-          <TextRow label={field("notifyTitle")}>{notify.title}</TextRow>
-          <TextRow label={field("notifyMessage")}>{notify.message}</TextRow>
         </>
       ) : null}
     </>

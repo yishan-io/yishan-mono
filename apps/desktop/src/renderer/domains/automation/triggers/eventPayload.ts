@@ -17,7 +17,9 @@ export function eventPayloadRows(payload: unknown): PayloadRow[] {
   return rows;
 }
 
-/** A few words naming what an event was about (its title), or empty. */
+/** A few words naming what an event was about (its title or type, or the webhook it came through), or empty. */
 export function eventSummary(payload: unknown): string {
-  return eventPayloadRows(payload).find((row) => row.key === "title")?.value ?? "";
+  const rows = eventPayloadRows(payload);
+  const rowValue = (key: string) => rows.find((row) => row.key === key)?.value;
+  return rowValue("title") ?? rowValue("type") ?? rowValue("hook") ?? "";
 }

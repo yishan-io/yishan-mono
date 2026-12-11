@@ -267,11 +267,21 @@ type AutomationSchedule struct {
 	CatchUp string `json:"catchUp,omitempty"`
 }
 
+// AutomationTriggerFilters narrow the events of an event trigger. A webhook
+// trigger needs HookIDs: the webhooks that start the automation.
+// EventTypes limits it to requests whose JSON body has one of them in "type";
+// empty takes every request.
+type AutomationTriggerFilters struct {
+	HookIDs    []string `json:"hookIds,omitempty"`
+	EventTypes []string `json:"eventTypes,omitempty"`
+}
+
 // AutomationTriggerInput is a new automation's trigger. Source names the
-// kind; only "schedule" exists yet.
+// kind: "schedule", which needs Schedule, or "webhook", which needs Filters.
 type AutomationTriggerInput struct {
-	Source   string              `json:"source"`
-	Schedule *AutomationSchedule `json:"schedule,omitempty"`
+	Source   string                    `json:"source"`
+	Schedule *AutomationSchedule       `json:"schedule,omitempty"`
+	Filters  *AutomationTriggerFilters `json:"filters,omitempty"`
 }
 
 // AutomationAgentRun is an agent_run action's settings.
@@ -296,20 +306,12 @@ type AutomationDelegate struct {
 	SourceBranch string `json:"sourceBranch,omitempty"`
 }
 
-// AutomationNotify is a notify action's settings, shown in the desktop
-// notification; both may use event variables.
-type AutomationNotify struct {
-	Title   string `json:"title,omitempty"`
-	Message string `json:"message,omitempty"`
-}
-
 // AutomationActionInput is a new automation's action. Kind names it:
-// "agent_run", "delegate" or "notify"; its settings field is set.
+// "agent_run" or "delegate"; its settings field is set.
 type AutomationActionInput struct {
 	Kind     string              `json:"kind"`
 	AgentRun *AutomationAgentRun `json:"agentRun,omitempty"`
 	Delegate *AutomationDelegate `json:"delegate,omitempty"`
-	Notify   *AutomationNotify   `json:"notify,omitempty"`
 }
 
 // AutomationCreateParams creates an automation that runs on this daemon's
@@ -330,8 +332,10 @@ type AutomationSchedulePatch struct {
 }
 
 // AutomationTriggerPatch changes the trigger's settings, not its kind.
+// Filters replace the old ones.
 type AutomationTriggerPatch struct {
-	Schedule *AutomationSchedulePatch `json:"schedule,omitempty"`
+	Schedule *AutomationSchedulePatch  `json:"schedule,omitempty"`
+	Filters  *AutomationTriggerFilters `json:"filters,omitempty"`
 }
 
 // AutomationAgentRunPatch changes an agent_run action; nil fields are kept.
@@ -345,12 +349,11 @@ type AutomationAgentRunPatch struct {
 }
 
 // AutomationActionPatch changes the action. Kind changes its kind; the
-// settings of delegate and notify replace the old ones.
+// settings of delegate replace the old ones.
 type AutomationActionPatch struct {
 	Kind     *string                  `json:"kind,omitempty"`
 	AgentRun *AutomationAgentRunPatch `json:"agentRun,omitempty"`
 	Delegate *AutomationDelegate      `json:"delegate,omitempty"`
-	Notify   *AutomationNotify        `json:"notify,omitempty"`
 }
 
 // AutomationUpdateParams changes an automation; nil fields are kept.

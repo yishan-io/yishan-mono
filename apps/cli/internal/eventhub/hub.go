@@ -16,16 +16,35 @@ const eventRetention = 30 * 24 * time.Hour
 // errorCodeNoAction marks a run whose rule names an action this daemon lacks.
 const errorCodeNoAction = "ACTION_UNAVAILABLE"
 
-// PlanFunc builds the run of one matched rule; busy reports a pending or
-// running run of the rule for the event's subject.
-type PlanFunc func(rule Rule, busy bool) Run
+// FilterFunc reports whether the filters of rule let event through. It runs
+// inside the ingest transaction, so it must only look at its arguments.
+type FilterFunc func(rule Rule, event Event) (bool, error)
+
+// Activity is what a rule did for an event's subject before the event.
+type Activity struct {
+	// Busy reports a pending or running run.
+	Busy bool
+	// ShortRuns and LongRuns count the runs of the event's source created
+	// within the loop guard's windows; skipped runs are not counted.
+	ShortRuns, LongRuns int
+}
+
+// Planner decides which matched rules get a run, and builds it.
+type Planner struct {
+	// Matches applies a rule's filters; a rule it refuses gets no run.
+	Matches func(rule Rule) bool
+	// ShortSince and LongSince start the windows Activity counts runs in.
+	ShortSince, LongSince time.Time
+	// Plan builds the run of a rule.
+	Plan func(rule Rule, activity Activity) Run
+}
 
 // Store persists events, rules and runs.
 type Store interface {
 	// Ingest stores event unless its dedupe key is known, then, in the same
-	// transaction, inserts the run plan builds for each matched rule. It
+	// transaction, inserts the run planner builds for each matched rule. It
 	// reports false for a known event.
-	Ingest(ctx context.Context, event Event, plan PlanFunc) (bool, []Run, error)
+	Ingest(ctx context.Context, event Event, planner Planner) (bool, []Run, error)
 	GetRule(ctx context.Context, ruleID string) (Rule, error)
 	StartRun(ctx context.Context, runID string, at time.Time) (bool, error)
 	CompleteRun(ctx context.Context, runID string, result Result, at time.Time) error
@@ -43,6 +62,9 @@ type Deps struct {
 	Store Store
 	// Actions maps a rule's action kind to the code that runs it.
 	Actions map[string]Action
+	// Filters maps a source to the code that applies the filters of its
+	// rules. The rules of a source without one match every event.
+	Filters map[string]FilterFunc
 	// NodeID identifies this daemon; its runs are recovered at start.
 	NodeID string
 	// Changed reports that runs of a rule were created, started or finished.
@@ -86,11 +108,11 @@ func (h *Hub) Start() error {
 }
 
 // Ingest stores event, applies the policies to every matched rule and
-// starts the runs that were not skipped. A known dedupe key starts nothing
-// and returns no runs.
-func (h *Hub) Ingest(ctx context.Context, event Event) ([]Run, error) {
+// starts the runs that were not skipped. A known dedupe key is a duplicate:
+// it starts nothing. After an error, nothing was stored.
+func (h *Hub) Ingest(ctx context.Context, event Event) (Ingested, error) {
 	if event.DedupeKey == "" {
-		return nil, ErrMissingDedupeKey
+		return Ingested{}, ErrMissingDedupeKey
 	}
 	now := h.now()
 	event.ID = uuid.Must(uuid.NewV7()).String()
@@ -98,11 +120,13 @@ func (h *Hub) Ingest(ctx context.Context, event Event) ([]Run, error) {
 	if event.OccurredAt == "" {
 		event.OccurredAt = event.ReceivedAt
 	}
-	inserted, runs, err := h.deps.Store.Ingest(ctx, event, func(rule Rule, busy bool) Run {
-		return newRun(rule, event, busy, now)
+	inserted, runs, err := h.deps.Store.Ingest(ctx, event, Planner{
+		Matches:    func(rule Rule) bool { return h.matches(rule, event) },
+		ShortSince: now.Add(-loopGuardShortWindow), LongSince: now.Add(-loopGuardLongWindow),
+		Plan: func(rule Rule, activity Activity) Run { return newRun(rule, event, activity, now) },
 	})
 	if err != nil || !inserted {
-		return nil, err
+		return Ingested{Duplicate: err == nil}, err
 	}
 	for _, run := range runs {
 		h.changed(run.RuleID)
@@ -110,11 +134,26 @@ func (h *Hub) Ingest(ctx context.Context, event Event) ([]Run, error) {
 			h.launch(run)
 		}
 	}
-	return runs, nil
+	return Ingested{Runs: runs}, nil
 }
 
-func newRun(rule Rule, event Event, busy bool, now time.Time) Run {
-	status, reason := decide(rule, event, busy)
+// matches applies the filters of rule, unless event is addressed to it.
+// Filters that cannot be read match nothing.
+func (h *Hub) matches(rule Rule, event Event) bool {
+	filter := h.deps.Filters[event.Source]
+	if filter == nil || event.RuleID != "" {
+		return true
+	}
+	matched, err := filter(rule, event)
+	if err != nil {
+		log.Warn().Err(err).Str("ruleId", rule.ID).Msg("rule filters cannot be read; the rule does not match")
+		return false
+	}
+	return matched
+}
+
+func newRun(rule Rule, event Event, activity Activity, now time.Time) Run {
+	status, reason := decide(rule, event, activity)
 	run := Run{
 		ID: uuid.Must(uuid.NewV7()).String(), RuleID: rule.ID, EventID: event.ID,
 		ProjectID: rule.ProjectID, NodeID: rule.NodeID, Subject: event.Subject, Status: status,

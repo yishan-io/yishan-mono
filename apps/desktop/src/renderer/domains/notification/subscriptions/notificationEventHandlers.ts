@@ -24,8 +24,8 @@ const RUN_NOTIFICATIONS: Record<NotifiedState, { eventType: NotificationEventTyp
 const AGENT_NAMES: Record<string, string> = { ys: "ys", claude: "Claude Code" };
 
 /**
- * Records agent status, marks workspaces unread and shows notifications when an agent run changes or an
- * automation notifies; returns the teardown. `subscribe` is faked in tests.
+ * Records agent status, marks workspaces unread and shows notifications when an agent run changes; returns the
+ * teardown. `subscribe` is faked in tests.
  */
 export function startNotificationEventHandlers(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
   const recent = new Set<string>();
@@ -36,25 +36,13 @@ export function startNotificationEventHandlers(subscribe: SubscribeDaemonEvent =
     return false;
   };
 
-  const stopRuns = subscribe("agent.run.changed", (event) => {
+  return subscribe("agent.run.changed", (event) => {
     recordAgentStatus(event);
     if (event.state === "started" || isRepeat(`${event.sessionId}|${event.state}`)) return;
     const { tone } = RUN_NOTIFICATIONS[event.state];
     if (event.workspaceId) workspaceStore.getState().markUnread(event.workspaceId, tone);
     void notifyRun(event, event.state).catch((error: unknown) => console.error("Failed to show notification", error));
   });
-
-  const stopAutomations = subscribe("automation.notification", ({ runId, title, body }) => {
-    if (isRepeat(runId)) return;
-    void showNotification({ eventType: "automation", title, body: body || undefined }).catch((error: unknown) =>
-      console.error("Failed to show notification", error),
-    );
-  });
-
-  return () => {
-    stopRuns();
-    stopAutomations();
-  };
 }
 
 /** Shows a run's notification unless the user is looking at its session. */

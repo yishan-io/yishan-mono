@@ -21,15 +21,12 @@ func newTransport(cfg Config, st stores, in infra, svc *services) transport {
 	router := rpc.NewRouter()
 	server := rpc.NewServer(appHandler{router: router})
 	server.BinaryFrameHandler = svc.Terminals
-	var tokens relay.TokenSource
-	if cfg.Session != nil {
-		tokens = cfg.Session
-	}
 	settings := relaySettings{store: st.Preferences}
 	relayClient := relay.NewClient(relay.ClientConfig{
-		Session: tokens, NodeID: cfg.NodeID, Enabled: cfg.RelayEnabled, URL: cfg.RelayURL,
+		Session: relayTokens(cfg), NodeID: cfg.NodeID, Enabled: cfg.RelayEnabled, URL: cfg.RelayURL,
 		StaticToken: cfg.RelayToken, Server: server,
 		Settings: settings, RemoteAccess: settings.loadRemoteAccess(context.Background()),
+		OnEvent: receiveHookEvents(svc.Webhooks),
 	})
 	registerMethods(router, svc, cfg.Session, in.Events, relayClient)
 	return transport{

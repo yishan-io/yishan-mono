@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "clean:wrangler": "node -e \"require('node:fs').rmSync('.wrangler', { recursive: true, force: true })\"",
-    "dev:worker": "bun run clean:wrangler && wrangler dev",
+    "dev:worker": "wrangler dev",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "deploy:worker": "wrangler deploy"

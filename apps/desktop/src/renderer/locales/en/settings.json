@@ -32,7 +32,8 @@
       "daemon": "Daemon",
       "cli": "Command Line Tools",
       "terminal": "Terminal Sessions",
-      "account": "Cloud Account"
+      "account": "Cloud Account",
+      "eventSources": "Event Sources"
     },
     "account": {
       "title": "Cloud account (optional)",
@@ -826,6 +827,58 @@
         "description": "Create and edit the Markdown templates new Local Tasks start from, and pick the one agents use."
       }
     },
-    "renderError": "Something went wrong while rendering {{section}}."
+    "renderError": "Something went wrong while rendering {{section}}.",
+    "eventSources": {
+      "copy": "Copy {{name}}",
+      "copied": "Copied",
+      "webhooks": {
+        "title": "Webhooks",
+        "description": "A webhook is a URL that another service or a script sends signed requests to. An automation with a Webhook trigger starts when one arrives on this computer.",
+        "add": "New webhook",
+        "name": "Name",
+        "empty": "No webhooks yet.",
+        "created": "Created {{date}}",
+        "howToSend": "How to send"
+      },
+      "create": {
+        "title": "New webhook",
+        "label": "Name",
+        "labelPlaceholder": "CI build finished",
+        "labelHelp": "Say who sends to it. Automations show this name.",
+        "submit": "Create"
+      },
+      "details": {
+        "url": "URL",
+        "secret": "Secret",
+        "secretOnce": "Copy the secret now. It is not shown again; if you lose it, revoke this webhook and create a new one.",
+        "saved": "I saved the secret",
+        "signing": "Sign the raw request body with HMAC-SHA256 and the secret, and send the hex digest in the X-Yishan-Signature-256 header. A request without a valid signature is refused.",
+        "example": "Example",
+        "deliveryHelp": "Put the event type in \"type\" in the JSON body, so an automation can choose which ones start it. X-Yishan-Delivery is optional: requests with the same value count as one, so a retry does not start a second run."
+      },
+      "revoke": {
+        "title": "Revoke webhook?",
+        "description": "The URL of \"{{name}}\" stops working at once. This cannot be undone.",
+        "usedBy": "It no longer starts: {{names}}",
+        "confirm": "Revoke"
+      },
+      "needs": {
+        "unavailable": {
+          "message": "Webhooks need the Yishan relay, which is not set up in this build."
+        },
+        "signIn": {
+          "message": "Webhooks reach this computer through the Yishan relay. Sign in to your cloud account to use them.",
+          "action": "Sign in"
+        },
+        "remoteAccess": {
+          "message": "Remote access is off, so requests to your webhooks do not reach this computer.",
+          "action": "Open Daemon settings"
+        },
+        "connection": {
+          "message": "This computer cannot connect to the relay, so requests to your webhooks do not arrive.",
+          "action": "See details"
+        }
+      }
+    }
   }
 }

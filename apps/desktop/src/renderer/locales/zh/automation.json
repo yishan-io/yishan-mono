@@ -39,7 +39,8 @@
       "notRun": "这次运行被跳过，没有启动智能体。",
       "skipReason": {
         "still_running": "已跳过：上一次运行还没结束。",
-        "inactive": "已跳过：自动化已暂停。"
+        "inactive": "已跳过：自动化已暂停。",
+        "loop_guard": "已跳过以防止循环：同一来源在最近 10 分钟内已启动过一次运行，或 24 小时内已启动 5 次。"
       },
       "openWorkspace": "打开工作区 {{name}}",
       "workspaceGone": "这次运行的工作区已不存在。"
@@ -63,10 +64,9 @@
         "updatedAt": "更新时间",
         "action": "动作",
         "agent": "Agent",
-        "sourceBranch": "源分支",
-        "notifyTitle": "通知标题",
-        "notifyMessage": "通知内容"
-      }
+        "sourceBranch": "源分支"
+      },
+      "allEventTypes": "全部事件类型"
     },
     "delete": {
       "title": "删除自动化？",
@@ -136,21 +136,22 @@
       },
       "insertVariable": "插入变量",
       "action": "动作",
-      "unsupportedTrigger": "此版本无法编辑这个触发，除非改选其他触发，否则保持不变。",
+      "unsupportedTrigger": "此版本无法编辑这个触发，它会保持不变。",
       "unsupportedAction": "此版本无法编辑这个动作，除非改选其他动作，否则保持不变。",
       "delegatePromptHint": "交给新工作区里的 Agent",
       "sourceBranch": "源分支",
       "sourceBranchHelp": "新工作区是从这个分支创建的 worktree。",
-      "notifyTitle": "标题",
-      "notifyMessage": "内容",
-      "notifyHelp": "在这台电脑上显示为通知。手机上只显示自动化的名称。",
       "problem": {
         "prompt": "需要填写提示词。",
         "delegateAgent": "委派的 Agent 只能是 Yishan Agent 或 Claude Code。",
-        "branch": "分支名太长。",
-        "notify": "需要标题或内容。",
-        "notifyLength": "标题或内容太长。"
-      }
+        "branch": "分支名太长。"
+      },
+      "webhooks": "Webhook",
+      "webhooksHelp": "发到这些 Webhook 的请求会启动自动化。",
+      "noWebhooks": "还没有 Webhook，请在“设置 → 事件来源”中新建。",
+      "eventTypes": "事件类型",
+      "eventTypesPlaceholder": "全部",
+      "eventTypesHelp": "只有 JSON 请求体的 \"type\" 是其中之一时才启动运行。留空则每条请求都启动。"
     },
     "schedule": {
       "custom": "自定义时间",
@@ -161,13 +162,16 @@
     },
     "trigger": {
       "schedule": "定时",
-      "unsupported": "不支持的触发（{{name}}）"
+      "unsupported": "不支持的触发（{{name}}）",
+      "webhook": "Webhook",
+      "revokedWebhook": "已撤销的 Webhook"
     },
     "event": {
       "source": {
         "schedule": "定时",
         "manual": "立即运行",
-        "test": "测试"
+        "test": "测试",
+        "webhook": "Webhook"
       },
       "startedBy": "由{{source}}于 {{time}} 触发",
       "replayOf": "重放事件 {{id}}",
@@ -175,7 +179,11 @@
       "hidePrompt": "隐藏提示词",
       "payload": {
         "title": "标题",
-        "occurredAt": "时间"
+        "occurredAt": "时间",
+        "hook": "Webhook",
+        "contentType": "内容类型",
+        "body": "请求体",
+        "type": "事件类型"
       }
     },
     "test": {
@@ -185,8 +193,7 @@
     "action": {
       "kind": {
         "agent_run": "在项目中运行 Agent",
-        "delegate": "委派到新工作区",
-        "notify": "通知我"
+        "delegate": "委派到新工作区"
       },
       "unsupported": "不支持的动作（{{name}}）"
     }

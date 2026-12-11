@@ -7,7 +7,6 @@ import (
 	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/automation"
 	"yishan/apps/cli/internal/automation/actions/delegation"
-	"yishan/apps/cli/internal/automation/actions/notification"
 	"yishan/apps/cli/internal/automation/actions/runagent"
 	"yishan/apps/cli/internal/automation/sources/schedule"
 	"yishan/apps/cli/internal/eventhub"
@@ -21,11 +20,11 @@ type localHub struct {
 	schedule *schedule.Source
 }
 
-// newEventHub composes the event hub, its schedule source and the
-// automation service on top. It is built before the Yishan agent, whose
+// newEventHub composes the event hub, its sources and, on top, the
+// automation and webhook services. It is built before the Yishan agent, whose
 // automation tools use the service, and started by startEventHub once the
 // agent is.
-func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *automation.Service, error) {
+func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, error) {
 	agents := scheduledAgents{
 		// The rule's timeout reaches the runner as ctx's deadline.
 		cli: agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true},
@@ -33,7 +32,7 @@ func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *aut
 	}
 	changed := publishAutomationChange(in.Events)
 	hub := eventhub.New(eventhub.Deps{
-		Store: st.Hub, NodeID: cfg.NodeID,
+		Store: st.Hub, NodeID: cfg.NodeID, Filters: automation.Filters,
 		Actions: hubActions(in, svc, runagent.New(runagent.Deps{
 			ProjectPath: primaryPath(st, cfg.NodeID), RunAgent: agents.run,
 		})),
@@ -45,25 +44,26 @@ func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, *aut
 	})
 	source, err := schedule.New(schedule.Deps{Store: st.Hub, Ingest: hub.Ingest, NodeID: cfg.NodeID})
 	if err != nil {
-		return localHub{}, nil, fmt.Errorf("compose the schedule source: %w", err)
+		return localHub{}, fmt.Errorf("compose the schedule source: %w", err)
 	}
-	automations := automation.NewService(automation.Deps{
+	svc.Webhooks = newWebhooks(cfg, st, hub)
+	svc.Automations = automation.NewService(automation.Deps{
 		Store: st.Hub, NodeID: cfg.NodeID, Ingest: hub.Ingest, ScheduleChanged: source.Refresh, Changed: changed,
+		HookExists: svc.Webhooks.Exists,
 		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
 			_, ok, err := svc.Projects.Project(ctx, projectID)
 			return ok, err
 		},
 	})
-	return localHub{hub: hub, schedule: source}, automations, nil
+	return localHub{hub: hub, schedule: source}, nil
 }
 
 // hubActions are the actions automations can take.
 func hubActions(in infra, svc *services, agentRun eventhub.Action) map[string]eventhub.Action {
 	workspaces := delegateWorkspaces{workspaces: svc.Workspaces, events: in.Events}
 	return map[string]eventhub.Action{
-		runagent.Kind:     agentRun,
-		delegation.Kind:   delegation.New(delegation.Deps{Create: workspaces.create}),
-		notification.Kind: notification.New(in.Events),
+		runagent.Kind:   agentRun,
+		delegation.Kind: delegation.New(delegation.Deps{Create: workspaces.create}),
 	}
 }
 

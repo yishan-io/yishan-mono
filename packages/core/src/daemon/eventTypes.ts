@@ -47,14 +47,6 @@ export type DaemonEvents = {
     state: AgentRunState;
     occurredAt: string;
   };
-  /** An automation's notify action ran; the desktop shows its title and body. */
-  "automation.notification": {
-    automationId: string;
-    automationName: string;
-    runId: string;
-    title: string;
-    body: string;
-  };
   "git.changed": {
     workspaceId?: string;
     workspaceWorktreePath: string;

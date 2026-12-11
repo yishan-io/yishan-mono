@@ -76,11 +76,11 @@ func (h *testHub) ingest(t *testing.T, event eventhub.Event) []eventhub.Run {
 	if event.Source == "" {
 		event.Source, event.Type = "pr", "pr.happened"
 	}
-	runs, err := h.hub.Ingest(context.Background(), event)
+	ingested, err := h.hub.Ingest(context.Background(), event)
 	if err != nil {
 		t.Fatalf("ingest %s: %v", event.DedupeKey, err)
 	}
-	return runs
+	return ingested.Runs
 }
 
 func (h *testHub) awaitStart(t *testing.T) string {
@@ -124,8 +124,10 @@ func TestIngest_ReplayedEventStartsNoSecondRun(t *testing.T) {
 	event := eventhub.Event{Subject: "s", RuleID: "rule", DedupeKey: "delivery-1"}
 	run := onlyRun(t, h.ingest(t, event))
 	h.awaitStart(t)
-	if replayed := h.ingest(t, event); len(replayed) != 0 {
-		t.Fatalf("replay started %#v", replayed)
+	event.Source, event.Type = "pr", "pr.happened"
+	replayed, err := h.hub.Ingest(context.Background(), event)
+	if err != nil || !replayed.Duplicate || len(replayed.Runs) != 0 {
+		t.Fatalf("replay = %#v, %v; want a duplicate without runs", replayed, err)
 	}
 	close(h.action.release)
 	if got := h.awaitFinished(t, run.ID); got != "succeeded:" {

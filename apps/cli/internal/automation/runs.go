@@ -33,23 +33,36 @@ func (s *Service) ListRuns(ctx context.Context, req rpc.AutomationListRunsParams
 }
 
 // RecentEvents returns the recent events of the automation's trigger that a
-// test can replay. Events addressed to one automation, such as schedule
-// ticks, are not among them.
+// test can replay: those its filters let through. Events addressed to one
+// automation, such as schedule ticks, are not among them.
 func (s *Service) RecentEvents(ctx context.Context, req rpc.AutomationListRunsParams) ([]Event, error) {
-	automation, _, err := s.stored(ctx, req.AutomationID)
+	automation, rule, err := s.stored(ctx, req.AutomationID)
 	if err != nil {
 		return nil, err
 	}
-	events, err := s.deps.Store.RecentEvents(ctx, automation.Trigger.Source, automation.Trigger.Type,
-		listLimit(req.Limit))
+	// Filtered here, so events of other webhooks do not take up the limit.
+	events, err := s.deps.Store.RecentEvents(ctx, automation.Trigger.Source, automation.Trigger.Type, maxListLimit)
 	if err != nil {
 		return nil, err
 	}
-	result := make([]Event, 0, len(events))
+	limit := listLimit(req.Limit)
+	result := make([]Event, 0, limit)
 	for _, event := range events {
-		result = append(result, eventOf(event))
+		if len(result) < limit && passesFilters(rule, event) {
+			result = append(result, eventOf(event))
+		}
 	}
 	return result, nil
+}
+
+// passesFilters reports whether the hub would let event start rule.
+func passesFilters(rule eventhub.Rule, event eventhub.Event) bool {
+	filter := Filters[event.Source]
+	if filter == nil {
+		return true
+	}
+	matched, err := filter(rule, event)
+	return err == nil && matched
 }
 
 // RunNow sends a manual event to the automation; the hub records the run
@@ -69,7 +82,7 @@ func (s *Service) RunNow(ctx context.Context, req rpc.AutomationRefParams) (RunN
 // it) that keeps the original's type, subject and payload and names the
 // original; like a manual run, it runs whatever the automation's status.
 func (s *Service) Test(ctx context.Context, req rpc.AutomationTestParams) (RunNowResult, error) {
-	automation, _, err := s.stored(ctx, req.AutomationID)
+	automation, rule, err := s.stored(ctx, req.AutomationID)
 	if err != nil {
 		return RunNowResult{}, err
 	}
@@ -78,7 +91,7 @@ func (s *Service) Test(ctx context.Context, req rpc.AutomationTestParams) (RunNo
 		return RunNowResult{}, toRPCError(err, automation.ID)
 	}
 	if original.RuleID != "" || original.Source != automation.Trigger.Source ||
-		original.Type != automation.Trigger.Type {
+		original.Type != automation.Trigger.Type || !passesFilters(rule, original) {
 		return RunNowResult{}, invalidParams("event " + original.ID + " is not a recent event of this " +
 			"automation's trigger; list them with automation.recentEvents")
 	}
@@ -100,14 +113,14 @@ func (s *Service) ingest(ctx context.Context, automationID string, event eventhu
 	event.RuleID = automationID
 	event.DedupeKey = event.Source + ":" + uuid.Must(uuid.NewV7()).String()
 	event.OccurredAt = eventhub.FormatTime(s.now())
-	runs, err := s.deps.Ingest(ctx, event)
+	ingested, err := s.deps.Ingest(ctx, event)
 	if err != nil {
 		return RunNowResult{}, err
 	}
-	if len(runs) == 0 {
+	if len(ingested.Runs) == 0 {
 		return RunNowResult{}, toRPCError(ErrAutomationNotFound, automationID)
 	}
-	return RunNowResult{OK: true, Run: runOf(runs[0])}, nil
+	return RunNowResult{OK: true, Run: runOf(ingested.Runs[0])}, nil
 }
 
 func listLimit(limit int) int {

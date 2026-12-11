@@ -16,6 +16,7 @@ const mocked = vi.hoisted(() => ({
   listCliStatuses: vi.fn(async () => [] as unknown[]),
   listAgentModels: vi.fn(),
   triggerTypes: vi.fn(async () => [] as unknown[]),
+  listWebhooks: vi.fn(async () => [] as unknown[]),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -36,6 +37,8 @@ vi.mock("@renderer/transport/daemon", async () => {
     "cliTools.listStatuses": mocked.listCliStatuses,
     "agent.listModels": mocked.listAgentModels,
     "automation.triggerTypes": mocked.triggerTypes,
+    "webhook.list": mocked.listWebhooks,
+    "webhook.recentTypes": () => ["build.failed"],
   });
 });
 
@@ -174,29 +177,46 @@ describe("AutomationDialog", () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it("creates a scheduled automation that notifies me", async () => {
+  it("creates an automation a webhook starts, without offering to run an agent in the project", async () => {
     sessionStore.setState({ daemonId: "node-daemon" });
     workspaceStore.setState({ activeProjectId: "project-2" });
     mocked.createAutomation.mockResolvedValue(makeAutomation({ id: "a-new" }));
+    mocked.listWebhooks.mockResolvedValue([{ id: "hook-1", label: "CI", url: "https://relay.test/h", createdAt: "" }]);
     renderDialog();
 
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "automation.form.action" }));
-    fireEvent.click(screen.getByRole("option", { name: "automation.action.kind.notify" }));
-    fireEvent.change(screen.getByPlaceholderText("automation.form.namePlaceholder"), { target: { value: "Ping me" } });
+    fireEvent.click(screen.getByRole("button", { name: "automation.trigger.webhook" }));
+    fireEvent.change(screen.getByPlaceholderText("automation.form.namePlaceholder"), { target: { value: "Fix CI" } });
+    fireEvent.change(screen.getByPlaceholderText("automation.form.promptPlaceholder"), { target: { value: "Look" } });
 
-    // A notification needs a title or a message: not savable yet.
-    expect(screen.getByRole("button", { name: "automation.form.submit" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.change(screen.getByLabelText("automation.form.notifyTitle"), { target: { value: "Done" } });
-    fireEvent.click(screen.getByRole("button", { name: "automation.form.submit" }));
+    // Delegating is all a webhook can start, so there is nothing to pick.
+    const action = screen.getByRole("combobox", { name: "automation.form.action" });
+    expect(action.textContent).toBe("automation.action.kind.delegate");
+    expect(action.getAttribute("aria-disabled")).toBe("true");
+
+    const webhooks = screen.getByLabelText("automation.form.webhooks");
+    await waitFor(() => expect(webhooks.hasAttribute("disabled")).toBe(false));
+    fireEvent.mouseDown(webhooks);
+    fireEvent.click(await screen.findByRole("option", { name: "CI" }));
+    fireEvent.blur(webhooks);
+
+    // One type is picked from those received lately; the other is typed and left in the field.
+    const eventTypes = screen.getByLabelText("automation.form.eventTypes");
+    fireEvent.mouseDown(eventTypes);
+    fireEvent.click(await screen.findByRole("option", { name: "build.failed" }));
+    fireEvent.change(eventTypes, { target: { value: " deploy.failed " } });
+    fireEvent.blur(eventTypes);
+    fireEvent.click(screen.getByRole("button", { name: "automation.form.submit", hidden: true }));
 
     await waitFor(() => {
-      expect(mocked.createAutomation).toHaveBeenCalledWith({
-        name: "Ping me",
-        projectId: "project-2",
-        nodeId: "node-daemon",
-        trigger: expect.objectContaining({ source: "schedule" }),
-        action: { kind: "notify", notify: { title: "Done" } },
-      });
+      expect(mocked.createAutomation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          trigger: {
+            source: "webhook",
+            filters: { hookIds: ["hook-1"], eventTypes: ["build.failed", "deploy.failed"] },
+          },
+          action: expect.objectContaining({ kind: "delegate" }),
+        }),
+      );
     });
   });
 });

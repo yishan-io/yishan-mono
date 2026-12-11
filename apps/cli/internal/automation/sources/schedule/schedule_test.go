@@ -31,9 +31,9 @@ func newSourceHarness(t *testing.T) *sourceHarness {
 	h := &sourceHarness{store: store.NewHub(database), now: time.Date(2026, 11, 28, 10, 0, 30, 0, time.UTC)}
 	source, err := New(Deps{
 		Store: h.store, NodeID: "node-1", Now: func() time.Time { return h.now },
-		Ingest: func(_ context.Context, event eventhub.Event) ([]eventhub.Run, error) {
+		Ingest: func(_ context.Context, event eventhub.Event) (eventhub.Ingested, error) {
 			h.ticks = append(h.ticks, event)
-			return nil, nil
+			return eventhub.Ingested{}, nil
 		},
 	})
 	if err != nil {

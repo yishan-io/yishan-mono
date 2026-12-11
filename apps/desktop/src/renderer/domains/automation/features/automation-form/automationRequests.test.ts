@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeAutomation } from "../../testing/automationFixtures.testUtils";
-import { type AutomationDraft, initialDraft } from "./automationDraft";
+import { type AutomationDraft, initialDraft, triggerChange } from "./automationDraft";
 import { toCreateParams, toUpdateParams } from "./automationRequests";
 import { actionProblem, isDraftComplete } from "./automationValidation";
 
@@ -32,9 +32,16 @@ describe("toCreateParams", () => {
     });
   });
 
-  it("sends a notify action without empty fields", () => {
-    expect(toCreateParams(draftOf({ actionKind: "notify", notifyTitle: "Stand-up" }), "p", "n", 5)).toMatchObject({
-      action: { kind: "notify", notify: { title: "Stand-up", message: undefined } },
+  it("sends a webhook trigger with its webhooks, once one is chosen", () => {
+    const schedule = draftOf({ prompt: "Read the failure" });
+    const draft = { ...schedule, ...triggerChange(schedule, { source: "webhook", type: "webhook.received" }) };
+
+    expect(isDraftComplete(draft, "p")).toBe(false);
+    expect(isDraftComplete({ ...draft, hookIds: ["hook-1"] }, "p")).toBe(true);
+    // An event from outside cannot start an agent in the project's checkout, so the action became a delegate.
+    expect(toCreateParams({ ...draft, hookIds: ["hook-1"] }, "p", "n", 5)).toMatchObject({
+      trigger: { source: "webhook", filters: { hookIds: ["hook-1"], eventTypes: [] } },
+      action: { kind: "delegate" },
     });
   });
 
@@ -70,24 +77,19 @@ describe("toUpdateParams", () => {
     expect(isDraftComplete({ ...start, name: "Renamed" }, "project-1")).toBe(true);
   });
 
-  it("replaces the settings of a changed notify action", () => {
+  it("renames an automation of a revoked webhook without sending its trigger, which the daemon would refuse", () => {
     const start = initialDraft(
-      makeAutomation({ action: { kind: "notify", notify: { title: "Old", message: "Old text" } } }),
+      makeAutomation({
+        trigger: { source: "webhook", type: "webhook.received", filters: { hookIds: ["revoked"] } },
+        action: { kind: "delegate", delegate: { agentKind: "ys", prompt: "Look", sourceBranch: "main" } },
+      }),
       "p",
     );
-    expect(toUpdateParams({ ...start, notifyMessage: "" }, start, 5).action).toEqual({
-      kind: "notify",
-      notify: { title: "Old", message: undefined },
-    });
+    expect(toUpdateParams({ ...start, name: "Renamed" }, start, 5)).toEqual({ name: "Renamed" });
   });
 });
 
 describe("actionProblem", () => {
-  it("mirrors the daemon: a notification needs a title or a message", () => {
-    expect(actionProblem(draftOf({ actionKind: "notify" }))).toBe("automation.form.problem.notify");
-    expect(actionProblem(draftOf({ actionKind: "notify", notifyMessage: "x" }))).toBeNull();
-  });
-
   it("needs a prompt for an agent run or a delegate, and a delegated agent must be ys or claude", () => {
     expect(actionProblem(draftOf({ actionKind: "delegate" }))).toBe("automation.form.problem.prompt");
     expect(actionProblem(draftOf({ actionKind: "delegate", prompt: "x", agentKind: "opencode" }))).toBe(

@@ -8,7 +8,6 @@ import (
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/agent/runstate"
-	"yishan/apps/cli/internal/automation/actions/notification"
 	eventbus "yishan/apps/cli/internal/events"
 )
 
@@ -120,16 +119,4 @@ func TestNotifierStaysQuietWhileDisabledOrAtTheDesk(t *testing.T) {
 	h.idle.Store(int64(30 * time.Second))
 	h.publish(agentkind.Yishan, "ws-1", "chat-2", runstate.Waiting)
 	h.expectNone(t)
-}
-
-func TestNotifierPushesAnAutomationNotificationByName(t *testing.T) {
-	h := startHarness(t)
-	h.hub.Publish(eventbus.Event{Topic: eventbus.TopicAutomationNotification, Payload: notification.Notification{
-		AutomationID: "a1", AutomationName: "Nightly\nreview", RunID: "r1", Title: "secret title", Body: "secret",
-	}})
-	got := h.expectSent(t)
-	want := Notification{Event: EventAutomation, NodeID: "node-1", AutomationName: "Nightly review"}
-	if got != want {
-		t.Fatalf("sent %+v, want %+v", got, want)
-	}
 }

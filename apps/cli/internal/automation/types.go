@@ -5,8 +5,8 @@ import (
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/automation/actions/delegation"
-	"yishan/apps/cli/internal/automation/actions/notification"
 	"yishan/apps/cli/internal/automation/actions/runagent"
+	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -32,9 +32,9 @@ const (
 // Trigger sources and action kinds an automation can have.
 const (
 	TriggerSchedule = eventhub.SourceSchedule
+	TriggerWebhook  = webhook.Source
 	ActionAgentRun  = runagent.Kind
 	ActionDelegate  = delegation.Kind
-	ActionNotify    = notification.Kind
 )
 
 // DefaultAgentKind is the agent used when an automation names none.
@@ -65,11 +65,12 @@ type Automation struct {
 }
 
 // Trigger is what starts an automation. Source and Type name the events it
-// takes; one settings field per source is set.
+// takes; a schedule has Schedule, an event trigger has Filters.
 type Trigger struct {
-	Source   string    `json:"source"`
-	Type     string    `json:"type"`
-	Schedule *Schedule `json:"schedule,omitempty"`
+	Source   string                        `json:"source"`
+	Type     string                        `json:"type"`
+	Schedule *Schedule                     `json:"schedule,omitempty"`
+	Filters  *rpc.AutomationTriggerFilters `json:"filters,omitempty"`
 }
 
 // Schedule is a schedule trigger's settings.
@@ -84,7 +85,6 @@ type Action struct {
 	Kind     string                  `json:"kind"`
 	AgentRun *AgentRun               `json:"agentRun,omitempty"`
 	Delegate *rpc.AutomationDelegate `json:"delegate,omitempty"`
-	Notify   *rpc.AutomationNotify   `json:"notify,omitempty"`
 }
 
 // AgentRun is an agent_run action's settings.
@@ -124,8 +124,8 @@ type Run struct {
 	ProjectID    string `json:"projectId"`
 	NodeID       string `json:"nodeId"`
 	Status       string `json:"status"`
-	// SkipReason says why a skipped run did not run: "still_running" or
-	// "inactive".
+	// SkipReason says why a skipped run did not run: "still_running",
+	// "inactive" or "loop_guard".
 	SkipReason *string `json:"skipReason"`
 	Event      Event   `json:"event"`
 	// Prompt is the prompt the agent ran, after event variables.
@@ -175,4 +175,16 @@ var triggerTypes = []TriggerType{{
 		Name:        "event.occurredAt",
 		Description: "When the run was due (manual and test runs: when they were started), UTC, ISO 8601.",
 	}},
+}, {
+	Source: webhook.Source, Type: webhook.Type,
+	Variables: []Variable{
+		{Name: "event.body", Description: "The request body (its first 32 KiB), quoted as untrusted data in prompts."},
+		{Name: "event.type", Description: "The event type: \"type\" in the JSON body."},
+		{Name: "event.contentType", Description: "The content type of the request body."},
+		{Name: "event.hook", Description: "The label of the webhook that received the request."},
+		{Name: "event.occurredAt", Description: "When the request was received, UTC, ISO 8601."},
+	},
 }}
+
+// Filters are the hub's filters by trigger source.
+var Filters = map[string]eventhub.FilterFunc{webhook.Source: webhook.Matches}

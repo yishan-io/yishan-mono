@@ -6,14 +6,8 @@ const defaults = {
   osEnabled: true,
   soundEnabled: true,
   volume: 1,
-  enabledEventTypes: ["run-finished", "run-failed", "pending-question", "pull-request", "automation"],
-  eventSounds: {
-    "run-finished": "chime",
-    "run-failed": "alert",
-    "pending-question": "ping",
-    "pull-request": "pop",
-    automation: "zip",
-  },
+  enabledEventTypes: ["run-finished", "run-failed", "pending-question", "pull-request"],
+  eventSounds: { "run-finished": "chime", "run-failed": "alert", "pending-question": "ping", "pull-request": "pop" },
 };
 
 describe("notificationPreference", () => {
@@ -27,7 +21,7 @@ describe("notificationPreference", () => {
         enabled: false,
         volume: 4,
         enabledEventTypes: [],
-        eventSounds: { "run-failed": "zip", "run-finished": "gone", "pull-request": "pop", automation: "zip" },
+        eventSounds: { "run-failed": "zip", "run-finished": "gone", "pull-request": "pop" },
       }),
     ).toEqual({
       ...defaults,
@@ -39,6 +33,6 @@ describe("notificationPreference", () => {
 
   it("turns on event types added since the settings were saved", () => {
     const saved = { enabledEventTypes: ["run-failed"], eventSounds: { "run-failed": "zip" } };
-    expect(notificationPreference.parse(saved).enabledEventTypes).toEqual(["run-failed", "pull-request", "automation"]);
+    expect(notificationPreference.parse(saved).enabledEventTypes).toEqual(["run-failed", "pull-request"]);
   });
 });

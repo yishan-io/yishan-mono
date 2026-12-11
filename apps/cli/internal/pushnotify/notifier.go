@@ -26,14 +26,12 @@ const (
 // chat content leaves the computer this way.
 type Notification struct {
 	Event         Event  `json:"event"`
-	AgentKind     string `json:"agentKind,omitempty"`
-	WorkspaceName string `json:"workspaceName,omitempty"`
+	AgentKind     string `json:"agentKind"`
+	WorkspaceName string `json:"workspaceName"`
 	ProjectName   string `json:"projectName,omitempty"`
 	NodeID        string `json:"nodeId"`
-	WorkspaceID   string `json:"workspaceId,omitempty"`
+	WorkspaceID   string `json:"workspaceId"`
 	SessionID     string `json:"sessionId,omitempty"`
-	// AutomationName names the automation of an EventAutomation push.
-	AutomationName string `json:"automationName,omitempty"`
 }
 
 // Deps is what the notifier reads and calls.
@@ -156,9 +154,6 @@ func (n *Notifier) send(ctx context.Context, found candidate) {
 // notification fills in the names and the session the phone opens; a
 // workspace that is gone sends nothing.
 func (n *Notifier) notification(ctx context.Context, found candidate) (Notification, bool) {
-	if found.event == EventAutomation {
-		return Notification{Event: EventAutomation, NodeID: n.deps.NodeID, AutomationName: found.automationName}, true
-	}
 	workspaceName, projectName, ok := n.deps.Names(ctx, found.workspaceID)
 	if !ok {
 		return Notification{}, false
