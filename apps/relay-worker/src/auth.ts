@@ -1,4 +1,5 @@
 import { verify } from "hono/jwt";
+import type { RelayEnv } from "./env";
 
 const ACCESS_TOKEN_TYPE = "access";
 const LEGACY_RELAY_TOKEN_TYPE = "relay";
@@ -49,4 +50,13 @@ export async function checkToken(token: string, settings: TokenSettings): Promis
     return { kind: "invalid" };
   }
   return { kind: "access", userId: claims.sub };
+}
+
+/** Checks the request's token against the Worker's JWT settings. */
+export async function checkRequestToken(request: Request, env: RelayEnv): Promise<TokenCheck> {
+  const token = extractToken(request);
+  if (!token) {
+    return { kind: "invalid" };
+  }
+  return checkToken(token, { secret: env.JWT_ACCESS_SECRET, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
 }

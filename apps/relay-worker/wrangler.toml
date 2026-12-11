@@ -8,6 +8,7 @@ compatibility_date = "2026-11-01"
 
 # relay.yishan.io is the address daemons and clients use. The workers.dev
 # address (https://yishan-relay.<account>.workers.dev) stays on for testing.
+# The webhook ingress (POST /h/<userId>/<nodeId>/<hookId>) is served here too.
 routes = [
   { pattern = "relay.yishan.io", custom_domain = true }
 ]
@@ -29,9 +30,17 @@ class_name = "UserNodes"
 tag = "v1"
 new_sqlite_classes = ["NodeSession", "UserNodes"]
 
-# Secret, set with `wrangler secret put JWT_ACCESS_SECRET`: the same value as
-# api-service, which signs the access tokens. For `wrangler dev`, put it in
-# .dev.vars (see .dev.vars.example).
+# Webhook events forwarded per node (key "<userId>/<nodeId>"), counted after
+# the signature check. namespace_id is unique within the Cloudflare account.
+[[ratelimits]]
+name = "HOOK_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# Secrets, set with `wrangler secret put <NAME>`; for `wrangler dev`, put them
+# in .dev.vars (see .dev.vars.example):
+#   JWT_ACCESS_SECRET  the same value as api-service, which signs the access tokens
+#   HOOK_KEY           webhook secrets are derived from it; rotating it revokes every hook
 [vars]
 JWT_ISSUER = "https://api.yishan.io"
 JWT_AUDIENCE = "api-service"

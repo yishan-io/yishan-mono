@@ -56,15 +56,21 @@ type v2Fixtures struct {
 
 func loadV2Fixtures(t *testing.T) v2Fixtures {
 	t.Helper()
+	var fixtures v2Fixtures
+	loadFixtureFile(t, &fixtures)
+	return fixtures
+}
+
+// loadFixtureFile parses testdata/v2-fixtures.json into target.
+func loadFixtureFile(t *testing.T, target any) {
+	t.Helper()
 	data, err := os.ReadFile("testdata/v2-fixtures.json")
 	if err != nil {
 		t.Fatalf("read fixtures: %v", err)
 	}
-	var fixtures v2Fixtures
-	if err := json.Unmarshal(data, &fixtures); err != nil {
+	if err := json.Unmarshal(data, target); err != nil {
 		t.Fatalf("parse fixtures: %v", err)
 	}
-	return fixtures
 }
 
 func TestV2ConstantsMatchFixtures(t *testing.T) {
