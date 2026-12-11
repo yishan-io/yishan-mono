@@ -117,3 +117,19 @@ func TestRunNow_RecordsTheAgentTheRunRan(t *testing.T) {
 		t.Fatalf("expected the run to record claude, got %#v", run.AgentKind)
 	}
 }
+
+func TestDelete_RemovesTheJobsRunsAndEvents(t *testing.T) {
+	h := newHarness(t)
+	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
+	runOnce(t, h, job)
+	h.hub.Close() // the run's goroutine has returned
+	if _, err := h.svc.Delete(context.Background(), rpc.ScheduledJobRefParams{JobID: job.ID}); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	for _, table := range []string{"hub_rules", "hub_runs", "hub_events", "hub_cursors"} {
+		var count int
+		if err := h.database.QueryRow(`SELECT COUNT(*) FROM ` + table).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("%s rows = %d, %v; want 0", table, count, err)
+		}
+	}
+}

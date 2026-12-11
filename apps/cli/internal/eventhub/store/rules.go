@@ -56,8 +56,8 @@ func (store *Hub) SaveRule(ctx context.Context, rule eventhub.Rule, cursor strin
 	})
 }
 
-// DeleteRule removes a rule, its cursor and, through the foreign key, its
-// runs. Its events stay until they age out.
+// DeleteRule removes a rule, its cursor, its runs (through the foreign key)
+// and the events addressed to it.
 func (store *Hub) DeleteRule(ctx context.Context, ruleID string) error {
 	return store.withTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM hub_cursors WHERE key = ? AND source = (
@@ -68,7 +68,14 @@ func (store *Hub) DeleteRule(ctx context.Context, ruleID string) error {
 		if err != nil {
 			return fmt.Errorf("delete rule: %w", err)
 		}
-		return requireRuleAffected(result, ruleID)
+		if err := requireRuleAffected(result, ruleID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM hub_events WHERE rule_id = ?
+			AND NOT EXISTS (SELECT 1 FROM hub_runs WHERE event_id = hub_events.id)`, ruleID); err != nil {
+			return fmt.Errorf("delete rule events: %w", err)
+		}
+		return nil
 	})
 }
 
