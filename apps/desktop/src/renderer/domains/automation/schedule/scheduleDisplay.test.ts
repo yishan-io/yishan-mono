@@ -25,6 +25,7 @@ describe("scheduleDisplay clock + display parts (move out of Model after P30)", 
     expect(describeCronExpression("0 9 * * 1-5", i18n.t)).toBe("Weekdays at 09:00");
     expect(describeCronExpression("0 18 * * 3", i18n.t)).toBe("Weekly on Wednesday at 18:00");
     expect(describeCronExpression("0 9 * * *", i18n.t)).toBe("Daily at 09:00");
+    expect(describeCronExpression("*/15 * * * *", i18n.t)).toBe("Custom schedule");
     expect(describeCronExpression("custom", i18n.t)).toBe("Custom schedule");
   });
 });
