@@ -4,11 +4,11 @@ package eventbus
 // `<domain>.<subject>.<happening>` (docs/coding-guide.md, section 8); the
 // desktop subscribes with the same strings (src/shared/contracts/daemonEvents.ts).
 const (
-	TopicGitChanged          = "git.changed"
-	TopicLocalTaskChanged    = "localTask.changed"
-	TopicScheduledJobChanged = "scheduledJob.changed"
-	TopicNotificationEvent   = "notification.event"
-	TopicBrowserURLOpen      = "browser.url.open"
+	TopicGitChanged        = "git.changed"
+	TopicLocalTaskChanged  = "localTask.changed"
+	TopicAutomationChanged = "automation.changed"
+	TopicNotificationEvent = "notification.event"
+	TopicBrowserURLOpen    = "browser.url.open"
 	// TopicBrowserAgentRequest is sent only to the browser host connection
 	// (browser.attachHost), not through the hub.
 	TopicBrowserAgentRequest         = "browser.agent.request"

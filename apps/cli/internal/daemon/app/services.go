@@ -13,6 +13,7 @@ import (
 	"yishan/apps/cli/internal/agent/claudesettings"
 	"yishan/apps/cli/internal/agent/recent"
 	"yishan/apps/cli/internal/analytics"
+	"yishan/apps/cli/internal/automation"
 	"yishan/apps/cli/internal/browser"
 	"yishan/apps/cli/internal/computeruse"
 	"yishan/apps/cli/internal/computeruse/ocu"
@@ -23,7 +24,6 @@ import (
 	"yishan/apps/cli/internal/nativeagent/skillstore"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
-	"yishan/apps/cli/internal/scheduledjob"
 	"yishan/apps/cli/internal/subscriptionusage"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
@@ -57,7 +57,7 @@ type services struct {
 	// was not asked for.
 	NativeAgentOff error
 	Terminals      *terminal.Service
-	Jobs           *scheduledjob.Service
+	Automations    *automation.Service
 	// Browser runs agents' browser requests on the desktop app's tabs.
 	Browser *browser.Service
 	// ComputerUse installs open-computer-use; nil without a tools dir.
@@ -88,11 +88,11 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
-	hub, jobs, err := newEventHub(cfg, in, st, svc)
+	hub, automations, err := newEventHub(cfg, in, st, svc)
 	if err != nil {
 		return nil, err
 	}
-	svc.Jobs = jobs
+	svc.Automations = automations
 	var usageAgent *subscriptionAgent
 	svc.SubscriptionUsage, usageAgent = newSubscriptionUsage(cfg, in, lc)
 	switches[usageWidgetKey] = svc.SubscriptionUsage.SetEnabled

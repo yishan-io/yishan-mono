@@ -25,12 +25,12 @@ func NewCommand() *cobra.Command {
 		Long: `Start a Model Context Protocol (MCP) server that AI coding agents
 can connect to via stdio. The MCP server exposes yishan workspace
 management, the Local Task tools, the memory tools, the browser tools (for
-the workspace's browser tabs in the desktop app) and the scheduled job tools
+the workspace's browser tabs in the desktop app) and the automation tools
 as MCP tools. Tasks belong to YISHAN_PROJECT_ID, else to the project of the
 workspace that holds the working directory, else they are global; memory
-covers the same project and the user's own scope. Scheduled jobs default to
-the same project; a scheduled run's own agent does not get the scheduled job
-tools.
+covers the same project and the user's own scope. Automations default to
+the same project; the agent of an automation's run does not get the
+automation tools.
 
 Requires a running daemon. Start one with:
   yishan daemon start

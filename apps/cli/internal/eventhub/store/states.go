@@ -35,15 +35,19 @@ func (store *Hub) RuleState(ctx context.Context, ruleID string) (eventhub.RuleSt
 	return state, nil
 }
 
-// ListRuleStates returns the rules of a trigger source, optionally for one
-// project, newest first.
+// ListRuleStates returns the rules, optionally of one trigger source and
+// one project, newest first.
 func (store *Hub) ListRuleStates(
 	ctx context.Context,
 	source string,
 	projectID string,
 ) ([]eventhub.RuleState, error) {
-	query := ruleStateQuery + ` WHERE r.trigger_source = ?`
-	arguments := []any{source}
+	query := ruleStateQuery + ` WHERE 1 = 1`
+	arguments := []any{}
+	if source != "" {
+		query += ` AND r.trigger_source = ?`
+		arguments = append(arguments, source)
+	}
 	if projectID != "" {
 		query += ` AND r.project_id = ?`
 		arguments = append(arguments, projectID)

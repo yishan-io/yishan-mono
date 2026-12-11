@@ -43,10 +43,13 @@ func TestFolderProject_WorksLikeAnyProject(t *testing.T) {
 	if err != nil || task.TaskKey == nil || *task.TaskKey != "NOTE-1" {
 		t.Fatalf("task = %#v, %v; want a NOTE key", task, err)
 	}
-	job, err := application.svc.Jobs.Create(ctx, rpc.ScheduledJobCreateParams{
-		ProjectID: projectID, Name: "Digest", Prompt: "Summarize", CronExpression: "0 9 * * *",
+	automation, err := application.svc.Automations.Create(ctx, rpc.AutomationCreateParams{
+		ProjectID: projectID, Name: "Digest",
+		Trigger: rpc.AutomationTriggerInput{Source: "schedule",
+			Schedule: &rpc.AutomationSchedule{CronExpression: "0 9 * * *"}},
+		Action: rpc.AutomationActionInput{Kind: "agent_run", AgentRun: &rpc.AutomationAgentRun{Prompt: "Summarize"}},
 	})
-	if err != nil || job.ProjectID != projectID {
-		t.Fatalf("job = %#v, %v; want a job of the folder project", job, err)
+	if err != nil || automation.ProjectID != projectID {
+		t.Fatalf("automation = %#v, %v; want an automation of the folder project", automation, err)
 	}
 }

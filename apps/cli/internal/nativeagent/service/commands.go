@@ -143,7 +143,7 @@ func (s *Service) Prompt(ctx context.Context, req AgentSessionPromptParams) (Age
 		return AgentSessionPromptResult{}, invalidParams("the subagent's run is over")
 	}
 	if open.scheduled != notScheduled {
-		return AgentSessionPromptResult{}, invalidParams("a scheduled job's session is read-only")
+		return AgentSessionPromptResult{}, invalidParams("an automation run's session is read-only")
 	}
 	disposition, err := open.runtime().prompt(ctx, req)
 	if err != nil {

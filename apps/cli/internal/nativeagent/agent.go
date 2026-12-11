@@ -12,6 +12,7 @@ import (
 	_ "github.com/MichaelKinsy/PiG/ai/all"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/automationtool"
 	browsertool "yishan/apps/cli/internal/nativeagent/ext/browser"
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
 	"yishan/apps/cli/internal/nativeagent/ext/lsp"
@@ -19,7 +20,6 @@ import (
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/providerobserver"
 	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
-	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
@@ -254,9 +254,9 @@ type Tools struct {
 	Memory memorytool.Backend
 	// CodeGraph runs CodeGraph calls; its tools are left out while it is unavailable.
 	CodeGraph codegraph.Caller
-	// ScheduledJobs backs the scheduled job tools, which sessions that run a
-	// scheduled job do not get.
-	ScheduledJobs schedulejob.Backend
+	// Automations backs the automation tools, which sessions an automation
+	// started do not get.
+	Automations automationtool.Backend
 	// Browser runs the browser tools' requests on the desktop app's tabs.
 	Browser browsertool.Backend
 	// PullRequests tracks the pull requests sessions register or open.
@@ -279,8 +279,10 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.Tools.Memory != nil {
 		extensions = append(extensions, memorytool.Extension(a.opts.Tools.Memory, sc))
 	}
-	if a.opts.Tools.ScheduledJobs != nil && !sc.Scheduled {
-		extensions = append(extensions, schedulejob.Extension(a.opts.Tools.ScheduledJobs, sc))
+	if sc.Scheduled {
+		extensions = append(extensions, automationtool.Guard())
+	} else if a.opts.Tools.Automations != nil {
+		extensions = append(extensions, automationtool.Extension(a.opts.Tools.Automations, sc))
 	}
 	if a.opts.Tools.Browser != nil {
 		extensions = append(extensions, browsertool.Extension(a.opts.Tools.Browser, sc))

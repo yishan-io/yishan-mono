@@ -245,54 +245,120 @@ type ProjectPromoteGitParams struct {
 	RemoteURL string `json:"remoteUrl"`
 }
 
-// ---- scheduledJob namespace ----
+// ---- automation namespace ----
 
-// ScheduledJobListParams lists the jobs, optionally for one project.
-type ScheduledJobListParams struct {
+// AutomationListParams lists the automations, optionally for one project.
+type AutomationListParams struct {
 	ProjectID string `json:"projectId,omitempty"`
 }
 
-// ScheduledJobCreateParams creates a job that runs on this daemon's node, in
-// the primary workspace of project ProjectID.
-type ScheduledJobCreateParams struct {
-	ProjectID      string  `json:"projectId"`
-	NodeID         string  `json:"nodeId,omitempty"`
-	Name           string  `json:"name"`
-	AgentKind      string  `json:"agentKind,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Model          *string `json:"model,omitempty"`
-	Command        *string `json:"command,omitempty"`
-	CronExpression string  `json:"cronExpression"`
-	Timezone       string  `json:"timezone,omitempty"`
+// AutomationRefParams identifies one automation.
+type AutomationRefParams struct {
+	AutomationID string `json:"automationId"`
+}
+
+// AutomationSchedule is a schedule trigger's settings.
+type AutomationSchedule struct {
+	CronExpression string `json:"cronExpression"`
+	// Timezone is an IANA zone; empty is UTC.
+	Timezone string `json:"timezone,omitempty"`
+	// CatchUp is what happens to occurrences missed while the daemon was
+	// down: "none" (skip, the default) or "latest" (run the newest once).
+	CatchUp string `json:"catchUp,omitempty"`
+}
+
+// AutomationTriggerInput is a new automation's trigger. Source names the
+// kind; only "schedule" exists yet.
+type AutomationTriggerInput struct {
+	Source   string              `json:"source"`
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
+}
+
+// AutomationAgentRun is an agent_run action's settings.
+type AutomationAgentRun struct {
+	AgentKind string `json:"agentKind,omitempty"`
+	// Prompt may use event variables such as {{event.occurredAt}}.
+	Prompt  string  `json:"prompt"`
+	Model   *string `json:"model,omitempty"`
+	Command *string `json:"command,omitempty"`
 	// TimeoutSeconds bounds each run; zero or absent is the default.
 	TimeoutSeconds int `json:"timeoutSeconds,omitempty"`
 }
 
-// ScheduledJobUpdateParams changes a job's definition; nil fields are kept.
-// Model and Command accept an explicit null (ClearModel/ClearCommand).
-type ScheduledJobUpdateParams struct {
-	JobID          string           `json:"jobId"`
-	NodeID         *string          `json:"nodeId,omitempty"`
-	Name           *string          `json:"name,omitempty"`
+// AutomationActionInput is a new automation's action. Kind names it; only
+// "agent_run" exists yet.
+type AutomationActionInput struct {
+	Kind     string              `json:"kind"`
+	AgentRun *AutomationAgentRun `json:"agentRun,omitempty"`
+}
+
+// AutomationCreateParams creates an automation that runs on this daemon's
+// node, in the primary workspace of project ProjectID.
+type AutomationCreateParams struct {
+	ProjectID string                 `json:"projectId"`
+	NodeID    string                 `json:"nodeId,omitempty"`
+	Name      string                 `json:"name"`
+	Trigger   AutomationTriggerInput `json:"trigger"`
+	Action    AutomationActionInput  `json:"action"`
+}
+
+// AutomationSchedulePatch changes a schedule trigger; nil fields are kept.
+type AutomationSchedulePatch struct {
+	CronExpression *string `json:"cronExpression,omitempty"`
+	Timezone       *string `json:"timezone,omitempty"`
+	CatchUp        *string `json:"catchUp,omitempty"`
+}
+
+// AutomationTriggerPatch changes the trigger's settings, not its kind.
+type AutomationTriggerPatch struct {
+	Schedule *AutomationSchedulePatch `json:"schedule,omitempty"`
+}
+
+// AutomationAgentRunPatch changes an agent_run action; nil fields are kept.
+// Model and Command accept an explicit null to clear them.
+type AutomationAgentRunPatch struct {
 	AgentKind      *string          `json:"agentKind,omitempty"`
 	Prompt         *string          `json:"prompt,omitempty"`
 	Model          OptionalNullable `json:"model,omitempty"          ts:"string | null"`
 	Command        OptionalNullable `json:"command,omitempty"        ts:"string | null"`
-	CronExpression *string          `json:"cronExpression,omitempty"`
-	Timezone       *string          `json:"timezone,omitempty"`
 	TimeoutSeconds *int             `json:"timeoutSeconds,omitempty"`
 }
 
-// ScheduledJobRefParams identifies one job.
-type ScheduledJobRefParams struct {
-	JobID string `json:"jobId"`
+// AutomationActionPatch changes the action's settings, not its kind.
+type AutomationActionPatch struct {
+	AgentRun *AutomationAgentRunPatch `json:"agentRun,omitempty"`
 }
 
-// ScheduledJobListRunsParams lists a job's recent runs.
-type ScheduledJobListRunsParams struct {
-	JobID string `json:"jobId"`
-	Limit int    `json:"limit,omitempty"`
+// AutomationUpdateParams changes an automation; nil fields are kept.
+type AutomationUpdateParams struct {
+	AutomationID string                  `json:"automationId"`
+	NodeID       *string                 `json:"nodeId,omitempty"`
+	Name         *string                 `json:"name,omitempty"`
+	Trigger      *AutomationTriggerPatch `json:"trigger,omitempty"`
+	Action       *AutomationActionPatch  `json:"action,omitempty"`
 }
+
+// AutomationSetStatusParams turns an automation on ("active") or off
+// ("paused").
+type AutomationSetStatusParams struct {
+	AutomationID string `json:"automationId"`
+	Status       string `json:"status"`
+}
+
+// AutomationListRunsParams lists an automation's recent runs or events.
+type AutomationListRunsParams struct {
+	AutomationID string `json:"automationId"`
+	Limit        int    `json:"limit,omitempty"`
+}
+
+// AutomationTestParams replays a recent event to one automation.
+type AutomationTestParams struct {
+	AutomationID string `json:"automationId"`
+	EventID      string `json:"eventId"`
+}
+
+// AutomationTriggerTypesParams takes nothing.
+type AutomationTriggerTypesParams struct{}
 
 // OptionalNullable distinguishes an absent field (Set false) from an explicit
 // null (Set true, Value nil) and a value.

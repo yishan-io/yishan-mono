@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "required": [
+    "automationId"
+  ],
+  "properties": {
+    "automationId": {
+      "type": "string",
+      "description": "Automation id, from automation_list."
+    },
+    "eventId": {
+      "type": "string",
+      "description": "To test the automation with a real event: the event id of an earlier run (from automation_runs) to replay. Leave out to run it now."
+    }
+  }
+}

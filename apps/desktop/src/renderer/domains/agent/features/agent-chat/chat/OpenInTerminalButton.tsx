@@ -17,6 +17,7 @@ export function OpenInTerminalButton({ tabId }: { tabId: string }) {
   if (!isClaude) {
     return null;
   }
+
   return (
     <TooltipIconButton
       label={t("agentChat.claude.openInTerminal")}

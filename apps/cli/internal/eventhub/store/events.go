@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -135,4 +136,61 @@ func (store *Hub) PruneEvents(ctx context.Context, before time.Time) error {
 		return fmt.Errorf("prune hub events: %w", err)
 	}
 	return nil
+}
+
+const eventColumns = `id, source, type, subject, rule_id, dedupe_key, payload, occurred_at, received_at`
+
+// GetEvent returns one event.
+func (store *Hub) GetEvent(ctx context.Context, eventID string) (eventhub.Event, error) {
+	event, err := scanEvent(store.database.QueryRowContext(ctx, `SELECT `+eventColumns+` FROM hub_events
+		WHERE id = ?`, eventID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return eventhub.Event{}, fmt.Errorf("get event %q: %w", eventID, eventhub.ErrEventNotFound)
+	}
+	if err != nil {
+		return eventhub.Event{}, fmt.Errorf("get event %q: %w", eventID, err)
+	}
+	return event, nil
+}
+
+// RecentEvents returns the newest events of a source and type that were
+// sent to every rule, the ones a rule can be tested with. Events addressed
+// to one rule (schedule ticks, manual runs, tests) are left out.
+func (store *Hub) RecentEvents(
+	ctx context.Context,
+	source string,
+	eventType string,
+	limit int,
+) ([]eventhub.Event, error) {
+	rows, err := store.database.QueryContext(ctx, `SELECT `+eventColumns+` FROM hub_events
+		WHERE source = ? AND type = ? AND rule_id IS NULL
+		ORDER BY occurred_at DESC, id DESC LIMIT ?`, source, eventType, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list recent events: %w", err)
+	}
+	defer rows.Close()
+	events := make([]eventhub.Event, 0)
+	for rows.Next() {
+		event, err := scanEvent(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan event: %w", err)
+		}
+		events = append(events, event)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate events: %w", err)
+	}
+	return events, nil
+}
+
+func scanEvent(row scanner) (eventhub.Event, error) {
+	var event eventhub.Event
+	var ruleID sql.NullString
+	var payload string
+	if err := row.Scan(&event.ID, &event.Source, &event.Type, &event.Subject, &ruleID, &event.DedupeKey,
+		&payload, &event.OccurredAt, &event.ReceivedAt); err != nil {
+		return eventhub.Event{}, err
+	}
+	event.RuleID, event.Payload = ruleID.String, json.RawMessage(payload)
+	return event, nil
 }

@@ -161,13 +161,20 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>, i
     case "task_link_workspace":
     case "task_template_read":
       return { kind: "task" };
+    case "automation_list":
+    case "automation_create":
+    case "automation_update":
+    case "automation_delete":
+    case "automation_run":
+    case "automation_runs":
+    // The tools' names before automations; old transcripts still use them.
     case "scheduled_job_list":
     case "scheduled_job_create":
     case "scheduled_job_update":
     case "scheduled_job_delete":
     case "scheduled_job_run":
     case "scheduled_job_runs":
-      return { kind: "scheduledJob" };
+      return { kind: "automation" };
     case "codegraph_search":
     case "codegraph_callers":
     case "codegraph_callees":

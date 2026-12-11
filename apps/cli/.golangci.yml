@@ -152,6 +152,7 @@ linters:
             - yishan/apps/cli/internal/agent/run$
             - yishan/apps/cli/internal/agent/setup$
             - yishan/apps/cli/internal/agent/transcript$
+            - yishan/apps/cli/internal/automation$ # RPC results and the local time zone
             - yishan/apps/cli/internal/cloudapi$
             - yishan/apps/cli/internal/daemon$
             - yishan/apps/cli/internal/daemon/app$

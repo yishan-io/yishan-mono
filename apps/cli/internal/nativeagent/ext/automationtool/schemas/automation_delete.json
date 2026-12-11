@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "required": [
+    "automationId"
+  ],
+  "properties": {
+    "automationId": {
+      "type": "string",
+      "description": "Automation id, from automation_list."
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "required": [
+    "automationId"
+  ],
+  "properties": {
+    "automationId": {
+      "type": "string",
+      "description": "Automation id, from automation_list."
+    },
+    "name": {
+      "type": "string",
+      "description": "New name."
+    },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "schedule": {
+          "type": "object",
+          "description": "Changes to the schedule; leave out what stays.",
+          "properties": {
+            "cronExpression": {
+              "type": "string",
+              "description": "New five-field cron schedule."
+            },
+            "timezone": {
+              "type": "string",
+              "description": "New IANA time zone."
+            },
+            "catchUp": {
+              "type": "string",
+              "enum": [
+                "none",
+                "latest"
+              ],
+              "description": "What happens to occurrences missed while the computer was off: none skips them (the default), latest runs the newest one once."
+            }
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "agentRun": {
+          "type": "object",
+          "description": "Changes to the agent run; leave out what stays.",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "New prompt."
+            },
+            "model": {
+              "type": "string",
+              "description": "New model as provider/id; an empty string goes back to the Yishan agent's default model."
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400,
+              "description": "New run timeout."
+            }
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused"
+      ],
+      "description": "paused stops the automation from running on its own; active starts it again."
+    }
+  }
+}

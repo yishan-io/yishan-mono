@@ -12,7 +12,7 @@ vi.mock("./AgentChatView", () => ({ AgentChatView: () => null }));
 
 import { ScheduledRunChat } from "./ScheduledRunChat";
 
-const props = { sessionId: "run-1", workspaceId: "ws", cwd: "/repo", title: "Job" };
+const props = { sessionId: "run-1", workspaceId: "ws", cwd: "/repo", title: "Nightly" };
 
 beforeEach(() => {
   vi.useFakeTimers();

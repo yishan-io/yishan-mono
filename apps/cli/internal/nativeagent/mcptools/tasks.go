@@ -7,9 +7,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"yishan/apps/cli/internal/nativeagent/ext/automationtool"
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
-	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/skills"
@@ -18,13 +18,13 @@ import (
 // Instructions tell the client how to use the task and workspace tools, how
 // to hand a task to a new workspace, when to track a pull request and how to
 // use the memory tools, as the Yishan agent's prompt and skill do; with
-// scheduledJobs, also how to use the scheduled job tools.
-func Instructions(scheduledJobs bool) string {
+// automations, also how to use the automation tools.
+func Instructions(automations bool) string {
 	parts := []string{
 		task.Guide(), workspace.Guide(), "Pull requests:\n- " + pullrequest.Guide, memorytool.Guide(),
 	}
-	if scheduledJobs {
-		parts = append(parts, schedulejob.Guide())
+	if automations {
+		parts = append(parts, automationtool.Guide())
 	}
 	if delegation, err := skills.Instructions("delegating-task"); err == nil {
 		parts = append(parts, delegation)

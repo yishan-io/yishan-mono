@@ -23,7 +23,7 @@ func (s *Service) OpenScheduled(
 	}
 	open, err := s.lookup(req.SessionID)
 	if err == nil && open.scheduled == notScheduled {
-		return AgentSessionAttachResult{}, invalidParams("not a scheduled job's session: " + req.SessionID)
+		return AgentSessionAttachResult{}, invalidParams("not an automation run's session: " + req.SessionID)
 	}
 	if err != nil {
 		if open, err = s.reopenScheduled(ctx, req); err != nil {

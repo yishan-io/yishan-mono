@@ -66,8 +66,8 @@ vi.mock("@renderer/domains/overview", () => ({
   ),
 }));
 
-vi.mock("@renderer/domains/scheduled-job", () => ({
-  ScheduledJobView: () => <div data-testid="scheduled-job-view" />,
+vi.mock("@renderer/domains/automation", () => ({
+  AutomationView: () => <div data-testid="automation-view" />,
 }));
 
 vi.mock("./left-pane/LeftPane", () => ({
@@ -145,9 +145,9 @@ describe("WorkspaceShell", () => {
   });
 
   it.each([
-    ["overview", "overview-view", "scheduled-job-view", "task-hub-view"],
-    ["scheduledJob", "scheduled-job-view", "overview-view", "task-hub-view"],
-    ["tasks", "task-hub-view", "overview-view", "scheduled-job-view"],
+    ["overview", "overview-view", "automation-view", "task-hub-view"],
+    ["automations", "automation-view", "overview-view", "task-hub-view"],
+    ["tasks", "task-hub-view", "overview-view", "automation-view"],
   ] as const)(
     "keeps MainPane mounted beneath only the selected %s overlay",
     (overlayPanel, selectedView, ...hiddenViews) => {
@@ -177,7 +177,7 @@ describe("WorkspaceShell", () => {
       </MemoryRouter>,
     );
 
-    for (const overlayPanel of ["overview", "scheduledJob", "tasks"] as const) {
+    for (const overlayPanel of ["overview", "automations", "tasks"] as const) {
       act(() => layoutStore.getState().setOverlayPanel(overlayPanel));
       expect(mainPaneMocks.unmount).not.toHaveBeenCalled();
     }

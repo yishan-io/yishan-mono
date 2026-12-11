@@ -131,7 +131,7 @@
       "claudeOpenIn": {
         "title": "Claude Code",
         "label": "Open Claude Code as",
-        "description": "New Claude Code tabs, task runs and history rows open this way. A chat runs Claude Code in Yishan's chat view; a terminal runs claude in a terminal tab. Scheduled jobs always run claude -p.",
+        "description": "New Claude Code tabs, task runs and history rows open this way. A chat runs Claude Code in Yishan's chat view; a terminal runs claude in a terminal tab. Automations always run claude -p.",
         "options": {
           "chat": "Chat",
           "terminal": "Terminal"

@@ -451,6 +451,185 @@ export type AuthStatusResult = {
   accessTokenExpiresAt?: string;
 };
 
+export type Automation = {
+  id: string;
+  projectId: string;
+  nodeId: string;
+  name: string;
+  status: string;
+  trigger: AutomationTrigger;
+  action: AutomationAction;
+  nextFireAt: string | null;
+  lastFiredAt: string | null;
+  lastRun: AutomationLastRun | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AutomationAction = {
+  kind: string;
+  agentRun?: AutomationAgentRunSettings;
+};
+
+export type AutomationActionInput = {
+  kind: string;
+  agentRun?: AutomationAgentRun;
+};
+
+export type AutomationActionPatch = {
+  agentRun?: AutomationAgentRunPatch;
+};
+
+export type AutomationAgentRun = {
+  agentKind?: string;
+  prompt: string;
+  model?: string;
+  command?: string;
+  timeoutSeconds?: number;
+};
+
+export type AutomationAgentRunPatch = {
+  agentKind?: string;
+  prompt?: string;
+  model?: string | null;
+  command?: string | null;
+  timeoutSeconds?: number;
+};
+
+export type AutomationAgentRunSettings = {
+  agentKind: string;
+  prompt: string;
+  model: string | null;
+  command: string | null;
+  timeoutSeconds: number;
+};
+
+export type AutomationCreateParams = {
+  projectId: string;
+  nodeId?: string;
+  name: string;
+  trigger: AutomationTriggerInput;
+  action: AutomationActionInput;
+};
+
+export type AutomationEvent = {
+  id: string;
+  source: string;
+  type: string;
+  subject: string;
+  occurredAt: string;
+  payload: unknown;
+  replayOf: string | null;
+};
+
+export type AutomationLastRun = {
+  status: string;
+  finishedAt: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+};
+
+export type AutomationListParams = {
+  projectId?: string;
+};
+
+export type AutomationListRunsParams = {
+  automationId: string;
+  limit?: number;
+};
+
+export type AutomationRefParams = {
+  automationId: string;
+};
+
+export type AutomationRun = {
+  id: string;
+  automationId: string;
+  projectId: string;
+  nodeId: string;
+  status: string;
+  skipReason: string | null;
+  event: AutomationEvent;
+  prompt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  responseBody: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  sessionId: string | null;
+  agentKind: string | null;
+  createdAt: string;
+};
+
+export type AutomationRunNowResult = {
+  ok: boolean;
+  run: AutomationRun;
+};
+
+export type AutomationSchedule = {
+  cronExpression: string;
+  timezone?: string;
+  catchUp?: string;
+};
+
+export type AutomationSchedulePatch = {
+  cronExpression?: string;
+  timezone?: string;
+  catchUp?: string;
+};
+
+export type AutomationScheduleSettings = {
+  cronExpression: string;
+  timezone: string;
+  catchUp: string;
+};
+
+export type AutomationSetStatusParams = {
+  automationId: string;
+  status: string;
+};
+
+export type AutomationTestParams = {
+  automationId: string;
+  eventId: string;
+};
+
+export type AutomationTrigger = {
+  source: string;
+  type: string;
+  schedule?: AutomationScheduleSettings;
+};
+
+export type AutomationTriggerInput = {
+  source: string;
+  schedule?: AutomationSchedule;
+};
+
+export type AutomationTriggerPatch = {
+  schedule?: AutomationSchedulePatch;
+};
+
+export type AutomationTriggerType = {
+  source: string;
+  type: string;
+  variables: AutomationVariable[];
+};
+
+export type AutomationTriggerTypesParams = Record<string, never>;
+
+export type AutomationUpdateParams = {
+  automationId: string;
+  nodeId?: string;
+  name?: string;
+  trigger?: AutomationTriggerPatch;
+  action?: AutomationActionPatch;
+};
+
+export type AutomationVariable = {
+  name: string;
+  description: string;
+};
+
 export type BrowserAttachHostResult = {
   attached: boolean;
 };
@@ -846,29 +1025,6 @@ export type HookResult = {
   stdout: string;
   stderr: string;
   error?: string;
-};
-
-export type Job = {
-  id: string;
-  projectId: string;
-  nodeId: string;
-  name: string;
-  agentKind: string;
-  prompt: string;
-  model: string | null;
-  command: string | null;
-  cronExpression: string;
-  timezone: string;
-  timeoutSeconds: number;
-  status: string;
-  nextRunAt: string;
-  lastScheduledFor: string | null;
-  lastRunAt: string | null;
-  lastRunStatus: string | null;
-  lastErrorCode: string | null;
-  lastErrorMessage: string | null;
-  createdAt: string;
-  updatedAt: string;
 };
 
 export type KillProcessRequest = {
@@ -1524,68 +1680,6 @@ export type ReviewThread = {
   comments: ReviewComment[];
 };
 
-export type Run = {
-  id: string;
-  jobId: string;
-  projectId: string;
-  nodeId: string;
-  scheduledFor: string;
-  trigger: string;
-  startedAt: string | null;
-  finishedAt: string | null;
-  status: string;
-  responseBody: string | null;
-  errorCode: string | null;
-  errorMessage: string | null;
-  sessionId: string | null;
-  agentKind: string | null;
-  createdAt: string;
-};
-
-export type RunNowResult = {
-  ok: boolean;
-  run: Run;
-};
-
-export type ScheduledJobCreateParams = {
-  projectId: string;
-  nodeId?: string;
-  name: string;
-  agentKind?: string;
-  prompt: string;
-  model?: string;
-  command?: string;
-  cronExpression: string;
-  timezone?: string;
-  timeoutSeconds?: number;
-};
-
-export type ScheduledJobListParams = {
-  projectId?: string;
-};
-
-export type ScheduledJobListRunsParams = {
-  jobId: string;
-  limit?: number;
-};
-
-export type ScheduledJobRefParams = {
-  jobId: string;
-};
-
-export type ScheduledJobUpdateParams = {
-  jobId: string;
-  nodeId?: string;
-  name?: string;
-  agentKind?: string;
-  prompt?: string;
-  model?: string | null;
-  command?: string | null;
-  cronExpression?: string;
-  timezone?: string;
-  timeoutSeconds?: number;
-};
-
 export type SearchResult = {
   id: string;
   key?: string;
@@ -2143,6 +2237,17 @@ export type DaemonMethods = {
   "app.reloadAuthConfig": { params: undefined; result: OKResult };
   "app.setRemoteAccess": { params: SetRemoteAccessParams; result: ConnectionStatus };
   "app.startLogin": { params: StartLoginParams; result: StartLoginResult };
+  "automation.create": { params: AutomationCreateParams; result: Automation };
+  "automation.delete": { params: AutomationRefParams; result: OKResult };
+  "automation.get": { params: AutomationRefParams; result: Automation };
+  "automation.list": { params: AutomationListParams; result: Automation[] };
+  "automation.listRuns": { params: AutomationListRunsParams; result: AutomationRun[] };
+  "automation.recentEvents": { params: AutomationListRunsParams; result: AutomationEvent[] };
+  "automation.runNow": { params: AutomationRefParams; result: AutomationRunNowResult };
+  "automation.setStatus": { params: AutomationSetStatusParams; result: Automation };
+  "automation.test": { params: AutomationTestParams; result: AutomationRunNowResult };
+  "automation.triggerTypes": { params: AutomationTriggerTypesParams; result: AutomationTriggerType[] };
+  "automation.update": { params: AutomationUpdateParams; result: Automation };
   "browser.attachHost": { params: undefined; result: BrowserAttachHostResult };
   "browser.call": { params: BrowserCallParams; result: unknown };
   "browser.respond": { params: BrowserRespondParams; result: Record<string, never> };
@@ -2237,14 +2342,6 @@ export type DaemonMethods = {
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
   "project.upgradeToGit": { params: ProjectRefParams; result: ProjectWithWorkspaces };
-  "scheduledJob.create": { params: ScheduledJobCreateParams; result: Job };
-  "scheduledJob.delete": { params: ScheduledJobRefParams; result: OKResult };
-  "scheduledJob.list": { params: ScheduledJobListParams; result: Job[] };
-  "scheduledJob.listRuns": { params: ScheduledJobListRunsParams; result: Run[] };
-  "scheduledJob.pause": { params: ScheduledJobRefParams; result: Job };
-  "scheduledJob.resume": { params: ScheduledJobRefParams; result: Job };
-  "scheduledJob.runNow": { params: ScheduledJobRefParams; result: RunNowResult };
-  "scheduledJob.update": { params: ScheduledJobUpdateParams; result: Job };
   "skill.add": { params: SkillSourceParams; result: AddedResult };
   "skill.detail": { params: SkillNameParams; result: SkillDetail };
   "skill.list": { params: undefined; result: SkillListResult };

@@ -42,7 +42,7 @@ func registerMethods(
 	svc.Projects.Register(router)
 	svc.LocalTasks.Register(router)
 	svc.Analytics.Register(router)
-	svc.Jobs.Register(router)
+	svc.Automations.Register(router)
 	svc.Skills.Register(router)
 	svc.Browser.Register(router)
 	svc.ComputerUse.Register(router)

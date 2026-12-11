@@ -1,5 +1,6 @@
 import { AgentToolCard } from "@renderer/ui/agent/tool-cards/AgentToolCard";
 import { AskUserToolCard } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
+import { AutomationToolCard } from "@renderer/ui/agent/tool-cards/AutomationToolCard";
 import { BashToolCard } from "@renderer/ui/agent/tool-cards/BashToolCard";
 import { BrowserToolCard } from "@renderer/ui/agent/tool-cards/BrowserToolCard";
 import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCard";
@@ -11,7 +12,6 @@ import { McpToolCard } from "@renderer/ui/agent/tool-cards/McpToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
-import { ScheduledJobToolCard } from "@renderer/ui/agent/tool-cards/ScheduledJobToolCard";
 import { WebFetchToolCard } from "@renderer/ui/agent/tool-cards/WebFetchToolCard";
 import { WorkspaceCreateToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceCreateToolCard";
 import { WorkspaceListToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceListToolCard";
@@ -23,6 +23,7 @@ import { GrepToolCall } from "./GrepToolCall";
 import { MemorySearchToolCall } from "./MemorySearchToolCall";
 import { TaskToolCall } from "./TaskToolCall";
 import { parseAskUserCall } from "./askUser";
+import { parseAutomationCall } from "./automation";
 import { parseBrowserCall } from "./browser";
 import { parseCodeGraphCall } from "./codeGraph";
 import { parseComputerUseCall } from "./computerUse";
@@ -31,7 +32,6 @@ import { parseFileListCall } from "./fileList";
 import { parseLspCall } from "./lsp";
 import { parseMcpCall } from "./mcp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
-import { parseScheduledJobCall } from "./scheduledJob";
 import { getToolActionKey } from "./toolAction";
 import { type AgentToolCallCardProps, getString } from "./toolCall";
 import { getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
@@ -130,8 +130,8 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
       break;
     case "task":
       return <TaskToolCall toolName={name} args={args} {...outcome} action={action} />;
-    case "scheduledJob":
-      return <ScheduledJobToolCard {...parseScheduledJobCall(name, args, result)} {...outcome} action={action} />;
+    case "automation":
+      return <AutomationToolCard {...parseAutomationCall(name, args, result)} {...outcome} action={action} />;
     case "webFetch": {
       const isBatch = Array.isArray(args.pages) && args.pages.length > 0;
       const pageCount = renderer.urls.length;
