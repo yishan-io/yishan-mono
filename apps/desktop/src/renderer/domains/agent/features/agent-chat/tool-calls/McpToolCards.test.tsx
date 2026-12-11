@@ -33,11 +33,20 @@ describe("AgentToolCallCard — MCP tools", () => {
     expect(screen.getByText(/0 standard window Untitled/)).toBeTruthy();
   });
 
-  it("shows another server's call as its tool, argument values and server", () => {
-    render(<AgentToolCallCard toolCall={call("mcp__docs__search_docs", { query: "auth", limit: 5 })} />);
+  it("shows another server's call as its server, tool and argument values, with a readable result", () => {
+    const name = "mcp__claude_ai_Claude_Docs__search_docs";
+    render(
+      <AgentToolCallCard
+        toolCall={call(name, { query: "auth", limit: 5 })}
+        result={{ id: "r", role: "toolResult", toolName: name, content: '{"total":1}' }}
+      />,
+    );
 
     const card = screen.getByTestId("mcp-tool-card");
     expect(card.textContent).toContain("auth · 5");
-    expect(card.textContent).toContain("docs");
+    expect(card.textContent).toContain("Claude Docs · Search docs");
+
+    fireEvent.click(card);
+    expect(screen.getByText(/"total": 1/).textContent).toBe('{\n  "total": 1\n}');
   });
 });

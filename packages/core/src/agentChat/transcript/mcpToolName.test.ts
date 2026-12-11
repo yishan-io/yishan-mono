@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMcpToolName } from "./mcpToolName";
+import { getMcpServerLabel, parseMcpToolName } from "./mcpToolName";
 
 describe("parseMcpToolName", () => {
   it.each([
@@ -12,5 +12,16 @@ describe("parseMcpToolName", () => {
     ["read", null],
   ])("reads %s", (name, want) => {
     expect(parseMcpToolName(name)).toEqual(want);
+  });
+});
+
+describe("getMcpServerLabel", () => {
+  it.each([
+    ["claude_ai_Claude_Docs", "Claude Docs"],
+    ["claude-artifacts", "claude-artifacts"],
+    ["open_computer_use", "open computer use"],
+    ["claude_ai_", "claude_ai_"],
+  ])("names %s as %s", (server, label) => {
+    expect(getMcpServerLabel(server)).toBe(label);
   });
 });

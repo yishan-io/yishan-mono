@@ -14,7 +14,10 @@ export type McpCall = {
 
 /** Describes a call to an MCP server's tool from its arguments. */
 export function parseMcpCall(tool: string, args: Readonly<Record<string, unknown>>): McpCall {
-  const entries = argumentEntries(args);
+  const entries = Object.entries(args).map(([name, value]): [string, string] => [
+    name,
+    typeof value === "string" ? value : JSON.stringify(value, null, 2),
+  ]);
   const values = Object.values(args)
     .filter((value) => (typeof value === "string" && value.trim() !== "") || typeof value === "number")
     .slice(0, SUMMARY_VALUES)
@@ -24,6 +27,20 @@ export function parseMcpCall(tool: string, args: Readonly<Record<string, unknown
     target: values.join(" · "),
     entries,
   };
+}
+
+/**
+ * An MCP tool's result for reading: compact JSON is indented. Text that JSON.parse would not give back exactly,
+ * such as an id too long for a number, stays as it is.
+ */
+export function formatMcpOutput(text: string): string {
+  if (!/^\s*[{[]/.test(text)) return text;
+  try {
+    const value: unknown = JSON.parse(text);
+    return JSON.stringify(value) === text.trim() ? JSON.stringify(value, null, 2) : text;
+  } catch {
+    return text;
+  }
 }
 
 function humanize(tool: string): string {
