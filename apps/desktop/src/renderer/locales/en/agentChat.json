@@ -329,12 +329,14 @@
       "modes": {
         "default": "Ask before acting",
         "acceptEdits": "Accept edits",
-        "plan": "Plan only"
+        "plan": "Plan only",
+        "auto": "Auto"
       },
       "descriptions": {
         "default": "Claude asks before it edits files or runs commands",
         "acceptEdits": "Claude edits files without asking; commands still need approval",
-        "plan": "Claude explores and proposes a plan without changing anything"
+        "plan": "Claude explores and proposes a plan without changing anything",
+        "auto": "A classifier approves safe actions; risky ones still ask"
       }
     }
   }

@@ -312,3 +312,58 @@ func TestAnswerToolUse_releasedAskIsDeniedUnlessWithdrawn(t *testing.T) {
 		t.Fatalf("no port: reply = %v", reply)
 	}
 }
+
+func TestSession_startsInTheUsersOwnMode(t *testing.T) {
+	port := &scriptedPort{answers: []ui.Answer{{Selections: []string{optionDeny}}}}
+	session, rec, argsFile := openFake(t, fakeSetup{fixture: "auto_mode", ui: port})
+	args, _ := os.ReadFile(argsFile)
+	if strings.Contains(string(args), "--permission-mode") {
+		t.Fatalf("first start passed a mode: %s", args)
+	}
+	if mode := session.State().PermissionMode; mode != "auto" {
+		t.Fatalf("started in %q, want the mode initialize reports", mode)
+	}
+	if _, err := session.Prompt(context.Background(), "git status, then git log", nil); err != nil {
+		t.Fatal(err)
+	}
+	rec.waitSettled(t, 1)
+	asked := port.asked()
+	if len(asked) != 1 || !strings.Contains(asked[0].Context, "git log --oneline -1") {
+		t.Fatalf("asked %+v, want only the git log the ask rule holds", asked)
+	}
+}
+
+// writeInitFixture writes a fixture whose initialize reports mode, followed by
+// the given lines.
+func writeInitFixture(t *testing.T, mode string, more ...string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "init.jsonl")
+	lines := append([]string{
+		`{"dir":"send","msg":{"type":"control_request","request_id":"r","request":{"subtype":"initialize"}}}`,
+		`{"dir":"recv","msg":{"type":"control_response","response":{"subtype":"success","request_id":"r",` +
+			`"response":{"current_permission_mode":"` + mode + `"}}}}`,
+	}, more...)
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestSession_neverStartsInBypassPermissions(t *testing.T) {
+	fixture := writeInitFixture(t, "bypassPermissions",
+		`{"dir":"send","msg":{"type":"control_request","request_id":"m","request":{"subtype":"set_permission_mode"}}}`,
+		`{"dir":"recv","msg":{"type":"control_response","response":{"subtype":"success","request_id":"m",`+
+			`"response":{"mode":"default"}}}}`,
+	)
+	session, _, _ := openFake(t, fakeSetup{fixturePath: fixture})
+	if mode := session.State().PermissionMode; mode != DefaultPermissionMode {
+		t.Fatalf("started in %q, want default", mode)
+	}
+}
+
+func TestSession_startsInDefaultWhenClaudeReportsNoMode(t *testing.T) {
+	session, _, _ := openFake(t, fakeSetup{fixturePath: writeInitFixture(t, "")})
+	if mode := session.State().PermissionMode; mode != DefaultPermissionMode {
+		t.Fatalf("started in %q, want default", mode)
+	}
+}

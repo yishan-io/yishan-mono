@@ -32,7 +32,10 @@ func (s *Session) ensureProcessLocked(ctx context.Context) error {
 		return fmt.Errorf("find claude transcript: %w", err)
 	}
 	args := append([]string{}, baseArgs...)
-	args = append(args, "--permission-mode", s.state.PermissionMode)
+	if s.state.PermissionMode != "" {
+		// The chat has a mode: keep it across --resume and idle restarts.
+		args = append(args, "--permission-mode", s.state.PermissionMode)
+	}
 	if path != "" {
 		args = append(args, "--resume", s.opts.SessionID)
 	} else {
@@ -85,13 +88,12 @@ func (s *Session) handshakeLocked(ctx context.Context, proc *process) error {
 		return fmt.Errorf("start claude session: %w", err)
 	}
 	var init initReply
-	if json.Unmarshal(reply, &init) == nil {
-		if init.PermissionMode != "" {
-			s.state.PermissionMode = init.PermissionMode
-		}
-		if models := init.models(); len(models) > 0 {
-			s.models = models
-		}
+	_ = json.Unmarshal(reply, &init)
+	if models := init.models(); len(models) > 0 {
+		s.models = models
+	}
+	if err := s.startModeLocked(ctx, proc, init.PermissionMode); err != nil {
+		return fmt.Errorf("start claude session: %w", err)
 	}
 	applied := s.readApplied(ctx, proc)
 	if applied.Applied.Model != "" {

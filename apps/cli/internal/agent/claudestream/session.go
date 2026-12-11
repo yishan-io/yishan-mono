@@ -100,7 +100,7 @@ func Open(ctx context.Context, opts Options) (*Session, error) {
 	}
 	s := &Session{
 		opts: opts, translator: NewTranslator(), listeners: map[int]func(conversation.Event){},
-		state: State{CWD: opts.CWD, PermissionMode: DefaultPermissionMode}, settled: make(chan struct{}),
+		state: State{CWD: opts.CWD}, settled: make(chan struct{}),
 		asks:           map[string]context.CancelCauseFunc{},
 		childListeners: map[string]map[int]func(conversation.Event){},
 	}

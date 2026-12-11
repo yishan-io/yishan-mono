@@ -26,6 +26,13 @@ session starts with an `initialize` control request.
 | `set_model.jsonl` | `set_model` between turns, then `set_permission_mode` and `set_max_thinking_tokens` |
 | `subagent.jsonl` | an `Agent` sub-agent (runs in the background, then wakes the main thread) |
 | `compact.jsonl` | `/compact` sent as a user message |
+| `auto_mode.jsonl` | `--permission-mode auto` (see below): `git status` runs unasked, `git log` asks via `can_use_tool`, answered `deny` |
+
+`auto_mode.jsonl` was recorded later, with Claude Code 2.1.345 on 2026-12-11,
+adding `--permission-mode auto`. The repo's `.claude/settings.json` held an ask
+rule `Bash(git log:*)`, so one command still asks while the auto-mode
+classifier approves the other (`permission_decision.reason_type: classifier`).
+Its ids use the fake range from 901 up.
 
 Scrubbing: the account block, organization uuid, home and scratch paths,
 email, user name, pid, socket path and rate-limit numbers are replaced with
