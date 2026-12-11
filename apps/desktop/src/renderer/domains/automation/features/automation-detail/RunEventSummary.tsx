@@ -7,6 +7,9 @@ import { eventPayloadRows } from "../../triggers/eventPayload";
 
 type Props = { run: AutomationRun };
 
+/** A webhook's body can be long: it scrolls in its own box. */
+const payloadValueSx = { m: 0, maxHeight: 160, overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word" };
+
 /** What started a run (its event: source, time, what a test replayed) and the prompt the agent got. */
 export function RunEventSummary({ run }: Props) {
   const { t } = useTranslation();
@@ -36,7 +39,7 @@ export function RunEventSummary({ run }: Props) {
               <Typography component="dt" variant="caption" color="textSecondary">
                 {t(`automation.event.payload.${row.key}`, { defaultValue: row.key })}
               </Typography>
-              <Typography component="dd" variant="caption" sx={{ m: 0, wordBreak: "break-word" }}>
+              <Typography component="dd" variant="caption" sx={payloadValueSx}>
                 {row.value}
               </Typography>
             </Fragment>

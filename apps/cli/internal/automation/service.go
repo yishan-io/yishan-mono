@@ -1,7 +1,7 @@
 // Package automation is the Node application service for the automation.*
 // RPC namespace. An automation is a rule of the local event hub: a trigger
-// (only the schedule source yet), an action (only agent_run yet, which runs
-// an agent in the project's primary checkout on this node) and its runs.
+// (a schedule or a webhook), an action (run an agent, or delegate to one in a
+// new workspace) and its runs.
 // This package maps the hub's rules, events and runs to the wire shape the
 // desktop, CLI and agent tools use.
 package automation
@@ -32,7 +32,7 @@ type Store interface {
 }
 
 // IngestFunc sends an event to the hub, which records and starts its runs.
-type IngestFunc func(ctx context.Context, event eventhub.Event) ([]eventhub.Run, error)
+type IngestFunc func(ctx context.Context, event eventhub.Event) (eventhub.Ingested, error)
 
 // Automation changes a Changed callback reports.
 const (
@@ -53,6 +53,9 @@ type Deps struct {
 	// Ingest sends manual and test runs to the event hub; nil when the hub
 	// is not running.
 	Ingest IngestFunc
+	// HookExists reports whether a webhook a trigger names exists. Without it
+	// every webhook is refused.
+	HookExists func(ctx context.Context, webhookID string) (bool, error)
 	// ScheduleChanged tells the schedule source to re-read the active rules.
 	ScheduleChanged func()
 	// Changed reports a change to an automation, whoever made it, so views
@@ -132,6 +135,9 @@ func (s *Service) Create(ctx context.Context, req rpc.AutomationCreateParams) (A
 	if err != nil {
 		return Automation{}, invalidParams(err.Error())
 	}
+	if err := s.requireHooks(ctx, d.Trigger.Filters); err != nil {
+		return Automation{}, err
+	}
 	now := eventhub.FormatTime(s.now())
 	rule, err := newRule(eventhub.Rule{
 		ID: uuid.Must(uuid.NewV7()).String(), ProjectID: req.ProjectID, NodeID: s.deps.NodeID,
@@ -165,9 +171,18 @@ func (s *Service) Update(ctx context.Context, req rpc.AutomationUpdateParams) (A
 		}
 	}
 	current := definitionFrom(automation)
+	if err := current.checkPatch(req); err != nil {
+		return Automation{}, invalidParams(err.Error())
+	}
 	d, err := current.patch(req).normalize()
 	if err != nil {
 		return Automation{}, invalidParams(err.Error())
+	}
+	// A revoked webhook stays in the automation until its trigger is edited.
+	if req.Trigger != nil {
+		if err := s.requireHooks(ctx, d.Trigger.Filters); err != nil {
+			return Automation{}, err
+		}
 	}
 	if rule, err = applyDefinition(rule, d); err != nil {
 		return Automation{}, err
@@ -193,7 +208,7 @@ func (s *Service) SetStatus(ctx context.Context, req rpc.AutomationSetStatusPara
 	}
 	rule.Status = req.Status
 	next := "" // keeps the cursor
-	if req.Status == StatusActive && automation.Trigger.Schedule != nil {
+	if req.Status == StatusActive {
 		if next, err = s.nextFire(definitionFrom(automation)); err != nil {
 			return Automation{}, err
 		}
@@ -228,12 +243,19 @@ func (s *Service) save(ctx context.Context, rule eventhub.Rule, next string) (Au
 
 // scheduleMoved reports a schedule whose times changed.
 func scheduleMoved(before, after Trigger) bool {
+	if before.Schedule == nil || after.Schedule == nil {
+		return false
+	}
 	return before.Schedule.CronExpression != after.Schedule.CronExpression ||
 		before.Schedule.Timezone != after.Schedule.Timezone
 }
 
-// nextFire is the schedule's next occurrence after now.
+// nextFire is the schedule's next occurrence after now; empty for a trigger
+// that waits for outside events.
 func (s *Service) nextFire(d definition) (string, error) {
+	if d.Trigger.Schedule == nil {
+		return "", nil
+	}
 	next, err := schedule.NextRunAt(d.Trigger.Schedule.CronExpression, d.Trigger.Schedule.Timezone, s.now())
 	if err != nil {
 		return "", invalidParams(err.Error())
@@ -244,6 +266,26 @@ func (s *Service) nextFire(d definition) (string, error) {
 func (s *Service) requireLocalNode(nodeID string) error {
 	if nodeID != "" && nodeID != s.deps.NodeID {
 		return invalidParams("automations run on the machine that owns them; nodeId must be this daemon's node")
+	}
+	return nil
+}
+
+// requireHooks checks that the webhooks a trigger names exist.
+func (s *Service) requireHooks(ctx context.Context, filters *rpc.AutomationTriggerFilters) error {
+	if filters == nil {
+		return nil
+	}
+	for _, id := range filters.HookIDs {
+		found := false
+		if s.deps.HookExists != nil {
+			var err error
+			if found, err = s.deps.HookExists(ctx, id); err != nil {
+				return err
+			}
+		}
+		if !found {
+			return invalidParams("webhook not found: " + id)
+		}
 	}
 	return nil
 }

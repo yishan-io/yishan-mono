@@ -1,7 +1,7 @@
 // Package eventhub is the daemon's local event hub. Sources store events,
 // rules match them, and every rule run lands in one run log. The policies
-// (dedupe, the rule switch, skip while running) are applied in one place,
-// when an event is ingested. The hub knows no concrete source or action:
+// (dedupe, filters, the rule switch, skip while running, the loop guard) are
+// applied in one place, when an event is ingested. The hub knows no concrete source or action:
 // Automations (internal/automation) register them.
 package eventhub
 
@@ -34,6 +34,9 @@ const (
 	SkipStillRunning = "still_running"
 	// SkipInactive: the rule was paused or disabled when its event arrived.
 	SkipInactive = "inactive"
+	// SkipLoopGuard: the rule already ran as often as it may for the same
+	// subject (see loopGuardShortLimit).
+	SkipLoopGuard = "loop_guard"
 )
 
 // Built-in sources and event types.
@@ -68,8 +71,8 @@ type Event struct {
 	// Subject is what the event is about (a rule for schedule ticks, later a
 	// pull request URL); the skip-while-running policy is per subject.
 	Subject string
-	// RuleID addresses the event to one rule; empty matches every active
-	// rule of the source and type.
+	// RuleID addresses the event to one rule, whatever its filters; empty
+	// matches every active rule of the source and type whose filters match.
 	RuleID     string
 	DedupeKey  string
 	Payload    json.RawMessage
@@ -137,6 +140,14 @@ type RuleState struct {
 	LastFiredAt *string
 	// LastRun is the newest finished run that was not skipped.
 	LastRun *Run
+}
+
+// Ingested is what the hub did with an event.
+type Ingested struct {
+	// Duplicate reports a known dedupe key: nothing was stored or started.
+	Duplicate bool
+	// Runs are the new runs, one per matched rule, skipped ones included.
+	Runs []Run
 }
 
 // Result is the terminal outcome of a run's action.

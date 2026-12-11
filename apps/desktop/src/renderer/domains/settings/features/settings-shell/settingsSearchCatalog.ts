@@ -20,6 +20,7 @@ import {
   LuTerminal,
   LuUser,
   LuUsers,
+  LuWebhook,
 } from "react-icons/lu";
 import {
   ACCOUNT_SEARCH_ITEMS,
@@ -29,6 +30,7 @@ import {
   COMPUTER_USE_SEARCH_ITEMS,
   DAEMON_SEARCH_ITEMS,
   EDITOR_SEARCH_ITEMS,
+  EVENT_SOURCES_SEARCH_ITEMS,
   GIT_WORKSPACE_SEARCH_ITEMS,
   KEYBINDINGS_SEARCH_ITEMS,
   LANGUAGE_SEARCH_ITEMS,
@@ -62,6 +64,7 @@ export const SETTINGS_TABS = [
   "workspace",
   "localTags",
   "taskTemplates",
+  "eventSources",
   "daemon",
   "cli",
   "terminal",
@@ -122,6 +125,7 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
       { tab: "workspace", labelKey: "settings.items.workspace", icon: LuGitBranch },
       { tab: "localTags", labelKey: "settings.items.localTags", icon: LuTags },
       { tab: "taskTemplates", labelKey: "settings.items.taskTemplates", icon: LuFileText },
+      { tab: "eventSources", labelKey: "settings.items.eventSources", icon: LuWebhook },
     ],
   },
   {
@@ -185,6 +189,7 @@ export const SETTINGS_SEARCH_CATALOG: SettingsSearchCatalogItem[] = [
   ...GIT_WORKSPACE_SEARCH_ITEMS,
   ...LOCAL_TAGS_SEARCH_ITEMS,
   ...LOCAL_TASK_TEMPLATES_SEARCH_ITEMS,
+  ...EVENT_SOURCES_SEARCH_ITEMS,
   ...DAEMON_SEARCH_ITEMS,
   ...CLI_SEARCH_ITEMS,
   ...TERMINAL_SEARCH_ITEMS,

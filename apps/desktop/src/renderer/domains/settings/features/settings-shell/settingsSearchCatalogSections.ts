@@ -22,6 +22,7 @@ import {
   LuTerminal,
   LuUser,
   LuUsers,
+  LuWebhook,
 } from "react-icons/lu";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";
 
@@ -420,6 +421,21 @@ export const LOCAL_TASK_TEMPLATES_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.localTasks.templates.description",
       "settings.localTasks.keywords.templates",
       "settings.localTasks.keywords.agentDefault",
+    ],
+  },
+];
+
+export const EVENT_SOURCES_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+  {
+    id: "event-sources-webhooks",
+    tab: "eventSources",
+    icon: LuWebhook,
+    labelKey: "settings.eventSources.webhooks.title",
+    sectionLabelKey: "settings.items.eventSources",
+    keywordKeys: [
+      "settings.eventSources.webhooks.description",
+      "settings.eventSources.details.secret",
+      "settings.eventSources.details.example",
     ],
   },
 ];

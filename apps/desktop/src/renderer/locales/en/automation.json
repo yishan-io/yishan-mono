@@ -39,7 +39,8 @@
       "notRun": "This run was skipped; no agent ran.",
       "skipReason": {
         "still_running": "Skipped: the previous run was still going.",
-        "inactive": "Skipped: the automation was paused."
+        "inactive": "Skipped: the automation was paused.",
+        "loop_guard": "Skipped to prevent a loop: the same source already started a run in the last 10 minutes, or 5 in the last 24 hours."
       },
       "openWorkspace": "Open workspace {{name}}",
       "workspaceGone": "The workspace of this run no longer exists."
@@ -63,10 +64,9 @@
         "updatedAt": "Updated",
         "action": "Action",
         "agent": "Agent",
-        "sourceBranch": "Source branch",
-        "notifyTitle": "Notification title",
-        "notifyMessage": "Notification message"
-      }
+        "sourceBranch": "Source branch"
+      },
+      "allEventTypes": "All event types"
     },
     "delete": {
       "title": "Delete automation?",
@@ -136,21 +136,22 @@
       },
       "insertVariable": "Insert variable",
       "action": "Action",
-      "unsupportedTrigger": "This app cannot edit this trigger. It stays as it is unless you pick another one.",
+      "unsupportedTrigger": "This app cannot edit this trigger. It stays as it is.",
       "unsupportedAction": "This app cannot edit this action. It stays as it is unless you pick another one.",
       "delegatePromptHint": "Given to the agent in the new workspace",
       "sourceBranch": "Source branch",
       "sourceBranchHelp": "The new workspace is a worktree created from this branch.",
-      "notifyTitle": "Title",
-      "notifyMessage": "Message",
-      "notifyHelp": "Shown as a notification on this computer. The phone only shows the automation's name.",
       "problem": {
         "prompt": "Needs a prompt.",
         "delegateAgent": "A delegated agent must be the Yishan agent or Claude Code.",
-        "branch": "The branch name is too long.",
-        "notify": "Needs a title or a message.",
-        "notifyLength": "The title or the message is too long."
-      }
+        "branch": "The branch name is too long."
+      },
+      "webhooks": "Webhooks",
+      "webhooksHelp": "Requests to these webhooks start the automation.",
+      "noWebhooks": "No webhooks yet. Create one in Settings → Event Sources.",
+      "eventTypes": "Event types",
+      "eventTypesPlaceholder": "All",
+      "eventTypesHelp": "Only requests whose JSON body has one of these in \"type\" start a run. Leave empty for every request."
     },
     "schedule": {
       "custom": "Custom schedule",
@@ -161,13 +162,16 @@
     },
     "trigger": {
       "schedule": "Schedule",
-      "unsupported": "Unsupported trigger ({{name}})"
+      "unsupported": "Unsupported trigger ({{name}})",
+      "webhook": "Webhook",
+      "revokedWebhook": "Revoked webhook"
     },
     "event": {
       "source": {
         "schedule": "Schedule",
         "manual": "Run now",
-        "test": "Test"
+        "test": "Test",
+        "webhook": "Webhook"
       },
       "startedBy": "Started by {{source}} at {{time}}",
       "replayOf": "Replays event {{id}}",
@@ -175,7 +179,11 @@
       "hidePrompt": "Hide prompt",
       "payload": {
         "title": "Title",
-        "occurredAt": "Time"
+        "occurredAt": "Time",
+        "hook": "Webhook",
+        "contentType": "Content type",
+        "body": "Body",
+        "type": "Event type"
       }
     },
     "test": {
@@ -185,8 +193,7 @@
     "action": {
       "kind": {
         "agent_run": "Run an agent in the project",
-        "delegate": "Delegate to a new workspace",
-        "notify": "Notify me"
+        "delegate": "Delegate to a new workspace"
       },
       "unsupported": "Unsupported action ({{name}})"
     }

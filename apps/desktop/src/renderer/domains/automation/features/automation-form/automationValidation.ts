@@ -1,12 +1,5 @@
 import { parseTimeoutMinutes } from "../../schedule/scheduleRules";
-import {
-  DELEGATE_AGENTS,
-  MAX_BRANCH_LENGTH,
-  MAX_MESSAGE_LENGTH,
-  MAX_PROMPT_LENGTH,
-  MAX_TITLE_LENGTH,
-  isKnownTrigger,
-} from "../../triggers/triggerRules";
+import { DELEGATE_AGENTS, MAX_BRANCH_LENGTH, MAX_PROMPT_LENGTH, isKnownTrigger } from "../../triggers/triggerRules";
 import type { AutomationDraft } from "./automationDraft";
 
 const length = (value: string) => [...value.trim()].length;
@@ -24,19 +17,19 @@ export function actionProblem(draft: AutomationDraft): string | null {
         return "automation.form.problem.delegateAgent";
       if (length(draft.sourceBranch) > MAX_BRANCH_LENGTH) return "automation.form.problem.branch";
       return prompt && length(prompt) <= MAX_PROMPT_LENGTH ? null : "automation.form.problem.prompt";
-    case "notify":
-      if (!draft.notifyTitle.trim() && !draft.notifyMessage.trim()) return "automation.form.problem.notify";
-      return length(draft.notifyTitle) <= MAX_TITLE_LENGTH && length(draft.notifyMessage) <= MAX_MESSAGE_LENGTH
-        ? null
-        : "automation.form.problem.notifyLength";
     default:
       // An action this app does not know is kept as it is.
       return null;
   }
 }
 
+/** True when the draft's trigger has what it needs; a trigger this app does not know is kept as it is. */
+function isTriggerComplete(draft: AutomationDraft): boolean {
+  if (!isKnownTrigger(draft.triggerSource, draft.triggerType)) return true;
+  return draft.triggerSource === "webhook" ? draft.hookIds.length > 0 : Boolean(draft.cronExpression.trim());
+}
+
 /** True when the draft can be saved: the daemon would accept what the form sends. */
 export function isDraftComplete(draft: AutomationDraft, projectId: string): boolean {
-  const triggerOk = !isKnownTrigger(draft.triggerSource, draft.triggerType) || Boolean(draft.cronExpression.trim());
-  return Boolean(draft.name.trim() && projectId && triggerOk && actionProblem(draft) === null);
+  return Boolean(draft.name.trim() && projectId && isTriggerComplete(draft) && actionProblem(draft) === null);
 }

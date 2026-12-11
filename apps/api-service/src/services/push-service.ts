@@ -8,8 +8,8 @@ const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 export type PushEvent = "wait_input" | "finished" | "failed";
 export type PushAgentKind = "ys" | "claude";
 
-/** An agent run changed: what happened, where; the ids let a tap open the workspace and its session tab. */
-export type AgentRunPushInput = {
+/** What happened, where; the ids let a tap open the workspace and its session tab. */
+export type PushNotificationInput = {
   userId: string;
   event: PushEvent;
   agentKind: PushAgentKind;
@@ -19,16 +19,6 @@ export type AgentRunPushInput = {
   workspaceId: string;
   sessionId?: string;
 };
-
-/** An automation's notify action ran; a tap opens the app. */
-export type AutomationPushInput = {
-  userId: string;
-  event: "automation";
-  automationName: string;
-  nodeId: string;
-};
-
-export type PushNotificationInput = AgentRunPushInput | AutomationPushInput;
 
 const AGENT_NAMES: Record<PushAgentKind, string> = { ys: "ys", claude: "Claude Code" };
 
@@ -51,17 +41,14 @@ export type FetchFunction = (input: string, init: RequestInit) => Promise<Respon
 
 type ExpoTicket = { status: "ok" | "error"; details?: { error?: string } };
 
-/** An automation push's body line in each app language. */
-const AUTOMATION_BODIES: Record<PushLanguage, string> = { en: "Automation ran", zh: "自动化已运行" };
-
 /** "project · workspace", or the workspace alone when they share the name. */
-export function notificationTitle(input: Pick<AgentRunPushInput, "workspaceName" | "projectName">): string {
+export function notificationTitle(input: Pick<PushNotificationInput, "workspaceName" | "projectName">): string {
   const project = input.projectName?.trim();
   return project && project !== input.workspaceName ? `${project} · ${input.workspaceName}` : input.workspaceName;
 }
 
 /** The notification's body line in a language. */
-export function notificationBody(input: Pick<AgentRunPushInput, "event" | "agentKind">, language: PushLanguage) {
+export function notificationBody(input: Pick<PushNotificationInput, "event" | "agentKind">, language: PushLanguage) {
   return BODIES[language][input.event](AGENT_NAMES[input.agentKind]);
 }
 
@@ -108,16 +95,6 @@ export class PushService {
   }
 
   private message(device: PushDeviceRecord, input: PushNotificationInput) {
-    if (input.event === "automation") {
-      return {
-        to: device.token,
-        title: input.automationName,
-        body: AUTOMATION_BODIES[device.language],
-        sound: "default",
-        priority: "high",
-        data: { event: input.event, nodeId: input.nodeId },
-      };
-    }
     return {
       to: device.token,
       title: notificationTitle(input),

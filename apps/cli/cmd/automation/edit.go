@@ -133,6 +133,7 @@ func updateParams(command *cobra.Command, automationID string) (rpc.AutomationUp
 	schedule := rpc.AutomationSchedulePatch{
 		CronExpression: changed("cron"), Timezone: changed("timezone"), CatchUp: changed("catch-up"),
 	}
+	scheduled := count > 0
 	agent := rpc.AutomationAgentRunPatch{AgentKind: changed("agent"), Prompt: changed("prompt")}
 	if model := changed("model"); model != nil {
 		agent.Model = rpc.OptionalNullable{Set: true, Value: model}
@@ -142,10 +143,14 @@ func updateParams(command *cobra.Command, automationID string) (rpc.AutomationUp
 		timeout, _ := command.Flags().GetInt("timeout")
 		agent.TimeoutSeconds = &timeout
 	}
-	req := rpc.AutomationUpdateParams{
-		AutomationID: automationID, Name: changed("name"),
-		Trigger: &rpc.AutomationTriggerPatch{Schedule: &schedule},
-		Action:  &rpc.AutomationActionPatch{AgentRun: &agent},
+	req := rpc.AutomationUpdateParams{AutomationID: automationID, Name: changed("name")}
+	// Only the settings given: an automation started by a webhook has no
+	// schedule, and one that delegates has no agent run.
+	if scheduled {
+		req.Trigger = &rpc.AutomationTriggerPatch{Schedule: &schedule}
+	}
+	if agent != (rpc.AutomationAgentRunPatch{}) {
+		req.Action = &rpc.AutomationActionPatch{AgentRun: &agent}
 	}
 	if count == 0 {
 		return req, cmdutil.NewUsageError("nothing to change; pass the flags of the fields to change")

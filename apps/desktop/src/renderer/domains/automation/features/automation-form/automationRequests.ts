@@ -20,10 +20,10 @@ function scheduleOf(draft: AutomationDraft) {
 /** The trigger a draft sets up; undefined for a trigger this app does not know (it cannot be sent). */
 export function triggerOf(draft: AutomationDraft): AutomationTriggerInput | undefined {
   if (!isKnownTrigger(draft.triggerSource, draft.triggerType)) return undefined;
-  return { source: draft.triggerSource, schedule: scheduleOf(draft) };
+  return draft.triggerSource === "webhook"
+    ? { source: draft.triggerSource, filters: { hookIds: draft.hookIds, eventTypes: draft.eventTypes } }
+    : { source: draft.triggerSource, schedule: scheduleOf(draft) };
 }
-
-const optional = (value: string) => value.trim() || undefined;
 
 /** The settings of the draft's action, as the daemon takes them; the agent run is a full field set. */
 function actionOf(draft: AutomationDraft, timeoutMinutes: number, kind: ActionKind): AutomationActionInput {
@@ -46,11 +46,9 @@ function actionOf(draft: AutomationDraft, timeoutMinutes: number, kind: ActionKi
           agentKind: draft.agentKind,
           prompt,
           model: draft.model || undefined,
-          sourceBranch: optional(draft.sourceBranch),
+          sourceBranch: draft.sourceBranch.trim() || undefined,
         },
       };
-    case "notify":
-      return { kind, notify: { title: optional(draft.notifyTitle), message: optional(draft.notifyMessage) } };
   }
 }
 

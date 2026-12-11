@@ -32,7 +32,8 @@
       "daemon": "守护进程",
       "cli": "命令行工具",
       "terminal": "终端会话",
-      "account": "云账号"
+      "account": "云账号",
+      "eventSources": "事件来源"
     },
     "account": {
       "title": "云账号（可选）",
@@ -826,6 +827,58 @@
         "description": "创建和编辑新建本地任务时使用的 Markdown 模板，并选择智能体使用的模板。"
       }
     },
-    "renderError": "渲染 {{section}} 时出错。"
+    "renderError": "渲染 {{section}} 时出错。",
+    "eventSources": {
+      "copy": "复制{{name}}",
+      "copied": "已复制",
+      "webhooks": {
+        "title": "Webhook",
+        "description": "Webhook 是一个 URL，其他服务或脚本向它发送带签名的请求。请求到达这台电脑时，使用 Webhook 触发的自动化就会启动。",
+        "add": "新建 Webhook",
+        "name": "名称",
+        "empty": "还没有 Webhook。",
+        "created": "创建于 {{date}}",
+        "howToSend": "如何发送"
+      },
+      "create": {
+        "title": "新建 Webhook",
+        "label": "名称",
+        "labelPlaceholder": "CI 构建完成",
+        "labelHelp": "写明由谁发送。自动化里会显示这个名称。",
+        "submit": "创建"
+      },
+      "details": {
+        "url": "URL",
+        "secret": "密钥",
+        "secretOnce": "请现在复制密钥，之后不会再显示。如果丢失，请撤销这个 Webhook 并新建一个。",
+        "saved": "我已保存密钥",
+        "signing": "用密钥对原始请求体计算 HMAC-SHA256，把十六进制结果放在 X-Yishan-Signature-256 请求头里发送。没有有效签名的请求会被拒绝。",
+        "example": "示例",
+        "deliveryHelp": "把事件类型写在 JSON 请求体的 \"type\" 里，自动化就可以选择由哪些类型启动。X-Yishan-Delivery 可选：值相同的请求只算一次，重试不会再次启动运行。"
+      },
+      "revoke": {
+        "title": "撤销 Webhook？",
+        "description": "“{{name}}”的 URL 会立即失效。此操作无法撤销。",
+        "usedBy": "以下自动化将不再由它启动：{{names}}",
+        "confirm": "撤销"
+      },
+      "needs": {
+        "unavailable": {
+          "message": "Webhook 需要 Yishan 中继，当前版本没有配置中继。"
+        },
+        "signIn": {
+          "message": "Webhook 通过 Yishan 中继到达这台电脑。请登录云账号后使用。",
+          "action": "登录"
+        },
+        "remoteAccess": {
+          "message": "远程访问已关闭，发给 Webhook 的请求无法到达这台电脑。",
+          "action": "打开守护进程设置"
+        },
+        "connection": {
+          "message": "这台电脑无法连接到中继，发给 Webhook 的请求无法到达。",
+          "action": "查看详情"
+        }
+      }
+    }
   }
 }

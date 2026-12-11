@@ -74,7 +74,7 @@ type Store interface {
 // Deps are the schedule source's dependencies.
 type Deps struct {
 	Store  Store
-	Ingest func(ctx context.Context, event eventhub.Event) ([]eventhub.Run, error)
+	Ingest func(ctx context.Context, event eventhub.Event) (eventhub.Ingested, error)
 	// NodeID identifies this daemon; only its rules are scheduled here.
 	NodeID string
 	Now    func() time.Time

@@ -22,7 +22,8 @@ var createGuidelines = []string{
 		"unattended Yishan agent session in the project's primary workspace: nobody can " +
 		"answer questions and it does not see this conversation, so write a self-contained prompt that says " +
 		"what to do and what to report.",
-	"The only trigger is trigger.schedule. cronExpression has five fields: minute hour day-of-month month " +
+	"automation_create makes schedule triggers only; webhook triggers are set up in the desktop app. " +
+		"cronExpression has five fields: minute hour day-of-month month " +
 		"day-of-week (0-6 or SUN-SAT, Sunday is 0); fields take *, numbers, lists (1,15), ranges (1-5) and " +
 		"steps (*/10). When day-of-month and day-of-week are both set, a day must match both.",
 	"Leave timezone out to use this machine's time zone unless the user names another one. catchUp \"latest\" " +

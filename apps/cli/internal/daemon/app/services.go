@@ -14,6 +14,7 @@ import (
 	"yishan/apps/cli/internal/agent/recent"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/automation"
+	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/browser"
 	"yishan/apps/cli/internal/computeruse"
 	"yishan/apps/cli/internal/computeruse/ocu"
@@ -58,6 +59,8 @@ type services struct {
 	NativeAgentOff error
 	Terminals      *terminal.Service
 	Automations    *automation.Service
+	// Webhooks keeps this node's webhooks and takes the requests sent to them.
+	Webhooks *webhook.Service
 	// Browser runs agents' browser requests on the desktop app's tabs.
 	Browser *browser.Service
 	// ComputerUse installs open-computer-use; nil without a tools dir.
@@ -88,11 +91,10 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
-	hub, automations, err := newEventHub(cfg, in, st, svc)
+	hub, err := newEventHub(cfg, in, st, svc)
 	if err != nil {
 		return nil, err
 	}
-	svc.Automations = automations
 	var usageAgent *subscriptionAgent
 	svc.SubscriptionUsage, usageAgent = newSubscriptionUsage(cfg, in, lc)
 	switches[usageWidgetKey] = svc.SubscriptionUsage.SetEnabled

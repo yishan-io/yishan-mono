@@ -5,9 +5,9 @@ import (
 	"fmt"
 
 	"yishan/apps/cli/internal/automation/actions/delegation"
-	"yishan/apps/cli/internal/automation/actions/notification"
 	"yishan/apps/cli/internal/automation/actions/runagent"
 	"yishan/apps/cli/internal/automation/sources/schedule"
+	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -32,6 +32,13 @@ func applyDefinition(rule eventhub.Rule, d definition) (eventhub.Rule, error) {
 			return eventhub.Rule{}, fmt.Errorf("encode schedule config: %w", err)
 		}
 	}
+	if in := d.Trigger.Filters; in != nil {
+		if rule.Filters, err = json.Marshal(
+			webhook.Filters{HookIDs: in.HookIDs, EventTypes: in.EventTypes},
+		); err != nil {
+			return eventhub.Rule{}, fmt.Errorf("encode trigger filters: %w", err)
+		}
+	}
 	rule.ActionKind = d.Action.Kind
 	if rule.ActionConfig, err = json.Marshal(actionConfig(d.Action)); err != nil {
 		return eventhub.Rule{}, fmt.Errorf("encode %s config: %w", d.Action.Kind, err)
@@ -52,8 +59,6 @@ func actionConfig(action Action) any {
 		in := action.Delegate
 		return delegation.Config{AgentKind: in.AgentKind, Prompt: in.Prompt, Model: in.Model,
 			SourceBranch: in.SourceBranch}
-	case action.Notify != nil:
-		return notification.Config{Title: action.Notify.Title, Message: action.Notify.Message}
 	}
 	return struct{}{}
 }
@@ -92,6 +97,12 @@ func triggerOf(rule eventhub.Rule) (Trigger, error) {
 		}
 		trigger.Schedule = &Schedule{CronExpression: config.Cron, Timezone: config.Timezone,
 			CatchUp: catchUpOf(config.CatchUp)}
+	case webhook.Source:
+		filters, err := webhook.ParseFilters(rule.Filters)
+		if err != nil {
+			return Trigger{}, err
+		}
+		trigger.Filters = &rpc.AutomationTriggerFilters{HookIDs: filters.HookIDs, EventTypes: filters.EventTypes}
 	}
 	return trigger, nil
 }
@@ -110,10 +121,6 @@ func actionOf(rule eventhub.Rule) (Action, error) {
 		err = json.Unmarshal(rule.ActionConfig, &config)
 		action.Delegate = &rpc.AutomationDelegate{AgentKind: config.AgentKind, Prompt: config.Prompt,
 			Model: config.Model, SourceBranch: config.SourceBranch}
-	case ActionNotify:
-		var config notification.Config
-		err = json.Unmarshal(rule.ActionConfig, &config)
-		action.Notify = &rpc.AutomationNotify{Title: config.Title, Message: config.Message}
 	}
 	return action, err
 }

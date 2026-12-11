@@ -7,9 +7,6 @@ const (
 	TopicGitChanged        = "git.changed"
 	TopicLocalTaskChanged  = "localTask.changed"
 	TopicAutomationChanged = "automation.changed"
-	// TopicAutomationNotification carries a notification.Notification: an
-	// automation's notify action ran.
-	TopicAutomationNotification = "automation.notification"
 	// TopicAgentRunChanged carries a runstate.Event: a top-level agent run
 	// started, waits for the user, finished or failed.
 	TopicAgentRunChanged = "agent.run.changed"

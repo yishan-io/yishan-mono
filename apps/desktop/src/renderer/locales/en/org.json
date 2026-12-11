@@ -53,8 +53,7 @@
           "runFinished": "Run finished",
           "runFailed": "Run failed",
           "pendingQuestion": "Pending question",
-          "pullRequest": "Pull request update",
-          "automation": "Automation notification"
+          "pullRequest": "Pull request update"
         },
         "errors": {
           "previewFailed": "Failed to preview notification.",
@@ -73,8 +72,7 @@
           "runFinished": "Run finished",
           "body": "Notification preview",
           "eventTypeLabel": "Notification type",
-          "pullRequest": "Checks failed on #42",
-          "automation": "Nightly review ran"
+          "pullRequest": "Checks failed on #42"
         },
         "searchKeywords": {
           "enabled": "notifications mute disable notification",
@@ -88,9 +86,7 @@
           "eventRunFailed": "trigger event event filter run failed",
           "eventPendingQuestion": "trigger event pending question input approval confirmation attention",
           "soundPullRequest": "sound pull request pr checks review merged",
-          "eventPullRequest": "trigger event pull request pr checks review merged",
-          "soundAutomation": "sound automation rule notify",
-          "eventAutomation": "trigger event automation rule notify"
+          "eventPullRequest": "trigger event pull request pr checks review merged"
         },
         "saved": "Notification settings saved."
       }

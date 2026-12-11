@@ -263,6 +263,11 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/eventhub/store
               desc: Inject event hub storage from daemon.
+        webhook-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/automation/sources/webhook/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/automation/sources/webhook/store
+              desc: Inject webhook storage from daemon.
         nativeagent-ownership:
           files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/nativeagent/**']
           deny:

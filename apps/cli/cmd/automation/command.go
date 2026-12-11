@@ -6,6 +6,7 @@ package automation
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 
@@ -44,7 +45,7 @@ func NewCommand(deps *cmdutil.Deps) *cobra.Command {
 	command := &cobra.Command{
 		Use:     "automation",
 		Aliases: []string{"automations"},
-		Short:   "Manage automations (scheduled agent runs)",
+		Short:   "Manage automations (what runs on a schedule or an event)",
 	}
 	writes := []*cobra.Command{
 		r.newCreateCommand(), r.newUpdateCommand(),
@@ -113,6 +114,9 @@ func listRows(automations []automationsvc.Automation) output.RenderData {
 		row := map[string]any{"id": item.ID, "name": item.Name, "status": item.Status, "trigger": item.Trigger.Source}
 		if schedule := item.Trigger.Schedule; schedule != nil {
 			row["trigger"] = schedule.CronExpression + " (" + schedule.Timezone + ")"
+		}
+		if filters := item.Trigger.Filters; filters != nil {
+			row["trigger"] = fmt.Sprintf("%s (%d)", item.Trigger.Source, len(filters.HookIDs))
 		}
 		if item.NextFireAt != nil {
 			row["nextFireAt"] = *item.NextFireAt

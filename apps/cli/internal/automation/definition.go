@@ -10,6 +10,7 @@ import (
 	"yishan/apps/cli/internal/automation/actions/delegation"
 	"yishan/apps/cli/internal/automation/actions/runagent"
 	"yishan/apps/cli/internal/automation/sources/schedule"
+	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -23,9 +24,8 @@ const (
 	maxCronLength     = 120
 	maxTimezoneLength = 120
 	maxBranchLength   = 200
-	maxTitleLength    = 200
-	maxMessageLength  = 1000
 	maxTimeoutSeconds = 24 * 60 * 60
+	maxFilterValues   = 20
 )
 
 // definition holds the user-editable fields of an automation: its name,
@@ -40,8 +40,8 @@ type definition struct {
 func definitionOf(req rpc.AutomationCreateParams) definition {
 	d := definition{
 		Name:    req.Name,
-		Trigger: Trigger{Source: req.Trigger.Source},
-		Action:  Action{Kind: req.Action.Kind, Delegate: req.Action.Delegate, Notify: req.Action.Notify},
+		Trigger: Trigger{Source: req.Trigger.Source, Filters: req.Trigger.Filters},
+		Action:  Action{Kind: req.Action.Kind, Delegate: req.Action.Delegate},
 	}
 	if in := req.Trigger.Schedule; in != nil {
 		d.Trigger.Schedule = &Schedule{CronExpression: in.CronExpression, Timezone: in.Timezone, CatchUp: in.CatchUp}
@@ -58,6 +58,31 @@ func definitionOf(req rpc.AutomationCreateParams) definition {
 // definitionFrom reads the editable fields of a stored automation.
 func definitionFrom(automation Automation) definition {
 	return definition{Name: automation.Name, Trigger: automation.Trigger, Action: automation.Action}
+}
+
+// checkPatch refuses the settings of a trigger or an action the automation
+// does not have, which would otherwise change nothing without a word.
+func (d definition) checkPatch(req rpc.AutomationUpdateParams) error {
+	if trigger := req.Trigger; trigger != nil {
+		if trigger.Schedule != nil && d.Trigger.Source != TriggerSchedule {
+			return fmt.Errorf("the automation has a %q trigger, not a schedule", d.Trigger.Source)
+		}
+		if trigger.Filters != nil && d.Trigger.Source == TriggerSchedule {
+			return fmt.Errorf("a %q trigger has no filters", TriggerSchedule)
+		}
+	}
+	if action := req.Action; action != nil {
+		kind := d.Action.Kind
+		setString(&kind, action.Kind)
+		for settings, sent := range map[string]bool{
+			ActionAgentRun: action.AgentRun != nil, ActionDelegate: action.Delegate != nil,
+		} {
+			if sent && settings != kind {
+				return fmt.Errorf("the automation has a %q action; it takes no %q settings", kind, settings)
+			}
+		}
+	}
+	return nil
 }
 
 // patch applies an update request; nil fields are kept.
@@ -83,6 +108,9 @@ func patchTrigger(trigger Trigger, in rpc.AutomationTriggerPatch) Trigger {
 		setString(&next.CatchUp, in.Schedule.CatchUp)
 		trigger.Schedule = &next
 	}
+	if in.Filters != nil {
+		trigger.Filters = in.Filters
+	}
 	return trigger
 }
 
@@ -98,9 +126,6 @@ func patchAction(action Action, in rpc.AutomationActionPatch) Action {
 	}
 	if in.Delegate != nil {
 		action.Delegate = in.Delegate
-	}
-	if in.Notify != nil {
-		action.Notify = in.Notify
 	}
 	return action
 }
@@ -141,6 +166,12 @@ func (d definition) normalize() (definition, error) {
 	if err != nil {
 		return d, err
 	}
+	// An event from outside must not start an unattended agent in the primary
+	// checkout, which runs without asking for permissions.
+	if trigger.Source != TriggerSchedule && action.Kind == ActionAgentRun {
+		return d, fmt.Errorf("a %q trigger cannot use the %q action; use %q", trigger.Source, ActionAgentRun,
+			ActionDelegate)
+	}
 	d.Trigger, d.Action = trigger, action
 	return d, nil
 }
@@ -153,8 +184,49 @@ func normalizeTrigger(trigger Trigger) (Trigger, error) {
 		}
 		next, err := normalizeSchedule(*trigger.Schedule)
 		return Trigger{Source: TriggerSchedule, Type: eventhub.TypeScheduleDue, Schedule: &next}, err
+	case TriggerWebhook:
+		filters, err := normalizeHookFilters(trigger.Filters)
+		return Trigger{Source: TriggerWebhook, Type: webhook.Type, Filters: filters}, err
 	}
-	return trigger, fmt.Errorf("trigger.source must be %q", TriggerSchedule)
+	return trigger, fmt.Errorf("trigger.source must be %q or %q", TriggerSchedule, TriggerWebhook)
+}
+
+// normalizeHookFilters drops repeated values and requires at least one webhook.
+func normalizeHookFilters(in *rpc.AutomationTriggerFilters) (*rpc.AutomationTriggerFilters, error) {
+	if in == nil || len(in.HookIDs) == 0 {
+		return nil, fmt.Errorf("a %q trigger needs trigger.filters.hookIds", TriggerWebhook)
+	}
+	ids, err := filterValues("hookIds", in.HookIDs)
+	if err != nil {
+		return nil, err
+	}
+	types, err := filterValues("eventTypes", in.EventTypes)
+	if err != nil {
+		return nil, err
+	}
+	return &rpc.AutomationTriggerFilters{HookIDs: ids, EventTypes: types}, nil
+}
+
+// filterValues trims the values of one filter, drops repeated ones and checks
+// their number and length.
+func filterValues(name string, in []string) ([]string, error) {
+	values := make([]string, 0, len(in))
+	for _, value := range in {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return nil, fmt.Errorf("trigger.filters.%s must not contain an empty value", name)
+		}
+		if err := checkLength("trigger.filters."+name, value, webhook.MaxEventTypeLength); err != nil {
+			return nil, err
+		}
+		if !slices.Contains(values, value) {
+			values = append(values, value)
+		}
+	}
+	if len(values) > maxFilterValues {
+		return nil, fmt.Errorf("trigger.filters.%s takes at most %d values", name, maxFilterValues)
+	}
+	return values, nil
 }
 
 func normalizeSchedule(in Schedule) (Schedule, error) {
@@ -192,14 +264,8 @@ func normalizeAction(action Action) (Action, error) {
 		}
 		delegate, err := normalizeDelegate(*action.Delegate)
 		return Action{Kind: ActionDelegate, Delegate: &delegate}, err
-	case ActionNotify:
-		if action.Notify == nil {
-			return action, fmt.Errorf("a %q action needs action.notify", ActionNotify)
-		}
-		notify, err := normalizeNotify(*action.Notify)
-		return Action{Kind: ActionNotify, Notify: &notify}, err
 	}
-	return action, fmt.Errorf("action.kind must be %q, %q or %q", ActionAgentRun, ActionDelegate, ActionNotify)
+	return action, fmt.Errorf("action.kind must be %q or %q", ActionAgentRun, ActionDelegate)
 }
 
 func normalizeAgent(agent AgentRun) (AgentRun, error) {
@@ -248,17 +314,6 @@ func normalizeDelegate(delegate rpc.AutomationDelegate) (rpc.AutomationDelegate,
 		return delegate, err
 	}
 	return delegate, checkLength("sourceBranch", delegate.SourceBranch, maxBranchLength)
-}
-
-func normalizeNotify(notify rpc.AutomationNotify) (rpc.AutomationNotify, error) {
-	notify.Title, notify.Message = strings.TrimSpace(notify.Title), strings.TrimSpace(notify.Message)
-	if notify.Title == "" && notify.Message == "" {
-		return notify, fmt.Errorf("a notification needs a title or a message")
-	}
-	if err := validateOptional("title", &notify.Title, maxTitleLength); err != nil {
-		return notify, err
-	}
-	return notify, validateOptional("message", &notify.Message, maxMessageLength)
 }
 
 func supportedAgent(kind string) bool {

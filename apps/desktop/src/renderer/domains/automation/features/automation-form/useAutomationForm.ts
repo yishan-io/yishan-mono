@@ -36,5 +36,5 @@ export function useAutomationForm(automation: Automation | undefined, defaultPro
 
   const timeoutMinutes = parseTimeoutMinutes(draft.timeoutMinutes);
 
-  return { draft, initial, update, nextRunEstimate, cronDescription, timeoutMinutes };
+  return { draft, initial, isEdit: automation !== undefined, update, nextRunEstimate, cronDescription, timeoutMinutes };
 }

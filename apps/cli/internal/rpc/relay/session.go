@@ -42,17 +42,30 @@ type session struct {
 
 	mu      sync.Mutex
 	clients map[string]*remoteClient
+
+	onEvent EventHandler
+	// eventSlots holds one token per webhook event being handled; events
+	// counts their goroutines.
+	eventSlots chan struct{}
+	events     sync.WaitGroup
 }
 
-// runSession runs one relay connection until it fails or ctx ends.
+// runSession runs one relay connection until it fails or ctx ends. It
+// cancels the webhook events still being handled and waits for them.
 func (c *Client) runSession(ctx context.Context, conn *websocket.Conn) {
-	s := &session{server: c.server, conn: conn, clients: make(map[string]*remoteClient)}
+	s := &session{
+		server: c.server, conn: conn, clients: make(map[string]*remoteClient),
+		onEvent: c.onEvent, eventSlots: make(chan struct{}, maxEventsInFlight),
+	}
+	defer s.events.Wait()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	defer func() { _ = conn.Close() }() // ends the session; the error does not matter
 	defer s.closeAll()
 	readDone := make(chan struct{})
 	defer close(readDone)
 	go s.keepAlive(ctx, c.pingEvery, readDone)
-	s.readLoop()
+	s.readLoop(ctx)
 }
 
 // keepAlive sends heartbeats until the read loop ends, and closes the socket
@@ -75,7 +88,7 @@ func (s *session) keepAlive(ctx context.Context, every time.Duration, readDone <
 	}
 }
 
-func (s *session) readLoop() {
+func (s *session) readLoop(ctx context.Context) {
 	for {
 		_ = s.conn.SetReadDeadline(time.Now().Add(readTimeout)) // a failure shows up in ReadMessage
 		messageType, payload, err := s.conn.ReadMessage()
@@ -85,7 +98,7 @@ func (s *session) readLoop() {
 		}
 		switch messageType {
 		case websocket.TextMessage:
-			s.handleText(payload)
+			s.handleText(ctx, payload)
 		case websocket.BinaryMessage:
 			s.handleBinary(payload)
 		}
@@ -105,8 +118,13 @@ func logReadError(err error) {
 	log.Info().Err(err).Msg("relay websocket disconnected")
 }
 
-func (s *session) handleText(payload []byte) {
+func (s *session) handleText(ctx context.Context, payload []byte) {
 	if string(payload) == protocol.PongFrame {
+		return
+	}
+	// An unreadable frame fails in DecodeEnvelope below, which logs it.
+	if kind, err := protocol.FrameKind(payload); err == nil && kind == protocol.KindEvent {
+		s.handleEvent(ctx, payload)
 		return
 	}
 	envelope, err := protocol.DecodeEnvelope(payload)

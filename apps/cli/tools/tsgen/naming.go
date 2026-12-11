@@ -45,6 +45,13 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/automation.RunNowResult": "AutomationRunNowResult",
 	"yishan/apps/cli/internal/automation.TriggerType":  "AutomationTriggerType",
 	"yishan/apps/cli/internal/automation.Variable":     "AutomationVariable",
+
+	// webhook: the URLs other services send events to.
+	"yishan/apps/cli/internal/automation/sources/webhook.Webhook":           "Webhook",
+	"yishan/apps/cli/internal/automation/sources/webhook.CreateParams":      "WebhookCreateParams",
+	"yishan/apps/cli/internal/automation/sources/webhook.RefParams":         "WebhookRefParams",
+	"yishan/apps/cli/internal/automation/sources/webhook.CreateResult":      "WebhookCreateResult",
+	"yishan/apps/cli/internal/automation/sources/webhook.RecentTypesParams": "WebhookRecentTypesParams",
 	// browser: the browser host protocol.
 	"yishan/apps/cli/internal/browser.AttachHostResult": "BrowserAttachHostResult",
 	"yishan/apps/cli/internal/browser.RespondParams":    "BrowserRespondParams",

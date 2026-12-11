@@ -49,6 +49,7 @@ Copy `.dev.vars.example` to `.dev.vars` (Wrangler local dev):
 ## Scripts
 
 - `bun run dev:worker` - run the Worker locally with Wrangler (D1 is emulated locally; apply the schema with `wrangler d1 migrations apply yishan --local`)
+- `bun run clean:wrangler` - delete the local Wrangler state, including the local D1 data; apply the schema again afterwards
 - `bun run check` - typecheck
 - `bun run test` - unit tests (stores run on in-memory SQLite)
 - `bun run deploy:worker` - deploy to Cloudflare Workers

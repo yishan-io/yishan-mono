@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	analyticsstore "yishan/apps/cli/internal/analytics/store"
+	webhookstore "yishan/apps/cli/internal/automation/sources/webhook/store"
 	eventhubstore "yishan/apps/cli/internal/eventhub/store"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
@@ -23,7 +24,9 @@ type stores struct {
 	Preferences  *preferencestore.Preferences
 	Tasks        *localtaskstore.Tasks
 	// Hub persists the event hub: rules (automations), events and runs.
-	Hub        *eventhubstore.Hub
+	Hub *eventhubstore.Hub
+	// Webhooks persists the webhooks of this node and their secrets.
+	Webhooks   *webhookstore.Webhooks
 	TokenUsage *tokenusagestore.Usage
 	Analytics  *analyticsstore.Analytics
 	// AgentCredentials holds the Yishan agent's sealed provider credentials.
@@ -40,6 +43,7 @@ func newStores(database *sql.DB) stores {
 		Preferences:      preferencestore.NewPreferences(database),
 		Tasks:            localtaskstore.NewTasks(database),
 		Hub:              eventhubstore.NewHub(database),
+		Webhooks:         webhookstore.NewWebhooks(database),
 		TokenUsage:       tokenusagestore.NewUsage(database),
 		Analytics:        analyticsstore.NewAnalytics(database),
 		AgentCredentials: credentialstore.NewCredentials(database),

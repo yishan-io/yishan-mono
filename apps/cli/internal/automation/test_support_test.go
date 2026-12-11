@@ -5,12 +5,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	domain "yishan/apps/cli/internal/automation"
-	"yishan/apps/cli/internal/automation/actions/notification"
+	"yishan/apps/cli/internal/automation/actions/delegation"
 	"yishan/apps/cli/internal/automation/actions/runagent"
 	"yishan/apps/cli/internal/eventhub"
 	eventhubstore "yishan/apps/cli/internal/eventhub/store"
@@ -43,19 +44,23 @@ type testHarness struct {
 	refreshes int
 	mu        sync.Mutex
 	agentRuns []string
-	changes   []string
+	delegated []delegation.Request
+	// hooks are the webhooks that exist.
+	hooks   []string
+	changes []string
 }
 
 func newHarness(t *testing.T) *testHarness {
 	t.Helper()
 	database := openDatabase(t)
 	h := &testHarness{
-		database: database, store: eventhubstore.NewHub(database),
+		hooks: []string{"hook-1", "hook-2"}, database: database, store: eventhubstore.NewHub(database),
 		clock: &testClock{now: time.Date(2026, 11, 28, 10, 0, 30, 0, time.UTC)},
 	}
 	workspaces := workspacestore.NewWorkspaces(database)
 	h.hub = eventhub.New(eventhub.Deps{
-		Store: h.store, NodeID: "node-1", Now: h.clock.Now, Changed: func(string) { h.record(domain.ChangeRun) },
+		Store: h.store, NodeID: "node-1", Now: h.clock.Now, Filters: domain.Filters,
+		Changed: func(string) { h.record(domain.ChangeRun) },
 		Actions: map[string]eventhub.Action{
 			runagent.Kind: runagent.New(runagent.Deps{
 				RunAgent: h.runAgent,
@@ -67,13 +72,16 @@ func newHarness(t *testing.T) *testHarness {
 					return primary.LocalPath
 				},
 			}),
-			notification.Kind: notification.New(nil),
+			delegation.Kind: delegation.New(delegation.Deps{Create: h.delegate}),
 		},
 	})
 	t.Cleanup(h.hub.Close)
 	h.svc = domain.NewService(domain.Deps{
 		Store: h.store, NodeID: "node-1", Now: h.clock.Now, Ingest: h.hub.Ingest,
-		ProjectExists:   projectExists(projectstore.NewProjects(database)),
+		ProjectExists: projectExists(projectstore.NewProjects(database)),
+		HookExists: func(_ context.Context, id string) (bool, error) {
+			return slices.Contains(h.hooks, id), nil
+		},
 		ScheduleChanged: func() { h.refreshes++ },
 		Changed:         func(_ string, change string) { h.record(change) },
 	})
@@ -134,6 +142,14 @@ func (h *testHarness) runAgent(ctx context.Context, req runagent.Request) (runag
 		return runagent.Output{Output: "done", SessionID: "session-" + req.RunID}, nil
 	}
 	return runagent.Output{Output: "done"}, nil
+}
+
+// delegate fakes the new workspace of a delegate action.
+func (h *testHarness) delegate(_ context.Context, req delegation.Request) (delegation.Created, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.delegated = append(h.delegated, req)
+	return delegation.Created{WorkspaceID: "workspace-1", SessionID: "session-1", TaskRunStatus: "started"}, nil
 }
 
 // spec is the short form of a create request: a schedule trigger and an

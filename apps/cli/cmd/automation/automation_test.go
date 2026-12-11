@@ -78,6 +78,16 @@ func TestUpdate_SendsOnlyTheFlagsGiven(t *testing.T) {
 		agent.TimeoutSeconds != nil {
 		t.Fatalf("updated = %+v", updated)
 	}
+	renamed := cmdtest.NewCommand("update", r.runUpdate, registerFieldFlags)
+	renamed.SetArgs([]string{"a1", "--name", "Other"})
+	cmdtest.CaptureStdout(t, func() {
+		if err := renamed.Execute(); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if updated = daemon.Calls[1].Params.(rpc.AutomationUpdateParams); updated.Trigger != nil || updated.Action != nil {
+		t.Fatalf("rename = %+v, want no trigger or action settings", updated)
+	}
 	empty := cmdtest.NewCommand("update", r.runUpdate, registerFieldFlags)
 	empty.SetArgs([]string{"a1"})
 	if err := empty.Execute(); err == nil {
@@ -103,15 +113,19 @@ func TestRun_ReplaysAnEventWhenGivenOne(t *testing.T) {
 	}
 }
 
-func TestListRows_SummarizesTheSchedule(t *testing.T) {
+func TestListRows_SummarizesTheTrigger(t *testing.T) {
 	next := "2026-12-12T09:00:00.000Z"
 	rows := listRows([]automationsvc.Automation{{
 		ID: "a1", Name: "Deps", Status: "active", NextFireAt: &next,
 		Trigger: automationsvc.Trigger{Source: "schedule", Schedule: &automationsvc.Schedule{
 			CronExpression: "0 9 * * *", Timezone: "UTC",
 		}},
+	}, {
+		ID: "a2", Trigger: automationsvc.Trigger{
+			Source: "webhook", Filters: &rpc.AutomationTriggerFilters{HookIDs: []string{"h1", "h2"}},
+		},
 	}}).Rows
-	if rows[0]["trigger"] != "0 9 * * * (UTC)" || rows[0]["nextFireAt"] != next {
+	if rows[0]["trigger"] != "0 9 * * * (UTC)" || rows[0]["nextFireAt"] != next || rows[1]["trigger"] != "webhook (2)" {
 		t.Fatalf("rows = %+v", rows)
 	}
 }

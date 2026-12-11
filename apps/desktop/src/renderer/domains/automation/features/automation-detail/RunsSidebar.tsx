@@ -124,6 +124,36 @@ function RunSidebarItem({ run, isSelected, onSelect }: RunSidebarItemProps) {
   );
 }
 
+/** When the schedule fires next; a paused automation has no next run. */
+function NextRun({ automation }: { automation: Automation }) {
+  const { t } = useTranslation();
+  return (
+    <Box
+      sx={{
+        px: 1.5,
+        py: 1,
+        borderBottom: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 0.25,
+        }}
+      >
+        {t("automation.runs.nextRun")}
+      </Typography>
+      <Typography variant="body2">
+        {automation.status === "active" ? formatOptionalDate(automation.nextFireAt) : "—"}
+      </Typography>
+    </Box>
+  );
+}
+
 /** Renders the runs history sidebar. */
 export function RunsSidebar({ automation, selectedRunId, onSelectRun }: Props) {
   const { t } = useTranslation();
@@ -166,29 +196,7 @@ export function RunsSidebar({ automation, selectedRunId, onSelectRun }: Props) {
         </Tooltip>
       </Box>
       <Box sx={{ flex: 1, overflow: "auto" }}>
-        <Box
-          sx={{
-            px: 1.5,
-            py: 1,
-            borderBottom: "1px solid",
-            borderColor: "divider",
-            bgcolor: "background.paper",
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-              display: "block",
-              mb: 0.25,
-            }}
-          >
-            {t("automation.runs.nextRun")}
-          </Typography>
-          <Typography variant="body2">
-            {automation.status === "active" ? formatOptionalDate(automation.nextFireAt) : "—"}
-          </Typography>
-        </Box>
+        {automation.trigger.schedule ? <NextRun automation={automation} /> : null}
         {runsQuery.isLoading ? (
           <CenteredSpinner />
         ) : runsQuery.isError ? (

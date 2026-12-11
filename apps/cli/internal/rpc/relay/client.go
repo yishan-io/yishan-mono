@@ -49,6 +49,9 @@ type ClientConfig struct {
 	// OnConnected receives a coalesced notification for each successful relay connection.
 	// It must return when ctx is canceled.
 	OnConnected func(ctx context.Context)
+	// OnEvent takes the webhook events the relay forwards. Without it they
+	// are dropped.
+	OnEvent EventHandler
 }
 
 // Client is the relay WebSocket client: the reconnect loop, the per-session
@@ -63,6 +66,7 @@ type Client struct {
 	settings    SettingStore
 	access      *accessSwitch
 	onConnected func(context.Context)
+	onEvent     EventHandler
 	status      *Status
 	pingEvery   time.Duration
 }
@@ -80,6 +84,7 @@ func NewClient(cfg ClientConfig) *Client {
 		settings:    cfg.Settings,
 		access:      newAccessSwitch(remoteAccess),
 		onConnected: cfg.OnConnected,
+		onEvent:     cfg.OnEvent,
 		status:      newStatus(enabled, cfg.URL, remoteAccess),
 		pingEvery:   pingInterval,
 	}

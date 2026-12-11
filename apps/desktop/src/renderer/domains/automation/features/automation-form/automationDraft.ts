@@ -5,7 +5,7 @@ import {
   type ScheduleType,
   inferScheduleFromCron,
 } from "../../schedule/scheduleRules";
-import { DEFAULT_SOURCE_BRANCH } from "../../triggers/triggerRules";
+import { DEFAULT_SOURCE_BRANCH, type TriggerChoice, actionKindsFor } from "../../triggers/triggerRules";
 
 /** What happens to a schedule's occurrences missed while the computer was off. */
 export type CatchUp = "none" | "latest";
@@ -27,6 +27,10 @@ export type AutomationDraft = {
   cronExpression: string;
   timezone: string;
   catchUp: CatchUp;
+  /** Webhook trigger: the webhooks whose requests start the automation; a revoked one stays until it is replaced. */
+  hookIds: string[];
+  /** Webhook trigger: the event types it is limited to; none means every request. */
+  eventTypes: string[];
   /** The action's kind; one this app does not know is kept as it is and not edited. */
   actionKind: string;
   /** Run-agent and delegate actions: what the agent is asked. */
@@ -38,8 +42,6 @@ export type AutomationDraft = {
   timeoutMinutes: string;
   /** Delegate action: the branch the new workspace starts from. */
   sourceBranch: string;
-  notifyTitle: string;
-  notifyMessage: string;
 };
 
 function defaultDraft(projectId: string): AutomationDraft {
@@ -54,20 +56,22 @@ function defaultDraft(projectId: string): AutomationDraft {
     cronExpression: "0 9 * * 1-5",
     timezone: "UTC",
     catchUp: "none",
+    hookIds: [],
+    eventTypes: [],
     actionKind: "agent_run",
     prompt: "",
     agentKind: DEFAULT_AUTOMATION_AGENT,
     model: "",
     timeoutMinutes: String(DEFAULT_TIMEOUT_MINUTES),
     sourceBranch: DEFAULT_SOURCE_BRANCH,
-    notifyTitle: "",
-    notifyMessage: "",
   };
 }
 
 function triggerFields({ trigger }: Automation): Partial<AutomationDraft> {
   const fields: Partial<AutomationDraft> = { triggerSource: trigger.source, triggerType: trigger.type };
-  const { schedule } = trigger;
+  const { schedule, filters } = trigger;
+  if (filters?.hookIds) fields.hookIds = filters.hookIds;
+  if (filters?.eventTypes) fields.eventTypes = filters.eventTypes;
   if (schedule) {
     Object.assign(fields, {
       cronExpression: schedule.cronExpression,
@@ -80,7 +84,7 @@ function triggerFields({ trigger }: Automation): Partial<AutomationDraft> {
 }
 
 function actionFields({ action }: Automation): Partial<AutomationDraft> {
-  const { agentRun, delegate, notify } = action;
+  const { agentRun, delegate } = action;
   const fields: Partial<AutomationDraft> = { actionKind: action.kind };
   if (agentRun) {
     Object.assign(fields, {
@@ -100,8 +104,14 @@ function actionFields({ action }: Automation): Partial<AutomationDraft> {
     });
   }
 
-  if (notify) Object.assign(fields, { notifyTitle: notify.title ?? "", notifyMessage: notify.message ?? "" });
   return fields;
+}
+
+/** The changes that pick another trigger: an action the trigger cannot start gives way to the first one it can. */
+export function triggerChange(draft: AutomationDraft, choice: TriggerChoice): Partial<AutomationDraft> {
+  const kinds: readonly string[] = actionKindsFor(choice.source);
+  const change = { triggerSource: choice.source, triggerType: choice.type };
+  return kinds.includes(draft.actionKind) ? change : { ...change, actionKind: kinds[0] };
 }
 
 /** A new automation's draft, or the draft of an edit to `automation`. */

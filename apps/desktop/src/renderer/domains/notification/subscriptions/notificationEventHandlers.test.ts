@@ -58,7 +58,6 @@ const preferences = (patch: Partial<Settings>) =>
       "run-failed": "alert",
       "pending-question": "ping",
       "pull-request": "pop",
-      automation: "chime",
     },
     ...patch,
   });
@@ -166,17 +165,6 @@ describe("startNotificationEventHandlers", () => {
     expect(mocks.show).toHaveBeenCalledTimes(shown);
     expect(mocks.playSound).toHaveBeenCalledTimes(shown);
     expect(markUnread).toHaveBeenCalledOnce();
-  });
-
-  it("shows an automation's notification with its own title and body", async () => {
-    preferences({ enabledEventTypes: ["automation"] });
-    const notification = { automationId: "a1", automationName: "Nightly", runId: "r1", title: "Done", body: "" };
-    bus.emit("automation.notification", notification);
-    bus.emit("automation.notification", notification);
-    await settle();
-
-    expect(mocks.show).toHaveBeenCalledExactlyOnceWith({ title: "Done", body: undefined, silent: true });
-    expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith({ soundId: "chime", volume: 0.4 });
   });
 
   it("stops listening after teardown", () => {

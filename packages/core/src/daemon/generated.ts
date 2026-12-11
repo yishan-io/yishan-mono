@@ -470,21 +470,18 @@ export type AutomationAction = {
   kind: string;
   agentRun?: AutomationAgentRunSettings;
   delegate?: AutomationDelegate;
-  notify?: AutomationNotify;
 };
 
 export type AutomationActionInput = {
   kind: string;
   agentRun?: AutomationAgentRun;
   delegate?: AutomationDelegate;
-  notify?: AutomationNotify;
 };
 
 export type AutomationActionPatch = {
   kind?: string;
   agentRun?: AutomationAgentRunPatch;
   delegate?: AutomationDelegate;
-  notify?: AutomationNotify;
 };
 
 export type AutomationAgentRun = {
@@ -552,11 +549,6 @@ export type AutomationListRunsParams = {
   limit?: number;
 };
 
-export type AutomationNotify = {
-  title?: string;
-  message?: string;
-};
-
 export type AutomationRefParams = {
   automationId: string;
 };
@@ -618,15 +610,23 @@ export type AutomationTrigger = {
   source: string;
   type: string;
   schedule?: AutomationScheduleSettings;
+  filters?: AutomationTriggerFilters;
+};
+
+export type AutomationTriggerFilters = {
+  hookIds?: string[];
+  eventTypes?: string[];
 };
 
 export type AutomationTriggerInput = {
   source: string;
   schedule?: AutomationSchedule;
+  filters?: AutomationTriggerFilters;
 };
 
 export type AutomationTriggerPatch = {
   schedule?: AutomationSchedulePatch;
+  filters?: AutomationTriggerFilters;
 };
 
 export type AutomationTriggerType = {
@@ -2064,6 +2064,30 @@ export type Usage = {
   costUsd?: number;
 };
 
+export type Webhook = {
+  id: string;
+  label: string;
+  url: string;
+  createdAt: string;
+};
+
+export type WebhookCreateParams = {
+  label: string;
+};
+
+export type WebhookCreateResult = {
+  webhook: Webhook;
+  secret: string;
+};
+
+export type WebhookRecentTypesParams = {
+  webhookIds: string[];
+};
+
+export type WebhookRefParams = {
+  webhookId: string;
+};
+
 export type Workspace = {
   id: string;
   path: string;
@@ -2379,6 +2403,10 @@ export type DaemonMethods = {
   "terminal.stop": { params: StopRequest; result: StopResponse };
   "terminal.subscribe": { params: SubscribeRequest; result: SubscribeResponse };
   "terminal.unsubscribe": { params: UnsubscribeRequest; result: UnsubscribeResponse };
+  "webhook.create": { params: WebhookCreateParams; result: WebhookCreateResult };
+  "webhook.list": { params: undefined; result: Webhook[] };
+  "webhook.recentTypes": { params: WebhookRecentTypesParams; result: string[] };
+  "webhook.revoke": { params: WebhookRefParams; result: OKResult };
   "workspace.close": { params: CloseCommand; result: WorkspaceCloseResult };
   "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
   "workspace.getPullRequest": { params: WorkspaceGetPullRequestParams; result: GetPullRequestResult };
