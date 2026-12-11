@@ -21,8 +21,10 @@ type SearchRequest struct {
 }
 
 // Search returns the matches of req, best first. The user and project entry
-// directories are synced first, since no watcher follows hand edits there.
+// directories, and stale linked folders, are synced first, since no watcher
+// follows hand edits there.
 func (s *Service) Search(ctx context.Context, req SearchRequest) ([]index.SearchResult, error) {
+	s.syncStaleFolders()
 	if s.userDir != "" && !req.RemoteHost {
 		s.syncEntryDir(s.userEntryDir())
 	}
@@ -38,7 +40,8 @@ func (s *Service) Search(ctx context.Context, req SearchRequest) ([]index.Search
 }
 
 // Reconcile rebuilds the index from disk: the documents of refs, the task
-// documents of taskContexts, and the user and project entries. It also
+// documents of taskContexts, the user and project entries and the linked
+// folders. It also
 // rewrites stale INDEX.md files. It registers taskContexts for the watcher.
 func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.TaskContextRef) (index.ReconcileResult,
 	error) {
@@ -51,6 +54,7 @@ func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.Task
 	}
 	s.registerTaskContexts(taskContexts)
 	logInvalidEntries(result.Invalid)
+	s.SyncFolders()
 	for _, dir := range entryDirs {
 		s.withDirLock(dir, s.refreshDirIndex)
 	}

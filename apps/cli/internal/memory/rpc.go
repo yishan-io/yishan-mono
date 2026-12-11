@@ -64,6 +64,7 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.configRPC)
 	rpc.Register(router, rpc.MethodMemoryUpdateConfig, s.setConfigRPC)
 	s.registerEntries(router)
+	s.registerFolders(router)
 }
 
 func (s *Service) configRPC(context.Context) (ConfigResult, error) {

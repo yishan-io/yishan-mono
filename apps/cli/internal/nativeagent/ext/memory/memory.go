@@ -26,6 +26,7 @@ type Backend interface {
 	RenderContent(ctx context.Context, req memory.RenderRequest) (string, error)
 	Search(ctx context.Context, req memory.SearchRequest) ([]index.SearchResult, error)
 	Get(ctx context.Context, t memory.Target, slug string) (entry.Entry, error)
+	ReadDocument(ctx context.Context, req memory.ReadDocumentRequest) (memory.DocumentView, error)
 	Save(ctx context.Context, req memory.SaveRequest) (entry.Entry, error)
 	Supersede(ctx context.Context, origin memory.Origin, t memory.Target, slug string, by string) (entry.Entry,
 		error)

@@ -145,4 +145,7 @@ const (
 	MethodMemoryUndo         = "memory.undo"
 	MethodMemoryReconcile    = "memory.reconcile"
 	MethodMemoryExtract      = "memory.extract"
+	MethodMemoryListFolders  = "memory.listFolders"
+	MethodMemorySetFolders   = "memory.setFolders"
+	MethodMemoryReadDocument = "memory.readDocument"
 )

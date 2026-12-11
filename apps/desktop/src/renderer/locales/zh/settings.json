@@ -496,6 +496,21 @@
           "delete": "删除",
           "undo": "恢复"
         }
+      },
+      "folders": {
+        "title": "关联文件夹",
+        "description": "Yishan 之外的 Markdown 文件夹（例如 Obsidian 库），智能体可以搜索和读取。Yishan 不会改动其中的文件。.obsidian 这类隐藏文件夹会被跳过。",
+        "scope": "文件夹范围",
+        "add": "关联文件夹",
+        "remove": "取消关联",
+        "empty": "还没有关联文件夹。",
+        "files_other": "已索引 {{count}} 篇笔记",
+        "problems": {
+          "missing": "找不到",
+          "notDirectory": "不是文件夹",
+          "unreadable": "无法读取",
+          "truncated": "笔记太多，只索引了一部分"
+        }
       }
     },
     "providers": {
