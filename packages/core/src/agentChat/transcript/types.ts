@@ -2,8 +2,21 @@ import type { SubagentCompletion } from "../subagentCompletion";
 
 export type ToolExecutionState = "unknown" | "pending" | "running" | "succeeded" | "failed" | "interrupted";
 
+/** A call to one of Claude Code's own tools that share a one-line card. */
+export type ClaudeToolRenderer = {
+  readonly kind: "claudeTool";
+  readonly tool: "TaskStop" | "Skill" | "WebSearch" | "SendMessage" | "Monitor";
+  /** What the call is about, such as the command stopped or the query. */
+  readonly subject: string;
+  /** The rest of the call, such as the message sent; empty when there is none. */
+  readonly detail: string;
+  /** The result for reading; empty while there is none. */
+  readonly output: string;
+};
+
 /** Which card shows a tool call, with the arguments that card needs. */
 export type ToolRenderer =
+  | ClaudeToolRenderer
   | {
       readonly kind: "generic" | "askUser" | "memorySave" | "lsp" | "task" | "automation" | "codeGraph" | "browser";
     }

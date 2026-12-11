@@ -3,6 +3,7 @@ import { AskUserToolCard } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
 import { AutomationToolCard } from "@renderer/ui/agent/tool-cards/AutomationToolCard";
 import { BashToolCard } from "@renderer/ui/agent/tool-cards/BashToolCard";
 import { BrowserToolCard } from "@renderer/ui/agent/tool-cards/BrowserToolCard";
+import { ClaudeToolCard } from "@renderer/ui/agent/tool-cards/ClaudeToolCard";
 import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCard";
 import { ComputerUseToolCard } from "@renderer/ui/agent/tool-cards/ComputerUseToolCard";
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
@@ -31,10 +32,12 @@ import { parseComputerUseCall } from "./computerUse";
 import { buildReadSummary, getSkillName } from "./diff";
 import { parseFileListCall } from "./fileList";
 import { parseLspCall } from "./lsp";
+import { getArgumentsSummary } from "./mcp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { getToolActionKey } from "./toolAction";
 import { type AgentToolCallCardProps, getString } from "./toolCall";
 import { getToolSearchOutput } from "./toolSearch";
+import { formatWebSearchOutput } from "./webSearch";
 import { getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
 
 /** Picks the card for one agent tool call and fills it from the call. */
@@ -107,6 +110,23 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
           isError={isError}
         />
       );
+    case "claudeTool": {
+      const isSearchResult = renderer.tool === "WebSearch" && renderer.output !== "" && !isError;
+      return (
+        <ClaudeToolCard
+          tool={renderer.tool}
+          subject={renderer.subject}
+          detail={renderer.detail}
+          output={renderer.output}
+          isError={isError}
+          action={action}
+        >
+          {isSearchResult ? (
+            <AgentMarkdownContent content={formatWebSearchOutput(renderer.output)} workspacePath={workspacePath} />
+          ) : null}
+        </ClaudeToolCard>
+      );
+    }
     case "memorySave":
       return <MemorySaveToolCard {...parseMemorySave(args, result)} {...outcome} action={action} />;
     case "askUser":
@@ -158,7 +178,14 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
     case "browser":
       return <BrowserToolCard {...parseBrowserCall(name, args, result)} {...outcome} />;
     case "generic":
-      return <DefaultToolCard name={name} args={JSON.stringify(args, null, 2)} {...outcome} />;
+      return (
+        <DefaultToolCard
+          name={name}
+          summary={getArgumentsSummary(args)}
+          args={JSON.stringify(args, null, 2)}
+          {...outcome}
+        />
+      );
     case "computerUse":
       return <ComputerUseToolCard {...parseComputerUseCall(renderer.tool, args, output)} {...outcome} />;
     case "mcp":
