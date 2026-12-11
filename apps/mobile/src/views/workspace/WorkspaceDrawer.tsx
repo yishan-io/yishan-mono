@@ -1,6 +1,6 @@
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { router } from "expo-router";
-import { Plus, Settings } from "lucide-react-native";
+import { ListTodo, Plus, Settings } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -71,9 +71,9 @@ export default function WorkspaceDrawer(props: Props) {
       { text: t("common.actions.cancel"), style: "cancel" },
     ]);
   };
-  const openSettings = () => {
+  const openScreen = (path: "/settings" | "/tasks") => {
     onClose();
-    router.push("/settings");
+    router.push(path);
   };
 
   return (
@@ -173,7 +173,15 @@ export default function WorkspaceDrawer(props: Props) {
             </Pressable>
             <Pressable
               style={[styles.settings, { borderColor: tokens.colors.borderDefault }]}
-              onPress={openSettings}
+              onPress={() => openScreen("/tasks")}
+              accessibilityRole="button"
+              accessibilityLabel={t("tasks.title")}
+            >
+              <Icon icon={ListTodo} />
+            </Pressable>
+            <Pressable
+              style={[styles.settings, { borderColor: tokens.colors.borderDefault }]}
+              onPress={() => openScreen("/settings")}
               accessibilityRole="button"
               accessibilityLabel={t("settings.title")}
             >

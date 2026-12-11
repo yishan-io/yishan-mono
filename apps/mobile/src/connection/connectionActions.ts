@@ -12,6 +12,7 @@ import { lastNodeQueryKey } from "@/nodes/queryKeys";
 import { queryClient } from "@/queryClient";
 import { useAuthStore } from "@/state/authStore";
 import { useConnectionStore } from "@/state/connectionStore";
+import { startTaskEventSync } from "@/tasks/taskEventSync";
 import { resetWorkspace } from "@/workspaces/workspaceActions";
 import { startWorkspaceEventSync } from "@/workspaces/workspaceEventSync";
 
@@ -63,7 +64,12 @@ function connect(nodeId: string): void {
   });
   activeConnection = connection;
   activeEvents = createDaemonEventSubscriber(connection.client);
-  stopEventSync = startWorkspaceEventSync(nodeId, activeEvents, queryClient);
+  const stopWorkspaceSync = startWorkspaceEventSync(nodeId, activeEvents, queryClient);
+  const stopTaskSync = startTaskEventSync(nodeId, activeEvents, queryClient);
+  stopEventSync = () => {
+    stopWorkspaceSync();
+    stopTaskSync();
+  };
   connection.start();
 }
 

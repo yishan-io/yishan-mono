@@ -5,6 +5,7 @@ import { ThinkingLevelUnavailableError } from "@/agentChat/errors";
 import { SessionExpiredError } from "@/auth/errors";
 import { NoNodeChosenError } from "@/connection/errors";
 import { SocketOpenError } from "@/connection/openRelaySocket";
+import { TasksUnavailableError } from "@/tasks/errors";
 
 /**
  * An error as the user reads it: the app's own errors in the chosen language; anything
@@ -15,5 +16,6 @@ export function errorText(error: unknown, t: TFunction): string {
   if (error instanceof SessionExpiredError) return t("errors.sessionExpired");
   if (error instanceof NoNodeChosenError) return t("errors.noNodeChosen");
   if (error instanceof SocketOpenError) return t("errors.relayUnreachable");
+  if (error instanceof TasksUnavailableError) return t("errors.tasksUnavailable");
   return getErrorMessage(error);
 }

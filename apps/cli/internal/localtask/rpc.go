@@ -234,16 +234,18 @@ type FinishResult struct {
 	Status Status `json:"status"`
 }
 
-// Register binds the Local Task methods to their typed implementations.
+// Register binds the Local Task methods to their typed implementations. The
+// phone reads tasks through the relay, so only the read methods allow remote
+// callers; every write stays local.
 func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodLocalTaskCreate, s.Create)
-	rpc.Register(router, rpc.MethodLocalTaskGet, s.Get)
-	rpc.Register(router, rpc.MethodLocalTaskGetDetails, s.GetDetails)
+	rpc.Register(router, rpc.MethodLocalTaskGet, s.Get, rpc.AllowRemote)
+	rpc.Register(router, rpc.MethodLocalTaskGetDetails, s.GetDetails, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodLocalTaskGetContextDetails, s.GetContextDetails)
 	rpc.Register(router, rpc.MethodLocalTaskGetTemplates, s.GetTaskTemplates)
 	rpc.Register(router, rpc.MethodLocalTaskSetTemplates, s.SetTaskTemplates)
-	rpc.Register(router, rpc.MethodLocalTaskList, s.List)
-	rpc.Register(router, rpc.MethodLocalTaskListProjection, s.ListProjection)
+	rpc.Register(router, rpc.MethodLocalTaskList, s.List, rpc.AllowRemote)
+	rpc.Register(router, rpc.MethodLocalTaskListProjection, s.ListProjection, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodLocalTaskListTags, func(ctx context.Context, _ struct{}) ([]string, error) {
 		return s.ListTags(ctx)
 	})
@@ -265,7 +267,7 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodLocalTaskUpdateWorkspaceLinkStatus, s.UpdateWorkspaceLinkStatus)
 	rpc.Register(router, rpc.MethodLocalTaskListWorkspaceLinks, s.ListWorkspaceLinks)
 	rpc.Register(router, rpc.MethodLocalTaskListTaskLinks, s.ListTaskLinks)
-	rpc.Register(router, rpc.MethodLocalTaskReadDocument, s.ReadDocument)
+	rpc.Register(router, rpc.MethodLocalTaskReadDocument, s.ReadDocument, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodLocalTaskWriteDocument, s.WriteDocument)
 	rpc.Register(router, rpc.MethodLocalTaskAppendNote, s.AppendNote)
 	rpc.Register(router, rpc.MethodLocalTaskFinish, s.Finish)

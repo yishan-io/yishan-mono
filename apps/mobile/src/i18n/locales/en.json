@@ -314,10 +314,45 @@
       }
     }
   },
+  "tasks": {
+    "title": "Tasks",
+    "filters": {
+      "open": "Open",
+      "done": "Done"
+    },
+    "status": {
+      "new": "New",
+      "progressing": "In progress",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "empty": {
+      "open": "No open tasks in this project.",
+      "done": "No finished tasks in this project."
+    },
+    "noProjects": "No projects on this computer.",
+    "documents": {
+      "description": "Description",
+      "plan": "Plan",
+      "notes": "Notes",
+      "outcome": "Outcome"
+    },
+    "documentEmpty": "Not written yet.",
+    "externalLink": "Issue",
+    "workspaces": "Workspaces",
+    "workspaceClosed": "closed",
+    "notFound": "This task is no longer on the computer."
+  },
   "errors": {
     "sessionExpired": "Your sign-in has expired. Sign in again.",
     "noNodeChosen": "No computer is chosen",
     "relayUnreachable": "The relay connection could not be opened",
-    "thinkingLevelUnavailable": "Update Yishan on the computer to change the thinking level from the phone."
+    "thinkingLevelUnavailable": "Update Yishan on the computer to change the thinking level from the phone.",
+    "tasksUnavailable": "Update Yishan on the computer to see its tasks from the phone."
   }
 }
