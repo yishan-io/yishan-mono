@@ -1,4 +1,4 @@
-package relayprotocol
+package rpc
 
 import "bytes"
 

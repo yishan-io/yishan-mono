@@ -8,7 +8,7 @@ on:
       - main
     paths:
       - "apps/relay-worker/**"
-      - "packages/relay-protocol-go/testdata/**"
+      - "packages/relay-protocol/**"
       - ".github/workflows/deploy-relay-worker.yml"
   workflow_dispatch:
 

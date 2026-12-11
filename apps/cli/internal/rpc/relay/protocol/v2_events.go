@@ -1,4 +1,4 @@
-package relayprotocol
+package protocol
 
 import (
 	"bytes"
@@ -91,7 +91,7 @@ func FrameKind(data []byte) (EnvelopeKind, error) {
 	if err := json.Unmarshal(data, &head); err != nil {
 		return "", fmt.Errorf("%w: %w", ErrInvalidEnvelope, err)
 	}
-	if head.V != ProtocolVersion {
+	if head.V != Version {
 		return "", fmt.Errorf("%w: version %d", ErrInvalidEnvelope, head.V)
 	}
 	return head.Kind, nil
@@ -100,7 +100,7 @@ func FrameKind(data []byte) (EnvelopeKind, error) {
 // EncodeEventFrame validates frame and encodes it with the canonical field
 // order (headers sorted by name). It sets V and Kind.
 func EncodeEventFrame(frame EventFrame) ([]byte, error) {
-	frame.V, frame.Kind = ProtocolVersion, KindEvent
+	frame.V, frame.Kind = Version, KindEvent
 	if err := validateEventFrame(frame); err != nil {
 		return nil, err
 	}
@@ -122,7 +122,7 @@ func DecodeEventFrame(data []byte) (EventFrame, error) {
 // EncodeEventAck validates ack and encodes it with the canonical field
 // order. It sets V and Kind.
 func EncodeEventAck(ack EventAck) ([]byte, error) {
-	ack.V, ack.Kind = ProtocolVersion, KindEventAck
+	ack.V, ack.Kind = Version, KindEventAck
 	if err := validateEventAck(ack); err != nil {
 		return nil, err
 	}
@@ -168,7 +168,7 @@ func validateEventAck(ack EventAck) error {
 }
 
 func validateEventHead(v int, kind EnvelopeKind, want EnvelopeKind, id string) error {
-	if v != ProtocolVersion {
+	if v != Version {
 		return fmt.Errorf("%w: version %d", ErrInvalidEnvelope, v)
 	}
 	if kind != want {

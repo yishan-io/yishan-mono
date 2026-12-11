@@ -16,7 +16,7 @@ import (
 
 	"yishan/apps/cli/internal/platform/version"
 	"yishan/apps/cli/internal/rpc"
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 const (
@@ -287,7 +287,7 @@ func appendClientMetadata(endpoint string, nodeID string) string {
 	if nodeID != "" {
 		query.Set("nodeId", nodeID)
 	}
-	query.Set(relayprotocol.ProtocolQueryParam, strconv.Itoa(relayprotocol.ProtocolVersion))
+	query.Set(protocol.QueryParam, strconv.Itoa(protocol.Version))
 	if version.Version != "" {
 		query.Set("version", version.Version)
 	}

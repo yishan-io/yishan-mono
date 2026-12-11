@@ -17,7 +17,7 @@ const QUIET_PERIOD_MS = 100;
 /** Signs a token like api-service does; `type` defaults to an access token. */
 export async function signTestToken(
   userId: string,
-  overrides: { type?: string; secret?: string; extra?: Record<string, unknown> } = {},
+  overrides: { type?: string; secret?: string } = {},
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const claims = {
@@ -29,7 +29,6 @@ export async function signTestToken(
     aud: TEST_TOKEN_SETTINGS.audience,
     iat: now,
     exp: now + TOKEN_TTL_SECONDS,
-    ...overrides.extra,
   };
   return sign(claims, overrides.secret ?? TEST_TOKEN_SETTINGS.secret, "HS256");
 }

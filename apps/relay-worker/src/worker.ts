@@ -40,17 +40,14 @@ app.get("/healthz", (c) =>
   hasAccessSecret(c.env) ? c.json({ ok: true }) : c.json({ ok: false, error: MISSING_SECRET_ERROR }, 503),
 );
 
-// Daemon connection. Old daemons (legacy relay token or no protocol=2) are
-// accepted and closed at once with a reason they log, instead of a bare 401.
+// Daemon connection. Old daemons (no protocol=2) are accepted and closed at
+// once with a reason they log, instead of a bare 4xx.
 app.get("/ws", async (c) => {
   const upgradeError = requireUpgrade(c);
   if (upgradeError) {
     return upgradeError;
   }
   const check = await checkRequestToken(c.req.raw, c.env);
-  if (check.kind === "legacyRelay") {
-    return closeWebSocket(CLOSE_UPGRADE_REQUIRED, UPGRADE_REQUIRED_REASON);
-  }
   if (check.kind !== "access") {
     return c.text("unauthorized", 401);
   }

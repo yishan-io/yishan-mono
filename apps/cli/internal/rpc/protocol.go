@@ -9,9 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
-
 	"yishan/apps/cli/internal/apperror"
+	"yishan/apps/cli/internal/rpc/jsonrpc"
 )
 
 // DecodeParams unmarshals raw params into out, mapping empty/invalid input to
@@ -41,16 +40,16 @@ func asJSONID(raw json.RawMessage) any {
 // MapError converts a handler error into an RPC error object. Structured
 // rpc.Error values pass through; domain errors map to wire codes; anything
 // else becomes a generic server error.
-func MapError(err error) *relayprotocol.RPCError {
+func MapError(err error) *jsonrpc.Error {
 	var e *Error
 	if errors.As(err, &e) {
-		return &relayprotocol.RPCError{Code: e.Code, Message: e.Message, Data: e.Data}
+		return &jsonrpc.Error{Code: e.Code, Message: e.Message, Data: e.Data}
 	}
 	var appErr *apperror.Error
 	if errors.As(err, &appErr) {
-		return &relayprotocol.RPCError{Code: mapAppErrorCode(appErr.Code), Message: appErr.DisplayMessage(err)}
+		return &jsonrpc.Error{Code: mapAppErrorCode(appErr.Code), Message: appErr.DisplayMessage(err)}
 	}
-	return &relayprotocol.RPCError{Code: CodeServerError, Message: err.Error()}
+	return &jsonrpc.Error{Code: CodeServerError, Message: err.Error()}
 }
 
 func mapAppErrorCode(code apperror.Code) int {

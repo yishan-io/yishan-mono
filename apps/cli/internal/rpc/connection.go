@@ -8,7 +8,8 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/jsonrpc"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 var errConnectionClosed = errors.New("connection is closed")
@@ -115,7 +116,7 @@ func (c *Connection) write(write func(Transport) error) error {
 	}
 	err := write(c.transport)
 	c.writeMu.Unlock()
-	if err != nil && !errors.Is(err, relayprotocol.ErrFrameTooLarge) {
+	if err != nil && !errors.Is(err, protocol.ErrFrameTooLarge) {
 		c.Close()
 	}
 	return err
@@ -123,7 +124,7 @@ func (c *Connection) write(write func(Transport) error) error {
 
 // Notify sends a server-initiated JSON-RPC notification.
 func (c *Connection) Notify(method string, params any) error {
-	return c.WriteJSON(relayprotocol.Notification{JSONRPC: "2.0", Method: method, Params: params})
+	return c.WriteJSON(jsonrpc.Notification{JSONRPC: "2.0", Method: method, Params: params})
 }
 
 // Close runs close hooks, cancels terminal subscriptions and the event stream,

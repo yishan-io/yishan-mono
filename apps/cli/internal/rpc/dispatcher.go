@@ -7,7 +7,8 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/jsonrpc"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 // Dispatcher runs the JSON-RPC requests of one connection concurrently, at
@@ -70,16 +71,16 @@ func (d *Dispatcher) start(payload []byte) {
 
 // reply writes the response. A reply too large for the relay is answered
 // with CodeFrameTooLarge instead, so the caller is not left waiting.
-func (d *Dispatcher) reply(response *relayprotocol.Response) {
+func (d *Dispatcher) reply(response *jsonrpc.Response) {
 	if response == nil {
 		return
 	}
 	err := d.connection.WriteJSON(response)
-	if errors.Is(err, relayprotocol.ErrFrameTooLarge) && response.ID != nil {
-		err = d.connection.WriteJSON(&relayprotocol.Response{
+	if errors.Is(err, protocol.ErrFrameTooLarge) && response.ID != nil {
+		err = d.connection.WriteJSON(&jsonrpc.Response{
 			JSONRPC: "2.0",
 			ID:      response.ID,
-			Error:   &relayprotocol.RPCError{Code: relayprotocol.CodeFrameTooLarge, Message: "reply too large"},
+			Error:   &jsonrpc.Error{Code: protocol.CodeFrameTooLarge, Message: "reply too large"},
 		})
 	}
 	if err != nil {

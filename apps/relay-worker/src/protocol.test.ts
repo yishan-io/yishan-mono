@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fixtures from "../../../packages/relay-protocol-go/testdata/v2-fixtures.json";
+import fixtures from "../../../packages/relay-protocol/v2-fixtures.json";
 import {
   CLOSE_REPLACED,
   CLOSE_UPGRADE_REQUIRED,
@@ -33,7 +33,7 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-describe("protocol v2 fixtures (shared with packages/relay-protocol-go)", () => {
+describe("protocol v2 fixtures (shared with apps/cli/internal/rpc/relay/protocol)", () => {
   it("uses the same constants", () => {
     expect({
       protocolVersion: PROTOCOL_VERSION,

@@ -7,7 +7,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 func TestClient_Run_NotifiesOnEachSuccessfulConnection(t *testing.T) {
@@ -42,8 +42,8 @@ func TestClient_Run_SendsPingFrames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read ping: %v", err)
 	}
-	if messageType != websocket.TextMessage || string(data) != relayprotocol.PingFrame {
-		t.Fatalf("frame = %q, want %q", data, relayprotocol.PingFrame)
+	if messageType != websocket.TextMessage || string(data) != protocol.PingFrame {
+		t.Fatalf("frame = %q, want %q", data, protocol.PingFrame)
 	}
 }
 

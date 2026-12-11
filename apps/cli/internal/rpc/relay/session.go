@@ -11,11 +11,12 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/rpc"
-	relayprotocol "yishan/packages/relay-protocol-go"
+	"yishan/apps/cli/internal/rpc/jsonrpc"
+	"yishan/apps/cli/internal/rpc/relay/protocol"
 )
 
 const (
-	// pingInterval is how often the daemon sends relayprotocol.PingFrame.
+	// pingInterval is how often the daemon sends protocol.PingFrame.
 	pingInterval = 30 * time.Second
 	// readTimeout ends a session that has received nothing, not even a pong,
 	// for this long.
@@ -67,7 +68,7 @@ func (s *session) keepAlive(ctx context.Context, every time.Duration, readDone <
 			_ = s.conn.Close() // unblocks the read loop; the error does not matter
 			return
 		case <-ticker.C:
-			if err := s.write(websocket.TextMessage, []byte(relayprotocol.PingFrame)); err != nil {
+			if err := s.write(websocket.TextMessage, []byte(protocol.PingFrame)); err != nil {
 				return
 			}
 		}
@@ -105,20 +106,20 @@ func logReadError(err error) {
 }
 
 func (s *session) handleText(payload []byte) {
-	if string(payload) == relayprotocol.PongFrame {
+	if string(payload) == protocol.PongFrame {
 		return
 	}
-	envelope, err := relayprotocol.DecodeEnvelope(payload)
+	envelope, err := protocol.DecodeEnvelope(payload)
 	if err != nil {
 		log.Warn().Err(err).Msg("relay: dropped invalid frame")
 		return
 	}
 	switch envelope.Kind {
-	case relayprotocol.KindOpen:
+	case protocol.KindOpen:
 		s.open(envelope.ClientID)
-	case relayprotocol.KindClose:
+	case protocol.KindClose:
 		s.clientGone(envelope.ClientID)
-	case relayprotocol.KindMsg:
+	case protocol.KindMsg:
 		s.deliver(envelope.ClientID, []byte(envelope.Payload))
 	}
 }
@@ -126,7 +127,7 @@ func (s *session) handleText(payload []byte) {
 // handleBinary passes a client's terminal frame (keyboard input) to the
 // daemon's binary handler on that client's virtual connection.
 func (s *session) handleBinary(payload []byte) {
-	clientID, frame, err := relayprotocol.DecodeClientBinary(payload)
+	clientID, frame, err := protocol.DecodeClientBinary(payload)
 	if err != nil {
 		log.Warn().Err(err).Msg("relay: dropped invalid binary frame")
 		return
@@ -192,17 +193,17 @@ func (s *session) deliver(clientID string, payload []byte) {
 
 // busyReply answers a request that found every handler slot of its client
 // taken. Notifications (no id) get no answer.
-func busyReply(payload []byte) *relayprotocol.Response {
+func busyReply(payload []byte) *jsonrpc.Response {
 	var request struct {
 		ID json.RawMessage `json:"id"`
 	}
 	if json.Unmarshal(payload, &request) != nil || len(request.ID) == 0 {
 		return nil
 	}
-	return &relayprotocol.Response{
+	return &jsonrpc.Response{
 		JSONRPC: "2.0",
 		ID:      request.ID,
-		Error:   &relayprotocol.RPCError{Code: rpc.CodeServerError, Message: "too many requests in flight"},
+		Error:   &jsonrpc.Error{Code: rpc.CodeServerError, Message: "too many requests in flight"},
 	}
 }
 

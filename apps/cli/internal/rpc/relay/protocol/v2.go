@@ -1,4 +1,11 @@
-package relayprotocol
+// Package protocol owns the relay wire protocol v2 between the daemon and the
+// relay Worker (apps/relay-worker): the multiplexing envelope, the client
+// binary frame prefix, webhook event frames (v2_events.go), the heartbeat
+// frames, and the relay error and close codes.
+//
+// It holds wire types, constants, encoding helpers and the fixture tests only.
+// Connection state, reconnects and token handling stay in package relay.
+package protocol
 
 // Relay protocol v2: the daemon holds one WebSocket to the relay, and every
 // client connected to that daemon is multiplexed over it. The relay wraps each
@@ -6,15 +13,16 @@ package relayprotocol
 // the client id. The envelope payload is opaque to the relay: it never parses
 // or logs it, so it can later carry ciphertext without changing the envelope.
 //
-// The canonical wire examples live in testdata/v2-fixtures.json and are shared
-// with the TypeScript implementation (apps/relay-worker/src/protocol.ts).
+// The canonical wire examples live in packages/relay-protocol/v2-fixtures.json
+// (repo root) and are shared with the TypeScript implementation
+// (apps/relay-worker/src/protocol.ts).
 
-// ProtocolVersion is the relay protocol version the daemon announces with the
-// ProtocolQueryParam query parameter on /ws.
-const ProtocolVersion = 2
+// Version is the relay protocol version the daemon announces with the
+// QueryParam query parameter on /ws.
+const Version = 2
 
-// ProtocolQueryParam is the /ws query parameter that carries ProtocolVersion.
-const ProtocolQueryParam = "protocol"
+// QueryParam is the /ws query parameter that carries Version.
+const QueryParam = "protocol"
 
 // EnvelopeKind tells what a daemon-side envelope means.
 type EnvelopeKind string
@@ -95,7 +103,7 @@ const (
 	// CloseReplaced closes a daemon connection when the same node connects
 	// again.
 	CloseReplaced = 4000
-	// CloseUpgradeRequired closes a daemon connection that does not speak
-	// ProtocolVersion (old daemon, legacy relay token).
+	// CloseUpgradeRequired closes a daemon connection that does not announce
+	// Version (an old daemon).
 	CloseUpgradeRequired = 4426
 )

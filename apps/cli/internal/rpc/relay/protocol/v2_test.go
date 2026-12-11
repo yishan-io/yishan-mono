@@ -1,4 +1,4 @@
-package relayprotocol
+package protocol
 
 import (
 	"bytes"
@@ -8,14 +8,19 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"yishan/apps/cli/internal/rpc/jsonrpc"
 )
 
-// v2Fixtures mirrors testdata/v2-fixtures.json, which the TypeScript relay
-// tests read as well.
+// fixturesPath is packages/relay-protocol/v2-fixtures.json at the repo root,
+// which the TypeScript relay tests read as well.
+const fixturesPath = "../../../../../../packages/relay-protocol/v2-fixtures.json"
+
+// v2Fixtures mirrors the fixtures file at fixturesPath.
 type v2Fixtures struct {
 	Constants struct {
-		ProtocolVersion      int    `json:"protocolVersion"`
-		ProtocolQueryParam   string `json:"protocolQueryParam"`
+		Version              int    `json:"protocolVersion"`
+		QueryParam           string `json:"protocolQueryParam"`
 		MaxFrameBytes        int    `json:"maxFrameBytes"`
 		MaxClientFrameBytes  int    `json:"maxClientFrameBytes"`
 		MaxClientIDLength    int    `json:"maxClientIdLength"`
@@ -61,10 +66,10 @@ func loadV2Fixtures(t *testing.T) v2Fixtures {
 	return fixtures
 }
 
-// loadFixtureFile parses testdata/v2-fixtures.json into target.
+// loadFixtureFile parses the fixtures file at fixturesPath into target.
 func loadFixtureFile(t *testing.T, target any) {
 	t.Helper()
-	data, err := os.ReadFile("testdata/v2-fixtures.json")
+	data, err := os.ReadFile(fixturesPath)
 	if err != nil {
 		t.Fatalf("read fixtures: %v", err)
 	}
@@ -79,8 +84,8 @@ func TestV2ConstantsMatchFixtures(t *testing.T) {
 		name      string
 		got, want any
 	}{
-		{"protocolVersion", ProtocolVersion, c.ProtocolVersion},
-		{"protocolQueryParam", ProtocolQueryParam, c.ProtocolQueryParam},
+		{"protocolVersion", Version, c.Version},
+		{"protocolQueryParam", QueryParam, c.QueryParam},
 		{"maxFrameBytes", MaxFrameBytes, c.MaxFrameBytes},
 		{"maxClientFrameBytes", MaxClientFrameBytes, c.MaxClientFrameBytes},
 		{"maxClientIdLength", MaxClientIDLength, c.MaxClientIDLength},
@@ -115,7 +120,7 @@ func TestEnvelopeFixtures(t *testing.T) {
 				t.Fatalf("decode: %v", err)
 			}
 			want := fx.Envelope
-			want.V = ProtocolVersion
+			want.V = Version
 			if decoded != want {
 				t.Errorf("decode = %+v, want %+v", decoded, want)
 			}
@@ -167,7 +172,7 @@ func TestInvalidBinaryFixtures(t *testing.T) {
 
 func TestNodeStatusFixtures(t *testing.T) {
 	for _, fx := range loadV2Fixtures(t).NodeStatus {
-		data, err := json.Marshal(Notification{
+		data, err := json.Marshal(jsonrpc.Notification{
 			JSONRPC: "2.0",
 			Method:  MethodNodeStatus,
 			Params:  NodeStatusParams{Status: fx.Status, ClientID: fx.ClientID},

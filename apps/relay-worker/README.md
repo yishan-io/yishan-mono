@@ -1,8 +1,8 @@
 # relay-worker
 
 The relay on Cloudflare Workers: daemons and clients (mobile, web, the test page) meet here.
-Protocol v2 is defined in `packages/relay-protocol-go` (Go) and `src/protocol.ts` (TS); both pass
-`packages/relay-protocol-go/testdata/v2-fixtures.json`. Design: `.my-context/design/mobile-plan.md`.
+Protocol v2 is defined in `apps/cli/internal/rpc/relay/protocol` (Go) and `src/protocol.ts` (TS); both pass
+`packages/relay-protocol/v2-fixtures.json`. Design: `.my-context/design/mobile-plan.md`.
 
 | Route | Who | Auth |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Webhook ingress (`src/hooks.ts`, design: `.my-context/design/event-hub.md` §3):
 - Order: signature present (401) → body ≤ 1 MiB (413) → signature valid (401) → per-node rate limit, 60/min (429) →
   `event` frame to the node's daemon → its `eventAck`: `accepted` 202, `duplicate` 200, `rejected` 401. No daemon, or no
   ack within 8 s → 503.
-- Frames: `event` / `eventAck` in `src/eventProtocol.ts` and `packages/relay-protocol-go/v2_events.go`, sharing the
+- Frames: `event` / `eventAck` in `src/eventProtocol.ts` and `apps/cli/internal/rpc/relay/protocol/v2_events.go`, sharing the
   fixtures. The event carries the raw body (base64) and an allowlist of headers so the daemon verifies again.
 
 Durable Objects:

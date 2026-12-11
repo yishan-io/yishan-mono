@@ -1,6 +1,6 @@
-// Webhook event frames, the TypeScript side of packages/relay-protocol-go
-// (v2_events.go). Both pass the event sections of
-// packages/relay-protocol-go/testdata/v2-fixtures.json.
+// Webhook event frames, the TypeScript side of
+// apps/cli/internal/rpc/relay/protocol (v2_events.go). Both pass the event
+// sections of packages/relay-protocol/v2-fixtures.json.
 //
 // The relay hands a verified webhook delivery to the daemon as one `event`
 // frame and waits for one `eventAck` frame with the same id.
