@@ -17,6 +17,18 @@ export function parseMcpToolName(name: string): McpToolName | null {
   return { server: rest.slice(0, separator), tool: rest.slice(separator + SEPARATOR.length) };
 }
 
+/** Yishan's own MCP server: its tools are the Yishan agent's, so they are shown without a server. */
+export const YISHAN_MCP_SERVER = "yishan";
+
+/** What Claude Code puts before the name of a connector set up on claude.ai. */
+const CLAUDE_CONNECTOR_PREFIX = "claude_ai_";
+
+/** A server's name for people: "claude_ai_Claude_Docs" is "Claude Docs". */
+export function getMcpServerLabel(server: string): string {
+  const name = server.startsWith(CLAUDE_CONNECTOR_PREFIX) ? server.slice(CLAUDE_CONNECTOR_PREFIX.length) : server;
+  return name.replace(/_+/g, " ").trim() || server;
+}
+
 /** The tools of a computer-use server such as open-computer-use, which act on the user's desktop. */
 const COMPUTER_USE_TOOLS: ReadonlySet<string> = new Set([
   "click",

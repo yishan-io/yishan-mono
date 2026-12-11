@@ -1,9 +1,10 @@
 import { isNonBlank } from "../payload";
+import { YISHAN_MCP_SERVER } from "./mcpToolName";
 
 type Call = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> };
 
 /** Yishan's own MCP server as Claude Code names its tools: they are the Yishan agent's tools. */
-const YISHAN_MCP_PREFIX = "mcp__yishan__";
+const YISHAN_MCP_PREFIX = `mcp__${YISHAN_MCP_SERVER}__`;
 
 /**
  * Shows a Claude Code tool call with the Yishan agent's card for the same work: Claude's

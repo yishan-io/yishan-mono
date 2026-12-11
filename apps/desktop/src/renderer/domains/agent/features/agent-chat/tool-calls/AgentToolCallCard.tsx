@@ -8,7 +8,6 @@ import { ComputerUseToolCard } from "@renderer/ui/agent/tool-cards/ComputerUseTo
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
 import { FileListToolCard } from "@renderer/ui/agent/tool-cards/FileListToolCard";
 import { LspToolCard } from "@renderer/ui/agent/tool-cards/LspToolCard";
-import { McpToolCard } from "@renderer/ui/agent/tool-cards/McpToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
@@ -21,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { AgentMarkdownContent } from "../transcript/AgentMarkdownContent";
 import { DiffToolCall } from "./DiffToolCall";
 import { GrepToolCall } from "./GrepToolCall";
+import { McpToolCall } from "./McpToolCall";
 import { MemorySearchToolCall } from "./MemorySearchToolCall";
 import { TaskToolCall } from "./TaskToolCall";
 import { parseAskUserCall } from "./askUser";
@@ -31,7 +31,6 @@ import { parseComputerUseCall } from "./computerUse";
 import { buildReadSummary, getSkillName } from "./diff";
 import { parseFileListCall } from "./fileList";
 import { parseLspCall } from "./lsp";
-import { parseMcpCall } from "./mcp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { getToolActionKey } from "./toolAction";
 import { type AgentToolCallCardProps, getString } from "./toolCall";
@@ -163,6 +162,14 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
     case "computerUse":
       return <ComputerUseToolCard {...parseComputerUseCall(renderer.tool, args, output)} {...outcome} />;
     case "mcp":
-      return <McpToolCard server={renderer.server} {...parseMcpCall(renderer.tool, args)} {...outcome} />;
+      return (
+        <McpToolCall
+          server={renderer.server}
+          tool={renderer.tool}
+          toolCall={toolCall}
+          result={result}
+          isError={isError}
+        />
+      );
   }
 }

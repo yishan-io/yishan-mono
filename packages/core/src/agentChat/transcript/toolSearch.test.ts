@@ -4,7 +4,7 @@ import { parseToolSearchQuery } from "./toolSearch";
 describe("parseToolSearchQuery", () => {
   it.each([
     ["select:mcp__yishan__memory_search", "load", "memory_search"],
-    ["select:WebSearch, mcp__claude_ai_Docs__read,", "load", "WebSearch, read"],
+    ["select:WebSearch, mcp__claude_ai_Docs__read,", "load", "WebSearch, Docs · read"],
     ["select:", "load", ""],
     ["notebook jupyter", "search", "notebook jupyter"],
     ["+slack send", "search", "+slack send"],
