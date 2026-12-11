@@ -24,9 +24,7 @@ export function startWorkspaceEventSync(
     subscribe("workspace.snapshot.changed", () => invalidate(workspaceQueryKeys.projects(nodeId))),
     subscribe("workspace.state.changed", () => invalidate(workspaceQueryKeys.projects(nodeId))),
     // An agent's run starts, waits or stops (ys and terminal agents report it this way).
-    subscribe("notification.event", (event) => {
-      if (event.observerStatus) invalidateSessions();
-    }),
+    subscribe("agent.run.changed", invalidateSessions),
     subscribe("terminal.session.changed", () => invalidate(workspaceQueryKeys.terminalSessions(nodeId))),
     subscribe("terminal.agent.changed", () => invalidate(workspaceQueryKeys.terminalSessions(nodeId))),
     subscribe("git.changed", (event) => invalidateChanges(event.workspaceId)),

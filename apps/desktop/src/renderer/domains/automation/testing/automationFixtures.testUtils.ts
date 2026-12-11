@@ -57,6 +57,7 @@ export function makeRun(overrides: Partial<AutomationRun> = {}): AutomationRun {
     errorCode: null,
     errorMessage: null,
     sessionId: null,
+    workspaceId: null,
     agentKind: "ys",
     createdAt: "2026-07-22T00:00:00.000Z",
     ...overrides,

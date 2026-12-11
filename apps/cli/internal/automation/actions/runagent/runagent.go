@@ -1,6 +1,6 @@
-// Package agentaction is the agent_run action of the event hub: it runs an
+// Package runagent is the agent_run action of Automations: it runs an
 // agent prompt in the primary checkout of the rule's project on this node.
-package agentaction
+package runagent
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"yishan/apps/cli/internal/automation/template"
 	"yishan/apps/cli/internal/eventhub"
 )
 
@@ -84,18 +85,27 @@ func New(deps Deps) *Action {
 }
 
 // Run runs the rule's agent prompt and returns the run's result.
-func (a *Action) Run(ctx context.Context, rule eventhub.Rule, run eventhub.Run) eventhub.Result {
+func (a *Action) Run(
+	ctx context.Context,
+	rule eventhub.Rule,
+	run eventhub.Run,
+) eventhub.Result {
 	var config Config
 	if err := json.Unmarshal(rule.ActionConfig, &config); err != nil {
 		return failure(errorCodeConfig, "the rule's agent settings cannot be read: "+err.Error())
 	}
-	config.Prompt = Render(config.Prompt, run)
+	config.Prompt = template.Render(config.Prompt, run)
 	result := normalize(a.runAgent(ctx, rule, run, config))
 	result.AgentKind, result.Prompt = config.AgentKind, config.Prompt
 	return result
 }
 
-func (a *Action) runAgent(ctx context.Context, rule eventhub.Rule, run eventhub.Run, config Config) eventhub.Result {
+func (a *Action) runAgent(
+	ctx context.Context,
+	rule eventhub.Rule,
+	run eventhub.Run,
+	config Config,
+) eventhub.Result {
 	projectPath := a.deps.ProjectPath(ctx, rule.ProjectID)
 	if projectPath == "" {
 		return failure(errorCodePathMissing, "the project has no primary checkout on this machine")

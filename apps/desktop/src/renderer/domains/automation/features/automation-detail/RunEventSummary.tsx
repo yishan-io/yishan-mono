@@ -1,8 +1,9 @@
 import { Box, Collapse, Link, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { AutomationRun } from "@yishan-io/core/daemon/generated";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { eventPayloadRows } from "../../triggers/eventPayload";
 
 type Props = { run: AutomationRun };
 
@@ -12,6 +13,7 @@ export function RunEventSummary({ run }: Props) {
   const [showPrompt, setShowPrompt] = useState(false);
   const { event } = run;
   const source = t(`automation.event.source.${event.source}`, { defaultValue: event.source });
+  const rows = eventPayloadRows(event.payload);
 
   return (
     <Box sx={{ px: 1.5, py: 1, borderBottom: "1px solid", borderColor: "divider" }} data-testid="run-event-summary">
@@ -22,6 +24,24 @@ export function RunEventSummary({ run }: Props) {
         <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
           {t("automation.event.replayOf", { id: event.replayOf })}
         </Typography>
+      ) : null}
+      {rows.length > 0 ? (
+        <Box
+          component="dl"
+          data-testid="run-event-payload"
+          sx={{ m: 0, mt: 0.5, display: "grid", gridTemplateColumns: "max-content 1fr", columnGap: 1.5, rowGap: 0.25 }}
+        >
+          {rows.map((row) => (
+            <Fragment key={row.key}>
+              <Typography component="dt" variant="caption" color="textSecondary">
+                {t(`automation.event.payload.${row.key}`, { defaultValue: row.key })}
+              </Typography>
+              <Typography component="dd" variant="caption" sx={{ m: 0, wordBreak: "break-word" }}>
+                {row.value}
+              </Typography>
+            </Fragment>
+          ))}
+        </Box>
       ) : null}
       {run.skipReason ? (
         <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>

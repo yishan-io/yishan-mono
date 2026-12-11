@@ -40,7 +40,9 @@
       "skipReason": {
         "still_running": "已跳过：上一次运行还没结束。",
         "inactive": "已跳过：自动化已暂停。"
-      }
+      },
+      "openWorkspace": "打开工作区 {{name}}",
+      "workspaceGone": "这次运行的工作区已不存在。"
     },
     "detail": {
       "back": "返回自动化",
@@ -58,7 +60,12 @@
         "lastRunAt": "最近运行",
         "lastError": "最近错误",
         "createdAt": "创建时间",
-        "updatedAt": "更新时间"
+        "updatedAt": "更新时间",
+        "action": "动作",
+        "agent": "Agent",
+        "sourceBranch": "源分支",
+        "notifyTitle": "通知标题",
+        "notifyMessage": "通知内容"
       }
     },
     "delete": {
@@ -127,7 +134,23 @@
         "none": "跳过",
         "latest": "补跑一次"
       },
-      "insertVariable": "插入变量"
+      "insertVariable": "插入变量",
+      "action": "动作",
+      "unsupportedTrigger": "此版本无法编辑这个触发，除非改选其他触发，否则保持不变。",
+      "unsupportedAction": "此版本无法编辑这个动作，除非改选其他动作，否则保持不变。",
+      "delegatePromptHint": "交给新工作区里的 Agent",
+      "sourceBranch": "源分支",
+      "sourceBranchHelp": "新工作区是从这个分支创建的 worktree。",
+      "notifyTitle": "标题",
+      "notifyMessage": "内容",
+      "notifyHelp": "在这台电脑上显示为通知。手机上只显示自动化的名称。",
+      "problem": {
+        "prompt": "需要填写提示词。",
+        "delegateAgent": "委派的 Agent 只能是 Yishan Agent 或 Claude Code。",
+        "branch": "分支名太长。",
+        "notify": "需要标题或内容。",
+        "notifyLength": "标题或内容太长。"
+      }
     },
     "schedule": {
       "custom": "自定义时间",
@@ -137,7 +160,8 @@
       "daily": "每天 {{time}}"
     },
     "trigger": {
-      "schedule": "定时"
+      "schedule": "定时",
+      "unsupported": "不支持的触发（{{name}}）"
     },
     "event": {
       "source": {
@@ -148,11 +172,23 @@
       "startedBy": "由{{source}}于 {{time}} 触发",
       "replayOf": "重放事件 {{id}}",
       "showPrompt": "显示提示词",
-      "hidePrompt": "隐藏提示词"
+      "hidePrompt": "隐藏提示词",
+      "payload": {
+        "title": "标题",
+        "occurredAt": "时间"
+      }
     },
     "test": {
       "runNowHint": "立即运行一次，不带事件数据",
       "replayHeading": "重放最近的事件"
+    },
+    "action": {
+      "kind": {
+        "agent_run": "在项目中运行 Agent",
+        "delegate": "委派到新工作区",
+        "notify": "通知我"
+      },
+      "unsupported": "不支持的动作（{{name}}）"
     }
   }
 }

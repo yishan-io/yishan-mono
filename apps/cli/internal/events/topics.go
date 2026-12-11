@@ -7,8 +7,13 @@ const (
 	TopicGitChanged        = "git.changed"
 	TopicLocalTaskChanged  = "localTask.changed"
 	TopicAutomationChanged = "automation.changed"
-	TopicNotificationEvent = "notification.event"
-	TopicBrowserURLOpen    = "browser.url.open"
+	// TopicAutomationNotification carries a notification.Notification: an
+	// automation's notify action ran.
+	TopicAutomationNotification = "automation.notification"
+	// TopicAgentRunChanged carries a runstate.Event: a top-level agent run
+	// started, waits for the user, finished or failed.
+	TopicAgentRunChanged = "agent.run.changed"
+	TopicBrowserURLOpen  = "browser.url.open"
 	// TopicBrowserAgentRequest is sent only to the browser host connection
 	// (browser.attachHost), not through the hub.
 	TopicBrowserAgentRequest         = "browser.agent.request"

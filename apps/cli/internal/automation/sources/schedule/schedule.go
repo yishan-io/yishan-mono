@@ -1,4 +1,4 @@
-// Package schedule is the event hub's schedule source: a clock that sends a
+// Package schedule is the schedule source of Automations: a clock that sends a
 // schedule.due event to a rule at each occurrence of its cron schedule. A
 // rule's next occurrence is its source cursor.
 package schedule

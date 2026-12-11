@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/agent/runstate"
 	"yishan/apps/cli/internal/terminal"
 
 	"yishan/apps/cli/internal/events"
@@ -138,7 +139,7 @@ func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t 
 		if published[i].Topic == eventbus.TopicTerminalAgentChanged {
 			agentEvent = &published[i]
 		}
-		if published[i].Topic == eventbus.TopicNotificationEvent {
+		if published[i].Topic == eventbus.TopicAgentRunChanged {
 			notificationEvent = &published[i]
 		}
 	}
@@ -178,21 +179,21 @@ func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) 
 	for len(types) < 2 {
 		select {
 		case event := <-events:
-			if event.Topic != eventbus.TopicNotificationEvent {
+			if event.Topic != eventbus.TopicAgentRunChanged {
 				continue
 			}
-			payload := event.Payload.(map[string]any)
-			types = append(types, payload["observerStatus"].(map[string]string)["normalizedEventType"])
+			changed, _ := runstate.Parse(event)
+			types = append(types, string(changed.State))
 		case <-time.After(100 * time.Millisecond):
 			t.Fatalf("timed out, got %v", types)
 		}
 	}
-	if types[0] != "wait_input" || types[1] != "start" {
-		t.Fatalf("expected wait_input then start, got %v", types)
+	if types[0] != "waiting" || types[1] != "started" {
+		t.Fatalf("expected waiting then started, got %v", types)
 	}
 	select {
 	case event := <-events:
-		if event.Topic == eventbus.TopicNotificationEvent {
+		if event.Topic == eventbus.TopicAgentRunChanged {
 			t.Fatalf("second PostToolUse should be silent, got %#v", event)
 		}
 	case <-time.After(50 * time.Millisecond):

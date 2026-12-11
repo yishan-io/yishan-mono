@@ -1,4 +1,4 @@
-package agentaction
+package template
 
 import (
 	"encoding/json"

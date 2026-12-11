@@ -469,15 +469,22 @@ export type Automation = {
 export type AutomationAction = {
   kind: string;
   agentRun?: AutomationAgentRunSettings;
+  delegate?: AutomationDelegate;
+  notify?: AutomationNotify;
 };
 
 export type AutomationActionInput = {
   kind: string;
   agentRun?: AutomationAgentRun;
+  delegate?: AutomationDelegate;
+  notify?: AutomationNotify;
 };
 
 export type AutomationActionPatch = {
+  kind?: string;
   agentRun?: AutomationAgentRunPatch;
+  delegate?: AutomationDelegate;
+  notify?: AutomationNotify;
 };
 
 export type AutomationAgentRun = {
@@ -512,6 +519,13 @@ export type AutomationCreateParams = {
   action: AutomationActionInput;
 };
 
+export type AutomationDelegate = {
+  agentKind?: string;
+  prompt: string;
+  model?: string;
+  sourceBranch?: string;
+};
+
 export type AutomationEvent = {
   id: string;
   source: string;
@@ -538,6 +552,11 @@ export type AutomationListRunsParams = {
   limit?: number;
 };
 
+export type AutomationNotify = {
+  title?: string;
+  message?: string;
+};
+
 export type AutomationRefParams = {
   automationId: string;
 };
@@ -557,6 +576,7 @@ export type AutomationRun = {
   errorCode: string | null;
   errorMessage: string | null;
   sessionId: string | null;
+  workspaceId: string | null;
   agentKind: string | null;
   createdAt: string;
 };

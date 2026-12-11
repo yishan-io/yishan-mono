@@ -1,31 +1,24 @@
 import { workspaceStore } from "@renderer/domains/workspace";
 import type { DaemonEventPayload } from "@yishan-io/core/daemon";
 
-type NotificationEvent = DaemonEventPayload<"notification.event">;
+type AgentRunChanged = DaemonEventPayload<"agent.run.changed">;
 
 /**
- * What each agent last reported, by the session key of its hooks (`workspaceId:tabId:paneId`).
+ * What each agent last reported, by its session (a terminal or agent chat tab).
  * The workspace store shows the combined status per workspace.
  */
-const statusBySessionKey = new Map<string, { workspaceId: string; status: "running" | "waiting_input" }>();
+const statusBySession = new Map<string, { workspaceId: string; status: "running" | "waiting_input" }>();
 
-/** The session (a terminal or an agent chat) a hook's session key names. */
-export function getStatusSessionId(sessionKey: string): string | undefined {
-  const [workspaceId, tabId, paneId] = sessionKey.split(":");
-  return workspaceId && tabId && paneId ? tabId : undefined;
-}
+/** Records the state an agent run reports. */
+export function recordAgentStatus({ workspaceId, sessionId, state }: AgentRunChanged): void {
+  const session = sessionId?.trim();
+  if (!workspaceId?.trim() || !session) return;
 
-/** Records the status an agent reports with a notification event. */
-export function recordAgentStatus({ workspaceId, observerStatus }: NotificationEvent): void {
-  const sessionKey = observerStatus?.sessionKey.trim();
-  if (!workspaceId?.trim() || !sessionKey) return;
-
-  const type = observerStatus?.normalizedEventType;
-  if (type === "start" || type === "wait_input") {
-    const status = type === "start" ? "running" : "waiting_input";
-    statusBySessionKey.set(sessionKey, { workspaceId: workspaceId.trim(), status });
+  if (state === "started" || state === "waiting") {
+    const status = state === "started" ? "running" : "waiting_input";
+    statusBySession.set(session, { workspaceId: workspaceId.trim(), status });
   } else {
-    statusBySessionKey.delete(sessionKey);
+    statusBySession.delete(session);
   }
 
   publishStatuses();
@@ -33,25 +26,17 @@ export function recordAgentStatus({ workspaceId, observerStatus }: NotificationE
 
 /** Forgets the status of a session that ended: a killed agent never sends its stop hook. */
 export function clearAgentStatus(sessionId: string): void {
-  let changed = false;
-  for (const sessionKey of statusBySessionKey.keys()) {
-    if (getStatusSessionId(sessionKey) === sessionId) {
-      statusBySessionKey.delete(sessionKey);
-      changed = true;
-    }
-  }
-
-  if (changed) publishStatuses();
+  if (statusBySession.delete(sessionId)) publishStatuses();
 }
 
 export function resetAgentStatuses(): void {
-  statusBySessionKey.clear();
+  statusBySession.clear();
 }
 
 /** A workspace is running when any of its agents is, else waiting for input when one is. */
 function publishStatuses(): void {
   const statuses: Record<string, "running" | "waiting_input"> = {};
-  for (const { workspaceId, status } of statusBySessionKey.values()) {
+  for (const { workspaceId, status } of statusBySession.values()) {
     if (statuses[workspaceId] !== "running") statuses[workspaceId] = status;
   }
 

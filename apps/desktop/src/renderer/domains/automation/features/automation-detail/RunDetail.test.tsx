@@ -23,6 +23,10 @@ vi.mock("@renderer/domains/terminal", () => ({
 
 vi.mock("@renderer/domains/workspace", () => ({
   workspaceStore: { getState: () => ({ activateWorkspace: mocks.activateWorkspace }) },
+  useWorkspace: (workspaceId: string | null) =>
+    workspaceId === "delegated-1"
+      ? { id: "delegated-1", name: "fix-login", projectId: "project-1", localPath: "/repo-wt" }
+      : undefined,
   useProject: (projectId: string) =>
     projectId === "project-1"
       ? { workspaces: [{ id: "primary-1", kind: "primary", localPath: "/repo", projectId: "project-1" }] }
@@ -154,5 +158,41 @@ describe("RunDetail", () => {
 
     expect(screen.getByText("automation.runs.notRun")).toBeTruthy();
     expect(screen.getByText("automation.runs.skipReason.inactive")).toBeTruthy();
+  });
+
+  it("lists the event's facts without its ids", () => {
+    const run = makeRun({
+      event: {
+        ...baseRun.event,
+        source: "github",
+        type: "github.pr",
+        payload: { prId: "p-1", title: "Fix login", state: "merged" },
+      },
+    });
+    render(<RunDetail automation={automation} run={run} onClose={vi.fn()} />);
+
+    const facts = screen.getByTestId("run-event-payload");
+    expect(facts.textContent).toContain("Fix login");
+    expect(facts.textContent).not.toContain("p-1");
+  });
+
+  it("opens the workspace a delegated run created, and shows its session there", () => {
+    const onClose = vi.fn();
+    render(
+      <RunDetail
+        automation={automation}
+        run={{ ...baseRun, workspaceId: "delegated-1", sessionId: "session-2" }}
+        onClose={onClose}
+      />,
+    );
+
+    const chat = screen.getByTestId("scheduled-run-chat");
+    expect(JSON.parse(chat.getAttribute("data-props") ?? "{}")).toMatchObject({
+      workspaceId: "delegated-1",
+      cwd: "/repo-wt",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "automation.runs.openWorkspace" }));
+    expect(mocks.activateWorkspace).toHaveBeenCalledWith({ workspaceId: "delegated-1", projectId: "project-1" });
+    expect(onClose).toHaveBeenCalled();
   });
 });

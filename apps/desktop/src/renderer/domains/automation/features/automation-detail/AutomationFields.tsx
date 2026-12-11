@@ -7,12 +7,13 @@ import { AutomationStatusIndicator } from "@renderer/ui/automation/AutomationSta
 import type { Automation } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { describeCronExpression } from "../../schedule/scheduleDisplay";
+import { triggerTypeLabel } from "../../triggers/triggerDisplay";
+import { ActionSummaryFields } from "./ActionSummaryFields";
+import { FieldRow } from "./FieldRow";
 
 type Props = {
   automation: Automation;
 };
-
-type FieldRowProps = { label: string; children: React.ReactNode };
 
 /** Returns a formatted date string or a dash when the value is absent. */
 function formatOptionalDate(isoDate: string | null): string {
@@ -28,32 +29,11 @@ function formatOptionalDate(isoDate: string | null): string {
   });
 }
 
-/** Renders one labelled field row in the detail view. */
-function FieldRow({ label, children }: FieldRowProps) {
-  return (
-    <Box sx={{ display: "flex", gap: 2, py: 1, alignItems: "flex-start" }}>
-      <Typography
-        variant="body2"
-        sx={{
-          color: "text.secondary",
-          minWidth: 120,
-          flexShrink: 0,
-          pt: 0.1,
-        }}
-      >
-        {label}
-      </Typography>
-      <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
-    </Box>
-  );
-}
-
 /** Renders the read-only detail fields for one automation: its trigger, then the agent run it starts. */
 export function AutomationFields({ automation }: Props) {
   const { t } = useTranslation();
   const project = useProject(automation.projectId);
   const schedule = automation.trigger.schedule;
-  const agentRun = automation.action.agentRun;
   return (
     <Box sx={{ height: "100%", overflow: "auto", px: 2.5, py: 1.5 }}>
       <Stack divider={<Divider sx={{ borderStyle: "dashed" }} />}>
@@ -76,9 +56,7 @@ export function AutomationFields({ automation }: Props) {
         </FieldRow>
 
         <FieldRow label={t("automation.detail.fields.trigger")}>
-          <Typography variant="body2">
-            {t(`automation.trigger.${automation.trigger.source}`, { defaultValue: automation.trigger.type })}
-          </Typography>
+          <Typography variant="body2">{triggerTypeLabel(automation.trigger, t)}</Typography>
         </FieldRow>
 
         {schedule ? (
@@ -102,19 +80,7 @@ export function AutomationFields({ automation }: Props) {
           </>
         ) : null}
 
-        {agentRun?.model ? (
-          <FieldRow label={t("automation.detail.fields.model")}>
-            <Typography variant="body2">{agentRun.model}</Typography>
-          </FieldRow>
-        ) : null}
-
-        {agentRun?.command ? (
-          <FieldRow label={t("automation.detail.fields.command")}>
-            <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY }}>
-              {agentRun.command}
-            </Typography>
-          </FieldRow>
-        ) : null}
+        <ActionSummaryFields action={automation.action} />
 
         <FieldRow label={t("automation.detail.fields.createdAt")}>
           <Typography variant="body2" color="textSecondary">
@@ -125,19 +91,6 @@ export function AutomationFields({ automation }: Props) {
         <FieldRow label={t("automation.detail.fields.updatedAt")}>
           <Typography variant="body2" color="textSecondary">
             {formatOptionalDate(automation.updatedAt)}
-          </Typography>
-        </FieldRow>
-
-        <FieldRow label={t("automation.detail.fields.prompt")}>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-            }}
-          >
-            {agentRun?.prompt ?? "—"}
           </Typography>
         </FieldRow>
       </Stack>

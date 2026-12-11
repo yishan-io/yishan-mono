@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/agent/runstate"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/events"
@@ -38,72 +39,40 @@ func TestServeAgentHookTriggersTokenUsageOnlyOnStop(t *testing.T) {
 	}
 }
 
-func TestServeAgentHookPublishesStartNotificationEvent(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+func TestServeAgentHookPublishesRunStateChanges(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		agent string
+		field string
+		event string
+		want  runstate.State
+	}{
+		{"start", "codex", "event", "Start", runstate.Started},
+		{"failed", "claude", "rawEventType", "Failed", runstate.Failed},
+		{"waiting", "opencode", "event", "wait_input", runstate.Waiting},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			hub := eventbus.NewHub()
+			ingress := newIngressForTest(hub)
+			subscriptionID, events := hub.Subscribe()
+			defer hub.Unsubscribe(subscriptionID)
 
-	response := postHookPayload(t, ingress, map[string]any{
-		"agent":       "codex",
-		"workspaceId": "ws-1",
-		"tabId":       "tab-1",
-		"paneId":      "pane-1",
-		"event":       "Start",
-	})
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
-	}
-
-	event := readPublishedEvent(t, events)
-	if event.Topic != eventbus.TopicNotificationEvent {
-		t.Fatalf("expected notificationEvent topic, got %q", event.Topic)
-	}
-	payload, ok := event.Payload.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map payload, got %T", event.Payload)
-	}
-	if payload["title"] != "Run Started" || payload["agent"] != "codex" || payload["workspaceId"] != "ws-1" ||
-		payload["silent"] != true {
-		t.Fatalf("unexpected payload: %#v", payload)
-	}
-	observerStatus, ok := payload["observerStatus"].(map[string]string)
-	if !ok {
-		t.Fatalf("expected observer status payload, got %#v", payload["observerStatus"])
-	}
-	if observerStatus["normalizedEventType"] != "start" || observerStatus["sessionKey"] != "ws-1:tab-1:pane-1" {
-		t.Fatalf("unexpected observer status: %#v", observerStatus)
-	}
-}
-
-func TestServeAgentHookPublishesFailedNotificationEvent(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
-
-	response := postHookPayload(t, ingress, map[string]any{
-		"agent":        "claude",
-		"workspaceId":  "ws-1",
-		"tabId":        "tab-1",
-		"paneId":       "pane-1",
-		"rawEventType": "Failed",
-	})
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
-	}
-
-	event := readPublishedEvent(t, events)
-	payload, ok := event.Payload.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map payload, got %T", event.Payload)
-	}
-	if payload["title"] != "Run Failed" || payload["tone"] != "error" ||
-		payload["notificationEventType"] != "run-failed" {
-		t.Fatalf("unexpected payload: %#v", payload)
-	}
-	if _, ok := payload["showSystemNotification"]; ok {
-		t.Fatalf("expected renderer to resolve system notification preference, got %#v", payload)
+			response := postHookPayload(t, ingress, map[string]any{
+				"agent": tc.agent, "workspaceId": "ws-1", "tabId": "tab-1", "paneId": "pane-1", tc.field: tc.event,
+			})
+			if response.Code != http.StatusOK {
+				t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+			}
+			changed, ok := runstate.Parse(readPublishedEvent(t, events))
+			if !ok {
+				t.Fatal("expected an agent.run.changed event")
+			}
+			want := runstate.Event{Agent: tc.agent, WorkspaceID: "ws-1", SessionID: "tab-1", PaneID: "pane-1",
+				State: tc.want, OccurredAt: changed.OccurredAt}
+			if changed != want || changed.OccurredAt == "" {
+				t.Fatalf("event = %#v, want %#v", changed, want)
+			}
+		})
 	}
 }
 
@@ -133,34 +102,6 @@ func TestServeAgentHookSilencesPerToolFailureEvents(t *testing.T) {
 	}
 }
 
-func TestServeAgentHookPublishesPendingQuestionNotificationEvent(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
-
-	response := postHookPayload(t, ingress, map[string]any{
-		"agent":       "opencode",
-		"workspaceId": "ws-1",
-		"tabId":       "tab-1",
-		"paneId":      "pane-1",
-		"event":       "wait_input",
-	})
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
-	}
-
-	event := readPublishedEvent(t, events)
-	payload, ok := event.Payload.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map payload, got %T", event.Payload)
-	}
-	if payload["title"] != "Input Required" || payload["tone"] != "error" ||
-		payload["notificationEventType"] != "pending-question" {
-		t.Fatalf("unexpected payload: %#v", payload)
-	}
-}
-
 func TestServeAgentHookNormalizesSupportedAgentNames(t *testing.T) {
 	for _, agent := range agentkind.All {
 		t.Run(agent, func(t *testing.T) {
@@ -180,13 +121,9 @@ func TestServeAgentHookNormalizesSupportedAgentNames(t *testing.T) {
 				t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 			}
 
-			event := readPublishedEvent(t, events)
-			payload, ok := event.Payload.(map[string]any)
-			if !ok {
-				t.Fatalf("expected map payload, got %T", event.Payload)
-			}
-			if payload["agent"] != agent {
-				t.Fatalf("expected agent %q, got %#v", agent, payload["agent"])
+			changed, _ := runstate.Parse(readPublishedEvent(t, events))
+			if changed.Agent != agent {
+				t.Fatalf("expected agent %q, got %#v", agent, changed)
 			}
 		})
 	}
@@ -209,13 +146,9 @@ func TestServeAgentHookNormalizesCursorAgentAlias(t *testing.T) {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
 
-	event := readPublishedEvent(t, events)
-	payload, ok := event.Payload.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map payload, got %T", event.Payload)
-	}
-	if payload["agent"] != "cursor" {
-		t.Fatalf("expected agent %q, got %q", "cursor", payload["agent"])
+	changed, _ := runstate.Parse(readPublishedEvent(t, events))
+	if changed.Agent != "cursor" {
+		t.Fatalf("expected agent %q, got %#v", "cursor", changed)
 	}
 }
 

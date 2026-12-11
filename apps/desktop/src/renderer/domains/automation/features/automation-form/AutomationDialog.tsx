@@ -10,10 +10,11 @@ import type { Automation } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateAutomation, useUpdateAutomation } from "../../hooks/useAutomations";
-import { AgentFields } from "./AgentFields";
+import { ActionFields } from "./ActionFields";
 import { PromptFields } from "./PromptFields";
 import { TriggerFields } from "./TriggerFields";
-import { toCreateParams, toUpdateParams } from "./automationDraft";
+import { toCreateParams, toUpdateParams } from "./automationRequests";
+import { isDraftComplete } from "./automationValidation";
 import { useAutomationForm } from "./useAutomationForm";
 
 const formGridSx = { display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.6fr 1fr" }, columnGap: 3, rowGap: 2 };
@@ -42,28 +43,23 @@ function AutomationDialogForm({ automation, open, onClose }: Props) {
   const projects = useProjects();
   // A new automation goes to the selected project.
   const form = useAutomationForm(automation, activeProjectId);
-  const { draft, update, timeoutMinutes } = form;
+  const { draft, initial, update, timeoutMinutes } = form;
   const projectId = draft.projectId || projects[0]?.id || "";
   const createMutation = useCreateAutomation();
   const updateMutation = useUpdateAutomation(automation?.id ?? "");
   const { isPending, error } = automation ? updateMutation : createMutation;
 
-  const canSubmit = Boolean(
-    draft.name.trim() &&
-      projectId &&
-      draft.cronExpression.trim() &&
-      draft.prompt.trim() &&
-      timeoutMinutes !== null &&
-      (automation || daemonId),
-  );
+  const canSubmit = isDraftComplete(draft, projectId) && Boolean(automation || daemonId);
   const handleSubmit = () => {
-    if (timeoutMinutes === null) return;
+    // The timeout only matters to a run-agent action; the other actions send none.
+    const timeout = timeoutMinutes ?? 1;
     if (automation) {
-      updateMutation.mutate(toUpdateParams(draft, timeoutMinutes), { onSuccess: onClose });
-    } else if (daemonId) {
-      // Automations always run on this machine.
-      createMutation.mutate(toCreateParams(draft, projectId, daemonId, timeoutMinutes), { onSuccess: onClose });
+      updateMutation.mutate(toUpdateParams(draft, initial, timeout), { onSuccess: onClose });
+      return;
     }
+    // Automations always run on this machine.
+    const params = daemonId ? toCreateParams(draft, projectId, daemonId, timeout) : null;
+    if (params) createMutation.mutate(params, { onSuccess: onClose });
   };
 
   return (
@@ -92,7 +88,7 @@ function AutomationDialogForm({ automation, open, onClose }: Props) {
               />
             )}
           </FormField>
-          <AgentFields form={form} disabled={isPending} />
+          <ActionFields form={form} disabled={isPending} />
           <Divider />
           <Typography variant="overline" sx={{ color: "text.disabled" }}>
             {t("automation.form.triggerSection")}

@@ -6,17 +6,20 @@ import { useTriggerTypesQuery } from "../../hooks/useAutomations";
 
 type Props = {
   /** The trigger whose event variables are offered. */
-  triggerSource: string;
+  trigger: { source: string; type: string };
   disabled: boolean;
   /** Inserts the variable, as `{{event.name}}`. */
   onInsert: (variable: string) => void;
 };
 
 /** A menu of the event variables a prompt can use with the trigger; hidden when the trigger has none. */
-export function VariableMenu({ triggerSource, disabled, onInsert }: Props) {
+export function VariableMenu({ trigger, disabled, onInsert }: Props) {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const variables = useTriggerTypesQuery().data?.find((type) => type.source === triggerSource)?.variables ?? [];
+  const types = useTriggerTypesQuery().data ?? [];
+  const variables =
+    (types.find((type) => type.type === trigger.type) ?? types.find((type) => type.source === trigger.source))
+      ?.variables ?? [];
   if (variables.length === 0) return null;
 
   return (

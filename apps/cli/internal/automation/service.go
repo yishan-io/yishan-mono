@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"time"
 
+	"yishan/apps/cli/internal/automation/sources/schedule"
 	"yishan/apps/cli/internal/eventhub"
-	"yishan/apps/cli/internal/eventhub/schedule"
 	"yishan/apps/cli/internal/rpc"
 
 	"github.com/google/uuid"
@@ -128,10 +128,7 @@ func (s *Service) Create(ctx context.Context, req rpc.AutomationCreateParams) (A
 	if err := s.requireProject(ctx, req.ProjectID); err != nil {
 		return Automation{}, err
 	}
-	d, err := definitionOf(req)
-	if err == nil {
-		d, err = d.normalize()
-	}
+	d, err := definitionOf(req).normalize()
 	if err != nil {
 		return Automation{}, invalidParams(err.Error())
 	}
@@ -167,10 +164,7 @@ func (s *Service) Update(ctx context.Context, req rpc.AutomationUpdateParams) (A
 			return Automation{}, err
 		}
 	}
-	current, err := definitionFrom(automation)
-	if err != nil {
-		return Automation{}, invalidParams(err.Error())
-	}
+	current := definitionFrom(automation)
 	d, err := current.patch(req).normalize()
 	if err != nil {
 		return Automation{}, invalidParams(err.Error())
@@ -179,9 +173,7 @@ func (s *Service) Update(ctx context.Context, req rpc.AutomationUpdateParams) (A
 		return Automation{}, err
 	}
 	next := "" // keeps the cursor
-	scheduleMoved := d.Schedule.CronExpression != current.Schedule.CronExpression ||
-		d.Schedule.Timezone != current.Schedule.Timezone
-	if scheduleMoved || rule.Status == StatusActive {
+	if scheduleMoved(current.Trigger, d.Trigger) || rule.Status == StatusActive {
 		if next, err = s.nextFire(d); err != nil {
 			return Automation{}, err
 		}
@@ -202,11 +194,7 @@ func (s *Service) SetStatus(ctx context.Context, req rpc.AutomationSetStatusPara
 	rule.Status = req.Status
 	next := "" // keeps the cursor
 	if req.Status == StatusActive && automation.Trigger.Schedule != nil {
-		d, err := definitionFrom(automation)
-		if err != nil {
-			return Automation{}, err
-		}
-		if next, err = s.nextFire(d); err != nil {
+		if next, err = s.nextFire(definitionFrom(automation)); err != nil {
 			return Automation{}, err
 		}
 	}
@@ -238,9 +226,15 @@ func (s *Service) save(ctx context.Context, rule eventhub.Rule, next string) (Au
 	return s.Get(ctx, rpc.AutomationRefParams{AutomationID: rule.ID})
 }
 
+// scheduleMoved reports a schedule whose times changed.
+func scheduleMoved(before, after Trigger) bool {
+	return before.Schedule.CronExpression != after.Schedule.CronExpression ||
+		before.Schedule.Timezone != after.Schedule.Timezone
+}
+
 // nextFire is the schedule's next occurrence after now.
 func (s *Service) nextFire(d definition) (string, error) {
-	next, err := schedule.NextRunAt(d.Schedule.CronExpression, d.Schedule.Timezone, s.now())
+	next, err := schedule.NextRunAt(d.Trigger.Schedule.CronExpression, d.Trigger.Schedule.Timezone, s.now())
 	if err != nil {
 		return "", invalidParams(err.Error())
 	}

@@ -2,7 +2,9 @@ import type { AgentLoginEvent } from "./agentLogin";
 import type { AgentSessionEventEnvelope } from "./agentSession";
 import type { BrowserAgentRequest } from "./browserAgent";
 import type { GitHubStatus, SubscriptionUsageSnapshot, WorkspacePullRequest } from "./generated";
-import type { NotificationEventType } from "./notificationEvents";
+
+/** What an agent run does now. */
+export type AgentRunState = "started" | "waiting" | "finished" | "failed";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -33,20 +35,25 @@ export type WorkspaceLifecycleScriptWarning = {
  * the renderer subscribes with `subscribeDaemonEvent` and does not check them.
  */
 export type DaemonEvents = {
-  "notification.event": {
-    id: string;
+  /**
+   * A top-level agent run changed state (`apps/cli/internal/agent/runstate`). Facts only: each client writes
+   * its own text. `sessionId` is the tab the run is in (a ys chat's tab id is its session id).
+   */
+  "agent.run.changed": {
+    agent: string;
+    workspaceId: string;
+    sessionId: string;
+    paneId?: string;
+    state: AgentRunState;
+    occurredAt: string;
+  };
+  /** An automation's notify action ran; the desktop shows its title and body. */
+  "automation.notification": {
+    automationId: string;
+    automationName: string;
+    runId: string;
     title: string;
-    body?: string;
-    tone: "success" | "error";
-    createdAt: string;
-    agent?: string;
-    workspaceId?: string;
-    notificationEventType?: NotificationEventType;
-    silent?: boolean;
-    observerStatus?: {
-      normalizedEventType: "start" | "wait_input" | "stop" | "unknown";
-      sessionKey: string;
-    };
+    body: string;
   };
   "git.changed": {
     workspaceId?: string;

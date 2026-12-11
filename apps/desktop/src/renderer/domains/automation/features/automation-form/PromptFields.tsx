@@ -1,24 +1,18 @@
-import { Box, Stack, TextField } from "@mui/material";
+import { Stack, TextField } from "@mui/material";
 import { FormField } from "@renderer/ui/common/FormField";
-import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { VariableMenu } from "./VariableMenu";
+import { MAX_PROMPT_LENGTH } from "../../triggers/triggerRules";
+import { NotifyFields } from "./NotifyFields";
+import { VariableTextField } from "./VariableTextField";
 import type { AutomationForm } from "./useAutomationForm";
 
 type Props = { form: AutomationForm; disabled: boolean };
 
-/** Name and prompt of an automation; the prompt can take the trigger's event variables. */
-export function PromptFields({ form: { draft, update }, disabled }: Props) {
+/** Name of an automation, then the text its action takes (the prompt, the notification, the task note). */
+export function PromptFields({ form, disabled }: Props) {
   const { t } = useTranslation();
-  const promptRef = useRef<HTMLTextAreaElement>(null);
-
-  // Puts the variable where the caret is, or at the end.
-  const insertVariable = (variable: string) => {
-    const input = promptRef.current;
-    const start = input?.selectionStart ?? draft.prompt.length;
-    const end = input?.selectionEnd ?? start;
-    update({ prompt: draft.prompt.slice(0, start) + variable + draft.prompt.slice(end) });
-  };
+  const { draft, update } = form;
+  const trigger = { source: draft.triggerSource, type: draft.triggerType };
 
   return (
     <Stack spacing={2}>
@@ -35,25 +29,26 @@ export function PromptFields({ form: { draft, update }, disabled }: Props) {
           />
         )}
       </FormField>
-      <FormField label={t("automation.form.prompt")} help={t("automation.form.runbookHint")}>
-        {({ id }) => (
-          <TextField
-            id={id}
-            inputRef={promptRef}
-            fullWidth
-            multiline
-            minRows={18}
-            maxRows={24}
-            disabled={disabled}
-            value={draft.prompt}
-            onChange={(event) => update({ prompt: event.target.value })}
-            placeholder={t("automation.form.promptPlaceholder")}
-          />
-        )}
-      </FormField>
-      <Box>
-        <VariableMenu triggerSource="schedule" disabled={disabled} onInsert={insertVariable} />
-      </Box>
+      {draft.actionKind === "notify" ? <NotifyFields form={form} disabled={disabled} /> : null}
+      {draft.actionKind === "agent_run" || draft.actionKind === "delegate" ? (
+        <VariableTextField
+          label={t("automation.form.prompt")}
+          help={
+            draft.actionKind === "agent_run"
+              ? t("automation.form.runbookHint")
+              : t("automation.form.delegatePromptHint")
+          }
+          value={draft.prompt}
+          onChange={(prompt) => update({ prompt })}
+          trigger={trigger}
+          disabled={disabled}
+          input={{
+            placeholder: t("automation.form.promptPlaceholder"),
+            rows: { min: 18, max: 24 },
+            maxLength: MAX_PROMPT_LENGTH,
+          }}
+        />
+      ) : null}
     </Stack>
   );
 }

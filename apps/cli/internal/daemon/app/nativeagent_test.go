@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/agent/runstate"
 
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent/credential"
@@ -148,22 +149,17 @@ func TestBootstrapEncryptsTheAgentCredentials(t *testing.T) {
 	}
 }
 
-func TestRunNotifierPublishesTheChatsStatusAsANotification(t *testing.T) {
+func TestRunNotifierPublishesTheChatsRunState(t *testing.T) {
 	events := eventbus.NewHub()
 	id, received := events.Subscribe()
 	defer events.Unsubscribe(id)
 	runNotifier{events: events}.RunChanged(
-		nativeagentsvc.RunChange{WorkspaceID: "w1", SessionID: "s1", State: nativeagentsvc.RunWaiting},
+		nativeagentsvc.RunChange{WorkspaceID: "w1", SessionID: "s1", State: runstate.Waiting},
 	)
-	event := <-received
-	payload, ok := event.Payload.(map[string]any)
-	if event.Topic != eventbus.TopicNotificationEvent || !ok {
-		t.Fatalf("event = %+v", event)
-	}
-	status, _ := payload["observerStatus"].(map[string]string)
-	if payload["agent"] != "ys" || payload["workspaceId"] != "w1" ||
-		status["normalizedEventType"] != "wait_input" || status["sessionKey"] != "w1:s1:pane-s1" {
-		t.Fatalf("payload = %+v", payload)
+	changed, ok := runstate.Parse(<-received)
+	if !ok || changed.Agent != "ys" || changed.WorkspaceID != "w1" || changed.SessionID != "s1" ||
+		changed.State != runstate.Waiting {
+		t.Fatalf("event = %+v", changed)
 	}
 }
 
@@ -235,7 +231,7 @@ func TestUsageBatcherWritesWhenARunEndsAndWhenItStops(t *testing.T) {
 	if total := totalTokens(); total != 0 {
 		t.Fatalf("written before the run ended: %d tokens", total)
 	}
-	activity.RunChanged(nativeagentsvc.RunChange{WorkspaceID: "w1", SessionID: "s1", State: nativeagentsvc.RunFinished})
+	activity.RunChanged(nativeagentsvc.RunChange{WorkspaceID: "w1", SessionID: "s1", State: runstate.Finished})
 	deadline := time.Now().Add(5 * time.Second)
 	for totalTokens() != 30 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)

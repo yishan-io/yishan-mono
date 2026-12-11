@@ -7,10 +7,15 @@ import { MAX_TIMEOUT_MINUTES, isAutomationAgent } from "../../schedule/scheduleR
 import { useAutomationAgents } from "./useAutomationAgents";
 import type { AutomationForm } from "./useAutomationForm";
 
-type Props = { form: AutomationForm; disabled: boolean };
+type Props = {
+  form: AutomationForm;
+  disabled: boolean;
+  /** A run-agent action also takes a timeout; a delegated agent runs in its own workspace without one. */
+  withTimeout?: boolean;
+};
 
 /** Which agent runs the automation, with which model, and for how long at most. */
-export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled }: Props) {
+export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled, withTimeout = true }: Props) {
   const { t } = useTranslation();
   // With one agent to run, there is nothing to choose.
   const agents = useAutomationAgents(draft.agentKind);
@@ -46,22 +51,24 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
           />
         </FormField>
       ) : null}
-      <FormField
-        label={t("automation.form.timeout")}
-        error={timeoutMinutes === null ? t("automation.form.timeoutInvalid", { max: MAX_TIMEOUT_MINUTES }) : null}
-      >
-        {({ id }) => (
-          <TextField
-            id={id}
-            fullWidth
-            disabled={disabled}
-            value={draft.timeoutMinutes}
-            onChange={(event) => update({ timeoutMinutes: event.target.value })}
-            error={timeoutMinutes === null}
-            slotProps={{ htmlInput: { inputMode: "numeric" } }}
-          />
-        )}
-      </FormField>
+      {withTimeout ? (
+        <FormField
+          label={t("automation.form.timeout")}
+          error={timeoutMinutes === null ? t("automation.form.timeoutInvalid", { max: MAX_TIMEOUT_MINUTES }) : null}
+        >
+          {({ id }) => (
+            <TextField
+              id={id}
+              fullWidth
+              disabled={disabled}
+              value={draft.timeoutMinutes}
+              onChange={(event) => update({ timeoutMinutes: event.target.value })}
+              error={timeoutMinutes === null}
+              slotProps={{ htmlInput: { inputMode: "numeric" } }}
+            />
+          )}
+        </FormField>
+      ) : null}
     </Stack>
   );
 }

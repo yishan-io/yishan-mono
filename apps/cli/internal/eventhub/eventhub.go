@@ -1,8 +1,8 @@
 // Package eventhub is the daemon's local event hub. Sources store events,
 // rules match them, and every rule run lands in one run log. The policies
 // (dedupe, the rule switch, skip while running) are applied in one place,
-// when an event is ingested. Automations are its rules; so far their trigger
-// is the schedule source and their action runs an agent.
+// when an event is ingested. The hub knows no concrete source or action:
+// Automations (internal/automation) register them.
 package eventhub
 
 import (
@@ -113,7 +113,10 @@ type Run struct {
 	ErrorDetails *string
 	SessionID    *string
 	AgentKind    *string
-	CreatedAt    string
+	// WorkspaceID is the workspace the action created or ran in, when it
+	// reports one.
+	WorkspaceID *string
+	CreatedAt   string
 	// Prompt is what the action ran, after event variables; nil until the
 	// run finishes, and for actions without a prompt.
 	Prompt *string
@@ -144,6 +147,7 @@ type Result struct {
 	ErrorMessage string
 	SessionID    string
 	AgentKind    string
+	WorkspaceID  string
 	// Prompt is what the action ran, after event variables.
 	Prompt string
 }

@@ -20,7 +20,9 @@ type blockingAction struct {
 	release chan struct{}
 }
 
-func (a blockingAction) Run(ctx context.Context, _ eventhub.Rule, run eventhub.Run) eventhub.Result {
+func (a blockingAction) Run(
+	ctx context.Context, _ eventhub.Rule, run eventhub.Run,
+) eventhub.Result {
 	a.started <- run.ID
 	select {
 	case <-a.release:
@@ -62,7 +64,7 @@ func (h *testHub) rule(t *testing.T, id, status, actionKind string) {
 	t.Helper()
 	rule := eventhub.Rule{
 		ID: id, ProjectID: "project-1", NodeID: "node-1", Name: id, Status: status,
-		TriggerSource: "test", TriggerType: "test.happened", ActionKind: actionKind,
+		TriggerSource: "pr", TriggerType: "pr.happened", ActionKind: actionKind,
 	}
 	if err := h.store.CreateRule(context.Background(), rule, ""); err != nil {
 		t.Fatalf("create rule: %v", err)
@@ -72,7 +74,7 @@ func (h *testHub) rule(t *testing.T, id, status, actionKind string) {
 func (h *testHub) ingest(t *testing.T, event eventhub.Event) []eventhub.Run {
 	t.Helper()
 	if event.Source == "" {
-		event.Source, event.Type = "test", "test.happened"
+		event.Source, event.Type = "pr", "pr.happened"
 	}
 	runs, err := h.hub.Ingest(context.Background(), event)
 	if err != nil {
@@ -195,7 +197,7 @@ func TestIngest_MatchesActiveRulesOfTheSourceWhenNotAddressed(t *testing.T) {
 
 func TestIngest_RequiresADedupeKey(t *testing.T) {
 	h := newTestHub(t)
-	_, err := h.hub.Ingest(context.Background(), eventhub.Event{Source: "test", Type: "test.happened"})
+	_, err := h.hub.Ingest(context.Background(), eventhub.Event{Source: "pr", Type: "pr.happened"})
 	if !errors.Is(err, eventhub.ErrMissingDedupeKey) {
 		t.Fatalf("err = %v, want ErrMissingDedupeKey", err)
 	}

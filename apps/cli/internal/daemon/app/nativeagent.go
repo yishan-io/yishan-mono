@@ -12,8 +12,8 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"yishan/apps/cli/internal/agent/hook"
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/agent/runstate"
 	"yishan/apps/cli/internal/computeruse"
 	"yishan/apps/cli/internal/computeruse/ocu"
 	eventbus "yishan/apps/cli/internal/events"
@@ -117,7 +117,7 @@ func (a agentActivity) RunChanged(change nativeagentsvc.RunChange) {
 	if a.runFinished != nil {
 		a.runFinished(change)
 	}
-	if a.usage != nil && (change.State == nativeagentsvc.RunFinished || change.State == nativeagentsvc.RunFailed) {
+	if a.usage != nil && (change.State == runstate.Finished || change.State == runstate.Failed) {
 		a.usage.flushSoon()
 	}
 }
@@ -139,15 +139,8 @@ func startUsageBatcher(batcher *usageBatcher, lc *lifecycle) {
 }
 
 // runNotifier publishes the Yishan agent's run state changes as the same
-// notifications agent hooks produce, so the desktop shows them alike.
+// agent.run.changed events agent hooks produce.
 type runNotifier struct{ events *eventbus.Hub }
-
-var runEventTypes = map[nativeagentsvc.RunState]string{
-	nativeagentsvc.RunStarted:  "start",
-	nativeagentsvc.RunWaiting:  "wait_input",
-	nativeagentsvc.RunFinished: "stop",
-	nativeagentsvc.RunFailed:   "stop",
-}
 
 // RunChanged leaves out a subagent's runs: the desktop shows them in their
 // parent's chat, and the parent's own run covers the wait.
@@ -155,17 +148,10 @@ func (n runNotifier) RunChanged(change nativeagentsvc.RunChange) {
 	if change.ParentSessionID != "" {
 		return
 	}
-	// The session id is the chat's tab id; its pane is named after it.
-	notification := hook.StatusNotification(hook.RunStatus{
-		Agent:       agentkind.Yishan,
-		WorkspaceID: change.WorkspaceID,
-		SessionKey:  change.WorkspaceID + ":" + change.SessionID + ":pane-" + change.SessionID,
-		EventType:   runEventTypes[change.State],
-		Failed:      change.State == nativeagentsvc.RunFailed,
+	// The session id is the chat's tab id.
+	runstate.Publish(n.events, runstate.Event{
+		Agent: agentkind.Yishan, WorkspaceID: change.WorkspaceID, SessionID: change.SessionID, State: change.State,
 	})
-	if notification != nil {
-		n.events.Publish(eventbus.Event{Topic: eventbus.TopicNotificationEvent, Payload: notification})
-	}
 }
 
 // defaultModelOf reads the user's default model from the preferences, at

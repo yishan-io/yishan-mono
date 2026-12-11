@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuZap } from "react-icons/lu";
 import { useAutomationEventsQuery } from "../../hooks/useAutomations";
+import { eventSummary } from "../../triggers/eventPayload";
 
 type Props = {
   automation: Automation;
@@ -57,7 +58,12 @@ export function TestMenu({ automation, disabled, onRunNow, onReplay }: Props) {
                 >
                   <ListItemText
                     primary={new Date(event.occurredAt).toLocaleString()}
-                    secondary={t(`automation.event.source.${event.source}`, { defaultValue: event.source })}
+                    secondary={[
+                      t(`automation.event.source.${event.source}`, { defaultValue: event.source }),
+                      eventSummary(event.payload),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   />
                 </MenuItem>
               )),

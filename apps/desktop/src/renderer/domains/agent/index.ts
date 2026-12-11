@@ -1,7 +1,6 @@
 /** Agent domain public API. */
 export {
   clearAgentStatus,
-  getStatusSessionId,
   recordAgentStatus,
   resetAgentStatuses,
 } from "./state/agentStatus";

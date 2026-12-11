@@ -3,6 +3,7 @@ package service
 import (
 	"slices"
 	"testing"
+	"yishan/apps/cli/internal/agent/runstate"
 )
 
 type recordedActivity struct {
@@ -14,8 +15,8 @@ func (a *recordedActivity) RunChanged(change RunChange) { a.changes = append(a.c
 
 func (a *recordedActivity) MessageUsed(use MessageUse) { a.uses = append(a.uses, use) }
 
-func (a *recordedActivity) states() []RunState {
-	states := make([]RunState, 0, len(a.changes))
+func (a *recordedActivity) states() []runstate.State {
+	states := make([]runstate.State, 0, len(a.changes))
 	for _, change := range a.changes {
 		states = append(states, change.State)
 	}
@@ -41,7 +42,7 @@ func TestRunWatcherReportsARunAndItsQuestions(t *testing.T) {
 		AgentSettledEvent{},
 		UIRequestEndEvent{Outcome: "expired"}, // after the run: nothing runs again
 	)
-	want := []RunState{RunStarted, RunWaiting, RunStarted, RunFinished}
+	want := []runstate.State{runstate.Started, runstate.Waiting, runstate.Started, runstate.Finished}
 	if got := activity.states(); !slices.Equal(got, want) {
 		t.Fatalf("states = %v, want %v", got, want)
 	}
@@ -58,11 +59,11 @@ func TestRunWatcherReportsAFailedRunOnlyForItsLastMessage(t *testing.T) {
 		AgentStartEvent{}, // a new run starts clean
 		AgentSettledEvent{},
 	)
-	if got, want := failed.states(), []RunState{
-		RunStarted,
-		RunFailed,
-		RunStarted,
-		RunFinished,
+	if got, want := failed.states(), []runstate.State{
+		runstate.Started,
+		runstate.Failed,
+		runstate.Started,
+		runstate.Finished,
 	}; !slices.Equal(
 		got,
 		want,
@@ -77,11 +78,13 @@ func TestRunWatcherReportsASessionThatEndedOnItsOwn(t *testing.T) {
 		SessionEndEvent{Reason: "stopped"},
 	).states(); !slices.Equal(
 		got,
-		[]RunState{RunStarted},
+		[]runstate.State{runstate.Started},
 	) {
 		t.Fatalf("a stopped session: %v", got)
 	}
-	if got := watch(SessionEndEvent{Reason: "crashed"}).states(); !slices.Equal(got, []RunState{RunFailed}) {
+	if got := watch(SessionEndEvent{Reason: "crashed"}).states(); !slices.Equal(
+		got, []runstate.State{runstate.Failed},
+	) {
 		t.Fatalf("a crashed session: %v", got)
 	}
 }

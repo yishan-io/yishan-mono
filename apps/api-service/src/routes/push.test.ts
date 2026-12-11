@@ -116,4 +116,36 @@ describe("push routes", () => {
     );
     expect(refused.status).toBe(400);
   });
+
+  it("sends an automation's name only, and refuses free text with it", async () => {
+    const { env, headers } = await setup();
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ data: [{ status: "ok" }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await app.request(
+      "/me/push-devices",
+      { method: "PUT", headers, body: JSON.stringify({ token: TOKEN, platform: "ios", language: "zh" }) },
+      env,
+    );
+    const notification = { event: "automation", automationName: "Nightly review", nodeId: "node-1" };
+    const sent = await app.request(
+      "/me/push-notifications",
+      { method: "POST", headers, body: JSON.stringify(notification) },
+      env,
+    );
+    expect(sent.status).toBe(200);
+    const [message] = JSON.parse(String(fetchMock.mock.calls[0]?.[1].body));
+    expect(message).toMatchObject({
+      title: "Nightly review",
+      body: "自动化已运行",
+      data: { event: "automation", nodeId: "node-1" },
+    });
+
+    const withText = { ...notification, automationName: "a\nsecret", body: "secret" };
+    const refused = await app.request(
+      "/me/push-notifications",
+      { method: "POST", headers, body: JSON.stringify(withText) },
+      env,
+    );
+    expect(refused.status).toBe(400);
+  });
 });
