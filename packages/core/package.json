@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./agentChat": "./src/agentChat/index.ts",
+    "./automation": "./src/automation/index.ts",
     "./daemon": "./src/daemon/index.ts",
     "./daemon/generated": "./src/daemon/generated.ts",
     "./git": "./src/git/index.ts",

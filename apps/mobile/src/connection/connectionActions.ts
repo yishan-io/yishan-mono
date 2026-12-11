@@ -2,6 +2,7 @@ import { getErrorMessage } from "@yishan-io/core";
 import { type DaemonClient, type SubscribeDaemonEvent, createDaemonEventSubscriber } from "@yishan-io/core/daemon";
 
 import { tokenManager } from "@/auth/authClient";
+import { startAutomationEventSync } from "@/automations/automationEventSync";
 import { RELAY_BASE_URL } from "@/config";
 import type { ConnectionState } from "@/connection/connectionState";
 import { NoNodeChosenError } from "@/connection/errors";
@@ -66,9 +67,11 @@ function connect(nodeId: string): void {
   activeEvents = createDaemonEventSubscriber(connection.client);
   const stopWorkspaceSync = startWorkspaceEventSync(nodeId, activeEvents, queryClient);
   const stopTaskSync = startTaskEventSync(nodeId, activeEvents, queryClient);
+  const stopAutomationSync = startAutomationEventSync(nodeId, activeEvents, queryClient);
   stopEventSync = () => {
     stopWorkspaceSync();
     stopTaskSync();
+    stopAutomationSync();
   };
   connection.start();
 }

@@ -1,3 +1,4 @@
+import { describeSchedule } from "@yishan-io/core/automation";
 import type { TFunction } from "i18next";
 import { parseCronExpression } from "./scheduleRules";
 
@@ -80,36 +81,17 @@ export function computeNextRunEstimate(cronExpression: string, timezone: string)
 
 /** Returns a human-readable description of a cron expression. */
 export function describeCronExpression(cronExpression: string, t: TFunction): string {
-  const parts = cronExpression.trim().split(/\s+/);
-  if (parts.length !== 5) {
-    return t("automation.schedule.custom");
+  const schedule = describeSchedule(cronExpression);
+  switch (schedule.kind) {
+    case "weekly":
+      return t("automation.schedule.weekly", {
+        day: t(`automation.form.weekdays.${schedule.weekday}`),
+        time: schedule.time,
+      });
+    case "weekdays":
+    case "daily":
+      return t(`automation.schedule.${schedule.kind}`, { time: schedule.time });
+    default:
+      return t(`automation.schedule.${schedule.kind}`);
   }
-
-  const minute = parts[0] ?? "*";
-  const hour = parts[1] ?? "*";
-  const dayOfMonth = parts[2] ?? "*";
-  const month = parts[3] ?? "*";
-  const dayOfWeek = parts[4] ?? "*";
-  const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-
-  if (minute === "0" && hour === "*" && dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
-    return t("automation.schedule.hourly");
-  }
-
-  if (dayOfMonth === "*" && month === "*" && dayOfWeek === "1-5") {
-    return t("automation.schedule.weekdays", { time });
-  }
-
-  if (dayOfMonth === "*" && month === "*" && /^[0-7]$/.test(dayOfWeek)) {
-    const weekdayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-    const weekday = weekdayNames[Number.parseInt(dayOfWeek, 10) % 7];
-    const day = t(`automation.form.weekdays.${weekday}`);
-    return t("automation.schedule.weekly", { day, time });
-  }
-
-  if (dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
-    return t("automation.schedule.daily", { time });
-  }
-
-  return t("automation.schedule.custom");
 }

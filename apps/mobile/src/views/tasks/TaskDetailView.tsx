@@ -20,9 +20,9 @@ import { MONO_FONT } from "@/markdown/markdownStyles";
 import { taskDetailsQueryOptions } from "@/tasks/queries";
 import { TASK_DOCUMENTS } from "@/tasks/taskList";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import BackHeader from "@/views/BackHeader";
 import Icon from "@/views/icon/Icon";
 import ProjectIcon from "@/views/icon/ProjectIcon";
-import BackHeader from "@/views/tasks/BackHeader";
 import TaskBadges from "@/views/tasks/TaskBadges";
 import TaskDocumentSection, { TaskSection } from "@/views/tasks/TaskDocumentSection";
 
