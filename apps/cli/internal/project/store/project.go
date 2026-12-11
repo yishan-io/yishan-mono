@@ -152,8 +152,18 @@ func (store *Projects) Delete(ctx context.Context, projectID string) error {
 		); err != nil {
 			return fmt.Errorf("delete task key counter: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM scheduled_jobs WHERE project_id = ?`, projectID); err != nil {
-			return fmt.Errorf("delete project scheduled jobs: %w", err)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM hub_cursors WHERE key IN (
+			SELECT id FROM hub_rules WHERE project_id = ?)`, projectID); err != nil {
+			return fmt.Errorf("delete project rule cursors: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM hub_rules WHERE project_id = ?`, projectID); err != nil {
+			return fmt.Errorf("delete project rules: %w", err)
+		}
+		// The rules' runs went with them; drop the events addressed to them.
+		if _, err := tx.ExecContext(ctx, `DELETE FROM hub_events WHERE rule_id IS NOT NULL
+			AND rule_id NOT IN (SELECT id FROM hub_rules)
+			AND NOT EXISTS (SELECT 1 FROM hub_runs WHERE event_id = hub_events.id)`); err != nil {
+			return fmt.Errorf("delete project rule events: %w", err)
 		}
 		return nil
 	})

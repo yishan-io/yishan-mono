@@ -57,7 +57,7 @@ type services struct {
 	// was not asked for.
 	NativeAgentOff error
 	Terminals      *terminal.Service
-	Jobs           *scheduledjob.Runtime
+	Jobs           *scheduledjob.Service
 	// Browser runs agents' browser requests on the desktop app's tabs.
 	Browser *browser.Service
 	// ComputerUse installs open-computer-use; nil without a tools dir.
@@ -88,7 +88,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
-	jobs, err := newScheduledJobs(cfg, in, st, svc)
+	hub, jobs, err := newEventHub(cfg, in, st, svc)
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +108,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	switches.loadStored(context.Background(), st.Preferences)
 	indexFileChanges(in, s, svc.Memory, lc)
 	reconcileMemoryOnStart(st, svc, lc)
-	startScheduledJobs(jobs, lc)
+	startEventHub(hub, lc)
 	return svc, nil
 }
 

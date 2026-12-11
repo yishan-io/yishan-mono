@@ -1,0 +1,138 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"yishan/apps/cli/internal/eventhub"
+)
+
+// keptSkippedRunsPerRule bounds the history of skipped runs.
+const keptSkippedRunsPerRule = 20
+
+// Ingest stores event unless its dedupe key is known and inserts the run
+// plan builds for each matched rule, in one transaction. It reports false,
+// and inserts nothing, for a known event.
+func (store *Hub) Ingest(
+	ctx context.Context,
+	event eventhub.Event,
+	plan eventhub.PlanFunc,
+) (bool, []eventhub.Run, error) {
+	var runs []eventhub.Run
+	inserted := false
+	err := store.withTx(ctx, func(tx *sql.Tx) error {
+		var err error
+		inserted, err = insertEvent(ctx, tx, event)
+		if err != nil || !inserted {
+			return err
+		}
+		runs, err = planRuns(ctx, tx, event, plan)
+		return err
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	return inserted, runs, nil
+}
+
+func insertEvent(ctx context.Context, tx *sql.Tx, event eventhub.Event) (bool, error) {
+	result, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO hub_events (id, source, type, subject, rule_id,
+		dedupe_key, payload, occurred_at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, event.ID, event.Source,
+		event.Type, event.Subject, nullableText(event.RuleID), event.DedupeKey, jsonText(event.Payload),
+		event.OccurredAt, event.ReceivedAt)
+	if err != nil {
+		return false, fmt.Errorf("insert hub event: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("read inserted hub event: %w", err)
+	}
+	return affected > 0, nil
+}
+
+func planRuns(
+	ctx context.Context,
+	tx *sql.Tx,
+	event eventhub.Event,
+	plan eventhub.PlanFunc,
+) ([]eventhub.Run, error) {
+	rules, err := matchRules(ctx, tx, event)
+	if err != nil {
+		return nil, err
+	}
+	runs := make([]eventhub.Run, 0, len(rules))
+	for _, rule := range rules {
+		var busy bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM hub_runs WHERE rule_id = ? AND subject = ?
+			AND status IN ('pending', 'running'))`, rule.ID, event.Subject).Scan(&busy); err != nil {
+			return nil, fmt.Errorf("check running rule %q: %w", rule.ID, err)
+		}
+		run := plan(rule, busy)
+		if err := insertRun(ctx, tx, run); err != nil {
+			return nil, err
+		}
+		if err := pruneSkipped(ctx, tx, run); err != nil {
+			return nil, err
+		}
+		runs = append(runs, run)
+	}
+	return runs, nil
+}
+
+// matchRules returns the rule an event is addressed to, or else every
+// active rule of its source and type. Filters are not matched yet: no rule
+// of the current sources has any.
+func matchRules(ctx context.Context, tx *sql.Tx, event eventhub.Event) ([]eventhub.Rule, error) {
+	if event.RuleID != "" {
+		rule, err := scanRule(tx.QueryRowContext(ctx, `SELECT `+ruleColumns+` FROM hub_rules WHERE id = ?`,
+			event.RuleID))
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("find rule %q: %w", event.RuleID, err)
+		}
+		return []eventhub.Rule{rule}, nil
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT `+ruleColumns+` FROM hub_rules
+		WHERE trigger_source = ? AND trigger_type = ? AND status = 'active' ORDER BY id`, event.Source, event.Type)
+	if err != nil {
+		return nil, fmt.Errorf("match rules: %w", err)
+	}
+	defer rows.Close()
+	rules := make([]eventhub.Rule, 0)
+	for rows.Next() {
+		rule, err := scanRule(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan matched rule: %w", err)
+		}
+		rules = append(rules, rule)
+	}
+	return rules, rows.Err()
+}
+
+func pruneSkipped(ctx context.Context, tx *sql.Tx, run eventhub.Run) error {
+	if run.Status != eventhub.RunSkipped {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, `DELETE FROM hub_runs WHERE rule_id = ? AND status = 'skipped' AND id NOT IN (
+		SELECT id FROM hub_runs WHERE rule_id = ? AND status = 'skipped' ORDER BY created_at DESC, id DESC LIMIT ?)`,
+		run.RuleID, run.RuleID, keptSkippedRunsPerRule)
+	if err != nil {
+		return fmt.Errorf("prune skipped runs: %w", err)
+	}
+	return nil
+}
+
+// PruneEvents deletes events received before before that no run refers to.
+func (store *Hub) PruneEvents(ctx context.Context, before time.Time) error {
+	_, err := store.database.ExecContext(ctx, `DELETE FROM hub_events WHERE received_at < ?
+		AND NOT EXISTS (SELECT 1 FROM hub_runs WHERE event_id = hub_events.id)`, eventhub.FormatTime(before))
+	if err != nil {
+		return fmt.Errorf("prune hub events: %w", err)
+	}
+	return nil
+}

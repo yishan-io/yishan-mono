@@ -126,13 +126,17 @@ func TestProjectStoreDeleteRollsBackDependentCleanup(t *testing.T) {
 	if _, err := database.ExecContext(ctx, `INSERT INTO task_key_counters VALUES (?, 1)`, scope); err != nil {
 		t.Fatalf("seed task key counter: %v", err)
 	}
-	if _, err := database.ExecContext(ctx, `INSERT INTO scheduled_jobs
-		(id, organization_id, project_id, node_id, name, agent_kind, prompt, cron_expression,
-		 next_run_at, created_at, updated_at)
-		VALUES ('job', 'org-1', 'p1', 'node-1', 'Job', 'pi', 'prompt', '* * * * *', '', '', '')`); err != nil {
+	if _, err := database.ExecContext(ctx, `INSERT INTO hub_rules
+		(id, project_id, node_id, name, trigger_source, trigger_type, action_kind, created_at, updated_at)
+		VALUES ('job', 'p1', 'node-1', 'Job', 'schedule', 'schedule.due', 'agent_run', '', '');
+		INSERT INTO hub_cursors VALUES ('schedule', 'job', '', '');
+		INSERT INTO hub_events (id, source, type, subject, rule_id, dedupe_key, occurred_at, received_at)
+		VALUES ('event', 'manual', 'manual.run', 'job', 'job', 'manual:1', '', '');
+		INSERT INTO hub_runs (id, rule_id, event_id, project_id, node_id, subject, status, created_at)
+		VALUES ('run', 'job', 'event', 'p1', 'node-1', 'job', 'succeeded', '')`); err != nil {
 		t.Fatalf("seed job: %v", err)
 	}
-	if _, err := database.ExecContext(ctx, `CREATE TRIGGER fail_job_delete BEFORE DELETE ON scheduled_jobs
+	if _, err := database.ExecContext(ctx, `CREATE TRIGGER fail_job_delete BEFORE DELETE ON hub_rules
 		BEGIN SELECT RAISE(ABORT, 'test delete failure'); END`); err != nil {
 		t.Fatalf("install trigger: %v", err)
 	}
@@ -155,7 +159,10 @@ func assertProjectRowCounts(t *testing.T, database *sql.DB, scope string, want i
 		`SELECT COUNT(*) FROM projects WHERE id = ?`:             "p1",
 		`SELECT COUNT(*) FROM workspaces WHERE id = ?`:           "ws-1",
 		`SELECT COUNT(*) FROM task_key_counters WHERE scope = ?`: scope,
-		`SELECT COUNT(*) FROM scheduled_jobs WHERE id = ?`:       "job",
+		`SELECT COUNT(*) FROM hub_rules WHERE id = ?`:            "job",
+		`SELECT COUNT(*) FROM hub_cursors WHERE key = ?`:         "job",
+		`SELECT COUNT(*) FROM hub_runs WHERE rule_id = ?`:        "job",
+		`SELECT COUNT(*) FROM hub_events WHERE rule_id = ?`:      "job",
 	} {
 		var got int
 		if err := database.QueryRowContext(context.Background(), query, id).Scan(&got); err != nil || got != want {

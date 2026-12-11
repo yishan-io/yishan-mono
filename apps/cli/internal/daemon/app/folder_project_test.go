@@ -43,7 +43,7 @@ func TestFolderProject_WorksLikeAnyProject(t *testing.T) {
 	if err != nil || task.TaskKey == nil || *task.TaskKey != "NOTE-1" {
 		t.Fatalf("task = %#v, %v; want a NOTE key", task, err)
 	}
-	job, err := application.svc.Jobs.Service().Create(ctx, rpc.ScheduledJobCreateParams{
+	job, err := application.svc.Jobs.Create(ctx, rpc.ScheduledJobCreateParams{
 		ProjectID: projectID, Name: "Digest", Prompt: "Summarize", CronExpression: "0 9 * * *",
 	})
 	if err != nil || job.ProjectID != projectID {

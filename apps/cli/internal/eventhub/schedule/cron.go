@@ -1,7 +1,4 @@
-// Package scheduledjob holds the scheduled-job domain: cron schedules, job
-// and run records, and their validation. It mirrors the rules api-service
-// used before scheduled jobs moved into the daemon.
-package scheduledjob
+package schedule
 
 import (
 	"fmt"

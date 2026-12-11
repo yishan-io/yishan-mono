@@ -1,42 +1,39 @@
 package scheduledjob
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/eventhub"
+	"yishan/apps/cli/internal/eventhub/agentaction"
+	"yishan/apps/cli/internal/eventhub/schedule"
 )
 
-// Job statuses. Deleted jobs are removed rather than kept as a status.
+// Job statuses are the rule switch. Deleted jobs are removed rather than
+// kept as a status.
 const (
-	StatusActive   = "active"
-	StatusPaused   = "paused"
-	StatusDisabled = "disabled"
+	StatusActive   = eventhub.StatusActive
+	StatusPaused   = eventhub.StatusPaused
+	StatusDisabled = eventhub.StatusDisabled
 )
 
-// Run statuses and triggers.
+// Run statuses and triggers on the wire. A run's trigger is the source of
+// the event that started it.
 const (
-	RunPending        = "pending"
-	RunRunning        = "running"
-	RunSucceeded      = "succeeded"
-	RunFailed         = "failed"
-	RunSkippedOffline = "skipped_offline"
-	TriggerManual     = "manual"
-	TriggerSchedule   = "schedule"
+	RunPending        = eventhub.RunPending
+	RunRunning        = eventhub.RunRunning
+	RunSucceeded      = eventhub.RunSucceeded
+	RunFailed         = eventhub.RunFailed
+	RunSkippedOffline = eventhub.RunSkippedOffline
+	TriggerManual     = eventhub.SourceManual
+	TriggerSchedule   = eventhub.SourceSchedule
 )
 
 // DefaultAgentKind is the agent used when a job names none.
 const DefaultAgentKind = agentkind.Yishan
-
-// DefaultTimeout bounds a run when its job sets no timeout.
-const DefaultTimeout = 5 * time.Minute
-
-// TimeLayout is the stored and wire timestamp format (UTC, milliseconds),
-// chosen so stored values sort lexically in time order.
-const TimeLayout = "2006-01-02T15:04:05.000Z"
 
 // Field limits, matching api-service validation.
 const (
@@ -49,15 +46,8 @@ const (
 	maxTimeoutSeconds = 24 * 60 * 60
 )
 
-var (
-	// ErrJobNotFound reports a missing job.
-	ErrJobNotFound = errors.New("scheduled job not found")
-	// ErrClaimRejected reports an occurrence that is no longer due or was
-	// already claimed.
-	ErrClaimRejected = errors.New("scheduled job occurrence is no longer claimable")
-	// ErrAgentUnavailable reports a job whose agent cannot run on this daemon.
-	ErrAgentUnavailable = errors.New("the job's agent is unavailable")
-)
+// ErrJobNotFound reports a missing job.
+var ErrJobNotFound = eventhub.ErrRuleNotFound
 
 // Job is one scheduled agent run definition. JSON names match the wire shape
 // the desktop already consumes.
@@ -108,31 +98,6 @@ type Run struct {
 	CreatedAt string  `json:"createdAt"`
 }
 
-// Result is the terminal outcome of a run.
-type Result struct {
-	Status       string
-	ResponseBody string
-	ErrorCode    string
-	ErrorMessage string
-	SessionID    string
-	// AgentKind is the agent the run ran.
-	AgentKind string
-}
-
-// FormatTime renders t in TimeLayout.
-func FormatTime(t time.Time) string {
-	return t.UTC().Format(TimeLayout)
-}
-
-// ParseTime parses a stored timestamp.
-func ParseTime(value string) (time.Time, error) {
-	parsed, err := time.Parse(time.RFC3339Nano, value)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return parsed.UTC(), nil
-}
-
 // Definition holds the user-editable fields of a job.
 type Definition struct {
 	Name           string
@@ -160,7 +125,7 @@ func (definition Definition) Normalize() (Definition, error) {
 		definition.AgentKind = DefaultAgentKind
 	}
 	if definition.TimeoutSeconds == 0 {
-		definition.TimeoutSeconds = int(DefaultTimeout / time.Second)
+		definition.TimeoutSeconds = int(agentaction.DefaultTimeout / time.Second)
 	}
 	return definition, definition.validate()
 }
@@ -194,7 +159,7 @@ func (definition Definition) validate() error {
 	if definition.TimeoutSeconds < 1 || definition.TimeoutSeconds > maxTimeoutSeconds {
 		return fmt.Errorf("timeoutSeconds must be 1-%d", maxTimeoutSeconds)
 	}
-	_, err := NextRunAt(definition.CronExpression, definition.Timezone, time.Now())
+	_, err := schedule.NextRunAt(definition.CronExpression, definition.Timezone, time.Now())
 	return err
 }
 
@@ -214,24 +179,4 @@ func trimOptional(value *string) *string {
 		return nil
 	}
 	return &trimmed
-}
-
-// NewPendingRun builds a pending run of job.
-func NewPendingRun(
-	job Job,
-	runID string,
-	scheduledFor string,
-	trigger string,
-	now time.Time,
-) Run {
-	return Run{
-		ID:           runID,
-		JobID:        job.ID,
-		ProjectID:    job.ProjectID,
-		NodeID:       job.NodeID,
-		ScheduledFor: scheduledFor,
-		Trigger:      trigger,
-		Status:       RunPending,
-		CreatedAt:    FormatTime(now),
-	}
 }
