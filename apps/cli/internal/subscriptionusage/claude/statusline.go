@@ -1,7 +1,8 @@
 // Package claude reads the usage of the Claude subscription through Claude
 // Code only, so its sign-in never leaves Claude Code: the status line input
-// of Yishan-launched sessions (Feed, fed by StatusLine) and Claude Code's own
-// /usage and auth status for the plan (NewUsagePoller).
+// of Yishan-launched sessions (Feed, fed by StatusLine), the Claude Code chats
+// (ChatUsage) and Claude Code's own /usage and auth status for the plan
+// (NewUsagePoller).
 package claude
 
 import (

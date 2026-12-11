@@ -51,6 +51,10 @@ func (s *Service) SetEnabled(enabled bool) {
 	}
 }
 
+// Enabled says usage is tracked; a source that has to ask for a reading
+// checks it first.
+func (s *Service) Enabled() bool { return s.enabled.Load() }
+
 // Close stops the background checks and waits for the one running.
 func (s *Service) Close() {
 	if s.cancel == nil {

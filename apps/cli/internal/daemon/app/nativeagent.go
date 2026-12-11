@@ -76,7 +76,8 @@ func newNativeAgent(
 		startUsageBatcher(activity.usage, lc) // registered first, so it stops after the sessions
 	}
 	service := nativeagentsvc.NewService(nativeagentsvc.Deps{
-		Agent: agent, Workspaces: workspaces, Activity: activity, Claude: claudeChatLauncher(cfg.WSEndpoint),
+		Agent: agent, Workspaces: workspaces, Activity: activity,
+		Claude: claudeChatLauncher(cfg.WSEndpoint, observeClaudeChats(svc.SubscriptionUsage, lc)),
 	})
 	lc.OnStop(service.Shutdown)
 	if cfg.AgentModelNetwork {

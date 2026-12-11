@@ -72,6 +72,7 @@ type fakeSetup struct {
 	answers    string
 	transcript string // returned by Options.Transcript
 	crash      bool
+	turnEnded  func(*Session)
 }
 
 func openFake(t *testing.T, setup fakeSetup) (*Session, *recorder, string) {
@@ -98,6 +99,7 @@ func openFake(t *testing.T, setup fakeSetup) (*Session, *recorder, string) {
 	session, err := Open(context.Background(), Options{
 		SessionID: "00000000-0000-4000-8000-000000000001", CWD: t.TempDir(), Binary: exe, Env: env,
 		Transcript: func() (string, error) { return setup.transcript, nil }, UI: setup.ui,
+		TurnEnded: setup.turnEnded,
 	})
 	if err != nil {
 		t.Fatalf("open: %v", err)
