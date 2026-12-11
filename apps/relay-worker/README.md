@@ -10,6 +10,20 @@ Protocol v2 is defined in `packages/relay-protocol-go` (Go) and `src/protocol.ts
 | `GET /ws?nodeId=…&protocol=2` | daemon | user access token (`Authorization: Bearer` or `token` query) |
 | `GET /client/ws?nodeId=…` | client | user access token; only the caller's own nodes |
 | `GET /api/v1/me/nodes` | client | user access token |
+| `POST /api/v1/me/hooks/secret` `{nodeId, hookId}` | daemon | user access token; returns `{url, secret}` |
+| `POST /h/<userId>/<nodeId>/<hookId>` | GitHub, any webhook sender | `X-Hub-Signature-256` or `X-Yishan-Signature-256` |
+
+Webhook ingress (`src/hooks.ts`, design: `.my-context/design/event-hub.md` §3): verify, then forward; nothing is stored.
+
+- A hook's secret is `hex(HMAC-SHA256(HOOK_KEY, JSON.stringify([userId, nodeId, hookId])))`. The daemon generates the hook id and
+  fetches the secret once; editing any path segment fails the signature. Revoking a hook is the daemon's job (it answers
+  `rejected`); rotating `HOOK_KEY` revokes every hook.
+- Signatures: `sha256=<hex HMAC-SHA256 of the raw body>`, GitHub's scheme for both headers.
+- Order: signature present (401) → body ≤ 1 MiB (413) → signature valid (401) → per-node rate limit, 60/min (429) →
+  `event` frame to the node's daemon → its `eventAck`: `accepted` 202, `duplicate` 200, `rejected` 401. No daemon, or no
+  ack within 8 s → 503.
+- Frames: `event` / `eventAck` in `src/eventProtocol.ts` and `packages/relay-protocol-go/v2_events.go`, sharing the
+  fixtures. The event carries the raw body (base64) and an allowlist of headers so the daemon verifies again.
 
 Durable Objects:
 
@@ -46,6 +60,7 @@ Against `wss://relay.yishan.io`, paste a real token from `yishan auth token` ins
 `.github/workflows/deploy-relay-worker.yml` deploys on pushes to `main` that touch this app or the shared
 fixtures. The Worker serves `relay.yishan.io` (custom domain in `wrangler.toml`) and keeps its `workers.dev`
 address for testing.
-Secret: `wrangler secret put JWT_ACCESS_SECRET` (same value as api-service). Without it the Worker logs
+Secrets: `wrangler secret put JWT_ACCESS_SECRET` (same value as api-service) and `wrangler secret put HOOK_KEY`
+(random, e.g. `openssl rand -hex 32`; without it the hook routes log `HOOK_KEY not set` and answer 503). Without it the Worker logs
 `relay misconfigured: JWT_ACCESS_SECRET not set`, the authenticated routes answer 503 `relay misconfigured`,
 and `/healthz` answers 503 `{ "ok": false, "error": "JWT_ACCESS_SECRET not set" }`, so `curl -f /healthz` fails.

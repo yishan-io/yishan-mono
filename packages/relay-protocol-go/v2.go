@@ -30,6 +30,9 @@ const (
 	KindClose EnvelopeKind = "close"
 )
 
+// KindEvent and KindEventAck (v2_events.go) are not client envelopes: they
+// carry webhook events and their acks, and have their own decoders.
+
 // Envelope is one text frame between the relay and the daemon.
 type Envelope struct {
 	V        int          `json:"v"`

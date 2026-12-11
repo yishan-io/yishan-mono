@@ -1,7 +1,8 @@
 import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
-import { type TokenCheck, checkToken, extractToken } from "./auth";
+import { checkRequestToken } from "./auth";
 import type { RelayEnv } from "./env";
+import hooks, { HOOK_SECRET_PATH } from "./hooks";
 import { SESSION_HEADERS, SESSION_PATHS } from "./nodeSession";
 import { CLOSE_UPGRADE_REQUIRED, PROTOCOL_QUERY_PARAM, PROTOCOL_VERSION } from "./protocol";
 import { nodeSessionStub, userNodesStub } from "./stubs";
@@ -15,7 +16,7 @@ const MAX_NODE_ID_LENGTH = 128;
 const UPGRADE_REQUIRED_REASON = "relay protocol 2 required: upgrade yishan";
 const MISSING_SECRET_ERROR = "JWT_ACCESS_SECRET not set";
 const MISCONFIGURED = "relay misconfigured";
-const AUTHENTICATED_ROUTES = ["/ws", "/client/ws", "/api/v1/me/nodes"] as const;
+const AUTHENTICATED_ROUTES = ["/ws", "/client/ws", "/api/v1/me/nodes", HOOK_SECRET_PATH] as const;
 
 const app = new Hono<{ Bindings: RelayEnv }>();
 
@@ -46,7 +47,7 @@ app.get("/ws", async (c) => {
   if (upgradeError) {
     return upgradeError;
   }
-  const check = await checkRequestToken(c);
+  const check = await checkRequestToken(c.req.raw, c.env);
   if (check.kind === "legacyRelay") {
     return closeWebSocket(CLOSE_UPGRADE_REQUIRED, UPGRADE_REQUIRED_REASON);
   }
@@ -74,7 +75,7 @@ app.get("/client/ws", async (c) => {
   if (upgradeError) {
     return upgradeError;
   }
-  const check = await checkRequestToken(c);
+  const check = await checkRequestToken(c.req.raw, c.env);
   if (check.kind !== "access") {
     return c.text("unauthorized", 401);
   }
@@ -87,7 +88,7 @@ app.get("/client/ws", async (c) => {
 });
 
 app.get("/api/v1/me/nodes", async (c) => {
-  const check = await checkRequestToken(c);
+  const check = await checkRequestToken(c.req.raw, c.env);
   if (check.kind !== "access") {
     return c.json({ error: "unauthorized" }, 401);
   }
@@ -95,20 +96,15 @@ app.get("/api/v1/me/nodes", async (c) => {
   return c.json({ nodes });
 });
 
+// Webhook ingress and the hook secret endpoint (hooks.ts).
+app.route("/", hooks);
+
 function hasAccessSecret(env: RelayEnv): boolean {
   return typeof env.JWT_ACCESS_SECRET === "string" && env.JWT_ACCESS_SECRET.trim() !== "";
 }
 
 function requireUpgrade(c: RelayContext): Response | null {
   return c.req.header("Upgrade")?.toLowerCase() === "websocket" ? null : c.text("expected a WebSocket upgrade", 426);
-}
-
-async function checkRequestToken(c: RelayContext): Promise<TokenCheck> {
-  const token = extractToken(c.req.raw);
-  if (!token) {
-    return { kind: "invalid" };
-  }
-  return checkToken(token, { secret: c.env.JWT_ACCESS_SECRET, issuer: c.env.JWT_ISSUER, audience: c.env.JWT_AUDIENCE });
 }
 
 function nodeIdOf(c: RelayContext): string | null {

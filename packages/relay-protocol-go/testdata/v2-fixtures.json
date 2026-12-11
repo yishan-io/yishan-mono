@@ -160,5 +160,123 @@
       "clientId": "c_0123456789abcdef",
       "wire": "{\"jsonrpc\":\"2.0\",\"method\":\"relay.nodeStatus\",\"params\":{\"status\":\"offline\",\"clientId\":\"c_0123456789abcdef\"}}"
     }
+  ],
+  "eventFrames": [
+    {
+      "name": "github delivery",
+      "frame": {
+        "id": "ev_0123456789abcdef",
+        "event": {
+          "hookId": "h_0123456789abcdef",
+          "source": "github",
+          "receivedAt": "2026-12-12T08:00:00.000Z",
+          "headers": {
+            "content-type": "application/json",
+            "x-github-delivery": "72d3162e-cc78-11e3-81ab-4c9367dc0958",
+            "x-github-event": "pull_request",
+            "x-github-hook-id": "292430182",
+            "x-hub-signature-256": "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17"
+          },
+          "body": "eyJhY3Rpb24iOiJvcGVuZWQifQ=="
+        }
+      },
+      "wire": "{\"v\":2,\"kind\":\"event\",\"id\":\"ev_0123456789abcdef\",\"event\":{\"hookId\":\"h_0123456789abcdef\",\"source\":\"github\",\"receivedAt\":\"2026-12-12T08:00:00.000Z\",\"headers\":{\"content-type\":\"application/json\",\"x-github-delivery\":\"72d3162e-cc78-11e3-81ab-4c9367dc0958\",\"x-github-event\":\"pull_request\",\"x-github-hook-id\":\"292430182\",\"x-hub-signature-256\":\"sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17\"},\"body\":\"eyJhY3Rpb24iOiJvcGVuZWQifQ==\"}}"
+    },
+    {
+      "name": "generic webhook, empty body, html in header",
+      "frame": {
+        "id": "ev_2",
+        "event": {
+          "hookId": "h_1",
+          "source": "webhook",
+          "receivedAt": "2026-12-12T08:00:01.000Z",
+          "headers": {
+            "content-type": "text/plain; charset=<utf-8>&x",
+            "x-yishan-signature-256": "sha256=00"
+          },
+          "body": ""
+        }
+      },
+      "wire": "{\"v\":2,\"kind\":\"event\",\"id\":\"ev_2\",\"event\":{\"hookId\":\"h_1\",\"source\":\"webhook\",\"receivedAt\":\"2026-12-12T08:00:01.000Z\",\"headers\":{\"content-type\":\"text/plain; charset=<utf-8>&x\",\"x-yishan-signature-256\":\"sha256=00\"},\"body\":\"\"}}"
+    }
+  ],
+  "eventAcks": [
+    {
+      "name": "accepted",
+      "ack": {
+        "id": "ev_1",
+        "status": "accepted"
+      },
+      "wire": "{\"v\":2,\"kind\":\"eventAck\",\"id\":\"ev_1\",\"status\":\"accepted\"}"
+    },
+    {
+      "name": "duplicate",
+      "ack": {
+        "id": "ev_1",
+        "status": "duplicate"
+      },
+      "wire": "{\"v\":2,\"kind\":\"eventAck\",\"id\":\"ev_1\",\"status\":\"duplicate\"}"
+    },
+    {
+      "name": "rejected with reason",
+      "ack": {
+        "id": "ev_1",
+        "status": "rejected",
+        "reason": "unknown hook"
+      },
+      "wire": "{\"v\":2,\"kind\":\"eventAck\",\"id\":\"ev_1\",\"status\":\"rejected\",\"reason\":\"unknown hook\"}"
+    }
+  ],
+  "invalidEventFrames": [
+    {
+      "name": "version 1",
+      "wire": "{\"v\":1,\"kind\":\"event\",\"id\":\"ev_1\",\"event\":{\"hookId\":\"h_1\",\"source\":\"webhook\",\"receivedAt\":\"2026-12-12T08:00:01.000Z\",\"headers\":{\"content-type\":\"text/plain; charset=<utf-8>&x\",\"x-yishan-signature-256\":\"sha256=00\"},\"body\":\"\"}}"
+    },
+    {
+      "name": "ack kind",
+      "wire": "{\"v\":2,\"kind\":\"eventAck\",\"id\":\"ev_1\",\"status\":\"accepted\"}"
+    },
+    {
+      "name": "missing id",
+      "wire": "{\"v\":2,\"kind\":\"event\",\"event\":{\"hookId\":\"h_1\",\"source\":\"webhook\",\"receivedAt\":\"2026-12-12T08:00:01.000Z\",\"headers\":{\"content-type\":\"text/plain; charset=<utf-8>&x\",\"x-yishan-signature-256\":\"sha256=00\"},\"body\":\"\"}}"
+    },
+    {
+      "name": "unknown source",
+      "wire": "{\"v\":2,\"kind\":\"event\",\"id\":\"ev_1\",\"event\":{\"hookId\":\"h_1\",\"source\":\"slack\",\"receivedAt\":\"2026-12-12T08:00:01.000Z\",\"headers\":{\"content-type\":\"text/plain; charset=<utf-8>&x\",\"x-yishan-signature-256\":\"sha256=00\"},\"body\":\"\"}}"
+    },
+    {
+      "name": "missing hook id",
+      "wire": "{\"v\":2,\"kind\":\"event\",\"id\":\"ev_1\",\"event\":{\"source\":\"webhook\",\"receivedAt\":\"2026-12-12T08:00:01.000Z\",\"headers\":{\"content-type\":\"text/plain; charset=<utf-8>&x\",\"x-yishan-signature-256\":\"sha256=00\"},\"body\":\"\"}}"
+    },
+    {
+      "name": "missing headers",
+      "wire": "{\"v\":2,\"kind\":\"event\",\"id\":\"ev_1\",\"event\":{\"hookId\":\"h_1\",\"source\":\"webhook\",\"receivedAt\":\"2026-12-12T08:00:01.000Z\",\"body\":\"\"}}"
+    },
+    {
+      "name": "not json",
+      "wire": "hello"
+    }
+  ],
+  "invalidEventAcks": [
+    {
+      "name": "unknown status",
+      "wire": "{\"v\":2,\"kind\":\"eventAck\",\"id\":\"ev_1\",\"status\":\"done\"}"
+    },
+    {
+      "name": "missing id",
+      "wire": "{\"v\":2,\"kind\":\"eventAck\",\"status\":\"accepted\"}"
+    },
+    {
+      "name": "id too long",
+      "wire": "{\"v\":2,\"kind\":\"eventAck\",\"id\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"status\":\"accepted\"}"
+    },
+    {
+      "name": "event kind",
+      "wire": "{\"v\":2,\"kind\":\"event\",\"id\":\"ev_1\",\"event\":{\"hookId\":\"h_1\",\"source\":\"webhook\",\"receivedAt\":\"2026-12-12T08:00:01.000Z\",\"headers\":{\"content-type\":\"text/plain; charset=<utf-8>&x\",\"x-yishan-signature-256\":\"sha256=00\"},\"body\":\"\"}}"
+    },
+    {
+      "name": "json array",
+      "wire": "[1,2]"
+    }
   ]
 }

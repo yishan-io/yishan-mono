@@ -26,17 +26,7 @@ func EncodeEnvelope(env Envelope) ([]byte, error) {
 	if err := validateEnvelope(env); err != nil {
 		return nil, err
 	}
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(env); err != nil {
-		return nil, fmt.Errorf("encode relay envelope: %w", err)
-	}
-	data := bytes.TrimSuffix(buf.Bytes(), []byte("\n"))
-	if len(data) > MaxFrameBytes {
-		return nil, fmt.Errorf("%w: %d bytes", ErrFrameTooLarge, len(data))
-	}
-	return data, nil
+	return encodeFrame(env)
 }
 
 // DecodeEnvelope parses and validates one v2 envelope. Unknown fields are
