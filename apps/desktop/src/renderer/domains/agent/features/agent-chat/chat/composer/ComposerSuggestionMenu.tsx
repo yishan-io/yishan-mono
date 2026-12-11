@@ -107,11 +107,16 @@ function SuggestionContent({ suggestion }: { suggestion: Suggestion }) {
 
   return (
     <>
-      <Typography variant="body2" sx={{ flex: "0 1 auto", minWidth: 0 }}>
+      <Typography variant="body2" noWrap sx={{ flex: "0 0 auto", maxWidth: "45%" }}>
         {suggestion.title}
       </Typography>
       {suggestion.argumentHint ? (
-        <Typography variant="caption" noWrap sx={{ color: "text.secondary", flex: "0 1 auto", minWidth: 0 }}>
+        <Typography
+          variant="caption"
+          noWrap
+          title={suggestion.argumentHint}
+          sx={{ color: "text.secondary", flex: "0 1 auto", minWidth: 0, maxWidth: "30%" }}
+        >
           {suggestion.argumentHint}
         </Typography>
       ) : null}
