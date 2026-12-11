@@ -47,6 +47,19 @@ describe("Claude Code tool cards", () => {
     expect(screen.getByText("Explore")).toBeTruthy();
   });
 
+  it("limits the height of a long script when its Bash card is open", () => {
+    const command = Array.from({ length: 100 }, (_, line) => `echo ${line}`).join("\n");
+    renderWithAppTheme(
+      <ToolCardFixture toolCall={{ type: "toolCall", id: "bash", name: "Bash", arguments: { command } }} />,
+    );
+    const script = screen.getByText(/echo 99/);
+    expect(getComputedStyle(script).whiteSpace).toBe("nowrap");
+
+    fireEvent.click(script);
+    expect(getComputedStyle(script).maxHeight).toBe("200px");
+    expect(getComputedStyle(script).overflow).toBe("auto");
+  });
+
   describe("ToolSearch", () => {
     const search = (query?: string, isStreaming = false) =>
       ({ type: "toolCall", id: "search", name: "ToolSearch", arguments: query ? { query } : {}, isStreaming }) as const;

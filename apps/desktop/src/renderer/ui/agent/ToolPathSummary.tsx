@@ -53,7 +53,9 @@ export function ToolPathSummary({
         component="pre"
         sx={{
           whiteSpace: wrap ? "pre-wrap" : "nowrap",
-          overflow: wrap ? undefined : "hidden",
+          // a long script scrolls instead of filling the chat, as a tool's output does
+          maxHeight: wrap ? 200 : undefined,
+          overflow: wrap ? "auto" : "hidden",
           textOverflow: wrap ? undefined : "ellipsis",
           m: 0,
           minWidth: 0,
