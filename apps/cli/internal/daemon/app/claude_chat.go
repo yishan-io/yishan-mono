@@ -19,8 +19,9 @@ var errClaudeNotFound = errors.New("Claude Code (claude) was not found on PATH")
 // claudeChatLauncher opens Claude Code chats (mode B). The session gets what
 // the claude wrapper gives a Yishan terminal's Claude: the session identity
 // for hooks and yishan mcp, the daemon endpoint and the contexts directory;
-// it runs the real claude, so the wrapper reports nothing twice.
-func claudeChatLauncher(endpoint string) nativeagentsvc.ClaudeLauncher {
+// it runs the real claude, so the wrapper reports nothing twice. turnEnded is
+// told after each turn; nil when nothing needs to know.
+func claudeChatLauncher(endpoint string, turnEnded func(*claudestream.Session)) nativeagentsvc.ClaudeLauncher {
 	return func(ctx context.Context, launch nativeagentsvc.ClaudeLaunch) (*claudestream.Session, error) {
 		binary, env, ok := realClaude()
 		if !ok {
@@ -33,7 +34,7 @@ func claudeChatLauncher(endpoint string) nativeagentsvc.ClaudeLauncher {
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: sessionID, CWD: cwd, Binary: binary, Env: env, ExtraArgs: contextsDirArgs(),
 			Transcript: func() (string, error) { return transcript.ClaudeSessionPath(cwd, sessionID) },
-			UI:         launch.UI,
+			UI:         launch.UI, TurnEnded: turnEnded,
 		})
 	}
 }

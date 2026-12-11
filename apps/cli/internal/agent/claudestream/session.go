@@ -47,6 +47,8 @@ type Options struct {
 	// UI asks the user to approve tool calls and answers AskUserQuestion; nil
 	// denies every call that needs approval.
 	UI ui.Port
+	// TurnEnded is told after each turn the process ends; it must not block.
+	TurnEnded func(*Session)
 }
 
 // State is a session's current state.

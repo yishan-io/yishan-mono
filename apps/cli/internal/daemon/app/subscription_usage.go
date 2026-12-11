@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"yishan/apps/cli/internal/agent/claudestream"
 	agentcommand "yishan/apps/cli/internal/agent/command"
 
 	"yishan/apps/cli/internal/nativeagent"
@@ -97,6 +98,18 @@ func realClaude() (string, []string, bool) {
 	}
 	binary, ok := shellenv.FindExecutable(claudeBinary, env, wrapperDirs...)
 	return binary, env, ok
+}
+
+// observeClaudeChats reads the Claude usage from the Claude Code chats as their
+// turns end; a chat draws no status line for the feed to read. It is nil
+// without subscription usage.
+func observeClaudeChats(usage *subscriptionusage.Service, lc *lifecycle) func(*claudestream.Session) {
+	if usage == nil {
+		return nil
+	}
+	chats := claude.NewChatUsage(usage)
+	lc.OnStop(chats.Close)
+	return func(session *claudestream.Session) { chats.TurnEnded(session.AccountUsage) }
 }
 
 // observeCodexUsage records the Codex windows a Yishan agent reply carries:

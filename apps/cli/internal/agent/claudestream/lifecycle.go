@@ -146,6 +146,9 @@ func (s *Session) handleLine(proc *process, raw []byte) {
 	deliver(listeners, events...)
 	deliverChildren()
 	wake()
+	if l.Type == "result" && s.opts.TurnEnded != nil {
+		s.opts.TurnEnded(s)
+	}
 }
 
 // answerControl asks the user about tool calls and refuses the requests

@@ -43,6 +43,9 @@ const (
 	SourceClaudeStatusLine Source = "claude-statusline"
 	// SourceClaudeUsageCommand is `claude -p /usage`.
 	SourceClaudeUsageCommand Source = "claude-usage-command"
+	// SourceClaudeChat is the get_usage answer of a Claude Code chat's
+	// process, asked after a turn.
+	SourceClaudeChat Source = "claude-chat"
 	// SourceAgentResponse is the headers of a Yishan agent model response.
 	SourceAgentResponse Source = "agent-response"
 	// SourceCodexUsageAPI is ChatGPT's usage endpoint, read with the Yishan
