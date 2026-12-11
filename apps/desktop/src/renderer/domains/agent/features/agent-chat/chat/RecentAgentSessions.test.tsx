@@ -3,7 +3,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { RecentAgentSessions } from "./RecentAgentSessions";
@@ -40,6 +40,9 @@ vi.mock("react-i18next", () => ({
 const initialAgentSessionState = agentSessionStore.getState();
 
 afterEach(() => {
+  // Unmount before the next test and before jsdom closes, so no React work
+  // left from the last render runs without a window.
+  cleanup();
   agentSessionStore.setState(initialAgentSessionState, true);
 });
 

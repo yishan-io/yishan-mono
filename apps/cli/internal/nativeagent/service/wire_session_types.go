@@ -244,7 +244,7 @@ type AgentSessionThinkingLevelResult struct {
 
 type AgentSessionSetPermissionModeParams struct {
 	SessionID string `json:"sessionId"`
-	// Mode is "default", "acceptEdits" or "plan".
+	// Mode is "default", "acceptEdits", "plan" or "auto".
 	Mode string `json:"mode"`
 }
 

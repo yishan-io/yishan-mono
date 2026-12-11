@@ -10,13 +10,18 @@ import (
 	"yishan/apps/cli/internal/nativeagent/conversation"
 )
 
-// DefaultPermissionMode is the mode a new session starts in: Claude asks
-// before it edits files or runs commands (design decision (a)).
+// DefaultPermissionMode is Claude's own default: it asks before it edits
+// files or runs commands. A new session starts in the mode the user set in
+// Claude Code (design decision (a)), and in this one when that is
+// bypassPermissions or Claude reports none.
 const DefaultPermissionMode = "default"
+
+// bypassPermissionsMode skips every ask; the chat never runs in it.
+const bypassPermissionsMode = "bypassPermissions"
 
 // PermissionModes are the modes the chat offers. bypassPermissions is left
 // out: the chat never skips the user's approval.
-var PermissionModes = []string{DefaultPermissionMode, "acceptEdits", "plan"}
+var PermissionModes = []string{DefaultPermissionMode, "acceptEdits", "plan", "auto"}
 
 // ErrUnknownPermissionMode reports a mode the chat does not offer.
 var ErrUnknownPermissionMode = errors.New("unknown permission mode")
@@ -35,16 +40,11 @@ func (s *Session) SetPermissionMode(ctx context.Context, mode string) (string, e
 	proc := s.proc
 	s.mu.Unlock()
 	if proc != nil {
-		reply, err := proc.request(ctx, map[string]any{"subtype": "set_permission_mode", "mode": mode})
+		applied, err := requestMode(ctx, proc, mode)
 		if err != nil && !errors.Is(err, errProcessExited) {
 			return "", err
 		}
-		var applied struct {
-			Mode string `json:"mode"`
-		}
-		if json.Unmarshal(reply, &applied) == nil && applied.Mode != "" {
-			mode = applied.Mode
-		}
+		mode = applied
 	}
 	s.deliverMu.Lock()
 	defer s.deliverMu.Unlock()
@@ -65,4 +65,41 @@ func (s *Session) setPermissionModeLocked(mode string) []conversation.Event {
 	}
 	s.state.PermissionMode = mode
 	return []conversation.Event{conversation.EventPermissionMode{Mode: mode}}
+}
+
+// startModeLocked settles the mode a new process runs in from the one
+// initialize reports. A first start passes no --permission-mode, so Claude
+// reports the user's own defaultMode; bypassPermissions is switched to
+// default at once.
+func (s *Session) startModeLocked(ctx context.Context, proc *process, reported string) error {
+	if reported == bypassPermissionsMode {
+		applied, err := requestMode(ctx, proc, DefaultPermissionMode)
+		if err != nil {
+			return fmt.Errorf("leave bypassPermissions: %w", err)
+		}
+		reported = applied
+	}
+	if reported != "" {
+		s.state.PermissionMode = reported
+	}
+	if s.state.PermissionMode == "" {
+		s.state.PermissionMode = DefaultPermissionMode
+	}
+	return nil
+}
+
+// requestMode sends set_permission_mode and returns the mode Claude applied,
+// or the one asked for when the reply does not say.
+func requestMode(ctx context.Context, proc *process, mode string) (string, error) {
+	reply, err := proc.request(ctx, map[string]any{"subtype": "set_permission_mode", "mode": mode})
+	if err != nil {
+		return mode, err
+	}
+	var applied struct {
+		Mode string `json:"mode"`
+	}
+	if json.Unmarshal(reply, &applied) == nil && applied.Mode != "" {
+		return applied.Mode, nil
+	}
+	return mode, nil
 }
