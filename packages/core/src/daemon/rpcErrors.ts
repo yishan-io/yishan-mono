@@ -1,3 +1,5 @@
+import type { AgentSessionErrorReason } from "./agentSession";
+
 /** The daemon's code for a call this client may not make (`CodeForbidden` in apps/cli/internal/rpc/errors.go). */
 const FORBIDDEN_RPC_CODE = -32007;
 /** The daemon's code for something that does not exist (`CodeNotFound` in apps/cli/internal/rpc/errors.go). */
@@ -18,4 +20,14 @@ export function isForbiddenError(error: unknown): boolean {
 /** Whether the daemon answered that what was asked for does not exist. */
 export function isNotFoundError(error: unknown): boolean {
   return hasRpcCode(error, NOT_FOUND_RPC_CODE);
+}
+
+/**
+ * Returns the agentSession.* error reason carried in a rejected call's
+ * `data.reason`, or null for any other error. Callers branch on the reason,
+ * never on the message text.
+ */
+export function getAgentSessionErrorReason(error: unknown): AgentSessionErrorReason | null {
+  const reason = (error as { data?: { reason?: unknown } | null } | null | undefined)?.data?.reason;
+  return typeof reason === "string" ? (reason as AgentSessionErrorReason) : null;
 }

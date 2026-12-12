@@ -11,7 +11,7 @@ export { type ConnectionStatus, DaemonClient, type RpcClientOptions } from "./cl
 export { createDaemonEventSubscriber, type SubscribeDaemonEvent } from "./events";
 export type * from "./eventTypes";
 export { NOTIFICATION_EVENT_TYPES, type NotificationEventType } from "./notificationEvents";
-export { isForbiddenError, isNotFoundError } from "./rpcErrors";
+export { getAgentSessionErrorReason, isForbiddenError, isNotFoundError } from "./rpcErrors";
 export {
   createTerminalStreams,
   isSessionNotFoundError,

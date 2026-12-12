@@ -1,26 +1,6 @@
-/**
- * A suggestion that completes a token as text: a slash command (`skill`; a Yishan
- * subagent command `agent`; a Claude Code built-in `command`) or a Claude Code
- * subagent mention (`subagent`, titled `@agent-<name>`).
- */
-export type SlashCommand = {
-  id: string;
-  category: "skill" | "agent" | "command" | "subagent";
-  title: string;
-  description?: string;
-  argumentHint?: string;
-};
-
-/** The word under the caret that asks for suggestions: a slash command or a file mention. */
-export type SuggestionToken = {
-  trigger: "/" | "@";
-  start: number;
-  end: number;
-  query: string;
-};
+import type { SlashCommand } from "@yishan-io/core/agentChat";
 
 const TOKEN_REGEX = /(https?:\/\/[^\s]+|\/[a-zA-Z][\w-]*|@[\w./-]+)/g;
-const MENTION_TOKEN_REGEX = /^@[\w./-]*$/;
 
 function escapeHtml(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -62,26 +42,4 @@ export function renderComposerHtml(value: string, slashCommands: SlashCommand[] 
     .join("");
 
   return tokenized.replaceAll("\n", "<br>");
-}
-
-/** Finds the suggestion token under the caret. */
-export function findSuggestionToken(value: string, caretOffset: number): SuggestionToken | null {
-  if (caretOffset <= 0 || caretOffset > value.length) {
-    return null;
-  }
-
-  const start = value.slice(0, caretOffset).search(/\S*$/);
-  const typed = value.slice(start, caretOffset);
-  const query = typed.slice(1).toLowerCase();
-  if (typed.startsWith("/")) {
-    return { trigger: "/", start, end: caretOffset, query };
-  }
-
-  if (!MENTION_TOKEN_REGEX.test(typed)) {
-    return null;
-  }
-
-  // Covers the rest of the word too, so that picking a file removes all of it.
-  const tail = value.slice(caretOffset).match(/^[\w./-]*/)?.[0] ?? "";
-  return { trigger: "@", start, end: caretOffset + tail.length, query };
 }

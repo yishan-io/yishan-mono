@@ -1,10 +1,10 @@
 import { Box, Typography } from "@mui/material";
 import type { FileTreeDragEntry } from "@renderer/domains/files";
+import type { SlashCommand } from "@yishan-io/core/agentChat";
 import type { ClipboardEvent, SyntheticEvent } from "react";
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from "react";
 import { ComposerSuggestionMenu } from "./ComposerSuggestionMenu";
 import { focusComposer, getComposerCaretOffset, getComposerText, insertComposerPlainText } from "./composerDom";
-import type { SlashCommand } from "./composerText";
 import { useComposerFileDrop } from "./useComposerFileDrop";
 import { useComposerSubmit } from "./useComposerSubmit";
 import { useComposerSync } from "./useComposerSync";

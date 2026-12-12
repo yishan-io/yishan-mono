@@ -1,4 +1,5 @@
-import { type SlashCommand, normalizeComposerText, renderComposerHtml } from "./composerText";
+import type { SlashCommand } from "@yishan-io/core/agentChat";
+import { normalizeComposerText, renderComposerHtml } from "./composerText";
 
 /** Returns the normalized plain-text content of the composer. */
 export function getComposerText(editable: HTMLElement): string {

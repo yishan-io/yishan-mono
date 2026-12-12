@@ -3,11 +3,11 @@ import { useQueryScope } from "@renderer/domains/session";
 import { formatTimeAgo } from "@renderer/ui/common/formatTimeAgo";
 import { useQuery } from "@tanstack/react-query";
 import type { ClaudeOpenIn } from "@yishan-io/core";
+import { formatAgentSessionTitle } from "@yishan-io/core/agentChat";
 import { useTranslation } from "react-i18next";
 import { type RecentAgentChat, sessionQueries } from "../../../queries/sessionQueries";
 import { ClaudeOpenOtherWayButton } from "../chat/ClaudeOpenOtherWayButton";
 import { RecentAgentChatIcon } from "../chat/RecentAgentChatIcon";
-import { formatAgentSessionTitle } from "../skillText";
 
 type SessionHistoryMenuProps = {
   cwd: string;

@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { SkillUsageMarker } from "@renderer/ui/agent/SkillUsageMarker";
-import { parseSkillMessage } from "../skillText";
+import { parseSkillMessage } from "@yishan-io/core/agentChat";
 
 type UserMessageContentProps = {
   messageText: string;
