@@ -1,7 +1,7 @@
 package rpc
 
 import (
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 // AttachEventStream forwards frontend events to the client as notifications on

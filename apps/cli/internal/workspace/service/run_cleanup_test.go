@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/memory"
@@ -200,7 +200,7 @@ func TestRunCleanup_ReportsOnlyTheFirstFailure(t *testing.T) {
 		t.Fatal(err) // git refuses to remove the worktree without force
 	}
 	svc, _, request := newRetryFixture(t, path)
-	svc.deps.Events = eventbus.NewHub()
+	svc.deps.Events = eventbus.New()
 	subscriptionID, events := svc.deps.Events.Subscribe()
 	defer svc.deps.Events.Unsubscribe(subscriptionID)
 

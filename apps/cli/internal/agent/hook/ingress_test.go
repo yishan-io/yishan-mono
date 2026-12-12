@@ -10,7 +10,7 @@ import (
 	"yishan/apps/cli/internal/agent/runstate"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 type recordingTokenUsage struct {
@@ -23,7 +23,7 @@ func (r *recordingTokenUsage) Trigger(agentKind string, source string) {
 
 func TestServeAgentHookTriggersTokenUsageOnlyOnStop(t *testing.T) {
 	tokenUsage := &recordingTokenUsage{}
-	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), TokenUsage: tokenUsage})
+	ingress := NewIngress(IngressDeps{Events: eventbus.New(), TokenUsage: tokenUsage})
 
 	for _, event := range []string{"Start", "PostToolUse", "Stop"} {
 		response := postHookPayload(t, ingress, map[string]any{
@@ -52,10 +52,10 @@ func TestServeAgentHookPublishesRunStateChanges(t *testing.T) {
 		{"waiting", "opencode", "event", "wait_input", runstate.Waiting},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			hub := eventbus.NewHub()
-			ingress := newIngressForTest(hub)
-			subscriptionID, events := hub.Subscribe()
-			defer hub.Unsubscribe(subscriptionID)
+			bus := eventbus.New()
+			ingress := newIngressForTest(bus)
+			subscriptionID, events := bus.Subscribe()
+			defer bus.Unsubscribe(subscriptionID)
 
 			response := postHookPayload(t, ingress, map[string]any{
 				"agent": tc.agent, "workspaceId": "ws-1", "tabId": "tab-1", "paneId": "pane-1", tc.field: tc.event,
@@ -77,10 +77,10 @@ func TestServeAgentHookPublishesRunStateChanges(t *testing.T) {
 }
 
 func TestServeAgentHookSilencesPerToolFailureEvents(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	response := postHookPayload(t, ingress, map[string]any{
 		"agent":        "claude",
@@ -105,10 +105,10 @@ func TestServeAgentHookSilencesPerToolFailureEvents(t *testing.T) {
 func TestServeAgentHookNormalizesSupportedAgentNames(t *testing.T) {
 	for _, agent := range agentkind.All {
 		t.Run(agent, func(t *testing.T) {
-			hub := eventbus.NewHub()
-			ingress := newIngressForTest(hub)
-			subscriptionID, events := hub.Subscribe()
-			defer hub.Unsubscribe(subscriptionID)
+			bus := eventbus.New()
+			ingress := newIngressForTest(bus)
+			subscriptionID, events := bus.Subscribe()
+			defer bus.Unsubscribe(subscriptionID)
 
 			response := postHookPayload(t, ingress, map[string]any{
 				"agent":       agent,
@@ -130,10 +130,10 @@ func TestServeAgentHookNormalizesSupportedAgentNames(t *testing.T) {
 }
 
 func TestServeAgentHookNormalizesCursorAgentAlias(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	response := postHookPayload(t, ingress, map[string]any{
 		"agent":       "cursor-agent",
@@ -153,8 +153,8 @@ func TestServeAgentHookNormalizesCursorAgentAlias(t *testing.T) {
 }
 
 func TestServeAgentHookRejectsInvalidPayload(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
 	response := postHookPayload(t, ingress, map[string]any{"event": "Start"})
 
 	if response.Code != http.StatusBadRequest {
@@ -201,8 +201,8 @@ func drainHookEvents(t *testing.T, events <-chan eventbus.Event) []eventbus.Even
 	}
 }
 
-// newIngressForTest builds a hook ingress with an event hub (token usage is
+// newIngressForTest builds a hook ingress with an event bus (token usage is
 // nil; the ingress guards it).
-func newIngressForTest(events *eventbus.Hub) *Ingress {
+func newIngressForTest(events *eventbus.Bus) *Ingress {
 	return NewIngress(IngressDeps{Events: events})
 }

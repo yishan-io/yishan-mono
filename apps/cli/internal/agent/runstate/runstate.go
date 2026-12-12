@@ -8,7 +8,7 @@ package runstate
 import (
 	"time"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 // State is what an agent run does now.
@@ -37,7 +37,7 @@ type Event struct {
 }
 
 // Publish sends event on the eventbus, stamping its time when unset.
-func Publish(events *eventbus.Hub, event Event) {
+func Publish(events *eventbus.Bus, event Event) {
 	if events == nil {
 		return
 	}

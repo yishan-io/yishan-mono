@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
@@ -96,7 +96,7 @@ func newTestServiceWithInspectResolver(
 ) *Service {
 	t.Helper()
 	root := t.TempDir()
-	events := eventbus.NewHub()
+	events := eventbus.New()
 	fileSystem := files.NewFS(nil)
 	registry := instance.NewRegistry()
 	gitClient := git.NewClient()

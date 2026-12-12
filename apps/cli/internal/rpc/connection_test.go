@@ -14,7 +14,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 func TestConnection_WriteFailureClosesConnection(t *testing.T) {

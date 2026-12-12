@@ -3,7 +3,7 @@ package pr
 import (
 	"time"
 
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -16,11 +16,11 @@ type StatusChangedEvent struct {
 }
 
 // PublishStatusChanged emits the GitHub-status-changed frontend event.
-func PublishStatusChanged(hub *eventbus.Hub, event StatusChangedEvent) {
-	if hub == nil {
+func PublishStatusChanged(bus *eventbus.Bus, event StatusChangedEvent) {
+	if bus == nil {
 		return
 	}
-	hub.Publish(eventbus.Event{
+	bus.Publish(eventbus.Event{
 		Topic:   eventbus.TopicWorkspaceGitHubStatusChanged,
 		Payload: map[string]any{"workspaceId": event.WorkspaceID, "status": event.Status},
 	})

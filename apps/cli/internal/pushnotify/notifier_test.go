@@ -8,11 +8,11 @@ import (
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/agent/runstate"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 type harness struct {
-	hub     *eventbus.Hub
+	bus     *eventbus.Bus
 	sent    chan Notification
 	idle    atomic.Int64 // time.Duration
 	enabled atomic.Bool
@@ -21,11 +21,11 @@ type harness struct {
 
 func startHarness(t *testing.T) *harness {
 	t.Helper()
-	h := &harness{hub: eventbus.NewHub(), sent: make(chan Notification, 8)}
+	h := &harness{bus: eventbus.New(), sent: make(chan Notification, 8)}
 	h.idle.Store(int64(time.Hour))
 	h.enabled.Store(true)
 	notifier := New(Deps{
-		Events:  h.hub,
+		Events:  h.bus,
 		NodeID:  "node-1",
 		Enabled: h.enabled.Load,
 		Idle:    func(context.Context) (time.Duration, bool) { return time.Duration(h.idle.Load()), true },
@@ -46,7 +46,7 @@ func startHarness(t *testing.T) *harness {
 }
 
 func (h *harness) publish(agent, workspaceID, tabID string, state runstate.State) {
-	runstate.Publish(h.hub, runstate.Event{Agent: agent, WorkspaceID: workspaceID, SessionID: tabID, State: state})
+	runstate.Publish(h.bus, runstate.Event{Agent: agent, WorkspaceID: workspaceID, SessionID: tabID, State: state})
 }
 
 func (h *harness) expectSent(t *testing.T) Notification {

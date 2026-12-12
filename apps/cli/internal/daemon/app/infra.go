@@ -2,7 +2,7 @@ package app
 
 import (
 	agentenv "yishan/apps/cli/internal/agent/env"
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
@@ -15,7 +15,7 @@ import (
 // infra holds the technical capabilities. They know no feature types,
 // register no RPC methods, and depend only on Config.
 type infra struct {
-	Events *eventbus.Hub
+	Events *eventbus.Bus
 	Files  *files.FS
 	// Watcher watches open workspace roots. Its first listener drops the
 	// changed listings from the Files cache.
@@ -33,7 +33,7 @@ func newInfra(cfg Config, lc *lifecycle) infra {
 	watcher.OnFilesChanged(fileSystem.InvalidateWatched)
 	lc.OnStop(watcher.Close)
 	return infra{
-		Events:    eventbus.NewHub(),
+		Events:    eventbus.New(),
 		Files:     fileSystem,
 		Watcher:   watcher,
 		Git:       gitClient,

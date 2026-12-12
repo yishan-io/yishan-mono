@@ -8,7 +8,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 // Publisher sends frontend events.

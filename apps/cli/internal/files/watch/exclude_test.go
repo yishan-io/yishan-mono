@@ -24,12 +24,12 @@ func TestRootWatcher_ExcludesCommonLargeDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
 	drainEvents(events, 300*time.Millisecond)
@@ -62,12 +62,12 @@ func TestRootWatcher_ExcludesGitIgnoredDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
 	drainEvents(events, 300*time.Millisecond)
@@ -94,12 +94,12 @@ func TestRootWatcher_AlwaysWatchesMyContextEvenIfIgnored(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
 	drainEvents(events, 300*time.Millisecond)
@@ -141,8 +141,8 @@ func TestWorkspaceWatchers_ReusesSharedContextWatchers(t *testing.T) {
 		}
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
 	watchers.Watch(workspaceOne, workspaceOne)
@@ -178,12 +178,12 @@ func TestRootWatcher_WatchesAPlainDirectory(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	if err := watchers.Watch("ws-plain", root); err != nil {
 		t.Fatalf("watch a directory without git: %v", err)

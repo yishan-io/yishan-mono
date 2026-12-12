@@ -13,16 +13,16 @@ import (
 	"yishan/apps/cli/internal/agent/runstate"
 	"yishan/apps/cli/internal/terminal"
 
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 // IngestPath is the HTTP path the daemon serves the hook ingress on.
 const IngestPath = "/v1/agent-hook/ingest"
 
 // IngressDeps wires the hook ingress. It needs only the application services
-// the hook pipeline touches: token usage triggers and the frontend event hub.
+// the hook pipeline touches: token usage triggers and the frontend event bus.
 type IngressDeps struct {
-	Events     *eventbus.Hub
+	Events     *eventbus.Bus
 	TokenUsage UsageTrigger
 	// Terminals records the agent running in a terminal tab, so terminal
 	// session listings report it. Optional.
@@ -47,7 +47,7 @@ type TerminalAgentRecorder interface {
 
 // Ingress is the agent hook HTTP handler.
 type Ingress struct {
-	events     *eventbus.Hub
+	events     *eventbus.Bus
 	tokenUsage UsageTrigger
 	terminals  TerminalAgentRecorder
 	// pullRequests registers detected pull requests; register runs each

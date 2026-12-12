@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 type recordedEvents struct {

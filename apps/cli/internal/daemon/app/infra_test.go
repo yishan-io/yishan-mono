@@ -14,7 +14,7 @@ import (
 
 // TestApp_WatcherInvalidatesFileCache checks the infra wiring end to end: a
 // file written on disk reaches the Files cache through the watcher without
-// the frontend event hub.
+// the frontend event bus.
 func TestApp_WatcherInvalidatesFileCache(t *testing.T) {
 	root := evalSymlinks(t, t.TempDir())
 	if output, err := exec.Command("git", "init", root).CombinedOutput(); err != nil {

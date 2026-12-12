@@ -5,16 +5,16 @@ import (
 	"time"
 )
 
-func TestHub_Publish_DoesNotUnsubscribeSlowSubscriberOnOverflow(t *testing.T) {
-	hub := NewHub()
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+func TestBus_Publish_DoesNotUnsubscribeSlowSubscriberOnOverflow(t *testing.T) {
+	bus := New()
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	for i := 0; i < 128; i++ {
-		hub.Publish(Event{Topic: "fill"})
+		bus.Publish(Event{Topic: "fill"})
 	}
 
-	hub.Publish(Event{Topic: "overflow"})
+	bus.Publish(Event{Topic: "overflow"})
 
 	for i := 0; i < 128; i++ {
 		select {
@@ -24,7 +24,7 @@ func TestHub_Publish_DoesNotUnsubscribeSlowSubscriberOnOverflow(t *testing.T) {
 		}
 	}
 
-	hub.Publish(Event{Topic: "after-overflow"})
+	bus.Publish(Event{Topic: "after-overflow"})
 
 	select {
 	case event := <-events:

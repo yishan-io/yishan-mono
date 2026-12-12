@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"yishan/apps/cli/internal/automation/actions/delegation"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/workspace"
 	workspacesvc "yishan/apps/cli/internal/workspace/service"
 )
@@ -13,7 +13,7 @@ import (
 // workspace RPC does, and waits for them.
 type delegateWorkspaces struct {
 	workspaces *workspacesvc.Service
-	events     *eventbus.Hub
+	events     *eventbus.Bus
 }
 
 func (d delegateWorkspaces) create(ctx context.Context, req delegation.Request) (delegation.Created, error) {

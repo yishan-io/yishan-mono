@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 	"time"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/workspace"
 )
 

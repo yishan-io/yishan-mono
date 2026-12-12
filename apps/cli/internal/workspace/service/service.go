@@ -9,7 +9,7 @@ import (
 	"context"
 	"sync"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
@@ -47,7 +47,7 @@ type Deps struct {
 
 	Memory       *memory.Service
 	TokenUsage   tokenusage.Collector
-	Events       *eventbus.Hub
+	Events       *eventbus.Bus
 	Watchers     *watch.Manager
 	PRTracker    *workspacepr.Tracker
 	CleanupStore *workspacestore.Cleanups

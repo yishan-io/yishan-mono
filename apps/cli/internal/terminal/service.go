@@ -1,7 +1,7 @@
 package terminal
 
 import (
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 // WorkspaceResolver looks up the path and ownership of an open workspace.
@@ -11,7 +11,7 @@ type WorkspaceResolver func(workspaceID string) (path, projectID string, err err
 type Deps struct {
 	Workspace WorkspaceResolver
 	Terminals *Manager
-	Events    *eventbus.Hub
+	Events    *eventbus.Bus
 }
 
 // Service implements the terminal.* RPC namespace. Each method is named after the wire
@@ -21,7 +21,7 @@ type Service struct {
 }
 
 // NewService builds the terminal application service and wires terminal
-// lifecycle events into the frontend event hub.
+// lifecycle events into the frontend event bus.
 func NewService(deps Deps) *Service {
 	service := &Service{deps: deps}
 	WireListeners(deps.Terminals, deps.Events)
@@ -29,9 +29,9 @@ func NewService(deps Deps) *Service {
 }
 
 // WireListeners forwards terminal lifecycle events into the frontend
-// event hub. Exported so test harnesses that construct services directly can
+// event bus. Exported so test harnesses that construct services directly can
 // wire the same glue the composition root wires.
-func WireListeners(terminals *Manager, events *eventbus.Hub) {
+func WireListeners(terminals *Manager, events *eventbus.Bus) {
 	if terminals == nil || events == nil {
 		return
 	}

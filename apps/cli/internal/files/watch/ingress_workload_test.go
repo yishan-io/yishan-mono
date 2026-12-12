@@ -118,7 +118,7 @@ func assertWorkloadCounts(t *testing.T, phase string, readiness, checks, wantRea
 
 func TestWorkload_RepeatedIngressRetainsArrivals(t *testing.T) {
 	const repeatsPerPath = 500
-	w, hub := newIngressWatcher(t)
+	w, bus := newIngressWatcher(t)
 	entered, release := make(chan struct{}), make(chan struct{})
 	defer close(release)
 	var readiness, checks, active, peak atomic.Int32
@@ -134,7 +134,7 @@ func TestWorkload_RepeatedIngressRetainsArrivals(t *testing.T) {
 		t.Fatalf("blocked classification: checks=%d peak=%d", checks.Load(), peak.Load())
 	}
 	release <- struct{}{}
-	assertWorkloadArrivals(t, hub)
+	assertWorkloadArrivals(t, bus)
 	assertWorkloadCounts(t, "repeated ingress", readiness.Load(), checks.Load(), 1, 2)
 	if peak.Load() != 1 || classificationPeak.Load() != 1 {
 		t.Fatalf(
@@ -177,11 +177,11 @@ func observeWorkloadClassifications(w *rootWatcher, readiness *atomic.Int32) *at
 	return peak
 }
 
-func assertWorkloadArrivals(t *testing.T, hub *eventHub) {
+func assertWorkloadArrivals(t *testing.T, bus *eventBus) {
 	t.Helper()
 	seen := make(map[string]bool)
 	for len(seen) < 2 {
-		event := expectEventTopic(t, hub.events, "workspace.files.changed")
+		event := expectEventTopic(t, bus.events, "workspace.files.changed")
 		paths := event.Payload.(map[string]any)["changedRelativePaths"].([]string)
 		if len(paths) == 0 {
 			t.Fatal("unexpected full refresh instead of exact arrivals")
@@ -193,5 +193,5 @@ func assertWorkloadArrivals(t *testing.T, hub *eventHub) {
 			seen[path] = true
 		}
 	}
-	expectNoEvent(t, hub.events, watcherDebounce*2)
+	expectNoEvent(t, bus.events, watcherDebounce*2)
 }
