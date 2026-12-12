@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/config"
@@ -420,10 +420,10 @@ func TestCreateCompleted_TaskRunFields(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			hub := eventbus.NewHub()
-			id, events := hub.Subscribe()
-			defer hub.Unsubscribe(id)
-			svc := New(Deps{Events: hub, CreateFollowUp: tc.followUp})
+			bus := eventbus.New()
+			id, events := bus.Subscribe()
+			defer bus.Unsubscribe(id)
+			svc := New(Deps{Events: bus, CreateFollowUp: tc.followUp})
 			plan := workspace.CreatePlan{LocalCreate: &workspace.CreateRequest{}}
 			svc.publishCreateCompleted(plan, workspace.Workspace{ID: "ws", Path: "/worktree"})
 			got := collectUntil(t, events, eventbus.TopicWorkspaceCreateCompleted, time.Second)[0]

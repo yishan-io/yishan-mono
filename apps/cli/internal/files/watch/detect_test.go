@@ -31,12 +31,12 @@ func TestRootWatcher_DetectsGitChangesInResolvedDir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", worktreeDir)
 	drainEvents(events, 300*time.Millisecond)
@@ -70,12 +70,12 @@ func TestRootWatcher_DetectsGitChangesInStandardRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
 	drainEvents(events, 300*time.Millisecond)
@@ -103,8 +103,8 @@ func TestRootWatcher_InvokesGitChangedCallback(t *testing.T) {
 	}
 
 	callbackPaths := make(chan string, 1)
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, func(worktreePath string) {
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, func(worktreePath string) {
 		callbackPaths <- worktreePath
 	})
 	defer watchers.Close()
@@ -133,12 +133,12 @@ func TestRootWatcher_DetectsFileChangesInWorktree(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
 	drainEvents(events, 300*time.Millisecond)
@@ -165,12 +165,12 @@ func TestRootWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
 	drainEvents(events, 300*time.Millisecond)
@@ -194,12 +194,12 @@ func TestRootWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hub := newEventHub()
-	watchers := newManagerForEventHub(hub, nil)
+	bus := newEventBus()
+	watchers := newManagerForEventBus(bus, nil)
 	defer watchers.Close()
 
-	subID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subID)
+	subID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
 	drainEvents(events, 300*time.Millisecond)

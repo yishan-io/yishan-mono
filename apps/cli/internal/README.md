@@ -39,15 +39,24 @@ feature's subpackages fall into different layers.
 | Layer | Rule | Packages |
 |---|---|---|
 | stores | SQLite adapters. Depend only on `*sql.DB` | `<feature>/store` |
-| infra | Technical capabilities. Know no feature types, register no RPC methods, hold no caches for a feature, depend only on config | `events`, `files`, `files/watch`, `git`, `github`, the `terminal` PTY manager, `agent/pi/chat/process` |
+| infra | Technical capabilities. Know no feature types, register no RPC methods, hold no caches for a feature, depend only on config | `eventbus`, `files`, `files/watch`, `git`, `github`, the `terminal` PTY manager, `agent/pi/chat/process` |
 | state | Shared runtime state of a feature and the background components that follow it. Register no RPC methods | `workspace/instance`, `workspace/pr` |
 | services | Use cases. Register RPC methods | feature root packages, `<feature>/service`, `terminal.Service`, `agent/catalog` |
 | transport | Entry points | `rpc`, `rpc/relay`, `agent/hook` ingress |
 
 File changes flow from `files/watch` to typed listeners registered in build
 order: the `files` cache first, then the PR tracker, the frontend publisher,
-and memory indexing. The `events` hub carries only frontend events; internal
-components do not subscribe to it.
+and memory indexing. That chain does not go through the event bus; only the
+frontend publisher sends to it.
+
+Two packages carry events, and they are not alike:
+
+- `eventbus` is in memory and lossy. It pushes live changes
+  (`agent.run.changed`, `automation.changed`, …) to the desktop, the phone and
+  a few daemon components. Each subscriber has a 128-event buffer; when it is
+  full, the event is dropped with a warning.
+- `eventhub` is persistent. It stores events, rules and runs in SQLite and
+  starts the automations whose rules match.
 
 Each component registers its start and stop steps with the daemon lifecycle
 where it is built. Start runs in build order after persisted workspaces are
@@ -65,7 +74,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `daemonclient` | JSON-RPC calls and notifications over WebSocket |
 | `rpc` | JSON-RPC protocol, WebSocket server, typed method registration, binary frame transport, and wire error mapping |
 | `rpc/relay` | Relay client and envelope handling, forwarded webhook events (handed to an injected handler and acked), and the HTTP call for a webhook's secret |
-| `events` | Event hub for frontend and internal subscribers |
+| `eventbus` | In-memory, lossy publish/subscribe bus for live updates to clients and daemon components, and its topic names. Not `eventhub`, which stores events and runs automations |
 | `apperror` | Shared application error categories |
 
 ## Features and storage

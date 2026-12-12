@@ -6,7 +6,7 @@ package pushnotify
 import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/agent/runstate"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 // Event is what a notification tells the phone.

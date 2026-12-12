@@ -7,7 +7,7 @@ import (
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/clitools"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -59,7 +59,7 @@ func TestHostRPC_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
 
 func TestHostRPC_EventStreamAcceptsMissingParamsAndClosedConnection(t *testing.T) {
 	router := rpc.NewRouter()
-	registerHostRPC(router, eventbus.NewHub())
+	registerHostRPC(router, eventbus.New())
 	connection := rpc.NewConnection(nil)
 	connection.Close()
 	got, err := router.Call(context.Background(), connection, rpc.MethodFrontendEventsStream, nil)

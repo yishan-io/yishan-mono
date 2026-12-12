@@ -3,7 +3,7 @@ package app
 import (
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/clitools"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/rpc/relay"
 )
@@ -24,7 +24,7 @@ func registerMethods(
 	router *rpc.Router,
 	svc *services,
 	session *account.Session,
-	events *eventbus.Hub,
+	events *eventbus.Bus,
 	relayClient *relay.Client,
 ) {
 	svc.Workspaces.Register(router)

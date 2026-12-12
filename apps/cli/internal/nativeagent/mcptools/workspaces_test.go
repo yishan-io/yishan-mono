@@ -11,7 +11,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/rpc"

@@ -12,7 +12,7 @@ const (
 	TopicAgentRunChanged = "agent.run.changed"
 	TopicBrowserURLOpen  = "browser.url.open"
 	// TopicBrowserAgentRequest is sent only to the browser host connection
-	// (browser.attachHost), not through the hub.
+	// (browser.attachHost), not through the bus.
 	TopicBrowserAgentRequest         = "browser.agent.request"
 	TopicTerminalAgentChanged        = "terminal.agent.changed"
 	TopicTerminalDetectedPortsChange = "terminal.detectedPorts.changed"
@@ -36,7 +36,7 @@ const (
 	TopicWorkspaceSnapshotChanged     = "workspace.snapshot.changed"
 	TopicWorkspaceStateChanged        = "workspace.state.changed"
 	// TopicAgentPiEvent is sent only to the connection that owns the pi
-	// session, not through the hub.
+	// session, not through the bus.
 	TopicAgentPiEvent = "agent.pi.event"
 
 	// TopicSubscriptionUsageChanged carries a subscription's new usage

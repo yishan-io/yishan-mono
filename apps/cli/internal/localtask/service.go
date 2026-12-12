@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -32,7 +32,7 @@ type Deps struct {
 	WorkspaceLookup     WorkspaceLookup
 	ProjectResolver     ProjectResolver
 	TaskPrefixes        TaskPrefixes
-	Events              *eventbus.Hub
+	Events              *eventbus.Bus
 	TaskContextsChanged func()
 	TaskTitleChanged    func(context.Context, string, string)
 	// DocumentChanged is told the path of each Task Context document written.
@@ -54,7 +54,7 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
-// publishTaskChanged emits a localTaskChanged event to the frontend event hub.
+// publishTaskChanged emits a localTaskChanged event to the frontend event bus.
 func (s *Service) publishTaskChanged() {
 	if s.deps.Events == nil {
 		return

@@ -10,18 +10,18 @@ import (
 	"time"
 )
 
-func newIngressWatcher(t *testing.T) (*rootWatcher, *eventHub) {
+func newIngressWatcher(t *testing.T) (*rootWatcher, *eventBus) {
 	t.Helper()
 	w := newIgnoreTestWatcher(t)
 	w.layout = resolveLayout(w.path)
-	hub := newEventHub()
-	w.sink = eventHubWatcherSink{events: hub}
+	bus := newEventBus()
+	w.sink = eventBusWatcherSink{events: bus}
 	w.done = make(chan struct{})
 	ctx, cancel := context.WithCancel(context.Background())
 	w.gitContext = ctx
 	w.gitCancel = cancel
 	t.Cleanup(func() { w.close(); cancel() })
-	return w, hub
+	return w, bus
 }
 
 func ingressBurst(w *rootWatcher, path string, count int) <-chan struct{} {
@@ -45,7 +45,7 @@ func awaitIngress(t *testing.T, done <-chan struct{}) {
 }
 
 func TestIngress_DeduplicatesPendingAndInflightRetainsArrivals(t *testing.T) {
-	w, hub := newIngressWatcher(t)
+	w, bus := newIngressWatcher(t)
 	entered, release := make(chan struct{}), make(chan struct{})
 	defer close(release)
 	var checks, active, peak atomic.Int32
@@ -57,7 +57,7 @@ func TestIngress_DeduplicatesPendingAndInflightRetainsArrivals(t *testing.T) {
 	release <- struct{}{}
 	seen := map[string]bool{}
 	for len(seen) < 2 {
-		event := expectEventTopic(t, hub.events, "workspace.files.changed")
+		event := expectEventTopic(t, bus.events, "workspace.files.changed")
 		for _, path := range event.Payload.(map[string]any)["changedRelativePaths"].([]string) {
 			seen[path] = true
 		}
@@ -68,7 +68,7 @@ func TestIngress_DeduplicatesPendingAndInflightRetainsArrivals(t *testing.T) {
 }
 
 func TestIngress_InvalidationRevalidatesInflightAndCache(t *testing.T) {
-	w, hub := newIngressWatcher(t)
+	w, bus := newIngressWatcher(t)
 	if err := os.WriteFile(filepath.Join(w.path, ".gitignore"), []byte("hidden\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestIngress_InvalidationRevalidatesInflightAndCache(t *testing.T) {
 	awaitIngress(t, ingressBurst(w, ".gitignore", 1))
 	release <- struct{}{}
 	for {
-		event := expectEventTopic(t, hub.events, "workspace.files.changed")
+		event := expectEventTopic(t, bus.events, "workspace.files.changed")
 		paths := event.Payload.(map[string]any)["changedRelativePaths"].([]string)
 		if len(paths) == 0 || containsPath(paths, "hidden") {
 			break
@@ -97,7 +97,7 @@ func TestIngress_InvalidationRevalidatesInflightAndCache(t *testing.T) {
 }
 
 func TestIngress_ContinuousInputPublishesBeforeInputStops(t *testing.T) {
-	w, hub := newIngressWatcher(t)
+	w, bus := newIngressWatcher(t)
 	stop := make(chan struct{})
 	defer close(stop)
 	go func() {
@@ -113,12 +113,12 @@ func TestIngress_ContinuousInputPublishesBeforeInputStops(t *testing.T) {
 		}
 	}()
 	for i := 0; i < 3; i++ {
-		expectEventTopic(t, hub.events, "workspace.files.changed")
+		expectEventTopic(t, bus.events, "workspace.files.changed")
 	}
 }
 
 func TestIngress_CloseCancelsActualCommandAndPreventsNotifications(t *testing.T) {
-	w, hub := newIngressWatcher(t)
+	w, bus := newIngressWatcher(t)
 	entered, exited := make(chan struct{}), make(chan struct{})
 	installCancellationCommand(t, w, entered, exited)
 	awaitIngress(t, ingressBurst(w, "visible", 1))
@@ -127,7 +127,7 @@ func TestIngress_CloseCancelsActualCommandAndPreventsNotifications(t *testing.T)
 	awaitIngress(t, exited)
 	awaitIngress(t, ingressBurst(w, "late", 1))
 	w.scheduleGitEmit(true)
-	expectNoEvent(t, hub.events, watcherDebounce*2)
+	expectNoEvent(t, bus.events, watcherDebounce*2)
 }
 
 func installIngressGate(

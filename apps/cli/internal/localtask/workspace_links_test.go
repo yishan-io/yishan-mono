@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/apperror"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -130,7 +130,7 @@ func TestService_LinkWorkspaceRejectsMissingTask(t *testing.T) {
 
 func TestService_WorkspaceLinkMutationsPublishTaskChanged(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	deps.Events = eventbus.NewHub()
+	deps.Events = eventbus.New()
 	subscriptionID, events := deps.Events.Subscribe()
 	defer deps.Events.Unsubscribe(subscriptionID)
 

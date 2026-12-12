@@ -12,7 +12,7 @@ import (
 	"time"
 	"yishan/apps/cli/internal/agent/runstate"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/nativeagent/credential"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
@@ -150,7 +150,7 @@ func TestBootstrapEncryptsTheAgentCredentials(t *testing.T) {
 }
 
 func TestRunNotifierPublishesTheChatsRunState(t *testing.T) {
-	events := eventbus.NewHub()
+	events := eventbus.New()
 	id, received := events.Subscribe()
 	defer events.Unsubscribe(id)
 	runNotifier{events: events}.RunChanged(
@@ -208,7 +208,7 @@ func TestUsageBatcherWritesWhenARunEndsAndWhenItStops(t *testing.T) {
 	database := openTestDB(t)
 	usage := tokenusagestore.NewUsage(database)
 	batcher := newUsageBatcher(usage, oneWorkspace{workspace.Workspace{ID: "w1", ProjectID: "p1"}})
-	activity := agentActivity{runNotifier: runNotifier{events: eventbus.NewHub()}, usage: batcher}
+	activity := agentActivity{runNotifier: runNotifier{events: eventbus.New()}, usage: batcher}
 	ctx, cancel := context.WithCancel(t.Context())
 	go batcher.run(ctx)
 	answer := func(entryID string) nativeagentsvc.MessageUse {

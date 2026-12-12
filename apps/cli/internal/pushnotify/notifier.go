@@ -8,7 +8,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 const (
@@ -36,7 +36,7 @@ type Notification struct {
 
 // Deps is what the notifier reads and calls.
 type Deps struct {
-	Events *eventbus.Hub
+	Events *eventbus.Bus
 	NodeID string
 	// Enabled reports whether pushes may go out now: signed in and remote access on.
 	Enabled func() bool

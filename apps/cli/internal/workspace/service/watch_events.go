@@ -1,18 +1,18 @@
 package service
 
 import (
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/files/watch"
 )
 
-// WatchEventSink publishes workspace watcher events to the frontend event hub.
+// WatchEventSink publishes workspace watcher events to the frontend event bus.
 type WatchEventSink struct {
-	events *eventbus.Hub
+	events *eventbus.Bus
 }
 
 // NewWatchEventSink returns a sink that publishes workspace file and Git
 // changes to events. The watch root ID is the workspace ID.
-func NewWatchEventSink(events *eventbus.Hub) WatchEventSink {
+func NewWatchEventSink(events *eventbus.Bus) WatchEventSink {
 	return WatchEventSink{events: events}
 }
 

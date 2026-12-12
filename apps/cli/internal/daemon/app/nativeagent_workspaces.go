@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
@@ -17,7 +17,7 @@ import (
 type agentWorkspaces struct {
 	projects   *project.Service
 	workspaces *workspacesvc.Service
-	events     *eventbus.Hub
+	events     *eventbus.Bus
 }
 
 func (a agentWorkspaces) List(ctx context.Context) ([]workspace.Record, error) {

@@ -9,8 +9,8 @@ import (
 	"yishan/apps/cli/internal/automation/actions/delegation"
 	"yishan/apps/cli/internal/automation/actions/runagent"
 	"yishan/apps/cli/internal/automation/sources/schedule"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/eventhub"
-	eventbus "yishan/apps/cli/internal/events"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 )
 
@@ -86,7 +86,7 @@ func primaryPath(st stores, nodeID string) func(ctx context.Context, projectID s
 
 // publishAutomationChange tells the desktop that an automation or its runs
 // changed; nil without an event hub.
-func publishAutomationChange(events *eventbus.Hub) func(automationID, change string) {
+func publishAutomationChange(events *eventbus.Bus) func(automationID, change string) {
 	if events == nil {
 		return nil
 	}

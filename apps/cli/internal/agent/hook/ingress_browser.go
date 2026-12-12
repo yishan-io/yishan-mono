@@ -3,7 +3,7 @@ package hook
 import (
 	"net/http"
 	"strings"
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 func isBrowserURLEvent(payload ingressEvent) bool {

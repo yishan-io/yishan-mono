@@ -4,7 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 

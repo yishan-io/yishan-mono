@@ -42,18 +42,18 @@ func TestBoundChangedPaths_OverflowSerializesAsEmptyArray(t *testing.T) {
 }
 
 func TestRootWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
-	hub := newEventHub()
+	bus := newEventBus()
 	watcher := &rootWatcher{
 		id:   "workspace-1",
 		path: t.TempDir(),
-		sink: eventHubWatcherSink{events: hub},
+		sink: eventBusWatcherSink{events: bus},
 	}
 
 	for index := 0; index <= maxChangedPathsPerEvent; index++ {
 		watcher.scheduleFileEmit("src/file-" + strconv.Itoa(index))
 	}
 
-	event := expectEventTopic(t, hub.events, "workspace.files.changed")
+	event := expectEventTopic(t, bus.events, "workspace.files.changed")
 	payload := event.Payload.(map[string]any)
 	changedPaths := payload["changedRelativePaths"].([]string)
 	if changedPaths == nil || len(changedPaths) != 0 {
@@ -71,17 +71,17 @@ func TestRootWatcher_ScheduleFileEmitSkipsMissingWorktree(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			worktreePath := t.TempDir()
-			hub := newEventHub()
+			bus := newEventBus()
 			watcher := &rootWatcher{
 				id:   "workspace-1",
 				path: worktreePath,
-				sink: eventHubWatcherSink{events: hub},
+				sink: eventBusWatcherSink{events: bus},
 			}
 
 			watcher.scheduleFileEmit("src/file.go")
 			testCase.invalidate(t, worktreePath)
 
-			expectNoEvent(t, hub.events, watcherDebounce+100*time.Millisecond)
+			expectNoEvent(t, bus.events, watcherDebounce+100*time.Millisecond)
 		})
 	}
 }
@@ -96,17 +96,17 @@ func TestRootWatcher_ScheduleGitEmitSkipsMissingWorktree(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			worktreePath := t.TempDir()
-			hub := newEventHub()
+			bus := newEventBus()
 			watcher := &rootWatcher{
 				id:   "workspace-1",
 				path: worktreePath,
-				sink: eventHubWatcherSink{events: hub},
+				sink: eventBusWatcherSink{events: bus},
 			}
 
 			watcher.scheduleGitEmit(true)
 			testCase.invalidate(t, worktreePath)
 
-			expectNoEvent(t, hub.events, watcherDebounce+100*time.Millisecond)
+			expectNoEvent(t, bus.events, watcherDebounce+100*time.Millisecond)
 		})
 	}
 }

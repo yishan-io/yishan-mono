@@ -2,15 +2,15 @@ package service
 
 import (
 	"testing"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/files/watch"
 )
 
 func TestWatchEventSink_PublishesWorkspaceFilesChangedPayload(t *testing.T) {
-	hub := eventbus.NewHub()
-	sink := NewWatchEventSink(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	sink := NewWatchEventSink(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	sink.FilesChanged(watch.FilesChanged{ID: "ws-1", Root: "/tmp/ws-1", Paths: []string{"a.txt", "b/c.txt"}})
 
@@ -29,10 +29,10 @@ func TestWatchEventSink_PublishesWorkspaceFilesChangedPayload(t *testing.T) {
 }
 
 func TestWatchEventSink_PublishesGitChangedPayload(t *testing.T) {
-	hub := eventbus.NewHub()
-	sink := NewWatchEventSink(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	sink := NewWatchEventSink(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	sink.GitChanged(watch.GitChanged{ID: "ws-1", Root: "/tmp/ws-1", AffectsBranch: true, Branch: "feature-a"})
 

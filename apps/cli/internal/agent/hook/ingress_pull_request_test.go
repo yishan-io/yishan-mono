@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -35,7 +35,7 @@ func claudeBashInput(t *testing.T, command string, stdout string) string {
 
 func TestServeAgentHookReportsPullRequestsClaudeOpens(t *testing.T) {
 	watcher := &recordingWatcher{}
-	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), PullRequests: watcher})
+	ingress := NewIngress(IngressDeps{Events: eventbus.New(), PullRequests: watcher})
 	ingress.register = func(run func()) { run() }
 
 	for _, command := range []string{"gh pr create --fill", "gh pr view 42"} {

@@ -31,7 +31,7 @@ linters:
           files:
             - '**/internal/platform/**/*.go'
             - '**/internal/apperror/*.go'
-            - '**/internal/events/*.go'
+            - '**/internal/eventbus/*.go'
             - '**/internal/daemonclient/*.go'
             - '!$test'
           allow:
@@ -47,7 +47,7 @@ linters:
           files: ['**/internal/rpc/*.go', '!$test']
           allow:
             - yishan/apps/cli/internal/apperror$
-            - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/eventbus$
             - yishan/apps/cli/internal/rpc/jsonrpc$
             - yishan/apps/cli/internal/rpc/relay/protocol$
           deny:
@@ -147,7 +147,7 @@ linters:
             - '!$test'
           allow:
             - yishan/apps/cli/internal/apperror$
-            - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/eventbus$
             - yishan/apps/cli/internal/files/watch$
             - yishan/apps/cli/internal/files/watch/fswatch$
             - yishan/apps/cli/internal/git$
@@ -174,7 +174,7 @@ linters:
             - yishan/apps/cli/internal/daemon$
             - yishan/apps/cli/internal/daemon/app$
             - yishan/apps/cli/internal/daemon/runtime$
-            - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/eventbus$
             - yishan/apps/cli/internal/localtask$
             # CLI-side clients of the daemon's Local Task and workspace methods.
             - yishan/apps/cli/internal/localtask/taskclient$

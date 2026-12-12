@@ -21,25 +21,25 @@ func testConfig() Config {
 	return Config{Git: git.NewClient(), LinkName: testLinkName}
 }
 
-func newEventHub() *eventHub {
-	return &eventHub{events: make(chan frontendEvent, 128)}
+func newEventBus() *eventBus {
+	return &eventBus{events: make(chan frontendEvent, 128)}
 }
 
-func (h *eventHub) Publish(event frontendEvent) {
+func (h *eventBus) Publish(event frontendEvent) {
 	h.events <- event
 }
 
-func (h *eventHub) Subscribe() (uint64, <-chan frontendEvent) {
+func (h *eventBus) Subscribe() (uint64, <-chan frontendEvent) {
 	return 1, h.events
 }
 
-func (h *eventHub) Unsubscribe(_ uint64) {}
+func (h *eventBus) Unsubscribe(_ uint64) {}
 
-type eventHubWatcherSink struct {
-	events *eventHub
+type eventBusWatcherSink struct {
+	events *eventBus
 }
 
-func (s eventHubWatcherSink) FilesChanged(event FilesChanged) {
+func (s eventBusWatcherSink) FilesChanged(event FilesChanged) {
 	if s.events == nil {
 		return
 	}
@@ -53,7 +53,7 @@ func (s eventHubWatcherSink) FilesChanged(event FilesChanged) {
 	})
 }
 
-func (s eventHubWatcherSink) GitChanged(event GitChanged) {
+func (s eventBusWatcherSink) GitChanged(event GitChanged) {
 	if s.events == nil {
 		return
 	}
@@ -68,11 +68,11 @@ func (s eventHubWatcherSink) GitChanged(event GitChanged) {
 	s.events.Publish(frontendEvent{Topic: "git.changed", Payload: payload})
 }
 
-func newManagerForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Manager {
+func newManagerForEventBus(events *eventBus, onGitChanged func(worktreePath string)) *Manager {
 	manager := New(testConfig())
 	// No startup lag: tests write right after Watch without guessing sleeps.
 	manager.startupLag = 0
-	sink := eventHubWatcherSink{events: events}
+	sink := eventBusWatcherSink{events: events}
 	manager.OnFilesChanged(sink.FilesChanged)
 	manager.OnGitChanged(sink.GitChanged)
 	if onGitChanged != nil {
@@ -202,7 +202,7 @@ func writeUntilEvent(filePath string, content string, interval time.Duration, st
 	}
 }
 
-type eventHub struct {
+type eventBus struct {
 	events chan frontendEvent
 }
 
@@ -226,11 +226,11 @@ func replaceWorktreeWithFile(t *testing.T, worktreePath string) {
 	}
 }
 
-// newClassifyEntry builds a ready rootWatcher for root whose events go to hub.
-func newClassifyEntry(t *testing.T, root string, hub *eventHub) *rootWatcher {
+// newClassifyEntry builds a ready rootWatcher for root whose events go to bus.
+func newClassifyEntry(t *testing.T, root string, bus *eventBus) *rootWatcher {
 	t.Helper()
 	w := New(testConfig()).buildRootWatcher("workspace-1", root)
-	w.sink = eventHubWatcherSink{events: hub}
+	w.sink = eventBusWatcherSink{events: bus}
 	w.readyAt = time.Now().Add(-time.Minute)
 	t.Cleanup(w.close)
 	return w

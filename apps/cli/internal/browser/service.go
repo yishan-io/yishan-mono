@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"yishan/apps/cli/internal/apperror"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/rpc"
 )
 

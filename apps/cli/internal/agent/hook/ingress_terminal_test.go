@@ -7,14 +7,14 @@ import (
 	"yishan/apps/cli/internal/agent/runstate"
 	"yishan/apps/cli/internal/terminal"
 
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 )
 
 func TestServeAgentHookPublishesTerminalAgentChangedOnStart(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	response := postHookPayload(t, ingress, map[string]any{
 		"agent":       "opencode",
@@ -52,10 +52,10 @@ func TestServeAgentHookPublishesTerminalAgentChangedOnStart(t *testing.T) {
 }
 
 func TestServeAgentHookPublishesTerminalAgentChangedOnStop(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	response := postHookPayload(t, ingress, map[string]any{
 		"agent":       "opencode",
@@ -89,10 +89,10 @@ func TestServeAgentHookPublishesTerminalAgentChangedOnStop(t *testing.T) {
 }
 
 func TestServeAgentHookNoTerminalAgentChangedWhenTabIdMissing(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	// No tabId in payload — terminalAgentChanged must not be published.
 	response := postHookPayload(t, ingress, map[string]any{
@@ -115,10 +115,10 @@ func TestServeAgentHookNoTerminalAgentChangedWhenTabIdMissing(t *testing.T) {
 }
 
 func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	response := postHookPayload(t, ingress, map[string]any{
 		"agent":       "opencode",
@@ -164,10 +164,10 @@ func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t 
 }
 
 func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) {
-	hub := eventbus.NewHub()
-	ingress := newIngressForTest(hub)
-	subscriptionID, events := hub.Subscribe()
-	defer hub.Unsubscribe(subscriptionID)
+	bus := eventbus.New()
+	ingress := newIngressForTest(bus)
+	subscriptionID, events := bus.Subscribe()
+	defer bus.Unsubscribe(subscriptionID)
 
 	for _, name := range []string{"PermissionRequest", "PostToolUse", "PostToolUse"} {
 		postHookPayload(t, ingress, map[string]any{
@@ -217,7 +217,7 @@ func (f *fakeTerminalAgentRecorder) SetAgentKindForTab(tabID, agentKind string) 
 
 func TestServeAgentHookRecordsTheTerminalAgentOnStartAndStop(t *testing.T) {
 	terminals := &fakeTerminalAgentRecorder{}
-	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), Terminals: terminals})
+	ingress := NewIngress(IngressDeps{Events: eventbus.New(), Terminals: terminals})
 
 	for _, event := range []string{"Start", "Stop"} {
 		response := postHookPayload(t, ingress, map[string]any{

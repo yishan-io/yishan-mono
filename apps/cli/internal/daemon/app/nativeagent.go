@@ -16,7 +16,7 @@ import (
 	"yishan/apps/cli/internal/agent/runstate"
 	"yishan/apps/cli/internal/computeruse"
 	"yishan/apps/cli/internal/computeruse/ocu"
-	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/credential"
 	"yishan/apps/cli/internal/nativeagent/defaultmodel"
@@ -141,7 +141,7 @@ func startUsageBatcher(batcher *usageBatcher, lc *lifecycle) {
 
 // runNotifier publishes the Yishan agent's run state changes as the same
 // agent.run.changed events agent hooks produce.
-type runNotifier struct{ events *eventbus.Hub }
+type runNotifier struct{ events *eventbus.Bus }
 
 // RunChanged leaves out a subagent's runs: the desktop shows them in their
 // parent's chat, and the parent's own run covers the wait.
