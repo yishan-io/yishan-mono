@@ -42,6 +42,11 @@ function parseUserNode(entry: unknown): UserNode | null {
   };
 }
 
+/** Whether the user can forget this computer; the relay refuses one that is online. */
+export function canForgetNode(node: UserNode): boolean {
+  return !node.online;
+}
+
 /** A short label for a node; the relay knows no computer names yet, only the daemon id. */
 export function shortNodeId(nodeId: string): string {
   return nodeId.slice(0, SHORT_NODE_ID_LENGTH);

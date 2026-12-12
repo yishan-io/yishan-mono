@@ -6,6 +6,7 @@ import { SessionExpiredError } from "@/auth/errors";
 import { AutomationsUnavailableError } from "@/automations/errors";
 import { NoNodeChosenError } from "@/connection/errors";
 import { SocketOpenError } from "@/connection/openRelaySocket";
+import { NodeOnlineError } from "@/nodes/errors";
 import { TasksUnavailableError } from "@/tasks/errors";
 
 /**
@@ -16,6 +17,7 @@ export function errorText(error: unknown, t: TFunction): string {
   if (error instanceof ThinkingLevelUnavailableError) return t("errors.thinkingLevelUnavailable");
   if (error instanceof SessionExpiredError) return t("errors.sessionExpired");
   if (error instanceof NoNodeChosenError) return t("errors.noNodeChosen");
+  if (error instanceof NodeOnlineError) return t("errors.nodeOnline");
   if (error instanceof SocketOpenError) return t("errors.relayUnreachable");
   if (error instanceof TasksUnavailableError) return t("errors.tasksUnavailable");
   if (error instanceof AutomationsUnavailableError) return t("errors.automationsUnavailable");

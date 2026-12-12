@@ -34,7 +34,13 @@
     "offlineSeen": "Offline · seen {{time}}",
     "version": "Yishan {{version}}",
     "lastUsed": "Last used",
-    "change": "Change computer"
+    "change": "Change computer",
+    "forget": {
+      "title": "Forget {{name}}?",
+      "message": "It is removed from this list. It comes back when it connects again.",
+      "action": "Forget",
+      "failed": "Could not forget {{name}}"
+    }
   },
   "connection": {
     "state": {
@@ -449,6 +455,7 @@
     "sessionExpired": "Your sign-in has expired. Sign in again.",
     "noNodeChosen": "No computer is chosen",
     "relayUnreachable": "The relay connection could not be opened",
+    "nodeOnline": "This computer is online now. Only an offline computer can be forgotten.",
     "thinkingLevelUnavailable": "Update Yishan on the computer to change the thinking level from the phone.",
     "tasksUnavailable": "Update Yishan on the computer to see its tasks from the phone.",
     "automationsUnavailable": "Update Yishan on the computer to see its automations from the phone."

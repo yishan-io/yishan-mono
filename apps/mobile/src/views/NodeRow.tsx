@@ -1,9 +1,12 @@
+import { useMutation } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { chooseNode } from "@/connection/connectionActions";
-import { type UserNode, formatLastSeen, shortNodeId } from "@/nodes/nodes";
+import { errorText } from "@/i18n/errorText";
+import { forgetOfflineNode } from "@/nodes/nodeActions";
+import { type UserNode, canForgetNode, formatLastSeen, shortNodeId } from "@/nodes/nodes";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ComputerIcon from "@/views/icon/ComputerIcon";
 
@@ -13,7 +16,7 @@ type Props = {
   now: number;
 };
 
-/** One computer in the picker: its icon marked when online, id, status, daemon version; pressing it connects. */
+/** One computer in the picker: its icon marked when online, id, status, daemon version; pressing it connects, holding an offline one asks to forget it. */
 export default function NodeRow({ node, isLastUsed, now }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
@@ -22,6 +25,17 @@ export default function NodeRow({ node, isLastUsed, now }: Props) {
     // fire-and-forget: the connection state drives the next screen.
     void chooseNode(node.nodeId);
   }, [node.nodeId]);
+
+  const name = t("nodes.computer", { id: shortNodeId(node.nodeId) });
+  const forget = useMutation({
+    mutationFn: () => forgetOfflineNode(node.nodeId),
+    onError: (error) => Alert.alert(t("nodes.forget.failed", { name }), errorText(error, t)),
+  });
+  const askToForget = () =>
+    Alert.alert(t("nodes.forget.title", { name }), t("nodes.forget.message"), [
+      { text: t("nodes.forget.action"), style: "destructive", onPress: () => forget.mutate() },
+      { text: t("common.actions.cancel"), style: "cancel" },
+    ]);
 
   const status = node.online
     ? t("nodes.online")
@@ -38,6 +52,7 @@ export default function NodeRow({ node, isLastUsed, now }: Props) {
     <Pressable
       accessibilityRole="button"
       onPress={handlePress}
+      onLongPress={canForgetNode(node) ? askToForget : undefined}
       style={({ pressed }) => [
         styles.row,
         {
@@ -49,9 +64,7 @@ export default function NodeRow({ node, isLastUsed, now }: Props) {
     >
       <ComputerIcon isOnline={node.online} size="lg" />
       <View style={styles.text}>
-        <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>
-          {t("nodes.computer", { id: shortNodeId(node.nodeId) })}
-        </Text>
+        <Text style={[styles.title, { color: tokens.colors.textPrimary }]}>{name}</Text>
         <Text style={[styles.details, { color: tokens.colors.textSecondary }]}>{details}</Text>
       </View>
     </Pressable>

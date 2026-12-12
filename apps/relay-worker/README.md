@@ -10,6 +10,7 @@ Protocol v2 is defined in `apps/cli/internal/rpc/relay/protocol` (Go) and `src/p
 | `GET /ws?nodeId=…&protocol=2` | daemon | user access token (`Authorization: Bearer` or `token` query) |
 | `GET /client/ws?nodeId=…` | client | user access token; only the caller's own nodes |
 | `GET /api/v1/me/nodes` | client | user access token |
+| `DELETE /api/v1/me/nodes/<nodeId>` | client | user access token; 204 when forgotten or unknown, 409 while its daemon is connected |
 | `POST /api/v1/me/hooks/secret` `{nodeId, hookId}` | daemon | user access token; returns `{url, secret}` |
 | `POST /h/<userId>/<nodeId>/<hookId>` | GitHub, any webhook sender | `X-Hub-Signature-256` or `X-Yishan-Signature-256` |
 
@@ -30,6 +31,7 @@ Durable Objects:
 - `NodeSession`, one per (user, node): the daemon socket and its clients, hibernation API,
   `relay.ping` answered by auto-response. Clients get `relay.nodeStatus` (`online` / `offline`, plus their `clientId`).
 - `UserNodes`, one per user: nodes that have connected; `online` is asked live from each `NodeSession`.
+  A forgotten node is listed again when its daemon connects.
 
 ## Commands
 

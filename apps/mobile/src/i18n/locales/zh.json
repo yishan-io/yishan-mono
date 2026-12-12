@@ -34,7 +34,13 @@
     "offlineSeen": "离线 · {{time}}在线",
     "version": "Yishan {{version}}",
     "lastUsed": "上次使用",
-    "change": "切换电脑"
+    "change": "切换电脑",
+    "forget": {
+      "title": "忘记「{{name}}」？",
+      "message": "它会从列表中移除，下次连接时会重新出现。",
+      "action": "忘记",
+      "failed": "无法忘记「{{name}}」"
+    }
   },
   "connection": {
     "state": {
@@ -438,6 +444,7 @@
     "sessionExpired": "登录已过期，请重新登录。",
     "noNodeChosen": "还没有选择电脑",
     "relayUnreachable": "无法打开中继连接",
+    "nodeOnline": "这台电脑现在在线，只能忘记离线的电脑。",
     "thinkingLevelUnavailable": "请先更新电脑上的 Yishan，才能在手机上切换思考级别。",
     "tasksUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看任务。",
     "automationsUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看自动化。"
