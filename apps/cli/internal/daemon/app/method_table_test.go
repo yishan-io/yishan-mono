@@ -82,6 +82,7 @@ func TestMethodTable_RemoteAllowlist(t *testing.T) {
 		"git.branchDiffSummary",
 		"git.branchStatus",
 		"git.branches",
+		"git.commitDiff",
 		"git.commitsToTarget",
 		"git.listChanges",
 		"localTask.get",

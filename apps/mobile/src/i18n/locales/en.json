@@ -225,7 +225,8 @@
     "filter": {
       "all": "All",
       "committed": "Committed",
-      "uncommitted": "Uncommitted · {{count}}"
+      "uncommitted": "Uncommitted · {{count}}",
+      "commits": "Commits · {{count}}"
     },
     "against": "Against ",
     "files_one": "{{count}} file",
@@ -242,9 +243,14 @@
     "totalsLabel": "{{additions}} lines added, {{deletions}} deleted",
     "backToChanges": "Back to changes",
     "back": "Changes",
-    "noLineChanges": "No line changes (a binary file, a mode change or a rename).",
+    "noLineChanges": "No line changes to show (a binary or very large file, a mode change or a rename).",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "unchangedLines": "{{lines}} unchanged",
+    "noNewline": "No newline at end of file",
+    "backToCommit": "Back to the commit",
+    "noCommits": "No commits on top of the target branch.",
+    "emptyCommit": "This commit lists no files (a merge or an empty commit)."
   },
   "agentChat": {
     "turn": {
@@ -461,6 +467,7 @@
     "thinkingLevelUnavailable": "Update Yishan on the computer to change the thinking level from the phone.",
     "tasksUnavailable": "Update Yishan on the computer to see its tasks from the phone.",
     "automationsUnavailable": "Update Yishan on the computer to see its automations from the phone.",
-    "claudeSessionInUse": "This Claude Code session is open in another window on the computer. Close it there first."
+    "claudeSessionInUse": "This Claude Code session is open in another window on the computer. Close it there first.",
+    "commitDiffUnavailable": "Update Yishan on the computer to see a commit's changes from the phone."
   }
 }

@@ -156,13 +156,28 @@ func (c *Client) ListBranches(ctx context.Context, root string) (BranchList, err
 	}, nil
 }
 
+// plainPaths makes git print non-ASCII paths as they are, not as quoted escapes.
+const plainPaths = "core.quotePath=false"
+
+// checkTargetBranch rejects a missing target and one that git would read as an
+// option: it is passed to git at the start of an argument.
+func checkTargetBranch(targetBranch string) error {
+	if targetBranch == "" {
+		return apperror.New(apperror.InvalidParams, "targetBranch is required")
+	}
+	if strings.HasPrefix(targetBranch, "-") {
+		return apperror.New(apperror.InvalidParams, "targetBranch must not start with -")
+	}
+	return nil
+}
+
 func (c *Client) ListCommitsToTarget(
 	ctx context.Context,
 	root string,
 	targetBranch string,
 ) (CommitComparison, error) {
-	if targetBranch == "" {
-		return CommitComparison{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
+	if err := checkTargetBranch(targetBranch); err != nil {
+		return CommitComparison{}, err
 	}
 	resolvedTargetBranch, err := resolveCommitComparisonTarget(ctx, root, targetBranch)
 	if err != nil {
@@ -181,6 +196,7 @@ func (c *Client) ListCommitsToTarget(
 	logOut, err := gitexec.Output(
 		ctx,
 		root,
+		"-c", plainPaths,
 		"log",
 		"--no-decorate",
 		"--date=iso-strict",
@@ -194,6 +210,7 @@ func (c *Client) ListCommitsToTarget(
 	allChanged, err := gitexec.Output(
 		ctx,
 		root,
+		"-c", plainPaths,
 		"diff",
 		"--name-status",
 		fmt.Sprintf("%s...HEAD", resolvedTargetBranch),
@@ -308,8 +325,8 @@ func (c *Client) BranchDiffSummary(
 	root string,
 	targetBranch string,
 ) (BranchDiffSummary, error) {
-	if targetBranch == "" {
-		return BranchDiffSummary{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
+	if err := checkTargetBranch(targetBranch); err != nil {
+		return BranchDiffSummary{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, branchDiffSummaryTimeout)
@@ -336,20 +353,6 @@ func (c *Client) BranchDiffSummary(
 	return BranchDiffSummary{FileCount: len(files), Additions: additions, Deletions: deletions, Files: files}, nil
 }
 
-func (c *Client) ReadCommitDiff(
-	ctx context.Context,
-	root string,
-	commitHash string,
-	path string,
-) (DiffContent, error) {
-	if commitHash == "" || path == "" {
-		return DiffContent{}, apperror.New(apperror.InvalidParams, "commitHash and path are required")
-	}
-	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s^:%s", commitHash, path))
-	newContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s:%s", commitHash, path))
-	return DiffContent{OldContent: oldContent, NewContent: newContent}, nil
-}
-
 func (c *Client) ReadBranchComparisonDiff(
 	ctx context.Context,
 	root string,
@@ -358,6 +361,9 @@ func (c *Client) ReadBranchComparisonDiff(
 ) (DiffContent, error) {
 	if targetBranch == "" || path == "" {
 		return DiffContent{}, apperror.New(apperror.InvalidParams, "targetBranch and path are required")
+	}
+	if err := checkTargetBranch(targetBranch); err != nil {
+		return DiffContent{}, err
 	}
 	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s:%s", targetBranch, path))
 	newContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("HEAD:%s", path))
