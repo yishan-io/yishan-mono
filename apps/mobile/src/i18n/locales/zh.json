@@ -223,7 +223,8 @@
     "filter": {
       "all": "全部",
       "committed": "已提交",
-      "uncommitted": "未提交 · {{count}}"
+      "uncommitted": "未提交 · {{count}}",
+      "commits": "提交 · {{count}}"
     },
     "against": "对比 ",
     "files": "{{count}} 个文件",
@@ -239,9 +240,14 @@
     "totalsLabel": "新增 {{additions}} 行，删除 {{deletions}} 行",
     "backToChanges": "返回变更",
     "back": "变更",
-    "noLineChanges": "没有行级变更（二进制文件、权限变更或重命名）。",
+    "noLineChanges": "没有可显示的行级变更（二进制文件、过大的文件、权限变更或重命名）。",
     "previous": "上一个",
-    "next": "下一个"
+    "next": "下一个",
+    "unchangedLines": "{{lines}} 行未改动",
+    "noNewline": "文件末尾没有换行符",
+    "backToCommit": "返回提交",
+    "noCommits": "目标分支之上没有新的提交。",
+    "emptyCommit": "这个提交没有列出文件（合并提交或空提交）。"
   },
   "agentChat": {
     "turn": {
@@ -450,6 +456,7 @@
     "thinkingLevelUnavailable": "请先更新电脑上的 Yishan，才能在手机上切换思考级别。",
     "tasksUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看任务。",
     "automationsUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看自动化。",
-    "claudeSessionInUse": "这个 Claude Code 会话正在电脑的其他窗口中打开，请先在那里关闭它。"
+    "claudeSessionInUse": "这个 Claude Code 会话正在电脑的其他窗口中打开，请先在那里关闭它。",
+    "commitDiffUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看提交的变更。"
   }
 }
