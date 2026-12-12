@@ -5,6 +5,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/session"
+	"yishan/apps/cli/internal/sidequestion"
 )
 
 func toModelInfo(model provider.ModelInfo) ModelInfo {
@@ -22,9 +23,13 @@ func toCompactionResult(result conversation.CompactionResult) CompactionResult {
 	}
 }
 
+// ysUnsupported are the calls a Yishan agent's session does not serve yet.
+var ysUnsupported = []string{sidequestion.MethodAsk}
+
 func toSnapshot(id string, state session.State) SessionSnapshot {
 	snapshot := SessionSnapshot{
-		Protocol: AgentSessionProtocol, SessionID: id, Agent: AgentYs,
+		Unsupported: ysUnsupported,
+		Protocol:    AgentSessionProtocol, SessionID: id, Agent: AgentYs,
 		CWD: state.CWD, Name: state.Name, SessionFile: state.SessionFile,
 		ThinkingLevel: state.ThinkingLevel, IsStreaming: state.IsStreaming,
 		Queue: PromptQueue{Steering: state.Steering, FollowUp: state.FollowUp},

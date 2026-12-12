@@ -16,6 +16,8 @@ const (
 var (
 	// ErrSideQuestionUnsupported reports a Claude Code too old for side questions.
 	ErrSideQuestionUnsupported = errors.New("this Claude Code version does not support side questions")
+	// ErrSideQuestionInterrupted reports a process that ended before it answered.
+	ErrSideQuestionInterrupted = errors.New("claude ended before it answered the side question")
 	// ErrNoSideAnswer reports a side question the model did not answer; its
 	// wrapper says why, in the CLI's words.
 	ErrNoSideAnswer = errors.New("claude gave no answer")
@@ -81,6 +83,9 @@ func (s *Session) sideQuestionEnded(proc *process) {
 }
 
 func sideQuestionError(err error) error {
+	if errors.Is(err, errProcessExited) {
+		return ErrSideQuestionInterrupted
+	}
 	var refused *controlError
 	if errors.As(err, &refused) {
 		switch refused.code {

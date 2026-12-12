@@ -80,13 +80,18 @@ func newClaudeFixtureAt(t *testing.T, transcript string) *fixture {
 	if err := os.WriteFile(script, []byte(fakeClaudeScript), 0o700); err != nil { //nolint:gosec // test script
 		t.Fatal(err)
 	}
-	f.service.deps.Claude = func(ctx context.Context, launch ClaudeLaunch) (*claudestream.Session, error) {
+	f.service.deps.Claude = claudeScriptLauncher(script, transcript)
+	return f
+}
+
+// claudeScriptLauncher runs sessions on a fake claude script.
+func claudeScriptLauncher(script, transcript string) ClaudeLauncher {
+	return func(ctx context.Context, launch ClaudeLaunch) (*claudestream.Session, error) {
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: launch.SessionID, CWD: launch.CWD, Binary: script, Env: os.Environ(),
 			Transcript: func() (string, error) { return transcript, nil }, UI: launch.UI,
 		})
 	}
-	return f
 }
 
 func (f *fixture) startClaude(t *testing.T, id string) SessionSnapshot {

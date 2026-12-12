@@ -1823,6 +1823,51 @@ export type SetRemoteAccessParams = {
   enabled: boolean;
 };
 
+export type SideQuestion = {
+  id: string;
+  sessionId: string;
+  quote?: SideQuestionQuote;
+  exchanges: SideQuestionExchange[];
+  createdAt: number;
+};
+
+export type SideQuestionActionResult = Record<string, never>;
+
+export type SideQuestionAskParams = {
+  sessionId: string;
+  sideQuestionId?: string;
+  question: string;
+  quote?: SideQuestionQuote;
+};
+
+export type SideQuestionExchange = {
+  id: string;
+  question: string;
+  answer: string;
+  state: string;
+  failure?: string;
+  errorMessage?: string;
+  askedAt: number;
+  finishedAt: number;
+};
+
+export type SideQuestionListParams = {
+  sessionId: string;
+};
+
+export type SideQuestionListResult = {
+  sideQuestions: SideQuestion[];
+};
+
+export type SideQuestionQuote = {
+  text: string;
+  messageId?: string;
+};
+
+export type SideQuestionRefParams = {
+  sideQuestionId: string;
+};
+
 export type SkillDetail = {
   name: string;
   description: string;
@@ -2413,6 +2458,11 @@ export type DaemonMethods = {
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
   "project.upgradeToGit": { params: ProjectRefParams; result: ProjectWithWorkspaces };
+  "sideQuestion.ask": { params: SideQuestionAskParams; result: SideQuestion };
+  "sideQuestion.cancel": { params: SideQuestionRefParams; result: SideQuestionActionResult };
+  "sideQuestion.delete": { params: SideQuestionRefParams; result: SideQuestionActionResult };
+  "sideQuestion.list": { params: SideQuestionListParams; result: SideQuestionListResult };
+  "sideQuestion.retry": { params: SideQuestionRefParams; result: SideQuestion };
   "skill.add": { params: SkillSourceParams; result: AddedResult };
   "skill.detail": { params: SkillNameParams; result: SkillDetail };
   "skill.list": { params: undefined; result: SkillListResult };

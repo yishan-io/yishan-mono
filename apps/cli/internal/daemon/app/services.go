@@ -26,6 +26,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/skillstore"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
+	"yishan/apps/cli/internal/sidequestion"
 	"yishan/apps/cli/internal/subscriptionusage"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
@@ -58,8 +59,10 @@ type services struct {
 	// NativeAgentOff is why the Yishan agent is off; nil when it is on or
 	// was not asked for.
 	NativeAgentOff error
-	Terminals      *terminal.Service
-	Automations    *automation.Service
+	// SideQuestions keeps the questions asked beside agent chats.
+	SideQuestions *sidequestion.Service
+	Terminals     *terminal.Service
+	Automations   *automation.Service
 	// Webhooks keeps this node's webhooks and takes the requests sent to them.
 	Webhooks *webhook.Service
 	// GitHub installs webhooks on GitHub and takes their deliveries.
@@ -106,7 +109,8 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	usageAgent.agent.Store(agent)
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
 	svc.Recent = newRecentSessions(agent, in.Terminals)
-	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)
+	svc.SideQuestions = newSideQuestions(st, in, svc.NativeAgent, lc)
+	linkWorkspaceAgents(svc)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	switches[portsWidgetKey] = in.Terminals.SetPortScanEnabled
 	startPullRequestAutoFix(s, in, st, svc.NativeAgent)
@@ -214,17 +218,34 @@ func claudeOpensInTerminal(st stores) func(context.Context) bool {
 // A closing workspace stops the Yishan agent's sessions there, which also
 // refuses new ones until the close finishes. native is nil when the Yishan
 // agent is off.
-func linkWorkspaceAgents(workspaces *workspacesvc.Service, native *nativeagentsvc.Service) {
+func linkWorkspaceAgents(svc *services) {
+	workspaces, native := svc.Workspaces, svc.NativeAgent
 	workspaces.SetCreateFollowUp(native) // nil (the agent is off) fails task runs
 	if native == nil {
 		return
 	}
 	workspaces.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (workspacesvc.AgentCleanup, error) {
-			return workspaceAgentCleanup{workspaceID: workspaceID, native: native},
-				native.BeginWorkspaceCleanup(ctx, workspaceID)
+			cleanup := workspaceAgentCleanup{
+				workspaceID: workspaceID, native: native, sideQuestions: svc.SideQuestions,
+			}
+			return cleanup, native.BeginWorkspaceCleanup(ctx, workspaceID)
 		},
 	)
+}
+
+// newSideQuestions keeps side questions and lets the agent's open chats answer them.
+func newSideQuestions(
+	st stores, in infra, native *nativeagentsvc.Service, lc *lifecycle,
+) *sidequestion.Service {
+	deps := sidequestion.Deps{Store: st.SideQuestions, Events: in.Events}
+	if native != nil { // a nil service must not become a non-nil interface
+		deps.Chats = native
+	}
+	service := sidequestion.NewService(deps)
+	lc.OnStart("side questions", func() error { return service.Start(context.Background()) })
+	lc.OnStop(service.Shutdown) // registered after the agent, so it stops before the chats
+	return service
 }
 
 func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Service {

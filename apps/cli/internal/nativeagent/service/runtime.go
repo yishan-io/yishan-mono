@@ -7,6 +7,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/sidequestion"
 )
 
 // The agents an agentSession can run.
@@ -32,6 +33,8 @@ type agentRuntime interface {
 	setThinkingLevel(ctx context.Context, level string) (string, error)
 	// compact runs a manual compaction and waits for it.
 	compact(ctx context.Context, instructions string) (CompactionResult, error)
+	// sideQuestion answers without adding to the conversation.
+	sideQuestion(ctx context.Context, question string, earlier []sidequestion.Answered) (string, error)
 }
 
 // runtime returns the session's runtime.

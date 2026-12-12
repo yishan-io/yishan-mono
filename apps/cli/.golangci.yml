@@ -273,6 +273,11 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/automation/sources/github/store
               desc: Inject GitHub webhook storage from daemon.
+        sidequestion-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/sidequestion/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/sidequestion/store
+              desc: Inject side question storage from daemon.
         nativeagent-ownership:
           files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/nativeagent/**']
           deny:

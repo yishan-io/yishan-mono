@@ -7,6 +7,7 @@ import (
 	"yishan/apps/cli/internal/agent/claudestream"
 	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/sidequestion"
 )
 
 // claudeChildUnsupported are the calls a Claude sub-agent's view does not
@@ -14,7 +15,7 @@ import (
 var claudeChildUnsupported = []string{
 	MethodAgentSessionPrompt, MethodAgentSessionAbort, MethodAgentSessionCompact, MethodAgentSessionSetModel,
 	MethodAgentSessionSetThinkingLevel, MethodAgentSessionRename, MethodAgentSessionStartSubagent,
-	MethodAgentSessionContinueSubagent,
+	MethodAgentSessionContinueSubagent, sidequestion.MethodAsk,
 }
 
 // claudeSubagentRuns lists a Claude session's sub-agents as runs.

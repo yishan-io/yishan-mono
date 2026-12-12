@@ -3,21 +3,34 @@ package app
 import (
 	"context"
 
+	"github.com/rs/zerolog/log"
+
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory/index"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
+	"yishan/apps/cli/internal/sidequestion"
 )
 
 // workspaceAgentCleanup is the Yishan agent's cleanup of one closing
 // workspace: whether the close commits or aborts, the workspace takes new
 // sessions again once it finishes.
 type workspaceAgentCleanup struct {
-	workspaceID string
-	native      *nativeagentsvc.Service
+	workspaceID   string
+	native        *nativeagentsvc.Service
+	sideQuestions *sidequestion.Service
 }
 
-func (c workspaceAgentCleanup) Abort()  { c.native.FinishWorkspaceCleanup(c.workspaceID) }
-func (c workspaceAgentCleanup) Commit() { c.native.FinishWorkspaceCleanup(c.workspaceID) }
+// Abort ends a cleanup that did not remove the worktree.
+func (c workspaceAgentCleanup) Abort() { c.native.FinishWorkspaceCleanup(c.workspaceID) }
+
+// Commit also drops the side questions of the workspace's chats: the chats
+// cannot be opened again without the worktree.
+func (c workspaceAgentCleanup) Commit() {
+	c.native.FinishWorkspaceCleanup(c.workspaceID)
+	if err := c.sideQuestions.DeleteWorkspace(context.Background(), c.workspaceID); err != nil {
+		log.Warn().Err(err).Str("workspaceId", c.workspaceID).Msg("delete side questions of a closed workspace")
+	}
+}
 
 // taskContextSource maps Local Task directories to memory index references.
 type taskContextSource struct{ tasks *localtask.Service }
