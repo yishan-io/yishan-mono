@@ -847,8 +847,8 @@
           "noAdmin": "No admin rights"
         },
         "senders": {
-          "label": "GitHub users whose events count",
-          "help": "Events other users cause are ignored, so a stranger's comment cannot start an agent. At least one user; type a login and press Enter."
+          "label": "Who can start automations",
+          "help": "Your gh account by default. What others do on GitHub is ignored; add teammates or bots here if their events should count."
         }
       },
       "webhooks": {

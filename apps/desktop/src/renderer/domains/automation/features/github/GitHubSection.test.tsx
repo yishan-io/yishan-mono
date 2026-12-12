@@ -106,6 +106,8 @@ describe("GitHubSection", () => {
     renderSection();
     const field = await screen.findByLabelText<HTMLInputElement>("settings.eventSources.github.senders.label");
     await screen.findByText("octo");
+    expect(screen.queryByTestId("CancelIcon")).toBeNull();
+    expect(screen.queryByTitle("Clear")).toBeNull();
     fireEvent.keyDown(field, { key: "Backspace" });
     expect(mocked.setSenders).not.toHaveBeenCalled();
 

@@ -19,9 +19,10 @@ export function GitHubSendersField() {
       {({ id }) => (
         <ValuesInput
           id={id}
+          isRequired
           value={setSenders.isPending ? setSenders.variables : logins}
           disabled={!query.data || setSenders.isPending}
-          // Someone must be allowed, so the last user stays.
+          // Someone must be allowed, so the last user stays, also on Backspace.
           onChange={(next) => {
             if (next.length > 0) setSenders.mutate(next);
           }}

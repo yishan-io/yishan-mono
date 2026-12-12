@@ -11,10 +11,21 @@ type Props = {
   /** Shown while there is no value. */
   placeholder?: string;
   maxLength?: number;
+  /** True when the list must keep a value: there is no "clear all", and the last value has no remove button. */
+  isRequired?: boolean;
 };
 
 /** A list of short texts as chips: typed, or picked from `options`. */
-export function ValuesInput({ id, value, onChange, disabled, options = [], placeholder, maxLength }: Props) {
+export function ValuesInput({
+  id,
+  value,
+  onChange,
+  disabled,
+  options = [],
+  placeholder,
+  maxLength,
+  isRequired = false,
+}: Props) {
   const [typed, setTyped] = useState("");
   const change = (values: string[]) => onChange([...new Set(values.map((item) => item.trim()).filter(Boolean))]);
 
@@ -24,6 +35,8 @@ export function ValuesInput({ id, value, onChange, disabled, options = [], place
       multiple
       freeSolo
       filterSelectedOptions
+      disableClearable={isRequired}
+      slotProps={isRequired && value.length === 1 ? { chip: { onDelete: undefined } } : undefined}
       disabled={disabled}
       options={options}
       value={value}
