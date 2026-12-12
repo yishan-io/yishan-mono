@@ -3,6 +3,7 @@ package automationtool
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -149,6 +150,69 @@ func TestCreateUsesTheSessionsProjectTheLocalTimezoneAndTheYishanAgent(t *testin
 	}
 	if _, err := run(t, &fakeBackend{}, "automation_create", `{"name": "x"}`); err == nil {
 		t.Fatal("created without a trigger and an action")
+	}
+}
+
+func TestCreateDelegatesAGitHubEvent(t *testing.T) {
+	backend := &fakeBackend{}
+	if _, err := run(t, backend, "automation_create", `{"name": "Triage",
+		"trigger": {"source": "github", "type": "github.issue.opened", "filters": {"labels": ["bug"]}},
+		"action": {"delegate": {"prompt": "Look at {{event.url}}", "agentKind": "claude"}}}`); err != nil {
+		t.Fatal(err)
+	}
+	trigger, action := backend.created.Trigger, backend.created.Action
+	if trigger.Source != "github" || trigger.Type != "github.issue.opened" || trigger.Filters.Labels[0] != "bug" ||
+		action.Kind != "delegate" || action.Delegate.AgentKind != "claude" {
+		t.Fatalf("created = %+v %+v", trigger, action)
+	}
+	for _, input := range []string{
+		`{"name": "x", "trigger": {"type": "github.pr.opened"}, "action": {"delegate": {"prompt": "y"}}}`,
+		`{"name": "x", "trigger": {"source": "github"}, "action": {}}`,
+	} {
+		if _, err := run(t, &fakeBackend{}, "automation_create", input); err == nil {
+			t.Fatalf("created %s", input)
+		}
+	}
+}
+
+func TestCreateOffersEveryGitHubEvent(t *testing.T) {
+	var schema struct {
+		Properties struct {
+			Trigger struct {
+				Properties struct {
+					Type struct {
+						Enum []string `json:"enum"`
+					} `json:"type"`
+				} `json:"properties"`
+			} `json:"trigger"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(toolschema.Load(schemas, "automation_create"), &schema); err != nil {
+		t.Fatal(err)
+	}
+	known, err := (&automation.Service{}).TriggerTypes(t.Context(), rpc.AutomationTriggerTypesParams{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for _, trigger := range known {
+		if trigger.Source == automation.TriggerGitHub {
+			want = append(want, trigger.Type)
+		}
+	}
+	if got := schema.Properties.Trigger.Properties.Type.Enum; !slices.Equal(got, want) {
+		t.Fatalf("types = %v, want %v", got, want)
+	}
+}
+
+func TestUpdateSendsFiltersAndDelegateSettings(t *testing.T) {
+	backend := &fakeBackend{}
+	if _, err := run(t, backend, "automation_update", `{"automationId": "a1",
+		"trigger": {"filters": {"labels": []}}, "action": {"delegate": {"prompt": "New"}}}`); err != nil {
+		t.Fatal(err)
+	}
+	if backend.updated.Trigger.Filters == nil || backend.updated.Action.Delegate.Prompt != "New" {
+		t.Fatalf("updated = %+v", backend.updated)
 	}
 }
 

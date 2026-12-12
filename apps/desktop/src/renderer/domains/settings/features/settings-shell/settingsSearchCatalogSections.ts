@@ -427,6 +427,14 @@ export const LOCAL_TASK_TEMPLATES_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
 
 export const EVENT_SOURCES_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
+    id: "event-sources-github",
+    tab: "eventSources",
+    icon: LuWebhook,
+    labelKey: "settings.eventSources.github.title",
+    sectionLabelKey: "settings.items.eventSources",
+    keywordKeys: ["settings.eventSources.github.description", "settings.eventSources.github.senders.label"],
+  },
+  {
     id: "event-sources-webhooks",
     tab: "eventSources",
     icon: LuWebhook,

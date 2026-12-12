@@ -115,8 +115,11 @@ func listRows(automations []automationsvc.Automation) output.RenderData {
 		if schedule := item.Trigger.Schedule; schedule != nil {
 			row["trigger"] = schedule.CronExpression + " (" + schedule.Timezone + ")"
 		}
-		if filters := item.Trigger.Filters; filters != nil {
+		if filters := item.Trigger.Filters; filters != nil && item.Trigger.Source == automationsvc.TriggerWebhook {
 			row["trigger"] = fmt.Sprintf("%s (%d)", item.Trigger.Source, len(filters.HookIDs))
+		}
+		if item.Trigger.Source == automationsvc.TriggerGitHub {
+			row["trigger"] = item.Trigger.Type
 		}
 		if item.NextFireAt != nil {
 			row["nextFireAt"] = *item.NextFireAt

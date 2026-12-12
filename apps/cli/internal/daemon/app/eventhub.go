@@ -21,7 +21,7 @@ type localHub struct {
 }
 
 // newEventHub composes the event hub, its sources and, on top, the
-// automation and webhook services. It is built before the Yishan agent, whose
+// automation, webhook and GitHub services. It is built before the Yishan agent, whose
 // automation tools use the service, and started by startEventHub once the
 // agent is.
 func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, error) {
@@ -46,13 +46,19 @@ func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, erro
 	if err != nil {
 		return localHub{}, fmt.Errorf("compose the schedule source: %w", err)
 	}
-	svc.Webhooks = newWebhooks(cfg, st, hub)
+	secrets := newHookSecrets(cfg)
+	svc.Webhooks = newWebhooks(secrets, st, hub)
+	svc.GitHub = newGitHubSource(secrets, in, st, svc.Projects, hub)
 	svc.Automations = automation.NewService(automation.Deps{
 		Store: st.Hub, NodeID: cfg.NodeID, Ingest: hub.Ingest, ScheduleChanged: source.Refresh, Changed: changed,
 		HookExists: svc.Webhooks.Exists,
 		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
 			_, ok, err := svc.Projects.Project(ctx, projectID)
 			return ok, err
+		},
+		GitHubRepo: func(ctx context.Context, projectID string) (string, error) {
+			project, _, err := svc.Projects.Project(ctx, projectID)
+			return gitHubRepoOf(project), err
 		},
 	})
 	return localHub{hub: hub, schedule: source}, nil

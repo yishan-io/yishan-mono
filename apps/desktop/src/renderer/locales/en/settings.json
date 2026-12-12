@@ -831,6 +831,26 @@
     "eventSources": {
       "copy": "Copy {{name}}",
       "copied": "Copied",
+      "github": {
+        "title": "GitHub",
+        "description": "Turn on a repository to let its pull requests, reviews, comments, issues and failed workflow runs start automations. This adds a webhook to the repository on GitHub with your gh login, and needs admin rights there. Turning it off removes the webhook.",
+        "repo": "Repository",
+        "empty": "No project of yours is on GitHub.",
+        "installAgain": "Set up again",
+        "noProject": "No project uses this repository any more.",
+        "starts": "Starts: {{names}}",
+        "state": {
+          "off": "Off",
+          "installing": "Setting up",
+          "active": "On",
+          "failing": "Failing",
+          "noAdmin": "No admin rights"
+        },
+        "senders": {
+          "label": "Who can start automations",
+          "help": "Your gh account by default. What others do on GitHub is ignored; add teammates or bots here if their events should count."
+        }
+      },
       "webhooks": {
         "title": "Webhooks",
         "description": "A webhook is a URL that another service or a script sends signed requests to. An automation with a Webhook trigger starts when one arrives on this computer.",

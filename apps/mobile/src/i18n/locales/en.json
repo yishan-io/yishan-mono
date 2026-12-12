@@ -360,13 +360,24 @@
     },
     "trigger": {
       "schedule": "Schedule",
+      "webhook": "Webhook",
+      "github": "GitHub · {{event}}",
+      "githubEvent": {
+        "prOpened": "Pull request opened",
+        "prMerged": "Pull request merged",
+        "reviewSubmitted": "Review submitted",
+        "reviewComment": "Comment on a pull request's code",
+        "commentCreated": "Comment on a pull request or issue",
+        "issueOpened": "Issue opened",
+        "issueLabeled": "Label added to an issue",
+        "ciFailed": "Workflow run failed"
+      },
       "unsupported": "Other trigger ({{name}})"
     },
     "action": {
       "kind": {
         "agent_run": "Run an agent in the project",
-        "delegate": "Delegate to a new workspace",
-        "notify": "Notify me"
+        "delegate": "Delegate to a new workspace"
       },
       "unsupported": "Other action ({{name}})"
     },
@@ -396,9 +407,7 @@
       "model": "Model",
       "agent": "Agent",
       "command": "Command",
-      "sourceBranch": "Source branch",
-      "notifyTitle": "Notification title",
-      "notifyMessage": "Notification message"
+      "sourceBranch": "Source branch"
     },
     "actions": {
       "pause": "Pause",
@@ -426,7 +435,8 @@
       },
       "skipReason": {
         "still_running": "The previous run was still going.",
-        "inactive": "The automation was paused."
+        "inactive": "The automation was paused.",
+        "own_work": "The event comes from a workspace this automation created."
       },
       "outputPending": "The run is still going; its result shows here when it ends.",
       "noOutput": "The run left no output.",

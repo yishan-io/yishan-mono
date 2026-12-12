@@ -52,6 +52,12 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/automation/sources/webhook.RefParams":         "WebhookRefParams",
 	"yishan/apps/cli/internal/automation/sources/webhook.CreateResult":      "WebhookCreateResult",
 	"yishan/apps/cli/internal/automation/sources/webhook.RecentTypesParams": "WebhookRecentTypesParams",
+
+	// githubHook: the webhooks installed on the user's GitHub repositories.
+	"yishan/apps/cli/internal/automation/sources/github.Repo":       "GitHubHookRepo",
+	"yishan/apps/cli/internal/automation/sources/github.RepoParams": "GitHubHookRepoParams",
+	"yishan/apps/cli/internal/automation/sources/github.Senders":    "GitHubHookSenders",
+
 	// browser: the browser host protocol.
 	"yishan/apps/cli/internal/browser.AttachHostResult": "BrowserAttachHostResult",
 	"yishan/apps/cli/internal/browser.RespondParams":    "BrowserRespondParams",

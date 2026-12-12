@@ -1,11 +1,12 @@
 import type { AutomationAction, AutomationTrigger } from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
-import { TRIGGER_LABEL_KEYS, isActionKind } from "./triggerRules";
+import { SOURCE_LABEL_KEYS, TRIGGER_LABEL_KEYS, isActionKind } from "./triggerRules";
 
-/** The name of a trigger (its event type); a type this app does not know is shown as unsupported. */
+/** The name of a trigger (its event type, for GitHub after its source); a type this app does not know is shown as unsupported. */
 export function triggerTypeLabel(trigger: Pick<AutomationTrigger, "source" | "type">, t: TFunction): string {
   const key = TRIGGER_LABEL_KEYS[trigger.type];
-  return key ? t(key) : t("automation.trigger.unsupported", { name: trigger.type || trigger.source });
+  if (!key) return t("automation.trigger.unsupported", { name: trigger.type || trigger.source });
+  return trigger.source === "github" ? `${t(SOURCE_LABEL_KEYS.github)} · ${t(key)}` : t(key);
 }
 
 /** The name of what an action does; an action kind this app does not know is shown as unsupported. */

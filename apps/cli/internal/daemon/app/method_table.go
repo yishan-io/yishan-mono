@@ -44,6 +44,7 @@ func registerMethods(
 	svc.Analytics.Register(router)
 	svc.Automations.Register(router)
 	svc.Webhooks.Register(router)
+	svc.GitHub.Register(router)
 	svc.Skills.Register(router)
 	svc.Browser.Register(router)
 	svc.ComputerUse.Register(router)

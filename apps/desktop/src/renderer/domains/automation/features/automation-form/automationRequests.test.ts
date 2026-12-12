@@ -45,6 +45,23 @@ describe("toCreateParams", () => {
     });
   });
 
+  it("sends a GitHub trigger with the filters its event can have", () => {
+    const filled = { labels: ["bug"], branches: ["main"], senders: ["octo"], prompt: "Fix it" };
+    const start = draftOf(filled);
+    const draft = { ...start, ...triggerChange(start, { source: "github", type: "github.pr.opened" }) };
+
+    expect(isDraftComplete(draft, "p")).toBe(true);
+    expect(toCreateParams(draft, "p", "n", 5)).toMatchObject({
+      trigger: { source: "github", type: "github.pr.opened", filters: { labels: ["bug"], senders: ["octo"] } },
+      action: { kind: "delegate" },
+    });
+    expect(toCreateParams({ ...draft, triggerType: "github.ci.failed" }, "p", "n", 5)?.trigger).toEqual({
+      source: "github",
+      type: "github.ci.failed",
+      filters: { branches: ["main"], senders: ["octo"] },
+    });
+  });
+
   it("sends nothing for a trigger or action this app does not know", () => {
     expect(toCreateParams(draftOf({ triggerSource: "github", triggerType: "github.pr" }), "p", "n", 5)).toBeNull();
   });

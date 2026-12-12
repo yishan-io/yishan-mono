@@ -20,37 +20,48 @@ func registerFieldFlags(command *cobra.Command) {
 	flags.String("cron", "", "five-field cron schedule, such as \"0 9 * * MON-FRI\"")
 	flags.String("timezone", "", "IANA time zone of the schedule (create: defaults to this machine's)")
 	flags.String("catch-up", "", "missed while the computer was off: none (skip) or latest (run once)")
-	flags.String("prompt", "", "prompt each run sends to a new agent session; may use {{event.occurredAt}}")
+	flags.String("prompt", "", "prompt each run gives an agent; may use event variables such as {{event.url}}")
 	flags.String("agent", "", "agent: ys (default) or claude")
 	flags.String("model", "", "model as provider/id (update: empty goes back to the default)")
-	flags.Int("timeout", 0, "seconds one run may take (default 300)")
+	flags.Int("timeout", 0, "seconds one run may take (default 300); not for --delegate")
+	flags.String("source-branch", "", "branch a delegated workspace starts from (default main)")
+	registerFilterFlags(command)
 }
 
 func (r *runner) newCreateCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:   "create",
-		Short: "Create an automation that runs an agent prompt on a schedule",
+		Short: "Create an automation that starts an agent on a schedule, a GitHub event or a webhook request",
+		Long: `Create an automation that starts an agent.
+
+A schedule runs the prompt in the project's primary workspace, or with
+--delegate in a new workspace. A GitHub event or a webhook request always
+delegates to a new workspace.
+
+GitHub events: github.pr.opened, github.pr.merged, github.pr.review_submitted,
+github.pr.review_comment, github.comment.created, github.issue.opened,
+github.issue.labeled, github.ci.failed. They come from the project's
+repository once it is turned on in the app under Settings, Event Sources.`,
 		Example: `  yishan automation create --name "Weekly deps" --cron "0 9 * * MON" \
-    --prompt "Check for dependency updates and report them."`,
+    --prompt "Check for dependency updates and report them."
+  yishan automation create --name "Fix CI" --trigger github.ci.failed --branch main \
+    --agent claude --prompt "Find out why {{event.url}} failed and fix it."`,
 		Args: cobra.NoArgs,
 		RunE: r.runCreate,
 	}
-	command.Flags().String("project-id", "", "project ID (defaults to YISHAN_PROJECT_ID)")
-	registerFieldFlags(command)
+	registerCreateFlags(command)
 	return command
 }
 
+func registerCreateFlags(command *cobra.Command) {
+	command.Flags().String("project-id", "", "project ID (defaults to YISHAN_PROJECT_ID)")
+	command.Flags().String("trigger", "", "schedule (default), webhook or a GitHub event such as github.pr.opened")
+	command.Flags().Bool("delegate", false, "hand the prompt to an agent in a new workspace")
+	registerFieldFlags(command)
+}
+
 func (r *runner) runCreate(command *cobra.Command, _ []string) error {
-	values, err := cmdutil.FlagStrings(command, "project-id", "name", "cron", "timezone", "catch-up", "prompt",
-		"agent", "model")
-	if err != nil {
-		return err
-	}
-	timeout, err := command.Flags().GetInt("timeout")
-	if err != nil {
-		return err
-	}
-	req, err := createParams(values, timeout)
+	req, err := createParams(command)
 	if err != nil {
 		return err
 	}
@@ -63,97 +74,74 @@ func (r *runner) runCreate(command *cobra.Command, _ []string) error {
 	})
 }
 
-func createParams(values map[string]string, timeout int) (rpc.AutomationCreateParams, error) {
-	projectID := values["project-id"]
-	if projectID == "" {
-		projectID = strings.TrimSpace(os.Getenv(cmdutil.ProjectIDEnvKey))
+func createParams(command *cobra.Command) (rpc.AutomationCreateParams, error) {
+	values, err := cmdutil.FlagStrings(command, "project-id", "name", "trigger", "cron", "timezone", "catch-up",
+		"prompt")
+	if err != nil {
+		return rpc.AutomationCreateParams{}, err
 	}
-	for _, required := range []string{"name", "cron", "prompt"} {
+	for _, required := range []string{"name", "prompt"} {
 		if values[required] == "" {
 			return rpc.AutomationCreateParams{}, cmdutil.NewUsageError("--%s is required", required)
 		}
 	}
+	projectID := values["project-id"]
+	if projectID == "" {
+		projectID = strings.TrimSpace(os.Getenv(cmdutil.ProjectIDEnvKey))
+	}
 	if projectID == "" {
 		return rpc.AutomationCreateParams{}, cmdutil.NewUsageError("pass --project-id or set YISHAN_PROJECT_ID")
 	}
-	timezone := values["timezone"]
-	if timezone == "" {
-		timezone = automationsvc.LocalTimezone()
+	var filters *rpc.AutomationTriggerFilters
+	var given rpc.AutomationTriggerFilters
+	if isSet, err := setFilters(command, &given); err != nil {
+		return rpc.AutomationCreateParams{}, err
+	} else if isSet {
+		filters = &given
 	}
-	agent := &rpc.AutomationAgentRun{AgentKind: values["agent"], Prompt: values["prompt"], TimeoutSeconds: timeout}
-	if values["model"] != "" {
-		agent.Model = new(values["model"])
-	}
-	return rpc.AutomationCreateParams{
-		ProjectID: projectID, Name: values["name"],
-		Trigger: rpc.AutomationTriggerInput{Source: automationsvc.TriggerSchedule, Schedule: &rpc.AutomationSchedule{
-			CronExpression: values["cron"], Timezone: timezone, CatchUp: values["catch-up"],
-		}},
-		Action: rpc.AutomationActionInput{Kind: automationsvc.ActionAgentRun, AgentRun: agent},
-	}, nil
-}
-
-func (r *runner) newUpdateCommand() *cobra.Command {
-	command := &cobra.Command{
-		Use:     "update <id>",
-		Short:   "Change an automation; only the flags given change",
-		Example: `  yishan automation update <id> --cron "0 8 * * *" --model ""`,
-		Args:    cobra.ExactArgs(1),
-		RunE:    r.runUpdate,
-	}
-	registerFieldFlags(command)
-	return command
-}
-
-func (r *runner) runUpdate(command *cobra.Command, args []string) error {
-	req, err := updateParams(command, args[0])
+	trigger, err := triggerOf(values["trigger"], rpc.AutomationSchedule{
+		CronExpression: values["cron"], Timezone: values["timezone"], CatchUp: values["catch-up"],
+	}, filters)
 	if err != nil {
-		return err
+		return rpc.AutomationCreateParams{}, err
 	}
-	return r.withBackend(func(ctx context.Context, backend backend) error {
-		updated, err := backend.Update(ctx, req)
-		if err != nil {
-			return err
-		}
-		return output.PrintAny(updated)
-	})
+	action, err := actionOf(command, trigger.Source)
+	return rpc.AutomationCreateParams{
+		ProjectID: projectID, Name: values["name"], Trigger: trigger, Action: action,
+	}, err
 }
 
-// updateParams sets the fields of the flags the user gave.
-func updateParams(command *cobra.Command, automationID string) (rpc.AutomationUpdateParams, error) {
-	count := 0
-	changed := func(name string) *string {
-		if !command.Flags().Changed(name) {
-			return nil
+// actionOf builds a new automation's action. An event from outside always
+// delegates; a schedule does with --delegate.
+func actionOf(command *cobra.Command, triggerSource string) (rpc.AutomationActionInput, error) {
+	isDelegate, err := command.Flags().GetBool("delegate")
+	if err != nil {
+		return rpc.AutomationActionInput{}, err
+	}
+	values, err := cmdutil.FlagStrings(command, "prompt", "agent", "model", "source-branch")
+	if err != nil {
+		return rpc.AutomationActionInput{}, err
+	}
+	timeout, err := command.Flags().GetInt("timeout")
+	if err != nil {
+		return rpc.AutomationActionInput{}, err
+	}
+	var model *string
+	if values["model"] != "" {
+		model = new(values["model"])
+	}
+	if isDelegate || triggerSource != automationsvc.TriggerSchedule {
+		if timeout != 0 {
+			return rpc.AutomationActionInput{}, cmdutil.NewUsageError("--timeout is not for a delegated prompt")
 		}
-		count++
-		value, _ := cmdutil.FlagString(command, name)
-		return &value
+		return rpc.AutomationActionInput{Kind: automationsvc.ActionDelegate, Delegate: &rpc.AutomationDelegate{
+			AgentKind: values["agent"], Prompt: values["prompt"], Model: model, SourceBranch: values["source-branch"],
+		}}, nil
 	}
-	schedule := rpc.AutomationSchedulePatch{
-		CronExpression: changed("cron"), Timezone: changed("timezone"), CatchUp: changed("catch-up"),
+	if values["source-branch"] != "" {
+		return rpc.AutomationActionInput{}, cmdutil.NewUsageError("--source-branch needs --delegate")
 	}
-	scheduled := count > 0
-	agent := rpc.AutomationAgentRunPatch{AgentKind: changed("agent"), Prompt: changed("prompt")}
-	if model := changed("model"); model != nil {
-		agent.Model = rpc.OptionalNullable{Set: true, Value: model}
-	}
-	if command.Flags().Changed("timeout") {
-		count++
-		timeout, _ := command.Flags().GetInt("timeout")
-		agent.TimeoutSeconds = &timeout
-	}
-	req := rpc.AutomationUpdateParams{AutomationID: automationID, Name: changed("name")}
-	// Only the settings given: an automation started by a webhook has no
-	// schedule, and one that delegates has no agent run.
-	if scheduled {
-		req.Trigger = &rpc.AutomationTriggerPatch{Schedule: &schedule}
-	}
-	if agent != (rpc.AutomationAgentRunPatch{}) {
-		req.Action = &rpc.AutomationActionPatch{AgentRun: &agent}
-	}
-	if count == 0 {
-		return req, cmdutil.NewUsageError("nothing to change; pass the flags of the fields to change")
-	}
-	return req, nil
+	return rpc.AutomationActionInput{Kind: automationsvc.ActionAgentRun, AgentRun: &rpc.AutomationAgentRun{
+		AgentKind: values["agent"], Prompt: values["prompt"], Model: model, TimeoutSeconds: timeout,
+	}}, nil
 }

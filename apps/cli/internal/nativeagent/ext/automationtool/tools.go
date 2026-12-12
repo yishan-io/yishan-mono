@@ -75,20 +75,47 @@ func (t tools) runCreate(ctx context.Context, raw json.RawMessage) (extension.Ag
 	if in.ProjectID, err = t.project(in.ProjectID); err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	if in.Trigger.Schedule == nil || in.Action.AgentRun == nil {
-		return extension.AgentToolResult{}, errors.New("pass trigger.schedule and action.agentRun")
+	in.NodeID = ""
+	if err := t.completeTrigger(&in.Trigger); err != nil {
+		return extension.AgentToolResult{}, err
 	}
-	in.NodeID, in.Trigger.Source, in.Action.Kind = "", automation.TriggerSchedule, automation.ActionAgentRun
-	if in.Trigger.Schedule.Timezone == "" {
-		in.Trigger.Schedule.Timezone = t.timezone()
+	if err := completeAction(&in.Action); err != nil {
+		return extension.AgentToolResult{}, err
 	}
-	// Runs use the Yishan agent and never a shell command an agent wrote.
-	in.Action.AgentRun.AgentKind, in.Action.AgentRun.Command = "", nil
 	created, err := t.backend.Create(ctx, in)
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
 	return automationResult(created)
+}
+
+// completeTrigger names the source of a schedule, which a call may leave out,
+// and gives the schedule this machine's time zone.
+func (t tools) completeTrigger(trigger *rpc.AutomationTriggerInput) error {
+	if trigger.Source == "" && trigger.Schedule != nil {
+		trigger.Source = automation.TriggerSchedule
+	}
+	if trigger.Source == "" {
+		return errors.New("pass trigger.schedule, or trigger.source with its type and filters")
+	}
+	if trigger.Schedule != nil && trigger.Schedule.Timezone == "" {
+		trigger.Schedule.Timezone = t.timezone()
+	}
+	return nil
+}
+
+// completeAction names the kind of the action by its settings.
+func completeAction(action *rpc.AutomationActionInput) error {
+	if (action.AgentRun == nil) == (action.Delegate == nil) {
+		return errors.New("pass either action.agentRun or action.delegate")
+	}
+	action.Kind = automation.ActionDelegate
+	if action.AgentRun != nil {
+		action.Kind = automation.ActionAgentRun
+		// Runs use the Yishan agent and never a shell command an agent wrote.
+		action.AgentRun.AgentKind, action.AgentRun.Command = "", nil
+	}
+	return nil
 }
 
 func (t tools) runUpdate(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
@@ -104,6 +131,9 @@ func (t tools) runUpdate(ctx context.Context, raw json.RawMessage) (extension.Ag
 			automation.StatusActive, automation.StatusPaused)
 	}
 	in.NodeID = nil
+	if in.Action != nil {
+		in.Action.Kind = nil
+	}
 	if agent := agentPatch(in.AutomationUpdateParams); agent != nil {
 		agent.AgentKind, agent.Command = nil, rpc.OptionalNullable{}
 	}
@@ -136,6 +166,9 @@ func agentPatch(p rpc.AutomationUpdateParams) *rpc.AutomationAgentRunPatch {
 
 func changesDefinition(p rpc.AutomationUpdateParams) bool {
 	if p.Name != nil {
+		return true
+	}
+	if (p.Trigger != nil && p.Trigger.Filters != nil) || (p.Action != nil && p.Action.Delegate != nil) {
 		return true
 	}
 	if p.Trigger != nil && p.Trigger.Schedule != nil {
@@ -237,7 +270,7 @@ func decode[T any](raw json.RawMessage) (T, error) {
 func automationResult(found automation.Automation) (extension.AgentToolResult, error) {
 	details := map[string]any{
 		"automationId": found.ID, "automationName": found.Name, "status": found.Status,
-		"trigger": found.Trigger.Source,
+		"trigger": found.Trigger.Source, "triggerType": found.Trigger.Type,
 	}
 	if schedule := found.Trigger.Schedule; schedule != nil {
 		details["cronExpression"], details["timezone"] = schedule.CronExpression, schedule.Timezone

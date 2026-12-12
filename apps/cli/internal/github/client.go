@@ -82,6 +82,14 @@ func (c *Client) ghCommand(ctx context.Context, cwd string, args ...string) (str
 // ghRun runs gh in cwd and returns its stdout and stderr apart, with the
 // process error. A missing gh binary is errGHNotInstalled.
 func (c *Client) ghRun(ctx context.Context, cwd string, args ...string) ([]byte, []byte, error) {
+	return c.ghRunWithInput(ctx, cwd, nil, args...)
+}
+
+// ghRunWithInput is ghRun with input on gh's stdin. Secrets go in this way:
+// other processes can see the arguments.
+func (c *Client) ghRunWithInput(
+	ctx context.Context, cwd string, input []byte, args ...string,
+) ([]byte, []byte, error) {
 	ghPath, env := c.resolveGH()
 	if ghPath == "" {
 		return nil, nil, errGHNotInstalled
@@ -89,6 +97,9 @@ func (c *Client) ghRun(ctx context.Context, cwd string, args ...string) ([]byte,
 	cmd := exec.CommandContext(ctx, ghPath, args...)
 	cmd.Dir = cwd
 	cmd.Env = env
+	if input != nil {
+		cmd.Stdin = bytes.NewReader(input)
+	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

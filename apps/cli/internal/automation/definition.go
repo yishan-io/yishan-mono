@@ -9,9 +9,6 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/automation/actions/delegation"
 	"yishan/apps/cli/internal/automation/actions/runagent"
-	"yishan/apps/cli/internal/automation/sources/schedule"
-	"yishan/apps/cli/internal/automation/sources/webhook"
-	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -25,7 +22,6 @@ const (
 	maxTimezoneLength = 120
 	maxBranchLength   = 200
 	maxTimeoutSeconds = 24 * 60 * 60
-	maxFilterValues   = 20
 )
 
 // definition holds the user-editable fields of an automation: its name,
@@ -40,7 +36,7 @@ type definition struct {
 func definitionOf(req rpc.AutomationCreateParams) definition {
 	d := definition{
 		Name:    req.Name,
-		Trigger: Trigger{Source: req.Trigger.Source, Filters: req.Trigger.Filters},
+		Trigger: Trigger{Source: req.Trigger.Source, Type: req.Trigger.Type, Filters: req.Trigger.Filters},
 		Action:  Action{Kind: req.Action.Kind, Delegate: req.Action.Delegate},
 	}
 	if in := req.Trigger.Schedule; in != nil {
@@ -174,80 +170,6 @@ func (d definition) normalize() (definition, error) {
 	}
 	d.Trigger, d.Action = trigger, action
 	return d, nil
-}
-
-func normalizeTrigger(trigger Trigger) (Trigger, error) {
-	switch trigger.Source {
-	case TriggerSchedule:
-		if trigger.Schedule == nil {
-			return trigger, fmt.Errorf("a %q trigger needs trigger.schedule", TriggerSchedule)
-		}
-		next, err := normalizeSchedule(*trigger.Schedule)
-		return Trigger{Source: TriggerSchedule, Type: eventhub.TypeScheduleDue, Schedule: &next}, err
-	case TriggerWebhook:
-		filters, err := normalizeHookFilters(trigger.Filters)
-		return Trigger{Source: TriggerWebhook, Type: webhook.Type, Filters: filters}, err
-	}
-	return trigger, fmt.Errorf("trigger.source must be %q or %q", TriggerSchedule, TriggerWebhook)
-}
-
-// normalizeHookFilters drops repeated values and requires at least one webhook.
-func normalizeHookFilters(in *rpc.AutomationTriggerFilters) (*rpc.AutomationTriggerFilters, error) {
-	if in == nil || len(in.HookIDs) == 0 {
-		return nil, fmt.Errorf("a %q trigger needs trigger.filters.hookIds", TriggerWebhook)
-	}
-	ids, err := filterValues("hookIds", in.HookIDs)
-	if err != nil {
-		return nil, err
-	}
-	types, err := filterValues("eventTypes", in.EventTypes)
-	if err != nil {
-		return nil, err
-	}
-	return &rpc.AutomationTriggerFilters{HookIDs: ids, EventTypes: types}, nil
-}
-
-// filterValues trims the values of one filter, drops repeated ones and checks
-// their number and length.
-func filterValues(name string, in []string) ([]string, error) {
-	values := make([]string, 0, len(in))
-	for _, value := range in {
-		value = strings.TrimSpace(value)
-		if value == "" {
-			return nil, fmt.Errorf("trigger.filters.%s must not contain an empty value", name)
-		}
-		if err := checkLength("trigger.filters."+name, value, webhook.MaxEventTypeLength); err != nil {
-			return nil, err
-		}
-		if !slices.Contains(values, value) {
-			values = append(values, value)
-		}
-	}
-	if len(values) > maxFilterValues {
-		return nil, fmt.Errorf("trigger.filters.%s takes at most %d values", name, maxFilterValues)
-	}
-	return values, nil
-}
-
-func normalizeSchedule(in Schedule) (Schedule, error) {
-	in.CronExpression, in.Timezone = strings.TrimSpace(in.CronExpression), strings.TrimSpace(in.Timezone)
-	if in.Timezone == "" {
-		in.Timezone = "UTC"
-	}
-	if in.CatchUp == "" {
-		in.CatchUp = schedule.CatchUpNone
-	}
-	if err := checkLength("cronExpression", in.CronExpression, maxCronLength); err != nil {
-		return in, err
-	}
-	if err := checkLength("timezone", in.Timezone, maxTimezoneLength); err != nil {
-		return in, err
-	}
-	if in.CatchUp != schedule.CatchUpNone && in.CatchUp != schedule.CatchUpLatest {
-		return in, fmt.Errorf("catchUp must be %q or %q", schedule.CatchUpNone, schedule.CatchUpLatest)
-	}
-	_, err := schedule.NextRunAt(in.CronExpression, in.Timezone, time.Now())
-	return in, err
 }
 
 func normalizeAction(action Action) (Action, error) {

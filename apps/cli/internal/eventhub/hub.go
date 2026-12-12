@@ -3,6 +3,7 @@ package eventhub
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -20,23 +21,13 @@ const errorCodeNoAction = "ACTION_UNAVAILABLE"
 // inside the ingest transaction, so it must only look at its arguments.
 type FilterFunc func(rule Rule, event Event) (bool, error)
 
-// Activity is what a rule did for an event's subject before the event.
-type Activity struct {
-	// Busy reports a pending or running run.
-	Busy bool
-	// ShortRuns and LongRuns count the runs of the event's source created
-	// within the loop guard's windows; skipped runs are not counted.
-	ShortRuns, LongRuns int
-}
-
 // Planner decides which matched rules get a run, and builds it.
 type Planner struct {
 	// Matches applies a rule's filters; a rule it refuses gets no run.
 	Matches func(rule Rule) bool
-	// ShortSince and LongSince start the windows Activity counts runs in.
-	ShortSince, LongSince time.Time
-	// Plan builds the run of a rule.
-	Plan func(rule Rule, activity Activity) Run
+	// Plan builds the run of a rule. isBusy reports that the rule has a
+	// pending or running run for the event's subject.
+	Plan func(rule Rule, isBusy bool) Run
 }
 
 // Store persists events, rules and runs.
@@ -121,9 +112,8 @@ func (h *Hub) Ingest(ctx context.Context, event Event) (Ingested, error) {
 		event.OccurredAt = event.ReceivedAt
 	}
 	inserted, runs, err := h.deps.Store.Ingest(ctx, event, Planner{
-		Matches:    func(rule Rule) bool { return h.matches(rule, event) },
-		ShortSince: now.Add(-loopGuardShortWindow), LongSince: now.Add(-loopGuardLongWindow),
-		Plan: func(rule Rule, activity Activity) Run { return newRun(rule, event, activity, now) },
+		Matches: func(rule Rule) bool { return h.matches(rule, event) },
+		Plan:    func(rule Rule, isBusy bool) Run { return newRun(rule, event, isBusy, now) },
 	})
 	if err != nil || !inserted {
 		return Ingested{Duplicate: err == nil}, err
@@ -137,11 +127,17 @@ func (h *Hub) Ingest(ctx context.Context, event Event) (Ingested, error) {
 	return Ingested{Runs: runs}, nil
 }
 
-// matches applies the filters of rule, unless event is addressed to it.
-// Filters that cannot be read match nothing.
+// matches checks the project and applies the filters of rule, unless event is
+// addressed to it. Filters that cannot be read match nothing.
 func (h *Hub) matches(rule Rule, event Event) bool {
+	if event.RuleID != "" {
+		return true
+	}
+	if len(event.ProjectIDs) > 0 && !slices.Contains(event.ProjectIDs, rule.ProjectID) {
+		return false
+	}
 	filter := h.deps.Filters[event.Source]
-	if filter == nil || event.RuleID != "" {
+	if filter == nil {
 		return true
 	}
 	matched, err := filter(rule, event)
@@ -152,8 +148,8 @@ func (h *Hub) matches(rule Rule, event Event) bool {
 	return matched
 }
 
-func newRun(rule Rule, event Event, activity Activity, now time.Time) Run {
-	status, reason := decide(rule, event, activity)
+func newRun(rule Rule, event Event, isBusy bool, now time.Time) Run {
+	status, reason := decide(rule, event, isBusy)
 	run := Run{
 		ID: uuid.Must(uuid.NewV7()).String(), RuleID: rule.ID, EventID: event.ID,
 		ProjectID: rule.ProjectID, NodeID: rule.NodeID, Subject: event.Subject, Status: status,

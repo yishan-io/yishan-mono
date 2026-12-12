@@ -10,6 +10,7 @@ import { describeCronExpression } from "../../schedule/scheduleDisplay";
 import { triggerTypeLabel } from "../../triggers/triggerDisplay";
 import { ActionSummaryFields } from "./ActionSummaryFields";
 import { FieldRow } from "./FieldRow";
+import { GitHubFilterRows } from "./GitHubFilterRows";
 import { WebhookFilterRows } from "./WebhookFilterRows";
 
 type Props = {
@@ -34,7 +35,7 @@ function formatOptionalDate(isoDate: string | null): string {
 export function AutomationFields({ automation }: Props) {
   const { t } = useTranslation();
   const project = useProject(automation.projectId);
-  const { schedule, filters } = automation.trigger;
+  const { source, schedule, filters } = automation.trigger;
   return (
     <Box sx={{ height: "100%", overflow: "auto", px: 2.5, py: 1.5 }}>
       <Stack divider={<Divider sx={{ borderStyle: "dashed" }} />}>
@@ -81,7 +82,8 @@ export function AutomationFields({ automation }: Props) {
           </>
         ) : null}
 
-        {filters ? <WebhookFilterRows filters={filters} /> : null}
+        {source === "webhook" && filters ? <WebhookFilterRows filters={filters} /> : null}
+        {source === "github" ? <GitHubFilterRows automation={automation} /> : null}
 
         <ActionSummaryFields action={automation.action} />
 

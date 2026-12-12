@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"testing"
-	"time"
 
 	"yishan/apps/cli/internal/eventhub"
 )
@@ -17,18 +16,15 @@ func (instantAction) Run(context.Context, eventhub.Rule, eventhub.Run) eventhub.
 	return eventhub.Result{Status: eventhub.RunSucceeded}
 }
 
-// guardHub is a test hub with a settable clock and a filter: the rule named
-// "refuse" matches nothing and the filters of "unreadable" cannot be read.
-type guardHub struct {
-	*testHub
-	now time.Time
-}
+// guardHub is a test hub with a filter: the rule named "refuse" matches
+// nothing and the filters of "unreadable" cannot be read.
+type guardHub struct{ *testHub }
 
 func newGuardHub(t *testing.T) *guardHub {
 	t.Helper()
-	h := &guardHub{testHub: newTestHub(t), now: time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC)}
+	h := &guardHub{testHub: newTestHub(t)}
 	h.hub = eventhub.New(eventhub.Deps{
-		Store: h.store, NodeID: "node-1", Now: func() time.Time { return h.now },
+		Store: h.store, NodeID: "node-1",
 		Actions: map[string]eventhub.Action{testAction: instantAction{}},
 		Filters: map[string]eventhub.FilterFunc{
 			"pr": func(rule eventhub.Rule, _ eventhub.Event) (bool, error) {
@@ -68,49 +64,33 @@ func TestIngest_AppliesFiltersToEventsForEveryRule(t *testing.T) {
 	}
 }
 
-func TestIngest_LoopGuardLimitsRunsPerRuleAndSubject(t *testing.T) {
+func TestIngest_RunsEveryOutsideEventOfASubject(t *testing.T) {
 	h := newGuardHub(t)
 	h.rule(t, "rule", eventhub.StatusActive, testAction)
-	const guarded = eventhub.RunSkipped + ":" + eventhub.SkipLoopGuard
-	start := h.now
-	for i, step := range []struct {
-		after   time.Duration
-		subject string
-		want    string
-	}{
-		{0, "a", eventhub.RunPending},
-		{time.Minute, "a", guarded},
-		{time.Minute, "b", eventhub.RunPending}, // another subject
-		{10 * time.Minute, "a", eventhub.RunPending},
-		{20 * time.Minute, "a", eventhub.RunPending},
-		{30 * time.Minute, "a", eventhub.RunPending},
-		{40 * time.Minute, "a", eventhub.RunPending}, // the fifth of the day
-		{60 * time.Minute, "a", guarded},
-		{24 * time.Hour, "a", eventhub.RunPending}, // the first one has left the window
-	} {
-		h.now = start.Add(step.after)
-		event := eventhub.Event{Subject: step.subject, DedupeKey: fmt.Sprintf("event-%d", i)}
-		if got := h.send(t, event); got != step.want {
-			t.Fatalf("event %d on %s after %s = %s, want %s", i, step.subject, step.after, got, step.want)
+	for i := range 12 {
+		event := eventhub.Event{Subject: "a", DedupeKey: fmt.Sprintf("event-%d", i)}
+		if got := h.send(t, event); got != eventhub.RunPending {
+			t.Fatalf("event %d = %s, want pending", i, got)
 		}
 	}
 }
 
-func TestIngest_LoopGuardLeavesAddressedEventsAlone(t *testing.T) {
+func TestIngest_ARuleSkipsItsOwnWork(t *testing.T) {
 	h := newGuardHub(t)
 	h.rule(t, "rule", eventhub.StatusActive, testAction)
-	for i, source := range []string{eventhub.SourceTest, eventhub.SourceManual, eventhub.SourceSchedule} {
-		for attempt := range 2 {
-			event := eventhub.Event{
-				Source: source, Type: "x", Subject: "s", RuleID: "rule", DedupeKey: fmt.Sprintf("%d-%d", i, attempt),
-			}
-			if got := h.send(t, event); got != eventhub.RunPending {
-				t.Fatalf("%s event %d = %s, want pending", source, attempt, got)
-			}
-		}
+	own := eventhub.Event{Subject: "a", DedupeKey: "own", OriginRuleIDs: []string{"rule"}}
+	if got, want := h.send(t, own), eventhub.RunSkipped+":"+eventhub.SkipOwnWork; got != want {
+		t.Fatalf("own work = %s, want %s", got, want)
 	}
-	// Runs a person asked for do not use up the rule's own budget.
-	if got := h.send(t, eventhub.Event{Subject: "s", DedupeKey: "outside"}); got != eventhub.RunPending {
-		t.Fatalf("outside event after manual runs = %s, want pending", got)
+}
+
+func TestIngest_LimitsAnEventToItsProjects(t *testing.T) {
+	h := newGuardHub(t)
+	h.rule(t, "rule", eventhub.StatusActive, testAction) // of project-1
+	for project, want := range map[string]int{"project-1": 1, "project-2": 0} {
+		runs := h.ingest(t, eventhub.Event{Subject: "s", DedupeKey: project, ProjectIDs: []string{project}})
+		if len(runs) != want {
+			t.Errorf("an event of %s started %d runs, want %d", project, len(runs), want)
+		}
 	}
 }

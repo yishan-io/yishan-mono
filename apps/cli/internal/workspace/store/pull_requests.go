@@ -75,6 +75,31 @@ func (store *PullRequests) ListPRsByWorkspace(
 	return scanWorkspacePullRequests(rows)
 }
 
+// WorkspacesOfPR returns the ids of the workspaces a pull request of
+// nameWithOwner was recorded for, whatever the case of the repository's name.
+func (store *PullRequests) WorkspacesOfPR(
+	ctx context.Context, nameWithOwner string, number int,
+) ([]string, error) {
+	rows, err := store.database.QueryContext(ctx, `SELECT DISTINCT workspace_id FROM workspace_pull_requests
+		WHERE name_with_owner = ? COLLATE NOCASE AND pr_id = ?`, nameWithOwner, strconv.Itoa(number))
+	if err != nil {
+		return nil, fmt.Errorf("find the workspaces of a pull request: %w", err)
+	}
+	defer rows.Close()
+	workspaceIDs := make([]string, 0)
+	for rows.Next() {
+		var workspaceID string
+		if err := rows.Scan(&workspaceID); err != nil {
+			return nil, fmt.Errorf("scan the workspace of a pull request: %w", err)
+		}
+		workspaceIDs = append(workspaceIDs, workspaceID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate the workspaces of a pull request: %w", err)
+	}
+	return workspaceIDs, nil
+}
+
 // ResolvePR records that a pull request is no longer active.
 func (store *PullRequests) ResolvePR(
 	ctx context.Context, workspaceID string, nameWithOwner string, pullRequestID string,

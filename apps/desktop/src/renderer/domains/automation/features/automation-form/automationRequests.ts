@@ -6,7 +6,7 @@ import type {
   AutomationUpdateParams,
 } from "@yishan-io/core/daemon/generated";
 import { parseTimeoutMinutes } from "../../schedule/scheduleRules";
-import { type ActionKind, isActionKind, isKnownTrigger } from "../../triggers/triggerRules";
+import { type ActionKind, githubFiltersOf, isActionKind, isKnownTrigger } from "../../triggers/triggerRules";
 import type { AutomationDraft } from "./automationDraft";
 
 function scheduleOf(draft: AutomationDraft) {
@@ -20,9 +20,10 @@ function scheduleOf(draft: AutomationDraft) {
 /** The trigger a draft sets up; undefined for a trigger this app does not know (it cannot be sent). */
 export function triggerOf(draft: AutomationDraft): AutomationTriggerInput | undefined {
   if (!isKnownTrigger(draft.triggerSource, draft.triggerType)) return undefined;
-  return draft.triggerSource === "webhook"
-    ? { source: draft.triggerSource, filters: { hookIds: draft.hookIds, eventTypes: draft.eventTypes } }
-    : { source: draft.triggerSource, schedule: scheduleOf(draft) };
+  const { triggerSource: source, triggerType: type, hookIds, eventTypes } = draft;
+  if (source === "webhook") return { source, filters: { hookIds, eventTypes } };
+  if (source !== "github") return { source, schedule: scheduleOf(draft) };
+  return { source, type, filters: Object.fromEntries(githubFiltersOf(type).map((name) => [name, draft[name]])) };
 }
 
 /** The settings of the draft's action, as the daemon takes them; the agent run is a full field set. */

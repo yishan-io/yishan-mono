@@ -14,6 +14,7 @@ import (
 	"yishan/apps/cli/internal/agent/recent"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/automation"
+	githubsource "yishan/apps/cli/internal/automation/sources/github"
 	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/browser"
 	"yishan/apps/cli/internal/computeruse"
@@ -61,6 +62,8 @@ type services struct {
 	Automations    *automation.Service
 	// Webhooks keeps this node's webhooks and takes the requests sent to them.
 	Webhooks *webhook.Service
+	// GitHub installs webhooks on GitHub and takes their deliveries.
+	GitHub *githubsource.Service
 	// Browser runs agents' browser requests on the desktop app's tabs.
 	Browser *browser.Service
 	// ComputerUse installs open-computer-use; nil without a tools dir.

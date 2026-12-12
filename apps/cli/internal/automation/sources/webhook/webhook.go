@@ -49,8 +49,7 @@ func ParseFilters(raw json.RawMessage) (Filters, error) {
 
 // subjectOf is the subject of one delivery to a webhook. A generic webhook
 // cannot tell whether two requests are about the same thing, so each is its
-// own subject: the hub's per-subject policies (skip while running, the loop
-// guard) never drop a request because of another one.
+// own subject.
 func subjectOf(webhookID, delivery string) string {
 	return webhookID + "/" + delivery
 }

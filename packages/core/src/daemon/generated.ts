@@ -616,10 +616,15 @@ export type AutomationTrigger = {
 export type AutomationTriggerFilters = {
   hookIds?: string[];
   eventTypes?: string[];
+  repos?: string[];
+  labels?: string[];
+  branches?: string[];
+  senders?: string[];
 };
 
 export type AutomationTriggerInput = {
   source: string;
+  type?: string;
   schedule?: AutomationSchedule;
   filters?: AutomationTriggerFilters;
 };
@@ -944,6 +949,21 @@ export type GitDiffContent = {
   oldContent: string;
   newContent: string;
   shouldSkipDecorations?: boolean;
+};
+
+export type GitHubHookRepo = {
+  repo: string;
+  projectIds: string[];
+  state: string;
+  error: string;
+};
+
+export type GitHubHookRepoParams = {
+  repo: string;
+};
+
+export type GitHubHookSenders = {
+  logins: string[];
 };
 
 export type GitHubStatus = {
@@ -2331,6 +2351,11 @@ export type DaemonMethods = {
   "git.revert": { params: GitPathsParams; result: GitRevertResult };
   "git.track": { params: GitPathsParams; result: GitTrackResult };
   "git.unstage": { params: GitPathsParams; result: GitUnstageResult };
+  "githubHook.getSenders": { params: undefined; result: GitHubHookSenders };
+  "githubHook.install": { params: GitHubHookRepoParams; result: GitHubHookRepo };
+  "githubHook.list": { params: undefined; result: GitHubHookRepo[] };
+  "githubHook.remove": { params: GitHubHookRepoParams; result: OKResult };
+  "githubHook.setSenders": { params: GitHubHookSenders; result: GitHubHookSenders };
   "list": { params: undefined; result: Workspace[] };
   "localTask.appendNote": { params: LocalTaskAppendNoteParams; result: LocalTaskDocumentWriteResult };
   "localTask.create": { params: LocalTaskCreateParams; result: Task };

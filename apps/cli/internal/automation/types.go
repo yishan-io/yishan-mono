@@ -6,6 +6,7 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/automation/actions/delegation"
 	"yishan/apps/cli/internal/automation/actions/runagent"
+	"yishan/apps/cli/internal/automation/sources/github"
 	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/eventhub"
 	"yishan/apps/cli/internal/rpc"
@@ -33,6 +34,7 @@ const (
 const (
 	TriggerSchedule = eventhub.SourceSchedule
 	TriggerWebhook  = webhook.Source
+	TriggerGitHub   = github.Source
 	ActionAgentRun  = runagent.Kind
 	ActionDelegate  = delegation.Kind
 )
@@ -125,7 +127,7 @@ type Run struct {
 	NodeID       string `json:"nodeId"`
 	Status       string `json:"status"`
 	// SkipReason says why a skipped run did not run: "still_running",
-	// "inactive" or "loop_guard".
+	// "inactive" or "own_work".
 	SkipReason *string `json:"skipReason"`
 	Event      Event   `json:"event"`
 	// Prompt is the prompt the agent ran, after event variables.
@@ -166,25 +168,3 @@ type Variable struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 }
-
-// triggerTypes is the trigger catalog. Every event also has source, type
-// and subject, which are not listed.
-var triggerTypes = []TriggerType{{
-	Source: eventhub.SourceSchedule, Type: eventhub.TypeScheduleDue,
-	Variables: []Variable{{
-		Name:        "event.occurredAt",
-		Description: "When the run was due (manual and test runs: when they were started), UTC, ISO 8601.",
-	}},
-}, {
-	Source: webhook.Source, Type: webhook.Type,
-	Variables: []Variable{
-		{Name: "event.body", Description: "The request body (its first 32 KiB), quoted as untrusted data in prompts."},
-		{Name: "event.type", Description: "The event type: \"type\" in the JSON body."},
-		{Name: "event.contentType", Description: "The content type of the request body."},
-		{Name: "event.hook", Description: "The label of the webhook that received the request."},
-		{Name: "event.occurredAt", Description: "When the request was received, UTC, ISO 8601."},
-	},
-}}
-
-// Filters are the hub's filters by trigger source.
-var Filters = map[string]eventhub.FilterFunc{webhook.Source: webhook.Matches}

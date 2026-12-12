@@ -18,7 +18,9 @@ const (
 	FailureRateLimited    FailureKind = "rate-limited"
 	FailureNetwork        FailureKind = "network"
 	FailureNotFound       FailureKind = "not-found"
-	FailureOther          FailureKind = "other"
+	// FailureForbidden is a refusal (HTTP 403) that is not a rate limit.
+	FailureForbidden FailureKind = "forbidden"
+	FailureOther     FailureKind = "other"
 )
 
 // Failure is a classified GitHub failure. It unwraps to an apperror so RPC

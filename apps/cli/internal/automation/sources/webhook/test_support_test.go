@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"testing"
 
+	"yishan/apps/cli/internal/automation/sources/forwarded"
 	"yishan/apps/cli/internal/automation/sources/webhook"
 	"yishan/apps/cli/internal/automation/sources/webhook/store"
 	"yishan/apps/cli/internal/eventhub"
@@ -60,11 +61,11 @@ func (h *harness) create(t *testing.T, label string) webhook.Webhook {
 }
 
 // signed is a correctly signed request with a delivery id.
-func signed(webhookID, delivery, body string) webhook.Request {
+func signed(webhookID, delivery, body string) forwarded.Request {
 	mac := hmac.New(sha256.New, []byte(testSecret))
 	mac.Write([]byte(body))
-	return webhook.Request{
-		ID: "relay-1", WebhookID: webhookID, ReceivedAt: "2026-12-12T09:00:00.000Z", Body: []byte(body),
+	return forwarded.Request{
+		ID: "relay-1", HookID: webhookID, ReceivedAt: "2026-12-12T09:00:00.000Z", Body: []byte(body),
 		Headers: map[string]string{
 			"x-yishan-signature-256": "sha256=" + hex.EncodeToString(mac.Sum(nil)),
 			"x-yishan-delivery":      delivery, "content-type": "application/json",
