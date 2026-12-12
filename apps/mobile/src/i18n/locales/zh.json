@@ -349,13 +349,24 @@
     },
     "trigger": {
       "schedule": "定时",
+      "webhook": "Webhook",
+      "github": "GitHub · {{event}}",
+      "githubEvent": {
+        "prOpened": "PR 已创建",
+        "prMerged": "PR 已合并",
+        "reviewSubmitted": "提交了评审",
+        "reviewComment": "PR 代码上有评论",
+        "commentCreated": "PR 或 Issue 有评论",
+        "issueOpened": "Issue 已创建",
+        "issueLabeled": "Issue 加了标签",
+        "ciFailed": "工作流运行失败"
+      },
       "unsupported": "其他触发（{{name}}）"
     },
     "action": {
       "kind": {
         "agent_run": "在项目中运行 Agent",
-        "delegate": "委派到新工作区",
-        "notify": "通知我"
+        "delegate": "委派到新工作区"
       },
       "unsupported": "其他动作（{{name}}）"
     },
@@ -385,9 +396,7 @@
       "model": "模型",
       "agent": "Agent",
       "command": "命令",
-      "sourceBranch": "源分支",
-      "notifyTitle": "通知标题",
-      "notifyMessage": "通知内容"
+      "sourceBranch": "源分支"
     },
     "actions": {
       "pause": "暂停",

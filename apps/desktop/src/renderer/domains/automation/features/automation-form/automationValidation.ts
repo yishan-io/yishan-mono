@@ -26,7 +26,8 @@ export function actionProblem(draft: AutomationDraft): string | null {
 /** True when the draft's trigger has what it needs; a trigger this app does not know is kept as it is. */
 function isTriggerComplete(draft: AutomationDraft): boolean {
   if (!isKnownTrigger(draft.triggerSource, draft.triggerType)) return true;
-  return draft.triggerSource === "webhook" ? draft.hookIds.length > 0 : Boolean(draft.cronExpression.trim());
+  if (draft.triggerSource === "webhook") return draft.hookIds.length > 0;
+  return draft.triggerSource === "github" || Boolean(draft.cronExpression.trim());
 }
 
 /** True when the draft can be saved: the daemon would accept what the form sends. */

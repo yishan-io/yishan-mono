@@ -64,7 +64,8 @@
         "updatedAt": "更新时间",
         "action": "动作",
         "agent": "Agent",
-        "sourceBranch": "源分支"
+        "sourceBranch": "源分支",
+        "repository": "仓库"
       },
       "allEventTypes": "全部事件类型"
     },
@@ -151,7 +152,19 @@
       "noWebhooks": "还没有 Webhook，请在“设置 → 事件来源”中新建。",
       "eventTypes": "事件类型",
       "eventTypesPlaceholder": "全部",
-      "eventTypesHelp": "只有 JSON 请求体的 \"type\" 是其中之一时才启动运行。留空则每条请求都启动。"
+      "eventTypesHelp": "只有 JSON 请求体的 \"type\" 是其中之一时才启动运行。留空则每条请求都启动。",
+      "githubEvent": "事件",
+      "githubNoRepo": "这个项目不在 GitHub 上，请换一个项目或触发。",
+      "githubHookOff": "GitHub 还没有把 {{repo}} 的事件发到这台电脑，请在“设置 → 事件来源”中开启。",
+      "githubFilter": {
+        "any": "不限",
+        "labels": "标签",
+        "labelsHelp": "只有 PR 或 Issue 带有其中一个标签时才启动。",
+        "branches": "分支",
+        "branchesHelp": "只有在这些分支上运行失败时才启动。",
+        "senders": "GitHub 用户",
+        "sendersHelp": "只有这些用户引发的事件才启动。他们还必须在“设置 → 事件来源”中被允许。"
+      }
     },
     "schedule": {
       "custom": "自定义时间",
@@ -164,14 +177,26 @@
       "schedule": "定时",
       "unsupported": "不支持的触发（{{name}}）",
       "webhook": "Webhook",
-      "revokedWebhook": "已撤销的 Webhook"
+      "revokedWebhook": "已撤销的 Webhook",
+      "github": "GitHub",
+      "githubEvent": {
+        "prOpened": "PR 已创建",
+        "prMerged": "PR 已合并",
+        "reviewSubmitted": "提交了评审",
+        "reviewComment": "PR 代码上有评论",
+        "commentCreated": "PR 或 Issue 有评论",
+        "issueOpened": "Issue 已创建",
+        "issueLabeled": "Issue 加了标签",
+        "ciFailed": "工作流运行失败"
+      }
     },
     "event": {
       "source": {
         "schedule": "定时",
         "manual": "立即运行",
         "test": "测试",
-        "webhook": "Webhook"
+        "webhook": "Webhook",
+        "github": "GitHub"
       },
       "startedBy": "由{{source}}于 {{time}} 触发",
       "replayOf": "重放事件 {{id}}",
@@ -183,7 +208,21 @@
         "hook": "Webhook",
         "contentType": "内容类型",
         "body": "请求体",
-        "type": "事件类型"
+        "type": "事件类型",
+        "number": "编号",
+        "repo": "仓库",
+        "sender": "引发者",
+        "url": "链接",
+        "author": "作者",
+        "branch": "分支",
+        "baseBranch": "目标分支",
+        "state": "评审结论",
+        "path": "文件",
+        "line": "行",
+        "isPullRequest": "在 PR 上",
+        "label": "标签",
+        "workflow": "工作流",
+        "commit": "提交"
       }
     },
     "test": {

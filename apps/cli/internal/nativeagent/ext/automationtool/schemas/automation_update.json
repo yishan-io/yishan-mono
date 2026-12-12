@@ -36,6 +36,47 @@
               "description": "What happens to occurrences missed while the computer was off: none skips them (the default), latest runs the newest one once."
             }
           }
+        },
+        "filters": {
+          "type": "object",
+          "description": "The new filters of a github or webhook trigger; they replace the saved ones as a whole.",
+          "properties": {
+            "hookIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "webhook: the ids of the webhooks that start the automation; at least one."
+            },
+            "eventTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "webhook: only requests with one of these as \"type\" in their JSON body."
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "github: only a pull request or issue with one of these labels; for github.issue.labeled, the label that was added. Not for github.ci.failed."
+            },
+            "branches": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "github.ci.failed only: the branches the run failed on."
+            },
+            "senders": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "github: only events these GitHub users cause. They must also be allowed in the settings."
+            }
+          }
         }
       }
     },
@@ -59,6 +100,35 @@
               "minimum": 1,
               "maximum": 86400,
               "description": "New run timeout."
+            }
+          }
+        },
+        "delegate": {
+          "type": "object",
+          "description": "The new settings of a delegate action; they replace the saved ones as a whole.",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "The self-contained prompt for the agent in the new workspace, up to 4096 characters. It may use event variables such as {{event.url}}."
+            },
+            "agentKind": {
+              "type": "string",
+              "enum": [
+                "ys",
+                "claude"
+              ],
+              "description": "The agent: ys, the Yishan agent (the default), or claude, Claude Code."
+            },
+            "model": {
+              "type": "string",
+              "description": "Model the agent runs. Defaults to the agent's default model."
+            },
+            "sourceBranch": {
+              "type": "string",
+              "description": "Branch the workspace starts from. Defaults to main."
             }
           }
         }

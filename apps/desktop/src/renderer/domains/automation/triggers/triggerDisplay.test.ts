@@ -8,6 +8,9 @@ const t = ((key: string, options?: { name?: string }) => (options?.name ? `${key
 describe("triggerTypeLabel", () => {
   it("names the trigger, and an unknown one as unsupported", () => {
     expect(triggerTypeLabel({ source: "schedule", type: "schedule.due" }, t)).toBe("automation.trigger.schedule");
+    expect(triggerTypeLabel({ source: "github", type: "github.ci.failed" }, t)).toBe(
+      "automation.trigger.github · automation.trigger.githubEvent.ciFailed",
+    );
     expect(triggerTypeLabel({ source: "github", type: "github.pr" }, t)).toBe(
       "automation.trigger.unsupported:github.pr",
     );

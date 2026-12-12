@@ -34,8 +34,7 @@ func TestCreate_SendsAScheduleTriggerAndAnAgentRun(t *testing.T) {
 	daemon := &cmdtest.FakeDaemon{Handle: answer(automationsvc.Automation{ID: "a1"})}
 	r := fakeRunner(daemon)
 	command := cmdtest.NewCommand("create", r.runCreate, func(c *cobra.Command) {
-		c.Flags().String("project-id", "", "")
-		registerFieldFlags(c)
+		registerCreateFlags(c)
 	})
 	command.SetArgs([]string{"--name", "Deps", "--cron", "0 9 * * 1", "--prompt", "Check", "--timezone", "UTC",
 		"--model", "m", "--timeout", "60"})
@@ -53,11 +52,58 @@ func TestCreate_SendsAScheduleTriggerAndAnAgentRun(t *testing.T) {
 	}
 }
 
-func TestCreate_RequiresNameCronAndPrompt(t *testing.T) {
+// paramsOf reads the create request of a command line.
+func paramsOf(t *testing.T, args ...string) (rpc.AutomationCreateParams, error) {
+	t.Helper()
 	t.Setenv("YISHAN_PROJECT_ID", "p")
-	if _, err := createParams(map[string]string{"name": "x", "cron": "* * * * *"}, 0); err == nil ||
-		!strings.Contains(err.Error(), "--prompt") {
-		t.Fatalf("err = %v", err)
+	command := cmdtest.NewCommand("create", nil, registerCreateFlags)
+	if err := command.ParseFlags(args); err != nil {
+		t.Fatal(err)
+	}
+	return createParams(command)
+}
+
+func TestCreate_DelegatesAGitHubEventWithItsFilters(t *testing.T) {
+	created, err := paramsOf(t, "--name", "Fix CI", "--trigger", "github.ci.failed", "--branch", "main",
+		"--branch", "dev", "--sender", "octo", "--prompt", "Fix", "--agent", "claude", "--source-branch", "dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	trigger, delegate := created.Trigger, created.Action.Delegate
+	if trigger.Source != "github" || trigger.Type != "github.ci.failed" || trigger.Schedule != nil ||
+		!slices.Equal(trigger.Filters.Branches, []string{"main", "dev"}) ||
+		!slices.Equal(trigger.Filters.Senders, []string{"octo"}) {
+		t.Fatalf("trigger = %+v %+v", trigger, trigger.Filters)
+	}
+	if created.Action.Kind != "delegate" || delegate.AgentKind != "claude" || delegate.Prompt != "Fix" ||
+		delegate.SourceBranch != "dev" {
+		t.Fatalf("action = %+v", created.Action)
+	}
+}
+
+func TestCreate_DelegatesAWebhookRequest(t *testing.T) {
+	created, err := paramsOf(t, "--name", "x", "--trigger", "webhook", "--webhook", "h1", "--event-type", "build",
+		"--prompt", "Look")
+	if err != nil || created.Trigger.Source != "webhook" || created.Action.Kind != "delegate" ||
+		!slices.Equal(created.Trigger.Filters.HookIDs, []string{"h1"}) ||
+		!slices.Equal(created.Trigger.Filters.EventTypes, []string{"build"}) {
+		t.Fatalf("created = %+v, %v", created, err)
+	}
+}
+
+func TestCreate_RefusesWhatDoesNotGoTogether(t *testing.T) {
+	for want, args := range map[string][]string{
+		"--prompt":        {"--name", "x", "--cron", "* * * * *"},
+		"--cron":          {"--name", "x", "--prompt", "y"},
+		"no filters":      {"--name", "x", "--prompt", "y", "--cron", "* * * * *", "--label", "bug"},
+		"for a schedule":  {"--name", "x", "--prompt", "y", "--cron", "* * * * *", "--trigger", "github.pr.opened"},
+		"must be":         {"--name", "x", "--prompt", "y", "--trigger", "slack"},
+		"--source-branch": {"--name", "x", "--prompt", "y", "--cron", "* * * * *", "--source-branch", "dev"},
+		"--timeout":       {"--name", "x", "--prompt", "y", "--trigger", "github.pr.opened", "--timeout", "5"},
+	} {
+		if _, err := paramsOf(t, args...); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%v: err = %v, want it to name %q", args, err, want)
+		}
 	}
 }
 
@@ -71,7 +117,7 @@ func TestUpdate_SendsOnlyTheFlagsGiven(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	updated := daemon.Calls[0].Params.(rpc.AutomationUpdateParams)
+	updated := daemon.Calls[1].Params.(rpc.AutomationUpdateParams)
 	schedule, agent := updated.Trigger.Schedule, updated.Action.AgentRun
 	if updated.AutomationID != "a1" || updated.Name != nil || *schedule.CronExpression != "0 8 * * *" ||
 		schedule.Timezone != nil || agent.Prompt != nil || !agent.Model.Set || *agent.Model.Value != "" ||
@@ -85,13 +131,39 @@ func TestUpdate_SendsOnlyTheFlagsGiven(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	if updated = daemon.Calls[1].Params.(rpc.AutomationUpdateParams); updated.Trigger != nil || updated.Action != nil {
+	if updated = daemon.Calls[3].Params.(rpc.AutomationUpdateParams); updated.Trigger != nil || updated.Action != nil {
 		t.Fatalf("rename = %+v, want no trigger or action settings", updated)
 	}
 	empty := cmdtest.NewCommand("update", r.runUpdate, registerFieldFlags)
 	empty.SetArgs([]string{"a1"})
 	if err := empty.Execute(); err == nil {
 		t.Fatal("expected an update without flags to be refused")
+	}
+}
+
+func TestUpdate_KeepsTheFiltersAndDelegateSettingsNotGiven(t *testing.T) {
+	daemon := &cmdtest.FakeDaemon{Handle: answer(automationsvc.Automation{
+		ID: "a1",
+		Trigger: automationsvc.Trigger{
+			Source: "github", Type: "github.pr.opened",
+			Filters: &rpc.AutomationTriggerFilters{Labels: []string{"bug"}, Senders: []string{"octo"}},
+		},
+		Action: automationsvc.Action{Kind: "delegate", Delegate: &rpc.AutomationDelegate{
+			AgentKind: "claude", Prompt: "Old", SourceBranch: "main",
+		}},
+	})}
+	command := cmdtest.NewCommand("update", fakeRunner(daemon).runUpdate, registerFieldFlags)
+	command.SetArgs([]string{"a1", "--sender", "", "--prompt", "New"})
+	cmdtest.CaptureStdout(t, func() {
+		if err := command.Execute(); err != nil {
+			t.Fatal(err)
+		}
+	})
+	updated := daemon.Calls[1].Params.(rpc.AutomationUpdateParams)
+	filters, delegate := updated.Trigger.Filters, updated.Action.Delegate
+	if !slices.Equal(filters.Labels, []string{"bug"}) || len(filters.Senders) != 0 || updated.Action.AgentRun != nil ||
+		delegate.AgentKind != "claude" || delegate.Prompt != "New" || delegate.SourceBranch != "main" {
+		t.Fatalf("updated = %+v %+v", filters, delegate)
 	}
 }
 
@@ -124,7 +196,14 @@ func TestListRows_SummarizesTheTrigger(t *testing.T) {
 		ID: "a2", Trigger: automationsvc.Trigger{
 			Source: "webhook", Filters: &rpc.AutomationTriggerFilters{HookIDs: []string{"h1", "h2"}},
 		},
+	}, {
+		ID: "a3", Trigger: automationsvc.Trigger{
+			Source: "github", Type: "github.pr.opened", Filters: &rpc.AutomationTriggerFilters{},
+		},
 	}}).Rows
+	if rows[2]["trigger"] != "github.pr.opened" {
+		t.Fatalf("github row = %+v", rows[2])
+	}
 	if rows[0]["trigger"] != "0 9 * * * (UTC)" || rows[0]["nextFireAt"] != next || rows[1]["trigger"] != "webhook (2)" {
 		t.Fatalf("rows = %+v", rows)
 	}

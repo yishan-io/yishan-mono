@@ -17,6 +17,7 @@ const mocked = vi.hoisted(() => ({
   listAgentModels: vi.fn(),
   triggerTypes: vi.fn(async () => [] as unknown[]),
   listWebhooks: vi.fn(async () => [] as unknown[]),
+  listRepos: vi.fn(async () => [] as unknown[]),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -38,6 +39,7 @@ vi.mock("@renderer/transport/daemon", async () => {
     "agent.listModels": mocked.listAgentModels,
     "automation.triggerTypes": mocked.triggerTypes,
     "webhook.list": mocked.listWebhooks,
+    "githubHook.list": mocked.listRepos,
     "webhook.recentTypes": () => ["build.failed"],
   });
 });
@@ -218,5 +220,46 @@ describe("AutomationDialog", () => {
         }),
       );
     });
+  });
+
+  it("creates an automation a GitHub event starts, for a project on GitHub only", async () => {
+    sessionStore.setState({ daemonId: "node-daemon" });
+    workspaceStore.setState({ activeProjectId: "project-2" });
+    mocked.createAutomation.mockResolvedValue(makeAutomation({ id: "a-new" }));
+    mocked.listRepos.mockResolvedValue([{ repo: "octo/app", projectIds: ["project-2"], state: "off", error: "" }]);
+    renderDialog();
+
+    fireEvent.click(await screen.findByRole("button", { name: "automation.trigger.github" }));
+    // Its webhook is off, so nothing would start it yet.
+    expect(screen.getByText("automation.form.githubHookOff")).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("automation.form.namePlaceholder"), { target: { value: "Fix CI" } });
+    fireEvent.change(screen.getByPlaceholderText("automation.form.promptPlaceholder"), { target: { value: "Look" } });
+
+    expect(screen.getByLabelText("automation.form.githubFilter.labels")).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "automation.form.githubEvent" }));
+    fireEvent.click(screen.getByRole("option", { name: "automation.trigger.githubEvent.ciFailed" }));
+    expect(screen.queryByLabelText("automation.form.githubFilter.labels")).toBeNull();
+    const branches = screen.getByLabelText("automation.form.githubFilter.branches");
+    fireEvent.change(branches, { target: { value: "main" } });
+    fireEvent.blur(branches);
+    fireEvent.click(screen.getByRole("button", { name: "automation.form.submit", hidden: true }));
+
+    await waitFor(() => {
+      expect(mocked.createAutomation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          trigger: { source: "github", type: "github.ci.failed", filters: { branches: ["main"], senders: [] } },
+          action: expect.objectContaining({ kind: "delegate" }),
+        }),
+      );
+    });
+  });
+
+  it("offers no GitHub trigger for a project that is not on GitHub", async () => {
+    workspaceStore.setState({ activeProjectId: "project-1" });
+    mocked.listRepos.mockResolvedValue([{ repo: "octo/app", projectIds: ["project-2"], state: "active", error: "" }]);
+    renderDialog();
+    await waitFor(() => expect(mocked.listRepos).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "automation.trigger.webhook" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "automation.trigger.github" })).toBeNull();
   });
 });

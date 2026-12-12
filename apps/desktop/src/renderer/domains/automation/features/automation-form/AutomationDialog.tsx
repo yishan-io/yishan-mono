@@ -93,7 +93,7 @@ function AutomationDialogForm({ automation, open, onClose }: Props) {
           <Typography variant="overline" sx={{ color: "text.disabled" }}>
             {t("automation.form.triggerSection")}
           </Typography>
-          <TriggerFields form={form} disabled={isPending} />
+          <TriggerFields form={form} projectId={projectId} disabled={isPending} />
         </Stack>
       </Box>
     </FormDialog>

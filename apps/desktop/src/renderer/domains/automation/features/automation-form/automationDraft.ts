@@ -31,6 +31,10 @@ export type AutomationDraft = {
   hookIds: string[];
   /** Webhook trigger: the event types it is limited to; none means every request. */
   eventTypes: string[];
+  /** GitHub trigger: what it is limited to; none means no limit. Only the filters its event can have are sent. */
+  labels: string[];
+  branches: string[];
+  senders: string[];
   /** The action's kind; one this app does not know is kept as it is and not edited. */
   actionKind: string;
   /** Run-agent and delegate actions: what the agent is asked. */
@@ -58,6 +62,9 @@ function defaultDraft(projectId: string): AutomationDraft {
     catchUp: "none",
     hookIds: [],
     eventTypes: [],
+    labels: [],
+    branches: [],
+    senders: [],
     actionKind: "agent_run",
     prompt: "",
     agentKind: DEFAULT_AUTOMATION_AGENT,
@@ -70,8 +77,10 @@ function defaultDraft(projectId: string): AutomationDraft {
 function triggerFields({ trigger }: Automation): Partial<AutomationDraft> {
   const fields: Partial<AutomationDraft> = { triggerSource: trigger.source, triggerType: trigger.type };
   const { schedule, filters } = trigger;
-  if (filters?.hookIds) fields.hookIds = filters.hookIds;
-  if (filters?.eventTypes) fields.eventTypes = filters.eventTypes;
+  for (const name of ["hookIds", "eventTypes", "labels", "branches", "senders"] as const) {
+    const values = filters?.[name];
+    if (values) fields[name] = values;
+  }
   if (schedule) {
     Object.assign(fields, {
       cronExpression: schedule.cronExpression,

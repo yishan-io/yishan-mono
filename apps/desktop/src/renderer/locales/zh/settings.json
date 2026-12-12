@@ -831,6 +831,26 @@
     "eventSources": {
       "copy": "复制{{name}}",
       "copied": "已复制",
+      "github": {
+        "title": "GitHub",
+        "description": "开启一个仓库后，它的 PR、评审、评论、Issue 和失败的工作流运行可以启动自动化。开启时会用你的 gh 登录在 GitHub 上给该仓库添加一个 webhook，需要仓库的管理员权限；关闭时会移除它。",
+        "repo": "仓库",
+        "empty": "你的项目都不在 GitHub 上。",
+        "installAgain": "重新设置",
+        "noProject": "已经没有项目使用这个仓库。",
+        "starts": "启动：{{names}}",
+        "state": {
+          "off": "未开启",
+          "installing": "设置中",
+          "active": "已开启",
+          "failing": "有故障",
+          "noAdmin": "没有管理员权限"
+        },
+        "senders": {
+          "label": "允许触发的 GitHub 用户",
+          "help": "其他用户引发的事件会被忽略，陌生人的评论无法启动 Agent。至少保留一个用户；输入用户名后按回车。"
+        }
+      },
       "webhooks": {
         "title": "Webhook",
         "description": "Webhook 是一个 URL，其他服务或脚本向它发送带签名的请求。请求到达这台电脑时，使用 Webhook 触发的自动化就会启动。",

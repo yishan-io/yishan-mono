@@ -8,20 +8,32 @@ type Details = ResultDisplay["details"];
 const PROMPT_PREVIEW_LENGTH = 200;
 
 /**
- * Where each listed argument lives: automation_* calls nest the schedule and the agent run; scheduled_job_* calls
+ * Where each listed argument lives: automation_* calls nest the trigger and the action; scheduled_job_* calls
  * (from sessions before the rename) keep them flat, so the flat name is tried first.
  */
 const ARG_PATHS: Record<string, readonly string[]> = {
   automationId: ["automationId", "jobId"],
   cronExpression: ["cronExpression", "trigger.schedule.cronExpression"],
+  trigger: ["trigger.type", "trigger.source"],
+  sourceBranch: ["action.delegate.sourceBranch"],
   timezone: ["timezone", "trigger.schedule.timezone"],
   catchUp: ["trigger.schedule.catchUp"],
-  model: ["model", "action.agentRun.model"],
+  model: ["model", "action.agentRun.model", "action.delegate.model"],
   timeoutSeconds: ["timeoutSeconds", "action.agentRun.timeoutSeconds"],
-  prompt: ["prompt", "action.agentRun.prompt"],
+  prompt: ["prompt", "action.agentRun.prompt", "action.delegate.prompt"],
 };
 
-const DEFINITION_ARGS = ["name", "cronExpression", "timezone", "catchUp", "model", "timeoutSeconds", "prompt"];
+const DEFINITION_ARGS = [
+  "name",
+  "trigger",
+  "cronExpression",
+  "timezone",
+  "catchUp",
+  "sourceBranch",
+  "model",
+  "timeoutSeconds",
+  "prompt",
+];
 
 /** The arguments each operation lists, in order. */
 const LISTED_ARGS: Record<string, readonly string[]> = {
@@ -72,13 +84,13 @@ function describe(
     case "list":
       return { label: count === null ? "List automations" : plural(count, "automation"), badges: [] };
     case "create":
-      return { label: subject, badges: [...scheduleBadge(args, details), { label: "create", color: "success.main" }] };
+      return { label: subject, badges: [...triggerBadge(args, details), { label: "create", color: "success.main" }] };
     case "update": {
       const status = getString(args, "status");
       const badge = status
         ? { label: status === "paused" ? "pause" : "resume", color: "warning.main" }
         : { label: "update", color: "primary.main" };
-      return { label: subject, badges: [...scheduleBadge(args, details), badge] };
+      return { label: subject, badges: [...triggerBadge(args, details), badge] };
     }
     case "delete":
       return { label: subject, badges: [{ label: "delete", color: "error.main" }] };
@@ -96,10 +108,14 @@ function describe(
   return { label: operation, badges: [] };
 }
 
-/** The automation's schedule: what the call set, or what it has after the call. */
-function scheduleBadge(args: Args, details: Details): ToolBadge[] {
-  const cron = argument(args, "cronExpression") ?? getString(details, "cronExpression");
-  return typeof cron === "string" ? [{ label: cron, color: "text.secondary" }] : [];
+/** What starts the automation: its schedule or its event, as the call set it or as it is after the call. */
+function triggerBadge(args: Args, details: Details): ToolBadge[] {
+  const trigger =
+    argument(args, "cronExpression") ??
+    getString(details, "cronExpression") ??
+    argument(args, "trigger") ??
+    getString(details, "triggerType");
+  return typeof trigger === "string" && trigger ? [{ label: trigger, color: "text.secondary" }] : [];
 }
 
 /** The value of a listed argument, at the first of its paths that holds one. */
