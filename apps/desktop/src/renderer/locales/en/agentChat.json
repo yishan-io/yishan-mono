@@ -51,6 +51,7 @@
       "delete": "Delete",
       "empty": "Select text in the chat, or type /btw, to ask about it here.",
       "askAboutQuote": "Ask about it, or press Enter for an explanation…",
+      "explain": "Explain this",
       "askAnything": "Ask about this chat…",
       "followUp": "Follow up…",
       "waiting": "Waiting for the answer…",

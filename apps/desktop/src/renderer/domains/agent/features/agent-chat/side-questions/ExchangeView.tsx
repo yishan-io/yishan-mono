@@ -13,23 +13,25 @@ import { useSideQuestionAction } from "./useSideQuestionAction";
 type Props = {
   item: SideQuestion;
   exchange: SideQuestionExchange;
+  /** The title of the item already shows the first question. */
+  isFirst: boolean;
   /** Only the last question of an item can be asked again. */
   isLast: boolean;
   cwd: string;
 };
 
 /** One question of a side question with its answer, or with why there is none. */
-export function ExchangeView({ item, exchange, isLast, cwd }: Props) {
+export function ExchangeView({ item, exchange, isFirst, isLast, cwd }: Props) {
   const { t } = useTranslation();
   const run = useSideQuestionAction();
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-      {exchange.question ? (
+      {isFirst ? null : (
         <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
           {exchange.question}
         </Typography>
-      ) : null}
+      )}
       {exchange.state === "running" ? (
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
           <LoadingLine text={t("agentChat.sideQuestions.waiting")} />

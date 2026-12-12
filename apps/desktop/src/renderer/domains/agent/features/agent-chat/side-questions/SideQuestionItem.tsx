@@ -24,21 +24,35 @@ export function SideQuestionItem({ item, isExpanded, cwd }: Props) {
   const { t } = useTranslation();
   const ask = useAskSideQuestion(item.sessionId);
   const run = useSideQuestionAction();
-  const title = item.exchanges[0]?.question || item.quote?.text || "";
+  const question = item.exchanges[0]?.question;
+  // Expanded, the quote stands below the title.
+  const title = question || (isExpanded ? t("agentChat.sideQuestions.explain") : item.quote?.text);
   const hasFailed = lastExchange(item)?.state === "failed";
 
   return (
     <Box data-testid="side-question" sx={{ borderBottom: 1, borderColor: "divider", py: 1 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.5 }}>
         <ButtonBase
           aria-expanded={isExpanded}
           onClick={() => sideQuestionPanelStore.getState().setExpanded(item.sessionId, item.id, !isExpanded)}
-          sx={{ flex: 1, minWidth: 0, justifyContent: "flex-start", gap: 0.5, textAlign: "left", borderRadius: 1 }}
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            justifyContent: "flex-start",
+            alignItems: "flex-start",
+            gap: 0.5,
+            textAlign: "left",
+            borderRadius: 1,
+          }}
         >
-          <Box component="span" sx={{ display: "flex", flexShrink: 0, color: "text.secondary" }}>
+          <Box component="span" sx={{ display: "flex", flexShrink: 0, pt: 0.375, color: "text.secondary" }}>
             {isExpanded ? <LuChevronDown size={14} /> : <LuChevronRight size={14} />}
           </Box>
-          <Typography variant="body2" noWrap>
+          <Typography
+            variant="body2"
+            noWrap={!isExpanded}
+            sx={isExpanded ? { fontWeight: 600, whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}
+          >
             {title}
           </Typography>
         </ButtonBase>
@@ -66,6 +80,7 @@ export function SideQuestionItem({ item, isExpanded, cwd }: Props) {
               key={exchange.id}
               item={item}
               exchange={exchange}
+              isFirst={index === 0}
               isLast={index === item.exchanges.length - 1}
               cwd={cwd}
             />

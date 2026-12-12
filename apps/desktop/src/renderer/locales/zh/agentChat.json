@@ -51,6 +51,7 @@
       "delete": "删除",
       "empty": "在对话中选中文字，或输入 /btw，就可以在这里提问。",
       "askAboutQuote": "针对这段提问，或直接按 Enter 请它解释…",
+      "explain": "解释这段内容",
       "askAnything": "问问这段对话…",
       "followUp": "继续追问…",
       "waiting": "正在等待回答…",

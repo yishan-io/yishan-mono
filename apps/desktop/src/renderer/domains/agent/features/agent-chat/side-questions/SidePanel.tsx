@@ -3,12 +3,16 @@ import { ColumnSeparator } from "@renderer/ui/common/ColumnSeparator";
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { sideQuestionPanelStore } from "../../../state/sideQuestionPanelStore";
+import { useKeepFocusInside } from "./useKeepFocusInside";
 
 /** Below this width of the chat the panel covers the conversation instead of standing beside it. */
 const MIN_DOCKED_CHAT_WIDTH_PX = 760;
 
 /** What the docked panel leaves to the conversation. */
 const MIN_CONVERSATION_WIDTH_PX = 380;
+
+/** What stays visible of a narrow chat that the panel covers. */
+const UNCOVERED_WIDTH_PX = 48;
 
 type Props = {
   onClose: () => void;
@@ -21,6 +25,7 @@ export function SidePanel({ onClose, children }: Props) {
   const { t } = useTranslation();
   const width = sideQuestionPanelStore((state) => state.width);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const keepFocus = useKeepFocusInside(panelRef);
   const resizeFrom = useRef({ clientX: 0, width: 0 });
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -33,6 +38,7 @@ export function SidePanel({ onClose, children }: Props) {
   return (
     <Box
       ref={panelRef}
+      {...keepFocus}
       component="aside"
       aria-label={t("agentChat.sideQuestions.title")}
       // Takes the focus on a click, so Escape reaches the panel.
@@ -45,7 +51,7 @@ export function SidePanel({ onClose, children }: Props) {
         right: 0,
         bottom: 0,
         zIndex: 2,
-        maxWidth: "100%",
+        maxWidth: `calc(100% - ${UNCOVERED_WIDTH_PX}px)`,
         display: "flex",
         flexShrink: 0,
         outline: "none",

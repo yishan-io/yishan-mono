@@ -38,16 +38,28 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
   };
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 4, px: 1, minHeight: 18 }}>
-      <SessionModelSelector tabId={tabId} />
-      <PermissionModeControl tabId={tabId} />
-      <UsageSummary
-        tabId={tabId}
-        compactDisabled={sessionState !== "idle" || !sessionId || isManualCompactPending}
-        {...(canCompact ? { onCompact } : {})}
-      />
-      <Box sx={{ flex: 1 }} />
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, overflow: "visible" }}>
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1, minHeight: 18 }}>
+      {/* Wraps in a narrow chat, so stop and submit always stay in view. */}
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          columnGap: 4,
+          rowGap: 0.5,
+        }}
+      >
+        <SessionModelSelector tabId={tabId} />
+        <PermissionModeControl tabId={tabId} />
+        <UsageSummary
+          tabId={tabId}
+          compactDisabled={sessionState !== "idle" || !sessionId || isManualCompactPending}
+          {...(canCompact ? { onCompact } : {})}
+        />
+      </Box>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0 }}>
         <OpenInTerminalButton tabId={tabId} />
         {isAgentSessionBusy(sessionState) ? (
           <RoundButton label={t("agentChat.composer.stop")} tone="error" size={34} onClick={() => void handleAbort()}>

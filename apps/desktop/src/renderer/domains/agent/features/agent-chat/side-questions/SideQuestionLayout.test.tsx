@@ -176,6 +176,18 @@ describe("SideQuestionLayout", () => {
     );
   });
 
+  it("keeps the focus in the panel when a question was asked, so Escape still closes it", async () => {
+    renderChat();
+    act(() => sideQuestionPanelStore.getState().startQuestion(CHAT));
+    const field = screen.getByRole("textbox", { name: "agentChat.sideQuestions.askAnything" });
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: "why?" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    await waitFor(() => expect(field.isConnected).toBe(false));
+    await waitFor(() => expect(document.activeElement).toBe(panel()));
+  });
+
   it("cancels a waiting question, and retries and deletes a failed one", async () => {
     daemon.items = [
       item("w", { exchanges: [exchange("w", { state: "running", answer: "", finishedAt: 0 })] }),
