@@ -131,6 +131,8 @@ describe("SandboxSettingsView", () => {
         projects: { p: { write: { folders: ["/Users/me/other"] } } },
       }),
     );
+    const allowed = await screen.findByRole<HTMLButtonElement>("button", { name: `${K}.writes.allowed` });
+    expect(allowed.disabled).toBe(true);
   });
 
   it("clears the list", async () => {

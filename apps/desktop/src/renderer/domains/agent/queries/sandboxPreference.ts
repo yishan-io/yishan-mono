@@ -32,6 +32,12 @@ export const sandboxPreference: Preference<SandboxSettings> = {
   },
 };
 
+/** Whether a folder is allowed already, itself or through a folder above it, for the project or for all. */
+export function isFolderAllowed({ write, projects }: SandboxSettings, projectId: string, folder: string): boolean {
+  const allowed = [...write.folders, ...(projects[projectId]?.write.folders ?? [])];
+  return allowed.some((parent) => folder === parent || folder.startsWith(`${parent}/`));
+}
+
 function parseWrite(stored: unknown): ProjectSandboxWriteSettings {
   const { mode, folders } = toFields(stored);
   return {

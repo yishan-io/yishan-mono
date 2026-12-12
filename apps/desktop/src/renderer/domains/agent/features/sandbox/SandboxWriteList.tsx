@@ -1,4 +1,5 @@
 import { Box, Button, Stack, Tooltip } from "@mui/material";
+import { usePreference } from "@renderer/domains/preferences";
 import { useQueryScope } from "@renderer/domains/session";
 import { useWorkspaces } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
@@ -14,6 +15,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { SandboxWrite } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { allowSandboxFolder, clearSandboxWrites } from "../../mutations/sandboxMutations";
+import { isFolderAllowed, sandboxPreference } from "../../queries/sandboxPreference";
 import { sandboxQueries } from "../../queries/sandboxQueries";
 
 /** What Claude Code wrote, or tried to write, outside the allowed folders; the latest first. */
@@ -63,6 +65,8 @@ export function SandboxWriteList({ projectId }: { projectId: string | null }) {
 function SandboxWriteRow({ write }: { write: SandboxWrite }) {
   const { t } = useTranslation();
   const source = useWriteSource(write);
+  const settings = usePreference(sandboxPreference);
+  const allowed = settings ? isFolderAllowed(settings, write.projectId, write.folder) : false;
   return (
     <SettingsControlRow
       title={
@@ -84,9 +88,15 @@ function SandboxWriteRow({ write }: { write: SandboxWrite }) {
           />
           {write.canAllow ? (
             <Tooltip title={t("settings.sandbox.writes.allowHint", { folder: write.folder })} describeChild>
-              <Button size="small" onClick={() => void allowSandboxFolder(write.projectId || null, write.folder)}>
-                {t("settings.sandbox.writes.allow")}
-              </Button>
+              <span>
+                <Button
+                  size="small"
+                  disabled={allowed}
+                  onClick={() => void allowSandboxFolder(write.projectId || null, write.folder)}
+                >
+                  {t(allowed ? "settings.sandbox.writes.allowed" : "settings.sandbox.writes.allow")}
+                </Button>
+              </span>
             </Tooltip>
           ) : null}
         </Stack>
