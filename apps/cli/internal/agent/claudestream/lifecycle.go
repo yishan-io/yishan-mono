@@ -11,7 +11,9 @@ import (
 
 	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ui"
 	"yishan/apps/cli/internal/platform/shellenv"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 // baseArgs run Claude Code as a stream-json host; see the design, section 1.
@@ -21,15 +23,50 @@ var baseArgs = []string{
 	"--include-partial-messages", "--permission-prompt-tool", "stdio",
 }
 
-// ensureProcessLocked starts the process unless one runs: with --resume once
-// the session has a transcript, else with --session-id.
+// ensureProcessLocked starts the process unless one runs.
 func (s *Session) ensureProcessLocked(ctx context.Context) error {
 	if s.proc != nil {
 		return nil
 	}
+	args, err := s.startArgsLocked()
+	if err != nil {
+		return err
+	}
+	command, err := s.prepareLocked(ctx, args)
+	if err != nil {
+		return err
+	}
+	proc, err := startProcess(spawn{
+		Binary: command.Binary, Args: command.Args, Env: sessionEnv(s.opts.Env), CWD: s.opts.CWD,
+	})
+	if err != nil {
+		command.Release()
+		return err
+	}
+	proc.serve(processHandlers{
+		line: func(raw []byte) { s.handleLine(proc, raw) },
+		exited: func(err error, stderr string) {
+			command.Release()
+			s.handleExit(proc, err, stderr)
+		},
+	})
+	s.proc = proc
+	s.translator.ProcessRestarted()
+	if err := s.handshakeLocked(ctx, proc); err != nil {
+		s.proc = nil
+		proc.close(0)
+		return err
+	}
+	s.startIdleLocked()
+	return nil
+}
+
+// startArgsLocked are the arguments of a new process: with --resume once the
+// session has a transcript, else with --session-id.
+func (s *Session) startArgsLocked() ([]string, error) {
 	path, err := s.opts.Transcript()
 	if err != nil {
-		return fmt.Errorf("find claude transcript: %w", err)
+		return nil, fmt.Errorf("find claude transcript: %w", err)
 	}
 	args := append([]string{}, baseArgs...)
 	if s.state.PermissionMode != "" {
@@ -42,24 +79,24 @@ func (s *Session) ensureProcessLocked(ctx context.Context) error {
 		args = append(args, "--session-id", s.opts.SessionID)
 	}
 	args = append(args, s.controlArgsLocked()...)
-	args = append(args, s.opts.ExtraArgs...)
-	proc, err := startProcess(spawn{Binary: s.opts.Binary, Args: args, Env: sessionEnv(s.opts.Env), CWD: s.opts.CWD})
+	return append(args, s.opts.ExtraArgs...), nil
+}
+
+// prepareLocked lets Prepare wrap the command of one start. The user is told
+// once why a sandbox they chose is not used.
+func (s *Session) prepareLocked(ctx context.Context, args []string) (sandbox.Command, error) {
+	if s.opts.Prepare == nil {
+		return sandbox.Command{Binary: s.opts.Binary, Args: args}, nil
+	}
+	command, err := s.opts.Prepare(ctx, s.opts.Binary, args)
 	if err != nil {
-		return err
+		return sandbox.Command{}, fmt.Errorf("start claude: %w", err)
 	}
-	proc.serve(processHandlers{
-		line:   func(raw []byte) { s.handleLine(proc, raw) },
-		exited: func(err error, stderr string) { s.handleExit(proc, err, stderr) },
-	})
-	s.proc = proc
-	s.translator.ProcessRestarted()
-	if err := s.handshakeLocked(ctx, proc); err != nil {
-		s.proc = nil
-		proc.close(0)
-		return err
+	if command.Notice != "" && command.Notice != s.sandboxNotice && s.opts.UI != nil {
+		s.opts.UI.Notify(command.Notice, ui.LevelWarning)
 	}
-	s.startIdleLocked()
-	return nil
+	s.sandboxNotice = command.Notice
+	return command, nil
 }
 
 // sessionEnv marks the process as Yishan's SDK host, not a nested

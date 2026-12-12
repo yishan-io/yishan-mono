@@ -1723,6 +1723,33 @@ export type ReviewThread = {
   comments: ReviewComment[];
 };
 
+export type SandboxListWritesParams = {
+  projectId?: string;
+};
+
+export type SandboxListWritesResult = {
+  writes: SandboxWrite[];
+};
+
+export type SandboxStatus = {
+  supported: boolean;
+};
+
+export type SandboxWrite = {
+  ownerKind: string;
+  sessionId: string;
+  workspaceId: string;
+  projectId: string;
+  title: string;
+  program: string;
+  folder: string;
+  path: string;
+  blocked: boolean;
+  count: number;
+  lastAt: string;
+  canAllow: boolean;
+};
+
 export type SearchResult = {
   id: string;
   key?: string;
@@ -2460,6 +2487,9 @@ export type DaemonMethods = {
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
   "project.upgradeToGit": { params: ProjectRefParams; result: ProjectWithWorkspaces };
+  "sandbox.clearWrites": { params: SandboxListWritesParams; result: Record<string, never> };
+  "sandbox.listWrites": { params: SandboxListWritesParams; result: SandboxListWritesResult };
+  "sandbox.status": { params: undefined; result: SandboxStatus };
   "sideQuestion.ask": { params: SideQuestionAskParams; result: SideQuestion };
   "sideQuestion.cancel": { params: SideQuestionRefParams; result: SideQuestionActionResult };
   "sideQuestion.delete": { params: SideQuestionRefParams; result: SideQuestionActionResult };

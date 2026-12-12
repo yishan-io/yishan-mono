@@ -12,6 +12,7 @@ import (
 
 	agentcmd "yishan/apps/cli/internal/agent/command"
 	agentenv "yishan/apps/cli/internal/agent/env"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 // ErrAgentNotFound reports a missing executable to summarization callers.
@@ -25,6 +26,9 @@ type Runner struct {
 	Timeout          time.Duration
 	// Scheduled clears hook context and returns both output streams in the job log.
 	Scheduled bool
+	// Prepare wraps a command in the sandbox the user chose; nil runs it as
+	// it is.
+	Prepare func(ctx context.Context, cmd agentcmd.Resolved, workDir string) (sandbox.Command, error)
 }
 
 // Run runs req's agent in workDir and returns what it printed.
@@ -49,7 +53,17 @@ func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir 
 		defer cancel()
 	}
 
-	proc := exec.CommandContext(ctx, cmd.ResolvedBinary, cmd.Args...)
+	command := sandbox.Command{Binary: cmd.ResolvedBinary, Args: cmd.Args}
+	if r.Prepare != nil {
+		prepared, err := r.Prepare(ctx, cmd, workDir)
+		if err != nil {
+			return "", fmt.Errorf("run %s: %w", cmd.ResolvedBinary, err)
+		}
+		defer prepared.Release()
+		command = prepared
+	}
+
+	proc := exec.CommandContext(ctx, command.Binary, command.Args...)
 	proc.Dir = workDir
 	if r.Scheduled {
 		proc.Env = agentenv.AutomationRun(cmd.Env, r.DaemonWSEndpoint)
@@ -60,6 +74,9 @@ func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir 
 	proc.Stdout, proc.Stderr = &stdout, &stderr
 	err := proc.Run()
 	if r.Scheduled {
+		if command.Notice != "" {
+			stderr.WriteString("\n" + command.Notice)
+		}
 		return scheduledResult(ctx, r.Timeout, stdout.String(), stderr.String(), err)
 	}
 	if err != nil {

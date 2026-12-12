@@ -65,6 +65,11 @@ var tsNames = map[string]string{
 	// computeruse: computer use status.
 	"yishan/apps/cli/internal/computeruse.Status":      "ComputerUseStatus",
 	"yishan/apps/cli/internal/computeruse.Permissions": "ComputerUsePermissions",
+	// sandbox: where agents may write, and their writes elsewhere.
+	"yishan/apps/cli/internal/sandbox.Status":           "SandboxStatus",
+	"yishan/apps/cli/internal/sandbox.Write":            "SandboxWrite",
+	"yishan/apps/cli/internal/sandbox.ListWritesParams": "SandboxListWritesParams",
+	"yishan/apps/cli/internal/sandbox.ListWritesResult": "SandboxListWritesResult",
 	// subscriptionusage: Claude and Codex subscription limits, DeepSeek balance.
 	"yishan/apps/cli/internal/subscriptionusage.Snapshot":        "SubscriptionUsageSnapshot",
 	"yishan/apps/cli/internal/subscriptionusage.Window":          "SubscriptionUsageWindow",

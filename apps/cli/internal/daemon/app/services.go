@@ -27,6 +27,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/skillstore"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
+	"yishan/apps/cli/internal/sandbox"
 	"yishan/apps/cli/internal/subscriptionusage"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
@@ -75,6 +76,8 @@ type services struct {
 	Recent *recent.Service
 	// SubscriptionUsage keeps the Claude and Codex subscription usage.
 	SubscriptionUsage *subscriptionusage.Service
+	// Sandbox limits or records where agents write.
+	Sandbox *sandbox.Service
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
@@ -87,6 +90,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		TokenUsage:   newTokenUsage(cfg, st, s, lc),
 		Browser:      browser.NewService(),
 		ComputerUse:  newComputerUse(cfg, st),
+		Sandbox:      newSandbox(in, st, lc),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
 	svc.Skills = skillstore.New(cfg.AgentHome, "")

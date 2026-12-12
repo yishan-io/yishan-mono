@@ -49,6 +49,7 @@ func registerMethods(
 	svc.Browser.Register(router)
 	svc.ComputerUse.Register(router)
 	svc.SubscriptionUsage.Register(router)
+	svc.Sandbox.Register(router)
 	svc.nativeAgentRPC().Register(router)
 	svc.SideQuestions.Register(router)
 }

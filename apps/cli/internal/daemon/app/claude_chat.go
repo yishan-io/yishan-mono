@@ -11,6 +11,7 @@ import (
 	"yishan/apps/cli/internal/agent/transcript"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 // errClaudeNotFound reports a Claude Code that is not installed.
@@ -19,9 +20,12 @@ var errClaudeNotFound = errors.New("Claude Code (claude) was not found on PATH")
 // claudeChatLauncher opens Claude Code chats (mode B). The session gets what
 // the claude wrapper gives a Yishan terminal's Claude: the session identity
 // for hooks and yishan mcp, the daemon endpoint and the contexts directory;
-// it runs the real claude, so the wrapper reports nothing twice. turnEnded is
+// it runs the real claude, so the wrapper reports nothing twice, in the
+// sandbox the user chose. turnEnded is
 // told after each turn; nil when nothing needs to know.
-func claudeChatLauncher(endpoint string, turnEnded func(*claudestream.Session)) nativeagentsvc.ClaudeLauncher {
+func claudeChatLauncher(
+	endpoint string, limits *sandbox.Service, turnEnded func(*claudestream.Session),
+) nativeagentsvc.ClaudeLauncher {
 	return func(ctx context.Context, launch nativeagentsvc.ClaudeLaunch) (*claudestream.Session, error) {
 		binary, env, ok := realClaude()
 		if !ok {
@@ -31,10 +35,17 @@ func claudeChatLauncher(endpoint string, turnEnded func(*claudestream.Session)) 
 			WorkspaceID: launch.WorkspaceID, ProjectID: launch.ProjectID, TabID: launch.TabID, PaneID: launch.PaneID,
 		}, endpoint)
 		cwd, sessionID := launch.CWD, launch.SessionID
+		sandboxed := claudeSandbox{
+			service: limits, workspacePath: launch.WorkspacePath, env: env,
+			owner: sandbox.Owner{
+				Kind: sandbox.OwnerChat, SessionID: sessionID,
+				WorkspaceID: launch.WorkspaceID, ProjectID: launch.ProjectID,
+			},
+		}
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: sessionID, CWD: cwd, Binary: binary, Env: env, ExtraArgs: contextsDirArgs(),
 			Transcript: func() (string, error) { return transcript.ClaudeSessionPath(cwd, sessionID) },
-			UI:         launch.UI, TurnEnded: turnEnded,
+			UI:         launch.UI, TurnEnded: turnEnded, Prepare: sandboxed.prepare,
 		})
 	}
 }
