@@ -2,11 +2,13 @@ package service
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -141,6 +143,61 @@ func TestClaudeSession_listedActiveAsClaude(t *testing.T) {
 	if err != nil || len(active.Sessions) != 1 || active.Sessions[0].Agent != AgentClaude {
 		t.Fatalf("active = %+v, %v", active, err)
 	}
+}
+
+func TestClaudeSession_startedTwiceAtOnceRunsOneProcess(t *testing.T) {
+	f := newClaudeFixture(t)
+	var launches atomic.Int32
+	launch := f.service.deps.Claude
+	release := make(chan struct{})
+	f.service.deps.Claude = func(ctx context.Context, l ClaudeLaunch) (*claudestream.Session, error) {
+		launches.Add(1)
+		<-release
+		return launch(ctx, l)
+	}
+	start := func() error {
+		_, err := f.service.Start(t.Context(), nil, AgentSessionStartParams{
+			Protocol: AgentSessionProtocol, SessionID: "c1", TabID: "c1", WorkspaceID: "w1", CWD: f.cwd,
+			Agent: AgentClaude,
+		})
+		return err
+	}
+	results := make(chan error, 2)
+	for range 2 {
+		go func() { results <- start() }()
+	}
+	waitUntil(t, "the first launch", func() bool { return launches.Load() > 0 })
+	time.Sleep(50 * time.Millisecond) // let the second start reach its wait
+	close(release)
+	var failed []error
+	for range 2 {
+		if err := <-results; err != nil {
+			failed = append(failed, err)
+		}
+	}
+	if len(failed) != 1 || reasonOf(t, failed[0]) != ReasonSessionExists {
+		t.Fatalf("failed starts = %v, want one SESSION_EXISTS", failed)
+	}
+	if launches.Load() != 1 {
+		t.Fatalf("launches = %d, want 1", launches.Load())
+	}
+}
+
+func TestClaudeSession_startsAgainAfterAFailedStart(t *testing.T) {
+	f := newClaudeFixture(t)
+	launch := f.service.deps.Claude
+	f.service.deps.Claude = func(context.Context, ClaudeLaunch) (*claudestream.Session, error) {
+		return nil, errors.New("no claude")
+	}
+	_, err := f.service.Start(t.Context(), nil, AgentSessionStartParams{
+		Protocol: AgentSessionProtocol, SessionID: "c1", TabID: "c1", WorkspaceID: "w1", CWD: f.cwd,
+		Agent: AgentClaude,
+	})
+	if reasonOf(t, err) != ReasonAgentUnavailable {
+		t.Fatalf("err = %v", err)
+	}
+	f.service.deps.Claude = launch
+	f.startClaude(t, "c1")
 }
 
 func TestClaudeSession_refusesYsOnlyCalls(t *testing.T) {

@@ -8,6 +8,7 @@ import { NoNodeChosenError } from "@/connection/errors";
 import { SocketOpenError } from "@/connection/openRelaySocket";
 import { NodeOnlineError } from "@/nodes/errors";
 import { TasksUnavailableError } from "@/tasks/errors";
+import { ClaudeSessionInUseError } from "@/workspaces/errors";
 
 /**
  * An error as the user reads it: the app's own errors in the chosen language; anything
@@ -21,5 +22,6 @@ export function errorText(error: unknown, t: TFunction): string {
   if (error instanceof SocketOpenError) return t("errors.relayUnreachable");
   if (error instanceof TasksUnavailableError) return t("errors.tasksUnavailable");
   if (error instanceof AutomationsUnavailableError) return t("errors.automationsUnavailable");
+  if (error instanceof ClaudeSessionInUseError) return t("errors.claudeSessionInUse");
   return getErrorMessage(error);
 }

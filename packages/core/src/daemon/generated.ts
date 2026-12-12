@@ -1674,6 +1674,8 @@ export type RecentSession = {
   previewText?: string;
   model?: string;
   cwd: string;
+  running?: boolean;
+  terminalId?: string;
 };
 
 export type RecentSessionList = {
