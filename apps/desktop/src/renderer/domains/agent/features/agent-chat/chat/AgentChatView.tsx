@@ -7,6 +7,7 @@ import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { setAgentChatStreamTabVisible } from "../../../runtime/agentChatStreamBuffer";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 
+import { SideQuestionLayout } from "../side-questions/SideQuestionLayout";
 import { AgentPendingUiPrompt } from "./AgentPendingUiPrompt";
 import { ComposerPane } from "./ComposerPane";
 import { ContentLayout } from "./ContentLayout";
@@ -197,35 +198,37 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
   }
 
   return (
-    <ContentLayout>
-      <MemoizedTranscriptPane tabId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly} />
-      {turnError ? (
-        <Box sx={{ px: 2, pb: 1 }}>
-          <Alert severity="error">{turnError}</Alert>
-        </Box>
-      ) : null}
-      {isEnded ? (
-        <EndedNotice sessionId={tabId} />
-      ) : !isReadOnly ? (
-        pendingUiRequest ? (
-          <AgentPendingUiPrompt
-            key={pendingUiRequest.id}
-            request={pendingUiRequest}
-            onCancel={handlePendingUiCancel}
-            onConfirm={handlePendingUiConfirm}
-            onSelectCustomResponse={handlePendingUiSelectCustomResponse}
-          />
-        ) : (
-          <ComposerPane
-            tabId={tabId}
-            workspaceId={workspaceId}
-            cwd={cwd}
-            isActive={isActive}
-            isReadyForAutoFocus={isReadyForAutoFocus}
-          />
-        )
-      ) : null}
-    </ContentLayout>
+    <SideQuestionLayout sessionId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly}>
+      <ContentLayout>
+        <MemoizedTranscriptPane tabId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly} />
+        {turnError ? (
+          <Box sx={{ px: 2, pb: 1 }}>
+            <Alert severity="error">{turnError}</Alert>
+          </Box>
+        ) : null}
+        {isEnded ? (
+          <EndedNotice sessionId={tabId} />
+        ) : !isReadOnly ? (
+          pendingUiRequest ? (
+            <AgentPendingUiPrompt
+              key={pendingUiRequest.id}
+              request={pendingUiRequest}
+              onCancel={handlePendingUiCancel}
+              onConfirm={handlePendingUiConfirm}
+              onSelectCustomResponse={handlePendingUiSelectCustomResponse}
+            />
+          ) : (
+            <ComposerPane
+              tabId={tabId}
+              workspaceId={workspaceId}
+              cwd={cwd}
+              isActive={isActive}
+              isReadyForAutoFocus={isReadyForAutoFocus}
+            />
+          )
+        ) : null}
+      </ContentLayout>
+    </SideQuestionLayout>
   );
 }
 

@@ -177,6 +177,9 @@ export type DaemonEvents = {
     ports: TerminalDetectedPort[];
   };
 
+  /** A side question of a chat was asked, answered or deleted. */
+  "sideQuestion.changed": { sessionId: string; sideQuestionId: string };
+
   /** A subscription's usage snapshot changed: new windows, or the outcome of a check. */
   "subscriptionUsage.snapshot.changed": SubscriptionUsageSnapshot;
 

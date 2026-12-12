@@ -2,6 +2,8 @@
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { requestTabFocus, tabFocusApi } from "@renderer/app/tabs/tabFocus";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -303,9 +305,11 @@ function AgentChatView(props: LegacyChatViewProps): ReactElement {
   }
 
   return (
-    <TabsProvider value={{ ...inertTabsApi, focus: tabFocusApi, openInOppositePane: mocked.openInOppositePane }}>
-      <RealAgentChatView sessionId={props.tabId} isActive={props.isActive} />
-    </TabsProvider>
+    <QueryClientProvider client={rendererQueryClient}>
+      <TabsProvider value={{ ...inertTabsApi, focus: tabFocusApi, openInOppositePane: mocked.openInOppositePane }}>
+        <RealAgentChatView sessionId={props.tabId} isActive={props.isActive} />
+      </TabsProvider>
+    </QueryClientProvider>
   );
 }
 
