@@ -25,6 +25,7 @@ session starts with an `initialize` control request.
 | `interrupt.jsonl` | `interrupt` mid-stream, then one more turn |
 | `set_model.jsonl` | `set_model` between turns, then `set_permission_mode` and `set_max_thinking_tokens` |
 | `subagent.jsonl` | an `Agent` sub-agent (runs in the background, then wakes the main thread) |
+| `side_question.jsonl` | `side_question` twice while a `Bash` call runs, the second with `history`; then a turn that shows the conversation does not know (see below) |
 | `compact.jsonl` | `/compact` sent as a user message |
 | `auto_mode.jsonl` | `--permission-mode auto` (see below): `git status` runs unasked, `git log` asks via `can_use_tool`, answered `deny` |
 
@@ -33,6 +34,15 @@ adding `--permission-mode auto`. The repo's `.claude/settings.json` held an ask
 rule `Bash(git log:*)`, so one command still asks while the auto-mode
 classifier approves the other (`permission_decision.reason_type: classifier`).
 Its ids use the fake range from 901 up.
+
+`side_question.jsonl` was recorded with Claude Code 2.1.346 on 2026-12-13, with
+`--allowedTools 'Bash(sleep:*)' 'Bash(echo:*)'`. Its initialize reply and init
+lines are those of `plain_turn`, and its rate-limit line is left out. Its ids use
+the fake range from 951 up. Seen in the same probe: `control_cancel_request` ends
+a side question with the error code `side_question_cancelled`; an unknown subtype
+answers `unsupported_request`; two side questions run at once; one works right
+after `--resume`, before any turn, and after `/compact`, where it still knew
+the first messages.
 
 Scrubbing: the account block, organization uuid, home and scratch paths,
 email, user name, pid, socket path and rate-limit numbers are replaced with

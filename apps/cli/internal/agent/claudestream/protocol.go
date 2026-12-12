@@ -124,6 +124,7 @@ type controlReply struct {
 	RequestID string          `json:"request_id"`
 	Response  json.RawMessage `json:"response"`
 	Error     string          `json:"error"`
+	ErrorCode string          `json:"error_code"`
 }
 
 // controlRequestBody is the subtype of a control request from the CLI.

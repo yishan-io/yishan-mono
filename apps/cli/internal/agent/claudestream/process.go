@@ -29,6 +29,14 @@ const (
 // errProcessExited reports a control request whose process ended first.
 var errProcessExited = errors.New("claude process exited")
 
+// controlError is a control request the CLI refused.
+type controlError struct {
+	code    string // the CLI's error code; empty for most refusals
+	message string
+}
+
+func (e *controlError) Error() string { return "claude control request failed: " + e.message }
+
 // spawn is one `claude` stream-json process.
 type spawn struct {
 	Binary string
@@ -178,6 +186,21 @@ func (p *process) send(value any) error {
 
 // request sends a control request and waits for its response.
 func (p *process) request(ctx context.Context, body any) (json.RawMessage, error) {
+	return p.requestThen(ctx, body, func(string) {})
+}
+
+// requestCancellable is a request that the CLI stops working on when ctx ends.
+func (p *process) requestCancellable(ctx context.Context, body any) (json.RawMessage, error) {
+	return p.requestThen(ctx, body, func(id string) {
+		_ = p.send(map[string]any{"type": "control_cancel_request", "request_id": id}) // a gone process needs none
+	})
+}
+
+// requestThen sends a control request and waits for its response; when ctx
+// ends first, it calls abandoned with the request's id.
+func (p *process) requestThen(
+	ctx context.Context, body any, abandoned func(id string),
+) (json.RawMessage, error) {
 	id := "req_" + strconv.FormatUint(p.nextID.Add(1), 10)
 	ch := make(chan controlReply, 1)
 	p.mu.Lock()
@@ -198,11 +221,12 @@ func (p *process) request(ctx context.Context, body any) (json.RawMessage, error
 			return nil, errProcessExited
 		}
 		if reply.Subtype == "error" {
-			return nil, fmt.Errorf("claude control request failed: %s", reply.Error)
+			return nil, &controlError{code: reply.ErrorCode, message: reply.Error}
 		}
 		return reply.Response, nil
 	case <-ctx.Done():
 		p.forget(id)
+		abandoned(id)
 		return nil, fmt.Errorf("claude control request: %w", ctx.Err())
 	}
 }
