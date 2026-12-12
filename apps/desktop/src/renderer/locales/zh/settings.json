@@ -23,6 +23,7 @@
       "skills": "技能",
       "subagents": "子代理",
       "computerUse": "电脑操作",
+      "sandbox": "写入限制",
       "mcp": "MCP 服务器",
       "memory": "记忆",
       "agentCli": "智能体 CLI",
@@ -825,6 +826,51 @@
       "templates": {
         "title": "任务模板",
         "description": "创建和编辑新建本地任务时使用的 Markdown 模板，并选择智能体使用的模板。"
+      }
+    },
+    "sandbox": {
+      "title": "写入限制",
+      "description": "Claude Code 在聊天和自动化里可以写哪些位置。用来防止误操作，不是安全隔离。",
+      "keywords": "沙箱 sandbox 写入 文件夹 保护 拦截 记录 Claude Code",
+      "unsupported": "写入限制只支持 macOS。",
+      "project": "项目（留空表示所有项目）",
+      "mode": {
+        "label": "写入工作区以外的位置",
+        "inherit": "与所有项目相同（{{mode}}）",
+        "options": {
+          "off": "允许",
+          "record": "允许并记录",
+          "enforce": "拦截"
+        },
+        "descriptions": {
+          "off": "Claude Code 可以写你能写的任何位置。",
+          "record": "不拦截，写入会列在下面。",
+          "enforce": "Claude Code 只能写工作区、缓存和下面的文件夹。"
+        }
+      },
+      "nestedWarning": "在这个模式下，Claude Code 不能启动自带沙箱的程序：Electron 应用、没有 --no-sandbox 的 Chromium，以及 swift build。Claude Code 自带的沙箱也不能同时使用：拦截时会在 Yishan 的聊天和运行里关闭它；它开启时不会记录写入。修改后，下次启动 Claude Code 时生效。",
+      "folders": {
+        "title": "允许的文件夹",
+        "description": "除此之外，工作区、项目的上下文文件夹、Git 数据、临时文件夹和缓存始终可以写。",
+        "add": "添加文件夹",
+        "remove": "移除文件夹",
+        "empty": "没有额外的文件夹。",
+        "inherited": "所有项目"
+      },
+      "writes": {
+        "title": "工作区以外的写入",
+        "description": "保留 30 天。macOS 繁忙时会漏掉一些记录，所以列表可能不完整；拦截不受影响。",
+        "empty": "没有写入允许范围以外的位置。",
+        "clear": "清除",
+        "blocked": "已拦截",
+        "recorded": "已记录",
+        "allow": "允许此文件夹",
+        "allowHint": "在此项目中允许 {{folder}}",
+        "count_one": "{{count}} 次写入",
+        "count_other": "{{count}} 次写入",
+        "run": "自动化：{{name}}",
+        "chat": "{{workspace}} 中的聊天",
+        "closedChat": "已关闭工作区中的聊天"
       }
     },
     "renderError": "渲染 {{section}} 时出错。",

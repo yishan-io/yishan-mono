@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { toastStore } from "@renderer/toast/toastStore";
 import type { AgentSessionEvent, AgentSessionMessage } from "@yishan-io/core/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../state/agentChatStore";
@@ -78,6 +79,18 @@ describe("applyYsSessionEvent", () => {
     expect(session().permissionMode).toBeNull();
     apply({ type: "permission_mode_changed", mode: "acceptEdits" });
     expect(session().permissionMode).toBe("acceptEdits");
+  });
+
+  it("shows the daemon's notices about a Claude Code chat, but not those of the Yishan agent's extensions", () => {
+    const notice = { type: "ui_notify", level: "warning", message: "Writes are not recorded" } as const;
+    agentSessionStore.getState().open({ sessionId: TAB, workspaceId: "w", cwd: "/w" });
+    apply(notice);
+    expect(toastStore.getState().queue).toEqual([]);
+
+    agentSessionStore.getState().update(TAB, { agent: "claude" });
+    apply(notice);
+    expect(toastStore.getState().queue).toMatchObject([{ severity: "warning", message: "Writes are not recorded" }]);
+    toastStore.setState({ queue: [] });
   });
 
   it("keeps a streamed reply once when its end arrives again or history is read", () => {

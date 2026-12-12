@@ -27,6 +27,7 @@ import {
   McpSettingsView,
   MemorySettingsView,
   NotificationSettingsView,
+  SandboxSettingsView,
   SkillsSettingsView,
   SubagentsSettingsView,
   TaskTagsSettingsView,
@@ -97,6 +98,8 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
       return <SubagentsSettingsView />;
     case "computerUse":
       return <ComputerUseSettingsView />;
+    case "sandbox":
+      return <SandboxSettingsView />;
     case "mcp":
       return <McpSettingsView />;
     case "memory":

@@ -9,6 +9,7 @@ import {
   LuDownload,
   LuExternalLink,
   LuFileText,
+  LuFolderPen,
   LuGitBranch,
   LuGlobe,
   LuHammer,
@@ -259,6 +260,22 @@ export const COMPUTER_USE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.customize.computerUse.keywords",
       "settings.customize.computerUse.permissions.accessibility",
       "settings.customize.computerUse.permissions.screenRecording",
+    ],
+  },
+];
+
+export const SANDBOX_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+  {
+    id: "sandbox",
+    tab: "sandbox",
+    icon: LuFolderPen,
+    labelKey: "settings.sandbox.title",
+    sectionLabelKey: "settings.items.sandbox",
+    keywordKeys: [
+      "settings.sandbox.description",
+      "settings.sandbox.keywords",
+      "settings.sandbox.folders.title",
+      "settings.sandbox.writes.title",
     ],
   },
 ];
