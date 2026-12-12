@@ -12,6 +12,8 @@ import { useTranslation } from "react-i18next";
 import { customizeQueries } from "../../../queries/customizeQueries";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
+import { withSideQuestionCommand } from "../side-questions/sideQuestionCommand";
+import { useCanAskSideQuestions } from "../side-questions/sideQuestions";
 
 /** A chat's slash commands: a Claude Code chat's own, else its folder's skills and the subagent commands. */
 export function useSlashCommands(sessionId: string): SlashCommand[] {
@@ -24,17 +26,21 @@ export function useSlashCommands(sessionId: string): SlashCommand[] {
   });
   const claudeCommands = agentChatStore((state) => state.sessionsByTabId[sessionId]?.agentCatalog.commands);
 
+  const canAskSideQuestions = useCanAskSideQuestions(sessionId);
+
   const { t } = useTranslation();
   return useMemo(() => {
-    if (isClaude) return toClaudeCommands(claudeCommands ?? []);
-    return [
+    const withSideQuestions = (commands: SlashCommand[]) =>
+      canAskSideQuestions ? withSideQuestionCommand(commands, t("agentChat.sideQuestions.command")) : commands;
+    if (isClaude) return withSideQuestions(toClaudeCommands(claudeCommands ?? []));
+    return withSideQuestions([
       ...toSlashCommands("agent", [
         { name: "agent", description: t("agentChat.subagentCommands.agent") },
         { name: "agents", description: t("agentChat.subagentCommands.agents") },
       ]),
       ...toSlashCommands("skill", skills ?? []),
-    ];
-  }, [claudeCommands, isClaude, skills, t]);
+    ]);
+  }, [canAskSideQuestions, claudeCommands, isClaude, skills, t]);
 }
 
 /** A Claude Code chat's subagents, offered as `@agent-<name>` mentions; none for the Yishan agent. */

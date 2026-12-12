@@ -2,11 +2,13 @@ import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { askSideQuestion } from "../../../mutations/sideQuestionMutations";
 import { sendYsPrompt } from "../../../runtime/ysCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { composerInboxStore } from "../../../state/composerInboxStore";
+import { sideQuestionPanelStore } from "../../../state/sideQuestionPanelStore";
 import { useComposerDraft } from "./useComposerDraft";
 
 vi.mock("../../../runtime/ysCommands", () => ({
@@ -14,6 +16,7 @@ vi.mock("../../../runtime/ysCommands", () => ({
   abortYsRun: vi.fn(),
   compactYsSession: vi.fn(),
 }));
+vi.mock("../../../mutations/sideQuestionMutations", () => ({ askSideQuestion: vi.fn() }));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -182,4 +185,63 @@ it("sends a Claude chat's commands and mentions as typed", async () => {
   }
   agentSessionStore.getState().remove(sessionId);
   agentChatStore.getState().removeSession(sessionId);
+});
+
+it("adds text sent to the chat after the typed draft, without sending it", () => {
+  vi.mocked(sendYsPrompt).mockClear();
+  const { result } = renderHook(() => useComposerDraft(input));
+  act(() => result.current.setDraft("typed"));
+  act(() => composerInboxStore.getState().pushText("image-tab", "> quote\n\nanswer"));
+
+  expect(result.current.draft).toBe("typed\n\n> quote\n\nanswer");
+  expect(composerInboxStore.getState().pendingText).toEqual({});
+  expect(sendYsPrompt).not.toHaveBeenCalled();
+});
+
+describe("/btw", () => {
+  const setSupport = (unsupportedMethods: string[]) =>
+    agentChatStore.setState((state) => ({
+      sessionsByTabId: {
+        ...state.sessionsByTabId,
+        "image-tab": { ...state.sessionsByTabId["image-tab"], hasLoadedState: true, unsupportedMethods } as never,
+      },
+    }));
+  const submit = async (value: string) => {
+    const { result } = renderHook(() => useComposerDraft(input));
+    let isTaken: boolean | undefined;
+    await act(async () => {
+      isTaken = await result.current.handleSubmit(value);
+    });
+    return isTaken;
+  };
+
+  beforeEach(() => {
+    vi.mocked(sendYsPrompt).mockReset();
+    vi.mocked(askSideQuestion).mockReset();
+  });
+
+  it("asks at once in the panel instead of sending", async () => {
+    setSupport([]);
+    vi.mocked(askSideQuestion).mockResolvedValue({ id: "q1" } as never);
+
+    expect(await submit("/btw what is this?")).toBe(true);
+    expect(askSideQuestion).toHaveBeenCalledWith({ sessionId: "image-tab", question: "what is this?" });
+    expect(sideQuestionPanelStore.getState().panels["image-tab"]).toMatchObject({ isOpen: true });
+    expect(sendYsPrompt).not.toHaveBeenCalled();
+  });
+
+  it("keeps the draft when asking fails", async () => {
+    setSupport([]);
+    vi.mocked(askSideQuestion).mockRejectedValue(new Error("busy"));
+
+    expect(await submit("/btw what is this?")).toBe(false);
+  });
+
+  it("is an ordinary prompt for an agent without side questions", async () => {
+    setSupport(["sideQuestion.ask"]);
+
+    expect(await submit("/btw what is this?")).toBe(true);
+    expect(askSideQuestion).not.toHaveBeenCalled();
+    expect(sendYsPrompt).toHaveBeenCalledTimes(1);
+  });
 });
