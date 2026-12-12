@@ -1,7 +1,7 @@
 import type { GitChangeSections } from "@yishan-io/core/git";
 import { describe, expect, it } from "vitest";
 
-import { buildChangeList, splitPath } from "./changeList";
+import { buildChangeList, committedFiles, splitPath } from "./changeList";
 
 const sections: GitChangeSections = {
   staged: [{ path: "src/a.ts", kind: "modified", additions: 2, deletions: 1 }],
@@ -47,5 +47,24 @@ describe("splitPath", () => {
   it("splits a path into name and folder", () => {
     expect(splitPath("apps/mobile/x.ts")).toEqual({ name: "x.ts", folder: "apps/mobile" });
     expect(splitPath("x.ts")).toEqual({ name: "x.ts", folder: "" });
+  });
+});
+
+describe("committedFiles", () => {
+  it("names each kind of change and lists a renamed file under its new path", () => {
+    const files = committedFiles([
+      { path: "new.ts", status: "A" },
+      { path: "gone.ts", status: "D" },
+      { path: "after.ts", oldPath: "before.ts", status: "R" },
+    ]);
+    expect(files.map(({ path, kind }) => `${path} ${kind}`)).toEqual([
+      "new.ts added",
+      "gone.ts deleted",
+      "after.ts renamed",
+    ]);
+  });
+
+  it("is empty for a merge commit, which lists no files", () => {
+    expect(committedFiles([])).toEqual([]);
   });
 });

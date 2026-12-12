@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { ThinkingLevelUnavailableError } from "@/agentChat/errors";
 import { SessionExpiredError } from "@/auth/errors";
 import { AutomationsUnavailableError } from "@/automations/errors";
+import { CommitDiffUnavailableError } from "@/changes/errors";
 import { NoNodeChosenError } from "@/connection/errors";
 import { SocketOpenError } from "@/connection/openRelaySocket";
 import { NodeOnlineError } from "@/nodes/errors";
@@ -23,5 +24,6 @@ export function errorText(error: unknown, t: TFunction): string {
   if (error instanceof TasksUnavailableError) return t("errors.tasksUnavailable");
   if (error instanceof AutomationsUnavailableError) return t("errors.automationsUnavailable");
   if (error instanceof ClaudeSessionInUseError) return t("errors.claudeSessionInUse");
+  if (error instanceof CommitDiffUnavailableError) return t("errors.commitDiffUnavailable");
   return getErrorMessage(error);
 }

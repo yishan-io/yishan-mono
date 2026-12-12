@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
+import type { GitCommit, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { createEmptyGitChangeSections, getWorkspaceTargetBranch, hasGit } from "@yishan-io/core/git";
 import { useMemo } from "react";
 
@@ -9,13 +9,20 @@ import { useConnectionStore } from "@/state/connectionStore";
 import { changeListQueryOptions } from "@/workspaces/queries";
 
 const NO_SECTIONS = createEmptyGitChangeSections();
+const NO_COMMITS: GitCommit[] = [];
 
-/** What the changes sheet lists for a filter, with the counts its chips show. */
+/** What the changes sheet lists for a filter, with the branch's commits (newest first) and the counts its chips show. */
 export function useChangeList(
   nodeId: string,
   workspace: WorkspaceRecord,
   filter: ChangeFilter,
-): ChangeList & { targetBranch: string; uncommittedCount: number; isLoading: boolean; error: unknown } {
+): ChangeList & {
+  commits: GitCommit[];
+  targetBranch: string;
+  uncommittedCount: number;
+  isLoading: boolean;
+  error: unknown;
+} {
   const isConnected = useConnectionStore((state) => state.connectionState === "connected");
   const enabled = isConnected && hasGit(workspace);
   const targetBranch = getWorkspaceTargetBranch(workspace);
@@ -34,6 +41,7 @@ export function useChangeList(
 
   return {
     ...list,
+    commits: commits.data?.commits ?? NO_COMMITS,
     targetBranch,
     uncommittedCount,
     isLoading: changes.isLoading || (targetBranch !== "" && commits.isLoading),

@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
+import { isForbiddenError, isNotFoundError } from "@yishan-io/core/daemon";
 import { type DiffSource, readFileDiff } from "@yishan-io/core/git";
 
+import { CommitDiffUnavailableError } from "@/changes/errors";
 import { getDaemonClient } from "@/connection/connectionActions";
 import { workspaceQueryKeys } from "@/workspaces/queryKeys";
 
@@ -26,7 +28,17 @@ export function branchStatusQueryOptions(nodeId: string, workspaceId: string) {
 export function fileDiffQueryOptions(nodeId: string, workspaceId: string, path: string, source: DiffSource) {
   return queryOptions({
     queryKey: [...workspaceQueryKeys.changes(nodeId, workspaceId), "diff", JSON.stringify(source), path],
-    queryFn: () => readFileDiff(getDaemonClient(), { workspaceId, path, source }),
+    queryFn: async () => {
+      try {
+        return await readFileDiff(getDaemonClient(), { workspaceId, path, source });
+      } catch (error) {
+        if (source.kind === "commit" && isForbiddenError(error)) throw new CommitDiffUnavailableError();
+        throw error;
+      }
+    },
+    // Trying again helps neither an old daemon nor a commit that is gone.
+    retry: (failureCount, error) =>
+      !(error instanceof CommitDiffUnavailableError) && !isNotFoundError(error) && failureCount < 2,
   });
 }
 
