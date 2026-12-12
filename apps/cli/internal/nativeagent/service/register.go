@@ -99,7 +99,7 @@ func (s *Service) registerDaemon(router *rpc.Router) {
 	rpc.RegisterNoParams(router, MethodAgentSessionCapabilities, withoutParams(s, (*Service).Capabilities))
 	rpc.Register(router, MethodAgentSessionListSessions, with(s, (*Service).ListSessions), rpc.AllowRemote)
 	rpc.RegisterNoParams(router, MethodAgentSessionListActive, withoutParams(s, (*Service).ListActive), rpc.AllowRemote)
-	rpc.Register(router, MethodAgentSessionListSkills, with(s, (*Service).ListSkills))
+	rpc.Register(router, MethodAgentSessionListSkills, with(s, (*Service).ListSkills), rpc.AllowRemote)
 	rpc.RegisterNoParams(router, MethodAgentSessionListModels, withoutParams(s, (*Service).ListModels), rpc.AllowRemote)
 	rpc.RegisterNoParams(router, MethodAgentSessionListProviders, withoutParams(s, (*Service).ListProviders))
 	rpc.Register(router, MethodAgentSessionSaveAPIKey, with(s, (*Service).SaveAPIKey))

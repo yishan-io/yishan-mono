@@ -6,8 +6,11 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { sendMessage, stopTurn } from "@/agentChat/chatActions";
+import { type ComposerCommands, applySuggestion, findSuggestions, toPrompt } from "@/agentChat/composerSuggestions";
+
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ModelChip from "@/views/chat/ModelChip";
+import SuggestionList from "@/views/chat/SuggestionList";
 import Icon from "@/views/icon/Icon";
 
 type Props = {
@@ -20,6 +23,9 @@ type Props = {
   canChangeModel: boolean;
   /** A Claude Code chat's own models; null to list the computer's. */
   sessionModels: AgentSessionModelInfo[] | null;
+  isClaude: boolean;
+  /** What the field suggests while a `/` or `@` word is typed. */
+  commands: ComposerCommands;
 };
 
 /** The message field. While the agent works a message steers it, and the button stops it when the field is empty. */
@@ -31,13 +37,17 @@ export default function Composer({
   thinkingLevel,
   canChangeModel,
   sessionModels,
+  isClaude,
+  commands,
 }: Props) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const [text, setText] = useState("");
+  const [caret, setCaret] = useState(0);
   const [isSending, setSending] = useState(false);
   const [error, setError] = useState("");
   const message = text.trim();
+  const suggestions = isEnabled ? findSuggestions(text, caret, commands) : null;
   const showsStop = isWorking && message === "";
 
   const run = (action: () => Promise<void>, onDone?: () => void) => {
@@ -58,7 +68,7 @@ export default function Composer({
     if (showsStop) run(() => stopTurn(sessionId));
     else if (message)
       run(
-        () => sendMessage(sessionId, message, isWorking),
+        () => sendMessage(sessionId, toPrompt(message, isClaude, commands), isWorking),
         () => setText(""),
       );
   };
@@ -72,6 +82,16 @@ export default function Composer({
       ]}
     >
       {error ? <Text style={[styles.error, { color: tokens.colors.tag.red }]}>{error}</Text> : null}
+      {suggestions ? (
+        <SuggestionList
+          items={suggestions.items}
+          onPick={(item) => {
+            const next = applySuggestion(text, suggestions.token, item);
+            setText(next.text);
+            setCaret(next.caret);
+          }}
+        />
+      ) : null}
       {canChangeModel ? (
         <ModelChip
           sessionId={sessionId}
@@ -85,6 +105,7 @@ export default function Composer({
         <TextInput
           value={text}
           onChangeText={setText}
+          onSelectionChange={({ nativeEvent }) => setCaret(nativeEvent.selection.end)}
           editable={isEnabled}
           multiline
           placeholder={isWorking ? t("agentChat.composer.placeholderWorking") : t("agentChat.composer.placeholder")}

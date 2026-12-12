@@ -148,3 +148,13 @@ describe("model and thinking level", () => {
     expect(transcript.thinkingLevel).toBe("medium");
   });
 });
+
+describe("createTranscript", () => {
+  it("takes a Claude Code chat's commands and subagents, and none for ys", () => {
+    const commands = [{ name: "shout", description: "Shout" }];
+    const subagents = [{ name: "pirate", description: "Talks like a pirate" }];
+    const claude = createTranscript({ ...snapshot, agent: "claude", cwd: "/w", commands, subagents }, [], false);
+    expect(claude).toMatchObject({ isClaude: true, cwd: "/w", commands, subagents });
+    expect(createTranscript(snapshot, [], false)).toMatchObject({ isClaude: false, commands: [], subagents: [] });
+  });
+});
