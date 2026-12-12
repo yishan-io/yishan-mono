@@ -23,11 +23,15 @@ func (a *Agent) Complete(ctx context.Context, model, system, prompt string) (str
 	}
 	request := ai.Context{SystemPrompt: system, Messages: []ai.Message{ai.UserMessage{Content: ai.UserText(prompt)}}}
 	answer := a.providers.Runtime().CompleteSimple(ctx, chosen, request)
+	name := chosen.ID
+	if chosen.Provider != nil {
+		name = chosen.Provider.ID() + "/" + chosen.ID
+	}
 	if answer == nil {
-		return "", fmt.Errorf("ys agent: %s/%s returned nothing", chosen.Provider, chosen.ID)
+		return "", fmt.Errorf("ys agent: %s returned nothing", name)
 	}
 	if answer.StopReason == ai.StopReasonError || answer.StopReason == ai.StopReasonAborted {
-		return "", fmt.Errorf("ys agent: %s/%s: %s", chosen.Provider, chosen.ID, answer.ErrorMessage)
+		return "", fmt.Errorf("ys agent: %s: %s", name, answer.ErrorMessage)
 	}
 	var text strings.Builder
 	for _, block := range answer.Content {

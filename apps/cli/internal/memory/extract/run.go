@@ -69,12 +69,12 @@ func (r *Runner) read(job Job, mark string) ([]Turn, string, error) {
 	case SourceClaude:
 		return readClaudeTranscript(job.TranscriptPath, mark)
 	case SourceTask:
-		digest := outcomeDigest(job.Text)
-		if digest == mark {
+		sum := digest(job.Text)
+		if sum == mark {
 			return nil, mark, nil
 		}
 		text := "Task: " + job.Title + "\n\n" + job.Text
-		return []Turn{{ID: digest, Role: roleOutcome, Text: text}}, digest, nil
+		return []Turn{{ID: sum, Role: roleOutcome, Text: text}}, sum, nil
 	default:
 		return nil, mark, fmt.Errorf("unknown source %q", job.Source)
 	}
@@ -106,9 +106,9 @@ func (r *Runner) extract(ctx context.Context, job Job, text string) error {
 	return nil
 }
 
-// outcomeDigest is a task outcome's mark: the outcome is read again only
-// when it changes.
-func outcomeDigest(text string) string {
+// digest identifies a text in a mark: a task outcome is read again only when
+// it changes, and a scope is tidied again when the curation prompt changes.
+func digest(text string) string {
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])
 }
