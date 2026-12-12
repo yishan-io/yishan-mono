@@ -85,14 +85,16 @@ func (r *Runner) curate(ctx context.Context) error {
 }
 
 // tidy asks the model to merge duplicates, retire overtaken entries and
-// shorten long titles in one scope, when it changed since the last time.
+// shorten long titles in one scope, when it or the prompt changed since the
+// last time.
 func (r *Runner) tidy(ctx context.Context, scope memory.CurationScope) error {
 	latest, err := r.deps.Curation.LatestChange(ctx, scope.Dir)
-	if err != nil || latest == 0 {
+	if err != nil {
 		return err
 	}
-	mark := strconv.FormatInt(latest, 10)
-	if seen, err := r.deps.Marks.Get(ctx, SourceCurate, scope.Dir); err != nil || seen == mark {
+	mark := curationMark(curatePrompt, latest)
+	seen, err := r.deps.Marks.Get(ctx, SourceCurate, scope.Dir)
+	if err != nil || tidied(seen, mark, latest) {
 		return err
 	}
 	entries, err := r.deps.Memory.List(ctx, scope.Target, false)
@@ -116,6 +118,22 @@ func (r *Runner) tidy(ctx context.Context, scope memory.CurationScope) error {
 		}
 	}
 	return r.deps.Marks.Set(ctx, SourceCurate, scope.Dir, mark, r.deps.Now())
+}
+
+// curationMark names the prompt a scope was tidied with and the latest change
+// it had then, so a changed prompt is applied once to every scope.
+func curationMark(prompt string, latest int64) string {
+	return digest(prompt) + ":" + strconv.FormatInt(latest, 10)
+}
+
+// tidied reports whether a scope with the mark seen needs no tidying. A scope
+// without changes (latest is 0, as when its history was pruned) needs it only
+// for a new prompt.
+func tidied(seen, mark string, latest int64) bool {
+	if latest != 0 {
+		return seen == mark
+	}
+	return strings.HasPrefix(seen, strings.TrimSuffix(mark, "0"))
 }
 
 // curationListing shows a scope's entries in full, and returns what the
@@ -213,7 +231,7 @@ func (r *Runner) backfillOutcomes(ctx context.Context) error {
 		job := Job{Source: SourceTask, Key: outcome.TaskID, ProjectID: outcome.ProjectID, Title: outcome.Title,
 			Text: outcome.Text}
 		mark, err := r.deps.Marks.Get(ctx, SourceTask, outcome.TaskID)
-		if err != nil || mark == outcomeDigest(job.Text) {
+		if err != nil || mark == digest(job.Text) {
 			continue
 		}
 		if err := r.run(ctx, job); err != nil {

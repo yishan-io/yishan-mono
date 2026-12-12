@@ -100,11 +100,50 @@ func TestCurationTidiesAChangedScopeOnce(t *testing.T) {
 		!strings.Contains(listing, "can only be superseded") {
 		t.Fatalf("listing = %s", listing)
 	}
-	if marks["curate:/ctx/memory"] != "7" {
+	if marks["curate:/ctx/memory"] != curationMark(curatePrompt, 7) {
 		t.Fatalf("marks = %v", marks)
 	}
 	if err := r.run(t.Context(), Job{Source: SourceCurate}); err != nil || completer.calls() != 1 {
 		t.Fatalf("an unchanged scope was tidied again: %v, %d", err, completer.calls())
+	}
+}
+
+// A changed prompt is applied once to a scope that did not change, also when
+// its history was pruned; the mark of an older release counts as another
+// prompt.
+func TestCurationAppliesAChangedPromptOnce(t *testing.T) {
+	tests := []struct {
+		name   string
+		mark   string
+		latest int64
+		calls  int
+	}{
+		{name: "mark without a prompt", mark: "7", latest: 7, calls: 1},
+		{name: "another prompt", mark: curationMark("old prompt", 7), latest: 7, calls: 1},
+		{name: "another prompt, history pruned", mark: curationMark("old prompt", 7), calls: 1},
+		{name: "same prompt", mark: curationMark(curatePrompt, 7), latest: 7},
+		{name: "same prompt, history pruned", mark: curationMark(curatePrompt, 7)},
+		{name: "same prompt, scope changed", mark: curationMark(curatePrompt, 7), latest: 8, calls: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mem := &fakeMemory{entries: map[memory.Scope][]entry.Entry{memory.ScopeProject: {
+				{Slug: "a", Type: entry.TypeDecision, Title: "A", Body: "a"},
+				{Slug: "b", Type: entry.TypeDecision, Title: "B", Body: "b"},
+			}}}
+			completer := &fakeCompleter{answer: `{"operations": []}`}
+			cur := &fakeCuration{scopes: []memory.CurationScope{projectScope}, latest: tt.latest}
+			r, marks := newCurationRunner(mem, completer, cur)
+			marks["curate:/ctx/memory"] = tt.mark
+			for range 2 {
+				if err := r.run(t.Context(), Job{Source: SourceCurate}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if completer.calls() != tt.calls {
+				t.Fatalf("the model was asked %d times in two runs, want %d", completer.calls(), tt.calls)
+			}
+		})
 	}
 }
 

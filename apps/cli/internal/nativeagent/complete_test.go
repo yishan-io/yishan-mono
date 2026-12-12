@@ -3,6 +3,8 @@ package nativeagent
 import (
 	"errors"
 	"testing"
+
+	"github.com/MichaelKinsy/PiG/ai"
 )
 
 // Complete answers from the named model, outside any session.
@@ -15,6 +17,16 @@ func TestCompleteAnswersFromTheNamedModel(t *testing.T) {
 	}
 	if _, err := f.agent.Complete(t.Context(), "nobody/none", "s", "p"); !errors.Is(err, ErrNoModel) {
 		t.Fatalf("an unknown model: %v", err)
+	}
+}
+
+// An error names the provider and the model, not the provider's contents.
+func TestCompleteErrorNamesTheModel(t *testing.T) {
+	f := newFixture(t)
+	model := f.fauxModel(t, ai.FauxStaticStep(ai.FauxResponse{StopReason: "error", ErrorMessage: "quota used up"}))
+	_, err := f.agent.Complete(t.Context(), model.Provider+"/"+model.ID, "system", "prompt")
+	if want := "ys agent: " + model.Provider + "/" + model.ID + ": quota used up"; err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
 	}
 }
 
