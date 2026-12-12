@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { buildRows, lastTurnError } from "@/agentChat/transcriptRows";
+import { useComposerCommands } from "@/agentChat/useComposerCommands";
 import { useConversation } from "@/agentChat/useConversation";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
@@ -17,6 +18,7 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const { transcript, error, loadEarlier } = useConversation(sessionId);
+  const commands = useComposerCommands(transcript);
   const previousRows = useRef<TranscriptRow[]>([]);
   // The list is inverted so it stays at the bottom as messages arrive.
   const rows = useMemo(() => {
@@ -89,6 +91,8 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
           canChangeModel={!transcript.isClaude || transcript.sessionModels !== null}
           sessionModels={transcript.sessionModels}
           thinkingLevel={transcript.thinkingLevel}
+          isClaude={transcript.isClaude}
+          commands={commands}
         />
       )}
     </KeyboardAvoidingArea>

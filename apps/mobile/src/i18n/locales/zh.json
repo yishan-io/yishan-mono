@@ -142,6 +142,8 @@
       "choose": "选择标签页",
       "hint": "这台手机上的标签页 · 长按移到顶部",
       "new": "新标签页",
+      "recent": "最近的对话",
+      "recentEmpty": "这个工作区还没有以往的对话。",
       "newLabel": "新建{{kind}}标签页",
       "waiting": "{{count}} 个等你处理",
       "closeTitle": "关闭「{{title}}」？",
@@ -447,6 +449,7 @@
     "nodeOnline": "这台电脑现在在线，只能忘记离线的电脑。",
     "thinkingLevelUnavailable": "请先更新电脑上的 Yishan，才能在手机上切换思考级别。",
     "tasksUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看任务。",
-    "automationsUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看自动化。"
+    "automationsUnavailable": "请先更新电脑上的 Yishan，才能在手机上查看自动化。",
+    "claudeSessionInUse": "这个 Claude Code 会话正在电脑的其他窗口中打开，请先在那里关闭它。"
   }
 }

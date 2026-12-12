@@ -1,8 +1,13 @@
+import {
+  type SlashCommand,
+  type SuggestionToken,
+  findSuggestionToken,
+  matchSlashCommands,
+} from "@yishan-io/core/agentChat";
 import type { FileSearchResult } from "@yishan-io/core/daemon/generated";
 import type { KeyboardEvent, RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { focusComposer, getComposerText, setComposerCaretOffset, setComposerContent } from "./composerDom";
-import { type SlashCommand, type SuggestionToken, findSuggestionToken } from "./composerText";
 import { useFileMentions } from "./useFileMentions";
 
 /** What the menu offers: commands for a slash token; subagents and files for a mention. */
@@ -114,7 +119,7 @@ function getSuggestions(
   subagents: SlashCommand[],
   files: FileSearchResult[],
 ): Suggestion[] {
-  const matches = (command: SlashCommand) => command.title.toLowerCase().includes(token?.query ?? "");
-  if (token?.trigger !== "/") return [...subagents.filter(matches), ...files];
-  return slashCommands.filter(matches);
+  const query = token?.query ?? "";
+  if (token?.trigger !== "/") return [...matchSlashCommands(subagents, query), ...files];
+  return matchSlashCommands(slashCommands, query);
 }

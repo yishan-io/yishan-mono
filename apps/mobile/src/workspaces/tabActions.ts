@@ -10,11 +10,17 @@ import { forgetTab, selectTab } from "@/workspaces/workspaceActions";
 import type { SessionKind, WorkspaceSession } from "@/workspaces/workspaceSessions";
 
 /** Claude Code runs in the tab's shell and ends the tab when it quits, as on the desktop. */
-const CLAUDE_LAUNCH_INPUT = "exec claude\r";
+const CLAUDE_LAUNCH_COMMAND = "exec claude";
 
-/** Starts a chat of the agent (ys, or Claude Code in mode B) in the workspace's folder; its key as a tab. */
-async function startChat(workspace: WorkspaceRecord, agent: AgentSessionAgent): Promise<string> {
-  const sessionId = generateId();
+/**
+ * Starts a chat of the agent (ys, or Claude Code in mode B) in the workspace's folder, or continues the stored
+ * session of the given id; its key as a tab.
+ */
+export async function startChat(
+  workspace: WorkspaceRecord,
+  agent: AgentSessionAgent,
+  sessionId = generateId(),
+): Promise<string> {
   await getDaemonClient().call("agentSession.start", {
     protocol: AGENT_SESSION_PROTOCOL,
     sessionId,
@@ -28,7 +34,7 @@ async function startChat(workspace: WorkspaceRecord, agent: AgentSessionAgent): 
 }
 
 /** How the desktop's setting opens Claude Code: a chat (the default) or a terminal. */
-async function claudeOpenIn(): Promise<ClaudeOpenIn> {
+export async function claudeOpenIn(): Promise<ClaudeOpenIn> {
   const stored = await getDaemonClient().call("preferences.get", { scope: "user", key: CLAUDE_SETTINGS_KEY });
   return parseClaudeSettings(stored.found ? stored.value : undefined).openIn;
 }
@@ -36,33 +42,44 @@ async function claudeOpenIn(): Promise<ClaudeOpenIn> {
 /** Starts the tab's session; its key as a tab. A Claude tab opens as the desktop's setting says. */
 async function startTab(workspace: WorkspaceRecord, kind: SessionKind): Promise<string> {
   if (kind === "ys") return startChat(workspace, "ys");
-  if (kind === "terminal") return startTerminal(workspace, false);
-  return (await claudeOpenIn()) === "chat" ? startChat(workspace, "claude") : startTerminal(workspace, true);
+  if (kind === "terminal") return `terminal:${await startTerminal(workspace)}`;
+  return (await claudeOpenIn()) === "chat" ? startChat(workspace, "claude") : startClaudeTerminal(workspace);
 }
 
-/** Starts the user's shell in the workspace, running Claude Code in it for a Claude tab; its key as a tab. */
-async function startTerminal(workspace: WorkspaceRecord, isClaude: boolean): Promise<string> {
-  const client = getDaemonClient();
+/** Starts the user's shell in the workspace, for the agent it will run, if any; its session id. */
+async function startTerminal(workspace: WorkspaceRecord, agentKind?: "claude"): Promise<string> {
   const tabId = generateId();
-  const { sessionId } = await client.call("terminal.start", {
+  const { sessionId } = await getDaemonClient().call("terminal.start", {
     workspaceId: workspace.id,
     command: "",
     tabId,
     paneId: `pane-${tabId}`,
-    ...(isClaude ? { agentKind: "claude" } : {}),
+    ...(agentKind ? { agentKind } : {}),
   });
-  if (isClaude) await client.call("terminal.send", { sessionId, input: CLAUDE_LAUNCH_INPUT });
+  return sessionId;
+}
+
+/** Runs Claude Code in a new terminal, continuing the session to resume, if any; its key as a tab. */
+export async function startClaudeTerminal(workspace: WorkspaceRecord, options?: { resume: string }): Promise<string> {
+  const sessionId = await startTerminal(workspace, "claude");
+  // The daemon lists only sessions whose id is letters, digits and dashes, so it is safe in a command line.
+  const command = options ? `${CLAUDE_LAUNCH_COMMAND} --resume ${options.resume}` : CLAUDE_LAUNCH_COMMAND;
+  await getDaemonClient().call("terminal.send", { sessionId, input: `${command}\r` });
   return `terminal:${sessionId}`;
 }
 
-/** Opens a new tab of the kind in the workspace, on this computer and the desktop, and shows it. */
-export async function openNewTab(nodeId: string, workspace: WorkspaceRecord, kind: SessionKind): Promise<void> {
-  const key = await startTab(workspace, kind);
+/** Shows a tab just started in the workspace, once the session list has it. */
+export async function showStartedTab(nodeId: string, workspace: WorkspaceRecord, key: string): Promise<void> {
   const sessions = key.startsWith("ys:")
     ? workspaceQueryKeys.ysSessions(nodeId)
     : workspaceQueryKeys.terminalSessions(nodeId);
   await queryClient.invalidateQueries({ queryKey: sessions });
   selectTab(nodeId, workspace.id, key);
+}
+
+/** Opens a new tab of the kind in the workspace, on this computer and the desktop, and shows it. */
+export async function openNewTab(nodeId: string, workspace: WorkspaceRecord, kind: SessionKind): Promise<void> {
+  await showStartedTab(nodeId, workspace, await startTab(workspace, kind));
 }
 
 /** Closes a tab: ends its session on the computer, so the desktop closes a terminal's tab too and ends a chat. */

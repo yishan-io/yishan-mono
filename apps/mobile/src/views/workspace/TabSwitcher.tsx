@@ -8,11 +8,16 @@ import { errorText } from "@/i18n/errorText";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import Icon from "@/views/icon/Icon";
 import NewTabButtons from "@/views/workspace/NewTabButtons";
+import RecentChatList from "@/views/workspace/RecentChatList";
 import SessionIcon from "@/views/workspace/SessionIcon";
 import { kindLabel, sessionTitle, statusColor, statusLabel } from "@/views/workspace/sessionStatus";
+import type { RecentChat } from "@/workspaces/recentSessions";
 import type { SessionKind, WorkspaceSession } from "@/workspaces/workspaceSessions";
 
 type Props = {
+  nodeId: string;
+  /** The workspace's folder, whose past chats the menu lists. */
+  cwd: string;
   sessions: WorkspaceSession[];
   selected: WorkspaceSession | null;
   onSelect: (session: WorkspaceSession) => void;
@@ -20,13 +25,15 @@ type Props = {
   /** New tabs need the connection. */
   canOpenTabs: boolean;
   onNewTab: (kind: SessionKind) => Promise<void>;
+  /** Shows the past chat as a tab, or continues it in a new one. */
+  onOpenRecent: (chat: RecentChat) => Promise<void>;
   /** Ends the tab's session on the computer. */
   onCloseTab: (session: WorkspaceSession) => Promise<void>;
 };
 
-/** The current tab; opening it lists the workspace's sessions in the phone's order, and opens new ones. */
+/** The current tab; opening it lists the workspace's sessions in the phone's order, opens new ones and continues past chats. */
 export default function TabSwitcher(props: Props) {
-  const { sessions, selected, onSelect, onMoveToFront, canOpenTabs, onNewTab, onCloseTab } = props;
+  const { sessions, selected, onSelect, onMoveToFront, canOpenTabs, onNewTab, onOpenRecent, onCloseTab } = props;
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -40,6 +47,10 @@ export default function TabSwitcher(props: Props) {
   };
   const handleNewTab = async (kind: SessionKind) => {
     await onNewTab(kind);
+    setOpen(false);
+  };
+  const handleOpenRecent = async (chat: RecentChat) => {
+    await onOpenRecent(chat);
     setOpen(false);
   };
   const handleClose = (session: WorkspaceSession) => {
@@ -136,8 +147,9 @@ export default function TabSwitcher(props: Props) {
                 </Pressable>
               </Pressable>
             ))}
+            <NewTabButtons isEnabled={canOpenTabs} onNewTab={handleNewTab} />
+            <RecentChatList nodeId={props.nodeId} cwd={props.cwd} isEnabled={canOpenTabs} onOpen={handleOpenRecent} />
           </ScrollView>
-          <NewTabButtons isEnabled={canOpenTabs} onNewTab={handleNewTab} />
         </View>
       </Modal>
     </>

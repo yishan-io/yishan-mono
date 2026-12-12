@@ -1,3 +1,4 @@
+import type { SlashCommand } from "@yishan-io/core/agentChat";
 import type { RefObject, SyntheticEvent } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import {
@@ -8,7 +9,7 @@ import {
   setComposerCaretOffset,
   setComposerContent,
 } from "./composerDom";
-import { type SlashCommand, renderComposerHtml } from "./composerText";
+import { renderComposerHtml } from "./composerText";
 import { useComposerComposition } from "./useComposerComposition";
 
 type Input = {

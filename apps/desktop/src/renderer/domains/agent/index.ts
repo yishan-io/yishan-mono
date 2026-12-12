@@ -5,7 +5,7 @@ export {
   resetAgentStatuses,
 } from "./state/agentStatus";
 
-export { formatAgentSessionTitle } from "./features/agent-chat/skillText";
+export { formatAgentSessionTitle } from "@yishan-io/core/agentChat";
 export { agentChatStore } from "./state/agentChatStore";
 export { attachToAgentChat } from "./attachToAgentChat";
 export { handOffToAgent } from "./handOffToAgent";

@@ -105,7 +105,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.NativeAgent, agent, svc.NativeAgentOff = newNativeAgent(cfg, in, st, svc, lc)
 	usageAgent.agent.Store(agent)
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
-	svc.Recent = newRecentSessions(agent)
+	svc.Recent = newRecentSessions(agent, in.Terminals)
 	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	switches[portsWidgetKey] = in.Terminals.SetPortScanEnabled

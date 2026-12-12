@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
 
+import { formatTimeAgo } from "@/i18n/formatTimeAgo";
+
 /** One of the user's computers, as the relay lists it (`GET /api/v1/me/nodes`). */
 export type UserNode = {
   nodeId: string;
@@ -52,25 +54,11 @@ export function shortNodeId(nodeId: string): string {
   return nodeId.slice(0, SHORT_NODE_ID_LENGTH);
 }
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
 /** How long ago a node was last seen, as the desktop's `common.time` words ("just now", "5m ago", "3h ago", "2d ago"). */
 export function formatLastSeen(lastSeenAt: string, now: number, t: TFunction): string {
   const seenAt = Date.parse(lastSeenAt);
   if (Number.isNaN(seenAt)) {
     return t("common.time.unknown");
   }
-  const elapsed = Math.max(0, now - seenAt);
-  if (elapsed < MINUTE_MS) {
-    return t("common.time.justNow");
-  }
-  if (elapsed < HOUR_MS) {
-    return t("common.time.minutesAgo", { value: Math.floor(elapsed / MINUTE_MS) });
-  }
-  if (elapsed < DAY_MS) {
-    return t("common.time.hoursAgo", { value: Math.floor(elapsed / HOUR_MS) });
-  }
-  return t("common.time.daysAgo", { value: Math.floor(elapsed / DAY_MS) });
+  return formatTimeAgo(seenAt, now, t);
 }

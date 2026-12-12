@@ -40,6 +40,9 @@ type Service struct {
 	mu       sync.Mutex
 	sessions map[string]*openSession
 	closing  map[string]int // workspace id -> cleanups in progress
+	// claudeStarts holds the Claude Code sessions being opened, by session
+	// id; a channel closes when its start ended.
+	claudeStarts map[string]chan struct{}
 
 	logins *loginRegistry
 	// runner runs the sessions' subagents.
@@ -113,7 +116,10 @@ func NewService(deps Deps) *Service {
 		deps:     deps,
 		sessions: map[string]*openSession{},
 		closing:  map[string]int{},
-		logins:   newLoginRegistry(),
+
+		claudeStarts: map[string]chan struct{}{},
+
+		logins: newLoginRegistry(),
 	}
 	s.runner = s.newRunner()
 	return s

@@ -1,5 +1,11 @@
 import type { AgentSessionEventEnvelope, AgentSessionMessage } from "@yishan-io/core/daemon";
-import type { AgentSessionModelInfo, SessionSnapshot, UIRequest } from "@yishan-io/core/daemon/generated";
+import type {
+  AgentSessionModelInfo,
+  SessionCommand,
+  SessionSnapshot,
+  SessionSubagent,
+  UIRequest,
+} from "@yishan-io/core/daemon/generated";
 
 /** A ys conversation as the phone shows it, kept up to date from session events. */
 export type Transcript = {
@@ -18,6 +24,11 @@ export type Transcript = {
   isClaude: boolean;
   /** The models a Claude Code chat can switch to; null when the computer lists them (ys), or cannot say. */
   sessionModels: AgentSessionModelInfo[] | null;
+  /** The session's folder. */
+  cwd: string;
+  /** The slash commands and subagents a Claude Code chat offers; empty for ys. */
+  commands: SessionCommand[];
+  subagents: SessionSubagent[];
 };
 
 type AssistantContent = Extract<AgentSessionMessage, { role: "assistant" }>["content"];
@@ -39,6 +50,9 @@ export function createTranscript(
     thinkingLevel: snapshot.thinkingLevel,
     isClaude: snapshot.agent === "claude",
     sessionModels: snapshot.models ?? null,
+    cwd: snapshot.cwd,
+    commands: snapshot.commands ?? [],
+    subagents: snapshot.subagents ?? [],
   };
 }
 

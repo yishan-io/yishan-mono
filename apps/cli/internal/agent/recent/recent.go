@@ -29,6 +29,11 @@ type RecentSession struct {
 	PreviewText string `json:"previewText,omitempty"`
 	Model       string `json:"model,omitempty"`
 	CWD         string `json:"cwd"`
+	// Running says a Claude Code process has the session open now, in a chat,
+	// a terminal or outside Yishan: a second one must not open it.
+	Running bool `json:"running,omitempty"`
+	// TerminalID is the Yishan terminal session that process runs in, if any.
+	TerminalID string `json:"terminalId,omitempty"`
 }
 
 // Source lists one agent's sessions of a folder. Its sessions carry its kind.

@@ -1,12 +1,10 @@
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { type SlashCommand, expandSkillCommand, formatAgentSessionTitle } from "@yishan-io/core/agentChat";
 import { useCallback, useEffect, useState } from "react";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { renameAgentSession } from "../../../runtime/agentSessions";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
-import { formatAgentSessionTitle } from "../skillText";
-import type { SlashCommand } from "./composer/composerText";
-import { expandSkillCommand } from "./slashCommands";
 import { useAttachments } from "./useAttachments";
 import { useSubagentCommand } from "./useSubagentCommand";
 

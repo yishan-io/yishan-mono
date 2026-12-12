@@ -3,7 +3,10 @@ import { processGitChangeSections } from "@yishan-io/core/git";
 
 import { getDaemonClient } from "@/connection/connectionActions";
 import { workspaceQueryKeys } from "@/workspaces/queryKeys";
+import { toRecentChats } from "@/workspaces/recentSessions";
 import { toTerminalSessions, toYsSessions } from "@/workspaces/workspaceSessions";
+
+const RECENT_CHAT_LIMIT = 20;
 
 /** Projects with their workspaces; `workspace.snapshot.changed` marks it outdated. */
 export function projectsQueryOptions(nodeId: string) {
@@ -26,6 +29,18 @@ export function terminalSessionsQueryOptions(nodeId: string) {
   return queryOptions({
     queryKey: workspaceQueryKeys.terminalSessions(nodeId),
     queryFn: async () => toTerminalSessions(await getDaemonClient().call("terminal.listSessions", {})),
+  });
+}
+
+/** A folder's past ys and Claude Code chats, newest first; every use of an agent changes them, so always re-read. */
+export function recentChatsQueryOptions(nodeId: string, cwd: string) {
+  return queryOptions({
+    queryKey: workspaceQueryKeys.recentChats(nodeId, cwd),
+    queryFn: async () =>
+      toRecentChats(
+        (await getDaemonClient().call("agent.listRecentSessions", { cwd, limit: RECENT_CHAT_LIMIT })).sessions,
+      ),
+    staleTime: 0,
   });
 }
 

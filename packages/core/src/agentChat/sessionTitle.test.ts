@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAgentSessionTitle, normalizeAgentSessionTitle, parseSkillMessage } from "./skillText";
+import { formatAgentSessionTitle, normalizeAgentSessionTitle, parseSkillMessage } from "./sessionTitle";
 
 describe("parseSkillMessage", () => {
   it("extracts the skill name and trailing content from injected skill XML", () => {

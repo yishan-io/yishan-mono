@@ -1,4 +1,5 @@
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
+import type { SlashCommand } from "@yishan-io/core/agentChat";
 
 // @vitest-environment jsdom
 
@@ -11,7 +12,7 @@ import { type ReactElement, createRef, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RichComposer, type RichComposerHandle } from "./RichComposer";
 import { getComposerCaretOffset, setComposerCaretOffset } from "./composerDom";
-import { type SlashCommand, renderComposerHtml } from "./composerText";
+import { renderComposerHtml } from "./composerText";
 
 const mocks = vi.hoisted(() => ({ searchFiles: vi.fn() }));
 

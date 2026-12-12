@@ -46,10 +46,11 @@ func (s *Service) startClaude(
 	if s.isClosing(req.WorkspaceID) {
 		return SessionSnapshot{}, workspaceClosing(req.WorkspaceID)
 	}
-	if _, err := s.lookup(req.SessionID); err == nil {
-		return SessionSnapshot{}, NewAgentSessionError(rpc.CodeSessionExists, ReasonSessionExists,
-			"agent session is already open: "+req.SessionID)
+	endStart, err := s.beginClaudeStart(ctx, req.SessionID)
+	if err != nil {
+		return SessionSnapshot{}, err
 	}
+	defer endStart()
 	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
 	port := newUIPort(events)
 	claude, err := s.deps.Claude(ctx, ClaudeLaunch{
@@ -71,6 +72,39 @@ func (s *Service) startClaude(
 		return SessionSnapshot{}, workspaceClosing(req.WorkspaceID)
 	}
 	return open.snapshot(req.SessionID, 0), nil
+}
+
+// beginClaudeStart claims the start of a session, so two clients that open it
+// at once (the desktop and the phone) never run two claude processes on it: the
+// second waits for the first and then finds the session open, or starts it
+// itself when the first failed. The caller ends the claim with the returned func.
+func (s *Service) beginClaudeStart(ctx context.Context, sessionID string) (func(), error) {
+	for {
+		s.mu.Lock()
+		if _, isOpen := s.sessions[sessionID]; isOpen {
+			s.mu.Unlock()
+			return nil, NewAgentSessionError(rpc.CodeSessionExists, ReasonSessionExists,
+				"agent session is already open: "+sessionID)
+		}
+		other, isStarting := s.claudeStarts[sessionID]
+		if !isStarting {
+			done := make(chan struct{})
+			s.claudeStarts[sessionID] = done
+			s.mu.Unlock()
+			return func() {
+				s.mu.Lock()
+				delete(s.claudeStarts, sessionID)
+				s.mu.Unlock()
+				close(done)
+			}, nil
+		}
+		s.mu.Unlock()
+		select {
+		case <-other:
+		case <-ctx.Done():
+			return nil, toRPCError(ctx.Err())
+		}
+	}
 }
 
 func workspaceClosing(workspaceID string) error {

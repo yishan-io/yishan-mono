@@ -1,9 +1,9 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { generateId } from "@shared/ids/generateId";
+import { getAgentSessionErrorReason } from "@yishan-io/core/daemon";
 import { isAgentSessionBusy } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
 import { flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
-import { getAgentSessionErrorReason } from "./agentSessionErrors";
 import { type PendingUiResponse, toAgentModel, toUiAnswer } from "./ysWireMapping";
 
 /** Images above this encoded size are refused before they reach the daemon. */
