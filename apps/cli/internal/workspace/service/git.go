@@ -106,6 +106,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 				return s.deps.Git.ReadCommitDiff(ctx, root, req.CommitHash, req.Path)
 			},
 		),
+		rpc.AllowRemote,
 	)
 	rpc.Register(
 		router,
