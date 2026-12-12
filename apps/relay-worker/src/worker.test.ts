@@ -1,5 +1,6 @@
 import { SELF, env } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NodeSession } from "./nodeSession";
 import {
   CLOSE_REPLACED,
   CLOSE_UPGRADE_REQUIRED,
@@ -10,6 +11,7 @@ import {
   PONG_FRAME,
   encodeClientBinary,
 } from "./protocol";
+import { userNodesStub } from "./stubs";
 import {
   TEST_TOKEN_SETTINGS,
   TestSocket,
@@ -18,6 +20,7 @@ import {
   openSocket,
   signTestToken,
 } from "./testSupport";
+import { UserNodes } from "./userNodes";
 import app from "./worker";
 
 const ONLINE = { jsonrpc: "2.0", method: "relay.nodeStatus", params: { status: "online" } };
@@ -73,6 +76,7 @@ describe("without JWT_ACCESS_SECRET", () => {
     ["/ws?nodeId=n1&protocol=2", { Upgrade: "websocket" }],
     ["/client/ws?nodeId=n1", { Upgrade: "websocket" }],
     ["/api/v1/me/nodes", {}],
+    ["/api/v1/me/nodes/n1", {}],
   ])("answers 503 on %s and logs the secret's name", async (path, headers) => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const token = await signTestToken("u1");
@@ -232,5 +236,99 @@ describe("daemon lifecycle", () => {
     client.socket.send(request);
     expect(await newer.nextEnvelope()).toEqual({ kind: "msg", clientId, payload: request });
     expect(await client.socket.drain()).toEqual([]);
+  });
+});
+
+describe("DELETE /api/v1/me/nodes/:nodeId", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function forget(nodeId: string, token?: string): Promise<number> {
+    const response = await SELF.fetch(`http://relay.test/api/v1/me/nodes/${nodeId}`, {
+      method: "DELETE",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    await response.text();
+    return response.status;
+  }
+
+  async function connectThenDrop(user: string, nodeId: string, token: string): Promise<void> {
+    (await connectDaemon(user, nodeId)).close();
+    await vi.waitFor(async () => {
+      expect(await listNodes(token)).toContainEqual(expect.objectContaining({ nodeId, online: false }));
+    });
+  }
+
+  it("refuses a request without an access token", async () => {
+    expect(await forget("n1")).toBe(401);
+    expect(await forget("n1", await signTestToken("u1", { type: "relay" }))).toBe(401);
+  });
+
+  it.each([
+    ["blank", "%20"],
+    ["too long", "n".repeat(129)],
+  ])("refuses a %s node id", async (_name, nodeId) => {
+    expect(await forget(nodeId, await signTestToken("u1"))).toBe(400);
+  });
+
+  it("keeps a node whose daemon is connected", async () => {
+    const user = uniqueUser();
+    const token = await signTestToken(user);
+    const daemon = await connectDaemon(user, "n1");
+    expect(await forget("n1", token)).toBe(409);
+    expect(await listNodes(token)).toEqual([expect.objectContaining({ nodeId: "n1", online: true })]);
+    daemon.close();
+  });
+
+  it("forgets an offline node, and lists it again when its daemon connects", async () => {
+    const user = uniqueUser();
+    const token = await signTestToken(user);
+    await connectThenDrop(user, "n1", token);
+    await connectThenDrop(user, "n2", token);
+
+    expect(await forget("n1", token)).toBe(204);
+    expect(await listNodes(token)).toEqual([expect.objectContaining({ nodeId: "n2" })]);
+    expect(await forget("n1", token)).toBe(204);
+
+    const daemon = await connectDaemon(user, "n1");
+    expect(await listNodes(token)).toContainEqual(expect.objectContaining({ nodeId: "n1", online: true }));
+    daemon.close();
+  });
+
+  it("keeps a node whose daemon is listed but not accepted yet", async () => {
+    const user = uniqueUser();
+    const token = await signTestToken(user);
+    await connectThenDrop(user, "n1", token);
+    const nodeConnected = UserNodes.prototype.nodeConnected;
+    let isForgotten: boolean | undefined;
+    vi.spyOn(UserNodes.prototype, "nodeConnected").mockImplementationOnce(async function (this: UserNodes, ...args) {
+      await nodeConnected.apply(this, args);
+      isForgotten = await this.forget(user, "n1");
+    });
+    const daemon = await connectDaemon(user, "n1");
+    expect(isForgotten).toBe(false);
+    expect(await listNodes(token)).toEqual([expect.objectContaining({ nodeId: "n1", online: true })]);
+    daemon.close();
+  });
+
+  it("keeps a node whose daemon connects just after the online check", async () => {
+    const user = uniqueUser();
+    const token = await signTestToken(user);
+    await connectThenDrop(user, "n1", token);
+    vi.spyOn(NodeSession.prototype, "isDaemonConnected").mockImplementationOnce(async () => {
+      await userNodesStub(env, user).nodeConnected("n1", "0.28.0");
+      return false;
+    });
+    expect(await forget("n1", token)).toBe(409);
+    expect(await listNodes(token)).toEqual([expect.objectContaining({ nodeId: "n1" })]);
+  });
+
+  it("leaves another user's node alone", async () => {
+    const owner = uniqueUser();
+    const ownerToken = await signTestToken(owner);
+    await connectThenDrop(owner, "n1", ownerToken);
+    expect(await forget("n1", await signTestToken(uniqueUser()))).toBe(204);
+    expect(await listNodes(ownerToken)).toEqual([expect.objectContaining({ nodeId: "n1" })]);
   });
 });

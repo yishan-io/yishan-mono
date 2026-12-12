@@ -46,6 +46,24 @@ export class UserNodes extends DurableObject<RelayEnv> {
     this.ctx.storage.sql.exec("UPDATE nodes SET last_seen_at = ? WHERE node_id = ?", new Date().toISOString(), nodeId);
   }
 
+  /**
+   * Forgets a node until its daemon connects again. Returns false, and keeps the
+   * node, when its daemon is connected; an unknown node counts as forgotten.
+   */
+  async forget(userId: string, nodeId: string): Promise<boolean> {
+    const sql = this.ctx.storage.sql;
+    const [row] = sql.exec<NodeRow>("SELECT * FROM nodes WHERE node_id = ?", nodeId).toArray();
+    if (!row) {
+      return true;
+    }
+    if (await nodeSessionStub(this.env, userId, nodeId).isDaemonConnected()) {
+      return false;
+    }
+    // A daemon that connected during the check has changed last_seen_at: keep its row.
+    const deleted = sql.exec("DELETE FROM nodes WHERE node_id = ? AND last_seen_at = ?", nodeId, row.last_seen_at);
+    return deleted.rowsWritten > 0;
+  }
+
   /** Lists the user's nodes with their live status, most recently seen first. */
   async list(userId: string): Promise<UserNode[]> {
     const rows = this.ctx.storage.sql

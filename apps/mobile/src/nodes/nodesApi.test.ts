@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { isUnauthorizedError } from "@/auth/authApi";
+import { NodeOnlineError } from "@/nodes/errors";
 import { createNodesApi } from "@/nodes/nodesApi";
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -43,5 +44,24 @@ describe("createNodesApi", () => {
     const api = createNodesApi("https://relay.example", async () => jsonResponse(200, { items: [] }));
 
     await expect(api.listNodes("access-1")).rejects.toThrow("Loading your computers returned no list");
+  });
+
+  it("forgets a node by its encoded id", async () => {
+    const fetchFunction = vi.fn(async () => new Response(null, { status: 204 }));
+    await createNodesApi("https://relay.example/", fetchFunction).forgetNode("access-1", "node/1");
+    expect(fetchFunction).toHaveBeenCalledWith("https://relay.example/api/v1/me/nodes/node%2F1", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer access-1" },
+    });
+  });
+
+  it("tells an online node and a refused token apart from other failures", async () => {
+    const forgetWith = (status: number) =>
+      createNodesApi("https://relay.example", async () => jsonResponse(status, {}))
+        .forgetNode("access-1", "node-1")
+        .catch((caught: unknown) => caught);
+    expect(await forgetWith(409)).toBeInstanceOf(NodeOnlineError);
+    expect(isUnauthorizedError(await forgetWith(401))).toBe(true);
+    expect(await forgetWith(500)).toMatchObject({ status: 500 });
   });
 });

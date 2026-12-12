@@ -16,11 +16,13 @@ const MAX_NODE_ID_LENGTH = 128;
 const UPGRADE_REQUIRED_REASON = "relay protocol 2 required: upgrade yishan";
 const MISSING_SECRET_ERROR = "JWT_ACCESS_SECRET not set";
 const MISCONFIGURED = "relay misconfigured";
-const AUTHENTICATED_ROUTES = ["/ws", "/client/ws", "/api/v1/me/nodes", HOOK_SECRET_PATH] as const;
+const NODES_PATH = "/api/v1/me/nodes";
+const NODE_PATH = `${NODES_PATH}/:nodeId` as const;
+const AUTHENTICATED_ROUTES = ["/ws", "/client/ws", NODES_PATH, NODE_PATH, HOOK_SECRET_PATH] as const;
 
 const app = new Hono<{ Bindings: RelayEnv }>();
 
-app.use("/api/*", cors({ origin: "*", allowHeaders: ["Authorization"], allowMethods: ["GET"] }));
+app.use("/api/*", cors({ origin: "*", allowHeaders: ["Authorization"], allowMethods: ["GET", "DELETE"] }));
 
 // Without the secret every token check would fail as a 401 that looks like a bad token.
 // Answer 503 instead, before any upgrade or token check, and say why in the log.
@@ -84,13 +86,28 @@ app.get("/client/ws", async (c) => {
   return nodeSessionStub(c.env, check.userId, nodeId).fetch(new Request(url, { headers: c.req.raw.headers }));
 });
 
-app.get("/api/v1/me/nodes", async (c) => {
+app.get(NODES_PATH, async (c) => {
   const check = await checkRequestToken(c.req.raw, c.env);
   if (check.kind !== "access") {
     return c.json({ error: "unauthorized" }, 401);
   }
   const nodes = await userNodesStub(c.env, check.userId).list(check.userId);
   return c.json({ nodes });
+});
+
+// Forgets an offline node; it is listed again when its daemon connects. An unknown node
+// answers 204 too, so a repeated request is harmless.
+app.delete(NODE_PATH, async (c) => {
+  const check = await checkRequestToken(c.req.raw, c.env);
+  if (check.kind !== "access") {
+    return c.json({ error: "unauthorized" }, 401);
+  }
+  const nodeId = validNodeId(c.req.param("nodeId"));
+  if (!nodeId) {
+    return c.json({ error: "invalid nodeId" }, 400);
+  }
+  const isForgotten = await userNodesStub(c.env, check.userId).forget(check.userId, nodeId);
+  return isForgotten ? c.body(null, 204) : c.json({ error: "node is online" }, 409);
 });
 
 // Webhook ingress and the hook secret endpoint (hooks.ts).
@@ -105,7 +122,11 @@ function requireUpgrade(c: RelayContext): Response | null {
 }
 
 function nodeIdOf(c: RelayContext): string | null {
-  const nodeId = c.req.query("nodeId")?.trim() ?? "";
+  return validNodeId(c.req.query("nodeId"));
+}
+
+function validNodeId(value: string | undefined): string | null {
+  const nodeId = value?.trim() ?? "";
   return nodeId.length > 0 && nodeId.length <= MAX_NODE_ID_LENGTH ? nodeId : null;
 }
 

@@ -37,6 +37,7 @@ bunx biome check .
 
 1. The picker lists the computers from the relay (`GET {relay}/api/v1/me/nodes`) and refreshes their
    online status every 15 s. The chosen computer is remembered (expo-secure-store) and opened on the next start.
+   Holding an offline computer offers to forget it; it is listed again when its daemon connects.
 2. The app reaches the daemon with the `@yishan-io/core` `DaemonClient` over a WebSocket to
    `{relay}/client/ws?nodeId=…&token=…` (React Native cannot set headers). Every connect and reconnect first
    gets a valid access token, refreshing it when needed. Failed attempts are spaced out up to 10 s.

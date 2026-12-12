@@ -70,6 +70,9 @@ export class NodeSession extends DurableObject<RelayEnv> {
    */
   private readonly pendingEvents = new Map<string, (delivery: EventDelivery) => void>();
 
+  /** Daemons already written to the UserNodes index whose socket is not accepted yet. */
+  private connectingDaemons = 0;
+
   constructor(ctx: DurableObjectState, env: RelayEnv) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_FRAME, PONG_FRAME));
@@ -87,9 +90,9 @@ export class NodeSession extends DurableObject<RelayEnv> {
     return new Response("not found", { status: 404 });
   }
 
-  /** Whether a daemon is connected right now. */
+  /** Whether a daemon is connected right now, or is just being accepted (so it is not forgotten in between). */
   async isDaemonConnected(): Promise<boolean> {
-    return this.currentDaemon() !== null;
+    return this.connectingDaemons > 0 || this.currentDaemon() !== null;
   }
 
   /**
@@ -141,7 +144,12 @@ export class NodeSession extends DurableObject<RelayEnv> {
     const nodeId = request.headers.get(SESSION_HEADERS.nodeId) ?? "";
     const daemonVersion = request.headers.get(SESSION_HEADERS.daemonVersion) ?? "";
     // First, so a failed index write refuses the connection instead of leaving it half set up.
-    await userNodesStub(this.env, userId).nodeConnected(nodeId, daemonVersion);
+    this.connectingDaemons += 1;
+    try {
+      await userNodesStub(this.env, userId).nodeConnected(nodeId, daemonVersion);
+    } finally {
+      this.connectingDaemons -= 1;
+    }
     for (const previous of this.ctx.getWebSockets(DAEMON_TAG)) {
       previous.serializeAttachment({ role: "replaced" } satisfies SocketAttachment);
       previous.close(CLOSE_REPLACED, "replaced by a newer connection of this node");

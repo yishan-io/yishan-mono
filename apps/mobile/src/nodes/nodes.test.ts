@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { i18n } from "@/i18n/i18n";
-import { formatLastSeen, shortNodeId } from "@/nodes/nodes";
+import { canForgetNode, formatLastSeen, shortNodeId } from "@/nodes/nodes";
 
 const t = i18n.getFixedT("en");
 
@@ -29,5 +29,14 @@ describe("shortNodeId", () => {
   it("keeps the first eight characters", () => {
     expect(shortNodeId("0123456789abcdef")).toBe("01234567");
     expect(shortNodeId("abc")).toBe("abc");
+  });
+});
+
+describe("canForgetNode", () => {
+  it.each([
+    [false, true],
+    [true, false],
+  ])("online %s → %s", (online, expected) => {
+    expect(canForgetNode({ nodeId: "n1", online, daemonVersion: null, lastSeenAt: "" })).toBe(expected);
   });
 });
