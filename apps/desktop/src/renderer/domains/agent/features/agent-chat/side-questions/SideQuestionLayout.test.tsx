@@ -210,6 +210,17 @@ describe("SideQuestionLayout", () => {
     expect(daemon.remove).toHaveBeenCalledWith({ sideQuestionId: "f" });
   });
 
+  it("shows the text so far of a running answer, which can be cancelled but not brought back yet", async () => {
+    daemon.items = [item("w", { exchanges: [exchange("w", { state: "running", answer: "So far", finishedAt: 0 })] })];
+    renderChat();
+    open();
+
+    expect(await screen.findByText("So far")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "agentChat.sideQuestions.bringBack" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.cancel" }));
+    expect(daemon.cancel).toHaveBeenCalledWith({ sideQuestionId: "w" });
+  });
+
   it("brings an answer to the composer of the chat", async () => {
     daemon.items = [item("a", { quote: { text: "quoted" } })];
     renderChat();

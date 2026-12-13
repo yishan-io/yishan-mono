@@ -83,7 +83,8 @@ func TestSideQuestion_SeesTheSummaryOfACompaction(t *testing.T) {
 	f := newFixture(t, fixtureOptions{settings: `{"compaction":{"keepRecentTokens":20,"reserveTokens":100}}`})
 	var side []ai.Message
 	s := f.open(t, "s", f.workspace(t, "s"), f.fauxModel(t, 0,
-		reply(strings.Repeat("old ", 200)), reply(strings.Repeat("recent ", 50)), reply("the summary"), reply("the summary"),
+		reply(strings.Repeat("old ", 200)), reply(strings.Repeat("recent ", 50)),
+		reply("the summary"), reply("the summary"),
 		seen(&side, saying("aside"))))
 	promptAndWait(t, s, "first "+strings.Repeat("a ", 200))
 	promptAndWait(t, s, "second")
