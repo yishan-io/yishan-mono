@@ -24,6 +24,7 @@ func TestOpenScheduledShowsAFinishedRunReadOnly(t *testing.T) {
 	if err != nil || opened.Snapshot.SessionID != run.SessionID || opened.Snapshot.Name != run.Title {
 		t.Fatalf("open = %+v, %v", opened.Snapshot, err)
 	}
+	checkNoSideQuestions(t, f, opened.Snapshot)
 	page, err := f.service.GetMessages(t.Context(), AgentSessionGetMessagesParams{SessionID: run.SessionID})
 	if err != nil || len(page.Messages) != 2 {
 		t.Fatalf("messages = %+v, %v", page, err)

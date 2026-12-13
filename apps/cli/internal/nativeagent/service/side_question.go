@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"yishan/apps/cli/internal/agent/claudestream"
+	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/sidequestion"
 )
@@ -20,7 +21,7 @@ func (s *Service) SideQuestionWorkspace(sessionID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if open.claude == nil {
+	if !open.answersSideQuestions() {
 		return "", sideQuestionUnsupported()
 	}
 	s.mu.Lock()
@@ -37,6 +38,12 @@ func (s *Service) AnswerSideQuestion(
 		return "", fmt.Errorf("%w: %w", sidequestion.ErrInterrupted, err)
 	}
 	return open.runtime().sideQuestion(ctx, question, earlier)
+}
+
+// answersSideQuestions reports whether the session is a chat of the user: a
+// subagent's or an automation's session is only shown to be read.
+func (o *openSession) answersSideQuestions() bool {
+	return o.claude != nil || o.session != nil && o.child == nil && o.scheduled == notScheduled
 }
 
 func sideQuestionUnsupported() error {
@@ -64,6 +71,16 @@ func (r claudeChildRuntime) sideQuestion(context.Context, string, []sidequestion
 	return "", sidequestion.ErrUnsupported
 }
 
-func (r ysRuntime) sideQuestion(context.Context, string, []sidequestion.Answered) (string, error) {
-	return "", sidequestion.ErrUnsupported
+func (r ysRuntime) sideQuestion(
+	ctx context.Context, question string, earlier []sidequestion.Answered,
+) (string, error) {
+	history := make([]session.SideExchange, 0, len(earlier))
+	for _, exchange := range earlier {
+		history = append(history, session.SideExchange{Question: exchange.Question, Answer: exchange.Answer})
+	}
+	answer, err := r.s.SideQuestion(ctx, question, history, nil)
+	if errors.Is(err, session.ErrSessionClosed) {
+		return "", fmt.Errorf("%w: %w", sidequestion.ErrInterrupted, err)
+	}
+	return answer, err
 }

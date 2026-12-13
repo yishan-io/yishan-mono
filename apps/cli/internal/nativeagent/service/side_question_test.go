@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -58,12 +59,50 @@ func TestSideQuestion_FailuresNameTheirReason(t *testing.T) {
 	}
 }
 
-func TestSideQuestion_YishanAgentSaysItCannot(t *testing.T) {
+func TestSideQuestion_YishanAgentAnswers(t *testing.T) {
 	f := newFixture(t)
-	if snapshot := f.start(t, "s1"); !slices.Contains(snapshot.Unsupported, sidequestion.MethodAsk) {
-		t.Fatalf("unsupported = %q, want %s", snapshot.Unsupported, sidequestion.MethodAsk)
+	f.startParent(t, "s1", replyStep("because"))
+	state, err := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "s1"})
+	if err != nil || len(state.Unsupported) != 0 {
+		t.Fatalf("unsupported = %q, %v", state.Unsupported, err)
 	}
-	if _, err := f.service.SideQuestionWorkspace("s1"); reasonOf(t, err) != ReasonUnsupported {
-		t.Fatalf("err = %v, want %s", err, ReasonUnsupported)
+	if workspaceID, err := f.service.SideQuestionWorkspace("s1"); err != nil || workspaceID != "w1" {
+		t.Fatalf("workspace = %q, %v", workspaceID, err)
+	}
+	earlier := []sidequestion.Answered{{Question: "what?", Answer: "that"}}
+	answer, err := f.service.AnswerSideQuestion(t.Context(), "s1", "why?", earlier)
+	if err != nil || answer != "because" {
+		t.Fatalf("answer = %q, %v", answer, err)
+	}
+	if active := f.active(t); len(active) != 1 {
+		t.Fatalf("active sessions = %+v, want only the chat", active)
+	}
+}
+
+func TestSideQuestion_ClosingAYishanChatInterruptsIt(t *testing.T) {
+	f := newFixture(t)
+	asked := f.startSlowParent(t, "s1")
+	ended := make(chan error, 1)
+	go func() {
+		_, err := f.service.AnswerSideQuestion(context.Background(), "s1", "why?", nil)
+		ended <- err
+	}()
+	<-asked
+	if _, err := f.service.Stop(t.Context(), AgentSessionRef{SessionID: "s1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-ended; !errors.Is(err, sidequestion.ErrInterrupted) {
+		t.Fatalf("err = %v, want %v", err, sidequestion.ErrInterrupted)
+	}
+}
+
+// checkNoSideQuestions checks that a session opened to be read takes none.
+func checkNoSideQuestions(t *testing.T, f *fixture, snapshot SessionSnapshot) {
+	t.Helper()
+	if !slices.Contains(snapshot.Unsupported, sidequestion.MethodAsk) {
+		t.Errorf("unsupported = %q, want %s", snapshot.Unsupported, sidequestion.MethodAsk)
+	}
+	if _, err := f.service.SideQuestionWorkspace(snapshot.SessionID); reasonOf(t, err) != ReasonUnsupported {
+		t.Errorf("err = %v, want %s", err, ReasonUnsupported)
 	}
 }
