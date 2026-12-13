@@ -18,3 +18,12 @@ it("queues attachments per chat in order and drops them when cleared", () => {
   composerInboxStore.getState().clear("chat");
   expect(composerInboxStore.getState().pending.chat).toBeUndefined();
 });
+
+it("keeps text per chat in order until the composer took it", () => {
+  composerInboxStore.getState().pushText("chat", "first");
+  composerInboxStore.getState().pushText("chat", "second");
+  expect(composerInboxStore.getState().pendingText).toEqual({ chat: ["first", "second"] });
+
+  composerInboxStore.getState().clearText("chat");
+  expect(composerInboxStore.getState().pendingText).toEqual({});
+});

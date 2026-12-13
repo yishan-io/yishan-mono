@@ -16,8 +16,8 @@ const (
 	fakeFixtureEnv = "CLAUDESTREAM_FAKE_FIXTURE"
 	fakeArgsEnv    = "CLAUDESTREAM_FAKE_ARGS"
 	fakeCrashEnv   = "CLAUDESTREAM_FAKE_CRASH"
-	// fakeAnswersEnv names a file that gets every control_response the
-	// session writes, one per line.
+	// fakeAnswersEnv names a file that gets every control_response and
+	// control_cancel_request the session writes, one per line.
 	fakeAnswersEnv = "CLAUDESTREAM_FAKE_ANSWERS"
 )
 
@@ -77,7 +77,7 @@ func runFakeClaude(fixture string) int {
 		_ = json.Unmarshal(in.Bytes(), &msg)
 		_ = json.Unmarshal(in.Bytes(), &input)
 		marker := msg.marker("send")
-		if marker == "send control_response" {
+		if marker == "send control_response" || marker == "send control_cancel_request" {
 			recordAnswer(in.Bytes())
 		}
 		if marker == "send user" && os.Getenv(fakeCrashEnv) != "" {

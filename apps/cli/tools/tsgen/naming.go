@@ -72,6 +72,15 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/subscriptionusage.ListResult":      "SubscriptionUsageListResult",
 	"yishan/apps/cli/internal/subscriptionusage.Balance":         "SubscriptionUsageBalance",
 	"yishan/apps/cli/internal/subscriptionusage.CurrencyBalance": "SubscriptionUsageCurrencyBalance",
+	// sidequestion: questions asked beside an agent chat.
+	"yishan/apps/cli/internal/sidequestion.Item":         "SideQuestion",
+	"yishan/apps/cli/internal/sidequestion.Exchange":     "SideQuestionExchange",
+	"yishan/apps/cli/internal/sidequestion.Quote":        "SideQuestionQuote",
+	"yishan/apps/cli/internal/sidequestion.ListParams":   "SideQuestionListParams",
+	"yishan/apps/cli/internal/sidequestion.ListResult":   "SideQuestionListResult",
+	"yishan/apps/cli/internal/sidequestion.AskParams":    "SideQuestionAskParams",
+	"yishan/apps/cli/internal/sidequestion.RefParams":    "SideQuestionRefParams",
+	"yishan/apps/cli/internal/sidequestion.ActionResult": "SideQuestionActionResult",
 	// localtask: params and results renamed to drop the LocalTask prefix.
 	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
 	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",

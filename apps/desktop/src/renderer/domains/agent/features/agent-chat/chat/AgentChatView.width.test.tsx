@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatPreference } from "../../../queries/chatPreference";
 import { agentChatStore } from "../../../state/agentChatStore";
@@ -47,7 +48,7 @@ function renderChat(view: "full" | "scheduled" = "full") {
     status: "live",
     fresh: true,
   });
-  return render(<AgentChatView sessionId="tab-1" isActive />);
+  return renderWithQueryClient(<AgentChatView sessionId="tab-1" isActive />);
 }
 
 afterEach(() => {

@@ -3,9 +3,10 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
 /**
- * Attachments sent to a chat from outside it (a page element picked in a
- * browser tab), waiting for the chat's composer to take them. The composer
- * owns its attachments; this only carries them across until it is mounted.
+ * Attachments and text sent to a chat from outside its composer (a page element
+ * picked in a browser tab, a side answer), waiting for the composer to take them.
+ * The composer owns its attachments and draft; this only carries them across until
+ * it is mounted.
  */
 export type ComposerInboxStoreState = {
   /** Waiting attachments by agent session id, oldest first. */
@@ -13,6 +14,11 @@ export type ComposerInboxStoreState = {
   push: (sessionId: string, attachments: ComposerAttachment[]) => void;
   /** The composer took the session's attachments. */
   clear: (sessionId: string) => void;
+  /** Text waiting to be added to the draft, by agent session id, oldest first. */
+  pendingText: Record<string, string[]>;
+  pushText: (sessionId: string, text: string) => void;
+  /** The composer took the session's text. */
+  clearText: (sessionId: string) => void;
 };
 
 export const composerInboxStore = create<ComposerInboxStoreState>()(
@@ -27,6 +33,17 @@ export const composerInboxStore = create<ComposerInboxStoreState>()(
     clear: (sessionId) => {
       set((state) => {
         delete state.pending[sessionId];
+      });
+    },
+    pendingText: {},
+    pushText: (sessionId, text) => {
+      set((state) => {
+        state.pendingText[sessionId] = [...(state.pendingText[sessionId] ?? []), text];
+      });
+    },
+    clearText: (sessionId) => {
+      set((state) => {
+        delete state.pendingText[sessionId];
       });
     },
   })),

@@ -105,7 +105,7 @@ type SessionSnapshot struct {
 	// Models are the models a Claude Code session can switch to; a ys
 	// session's come from listModels.
 	Models []ModelInfo `json:"models,omitempty"`
-	// Unsupported names the agentSession methods the session's agent does not
+	// Unsupported names the methods the session's agent does not
 	// serve, so clients hide their controls.
 	Unsupported []string `json:"unsupported,omitempty"`
 	// Commands are the slash commands a Claude Code session offers, sent as

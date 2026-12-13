@@ -251,7 +251,7 @@ func (s *Session) stopIdleLocked() {
 // reap ends an idle process; the session stays open.
 func (s *Session) reap(proc *process) {
 	s.mu.Lock()
-	if s.proc != proc || s.stopped || s.translator.Busy() {
+	if s.proc != proc || s.stopped || s.translator.Busy() || s.sideQuestions > 0 {
 		s.mu.Unlock()
 		return
 	}

@@ -96,6 +96,8 @@ type Session struct {
 	// chosenModel and chosenEffort are what the user picked in this session;
 	// a new process starts with them.
 	chosenModel, chosenEffort string
+	// sideQuestions counts the side questions waiting for their answer.
+	sideQuestions int
 }
 
 // Open starts the session's process and completes the handshake, so a

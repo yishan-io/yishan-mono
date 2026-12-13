@@ -50,4 +50,5 @@ func registerMethods(
 	svc.ComputerUse.Register(router)
 	svc.SubscriptionUsage.Register(router)
 	svc.nativeAgentRPC().Register(router)
+	svc.SideQuestions.Register(router)
 }

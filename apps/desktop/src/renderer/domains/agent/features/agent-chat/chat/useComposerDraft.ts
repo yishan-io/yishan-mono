@@ -5,6 +5,8 @@ import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { renameAgentSession } from "../../../runtime/agentSessions";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
+import { composerInboxStore } from "../../../state/composerInboxStore";
+import { useSideQuestionCommand } from "../side-questions/sideQuestionCommand";
 import { useAttachments } from "./useAttachments";
 import { useSubagentCommand } from "./useSubagentCommand";
 
@@ -21,6 +23,15 @@ export function useComposerDraft(input: Input) {
   const { attachments, remove, ...attach } = useAttachments(tabId);
   const [isManualCompactPending, setIsManualCompactPending] = useState(false);
   const runSubagentCommand = useSubagentCommand(tabId);
+  const runSideQuestionCommand = useSideQuestionCommand(tabId);
+
+  // Text sent here from elsewhere (a side answer) goes after what is typed.
+  const incomingText = composerInboxStore((state) => state.pendingText[tabId]);
+  useEffect(() => {
+    if (!incomingText) return;
+    composerInboxStore.getState().clearText(tabId);
+    setDraft((current) => [current.trimEnd(), ...incomingText].filter(Boolean).join("\n\n"));
+  }, [incomingText, tabId]);
 
   useEffect(() => {
     if (sessionState !== "idle") {
@@ -36,6 +47,8 @@ export function useComposerDraft(input: Input) {
       if (!sessionId || (!prompt && attachments.length === 0)) return false;
       // An image that is still read, or could not be, must not be dropped silently.
       if (attachments.some((a) => a.kind === "image" && !a.data)) return false;
+      const sideQuestionResult = await runSideQuestionCommand(prompt);
+      if (sideQuestionResult !== null) return sideQuestionResult;
       // Claude Code runs its own commands and mentions, so a Claude chat sends the prompt as typed.
       const isClaude = agentSessionStore.getState().sessions[tabId]?.agent === "claude";
       const commandResult = isClaude ? null : await runSubagentCommand(prompt);
@@ -70,7 +83,7 @@ export function useComposerDraft(input: Input) {
       for (const sent of attachments) remove(sent.id);
       return true;
     },
-    [attachments, remove, runSubagentCommand, slashCommands, tabId],
+    [attachments, remove, runSideQuestionCommand, runSubagentCommand, slashCommands, tabId],
   );
 
   const handleCompact = useCallback(async () => {

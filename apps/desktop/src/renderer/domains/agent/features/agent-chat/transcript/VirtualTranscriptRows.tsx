@@ -35,6 +35,7 @@ export function VirtualTranscriptRows({
           <Box
             key={virtualMessage.key}
             data-index={virtualMessage.index}
+            data-message-id={row.id}
             ref={measureElement}
             style={{
               position: "absolute",
