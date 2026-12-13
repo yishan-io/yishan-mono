@@ -113,6 +113,8 @@ type Session struct {
 	scope    scope.Scope
 	inner    *coding.Session
 	services *coding.AgentSessionServices
+	// systemPrompt is the prompt of the last turn; nil before the first one.
+	systemPrompt atomic.Pointer[string]
 
 	// runCtx bounds every run the session starts; Stop cancels it.
 	runCtx    context.Context
@@ -218,7 +220,9 @@ func sessionExtensions(deps Deps, opts OpenOptions, self *Session) []extension.I
 	if opts.SelfExtensions != nil {
 		extensions = append(extensions, opts.SelfExtensions(self)...)
 	}
-	return append(extensions, prompt.Extension(promptRole(opts.Child)))
+	return append(extensions, prompt.Extension(promptRole(opts.Child), func(rendered string) {
+		self.systemPrompt.Store(&rendered)
+	}))
 }
 
 // sessionScope is where the session works: its scope, in its cwd, with its

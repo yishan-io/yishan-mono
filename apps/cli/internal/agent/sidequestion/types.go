@@ -61,7 +61,8 @@ type Quote struct {
 type Exchange struct {
 	ID string `json:"id"`
 	// Question is empty when the user asked to explain the quote.
-	Question     string  `json:"question"`
+	Question string `json:"question"`
+	// Answer is the text so far while the question runs, if the agent tells it.
 	Answer       string  `json:"answer"`
 	State        State   `json:"state"`
 	Failure      Failure `json:"failure,omitempty"`
@@ -112,4 +113,13 @@ type ActionResult struct{}
 type Changed struct {
 	SessionID      string `json:"sessionId"`
 	SideQuestionID string `json:"sideQuestionId"`
+}
+
+// Progress is the sideQuestion.progress event: the text so far of a running
+// question's answer. Each event replaces the one before it.
+type Progress struct {
+	SessionID      string `json:"sessionId"`
+	SideQuestionID string `json:"sideQuestionId"`
+	ExchangeID     string `json:"exchangeId"`
+	Text           string `json:"text"`
 }

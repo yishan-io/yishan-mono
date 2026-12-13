@@ -31,8 +31,11 @@ type Chats interface {
 	// SideQuestionWorkspace returns the workspace of the chat.
 	SideQuestionWorkspace(sessionID string) (string, error)
 	// AnswerSideQuestion answers from the conversation as it is now and adds
-	// nothing to it. Ending ctx stops it.
-	AnswerSideQuestion(ctx context.Context, sessionID, question string, earlier []Answered) (string, error)
+	// nothing to it. Ending ctx stops it. An agent that can tell calls onText
+	// with the whole text so far, which may also start over.
+	AnswerSideQuestion(
+		ctx context.Context, sessionID, question string, earlier []Answered, onText func(text string),
+	) (string, error)
 }
 
 // Store persists side questions.
@@ -69,14 +72,14 @@ type Service struct {
 
 	mu sync.Mutex
 	// running are the items waiting for an answer, by id.
-	running map[string]context.CancelCauseFunc
+	running map[string]*runningAsk
 	stopped bool
 	asks    sync.WaitGroup
 }
 
 // NewService builds the service.
 func NewService(deps Deps) *Service {
-	return &Service{deps: deps, running: map[string]context.CancelCauseFunc{}}
+	return &Service{deps: deps, running: map[string]*runningAsk{}}
 }
 
 // Start settles the questions a previous daemon left running.
@@ -84,12 +87,14 @@ func (s *Service) Start(ctx context.Context) error {
 	return s.deps.Store.FailRunning(ctx, time.Now().UnixMilli())
 }
 
-// List returns the chat's side questions, newest first.
+// List returns the chat's side questions, newest first. A running question
+// has the text so far as its answer.
 func (s *Service) List(ctx context.Context, req ListParams) (ListResult, error) {
 	if req.SessionID == "" {
 		return ListResult{}, invalidParams("sessionId is required")
 	}
 	items, err := s.deps.Store.List(ctx, req.SessionID)
+	s.fillProgress(items)
 	return ListResult{SideQuestions: items}, err
 }
 

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/agent/claudestream"
+	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/delegation"
 	"yishan/apps/cli/internal/nativeagent/session"
@@ -95,6 +96,9 @@ func (o *openSession) snapshot(id string, lastSeq uint64) SessionSnapshot {
 	snapshot.Seq = lastSeq
 	if o.ui != nil {
 		snapshot.PendingUIRequest = o.ui.oldestPending()
+	}
+	if o.session != nil && !o.answersSideQuestions() {
+		snapshot.Unsupported = append(snapshot.Unsupported, sidequestion.MethodAsk)
 	}
 	if o.child != nil {
 		snapshot.ParentSessionID, snapshot.RunID, snapshot.Role = o.child.parentID, o.child.runID, o.child.role

@@ -8,16 +8,17 @@ import (
 	"testing"
 	"time"
 
+	"yishan/apps/cli/internal/agent/sidequestion"
+	"yishan/apps/cli/internal/agent/sidequestion/store"
 	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/sidequestion"
-	"yishan/apps/cli/internal/sidequestion/store"
 )
 
 // ask is one question a fake chat got; the test answers it through reply.
 type ask struct {
 	question string
 	earlier  []sidequestion.Answered
+	onText   func(string)
 	reply    chan error // nil answers "answer"
 }
 
@@ -31,9 +32,9 @@ func (c fakeChats) SideQuestionWorkspace(sessionID string) (string, error) {
 }
 
 func (c fakeChats) AnswerSideQuestion(
-	ctx context.Context, _, question string, earlier []sidequestion.Answered,
+	ctx context.Context, _, question string, earlier []sidequestion.Answered, onText func(string),
 ) (string, error) {
-	asked := ask{question: question, earlier: earlier, reply: make(chan error, 1)}
+	asked := ask{question: question, earlier: earlier, onText: onText, reply: make(chan error, 1)}
 	c.asks <- asked
 	select {
 	case err := <-asked.reply:

@@ -271,6 +271,7 @@ func TestAFinishedSubagentOpensForReadingUntilItsParentStops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkNoSideQuestions(t, f, opened.Snapshot)
 	if opened.Snapshot.ParentSessionID != "p" || opened.Snapshot.RunID != run.RunID || opened.Snapshot.IsStreaming {
 		t.Fatalf("snapshot = %+v", opened.Snapshot)
 	}

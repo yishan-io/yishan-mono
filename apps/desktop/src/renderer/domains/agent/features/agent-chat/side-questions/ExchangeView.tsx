@@ -33,12 +33,17 @@ export function ExchangeView({ item, exchange, isFirst, isLast, cwd }: Props) {
         </Typography>
       )}
       {exchange.state === "running" ? (
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-          <LoadingLine text={t("agentChat.sideQuestions.waiting")} />
-          <Button size="small" onClick={() => run(() => cancelSideQuestion(item))}>
-            {t("common.actions.cancel")}
-          </Button>
-        </Box>
+        <>
+          {exchange.answer ? (
+            <AgentMarkdownContent content={exchange.answer} workspacePath={cwd} renderMode="streaming" />
+          ) : null}
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+            <LoadingLine text={t("agentChat.sideQuestions.waiting")} />
+            <Button size="small" onClick={() => run(() => cancelSideQuestion(item))}>
+              {t("common.actions.cancel")}
+            </Button>
+          </Box>
+        </>
       ) : exchange.state === "done" ? (
         <>
           <AgentMarkdownContent content={exchange.answer} workspacePath={cwd} />

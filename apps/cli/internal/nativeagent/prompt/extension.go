@@ -12,8 +12,9 @@ import (
 // context files, skills, the sections other extensions added, cwd), replacing
 // the SDK's own prompt. role is the subagent role of a delegated session; nil
 // renders a main session's prompt. It must be bound after every extension that
-// adds a section, since handlers run in binding order.
-func Extension(role *Role) extension.InlineExtension {
+// adds a section, since handlers run in binding order. onRender gets each
+// rendered prompt.
+func Extension(role *Role, onRender func(string)) extension.InlineExtension {
 	return extension.NamedInlineExtension{
 		Name:   "system-prompt",
 		Hidden: true,
@@ -25,6 +26,7 @@ func Extension(role *Role) extension.InlineExtension {
 				in := FromOptions(event.SystemPromptOptions)
 				in.Role = role
 				rendered := Render(in)
+				onRender(rendered)
 				return extension.BeforeAgentStartEventResult{SystemPrompt: &rendered}, nil
 			})
 			return nil

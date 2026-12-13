@@ -93,7 +93,6 @@ restored; stop runs in reverse build order, and the database closes last.
 | `memory` | Memory service and configuration RPCs. `entry` owns the entry file format (one fact per Markdown file) and the generated `INDEX.md`; `index` is the rebuildable search index; `store` keeps the change history used for undo; `legacy` reads the 0.27 `MEMORY.md` and `PERSONA.md` for the one-time migration; `file` reads context files |
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `collect`, and `store` handle costs, transcript scans, the background collector (`tokenusage.Collector`), and SQLite persistence |
 | `subscriptionusage` | `subscriptionUsage.*` RPCs: the newest Claude and Codex subscription usage snapshots, merged from every source, kept in a cache file, and polled when stale. `claude` reads Claude Code's status line feed, its chats after each turn (`get_usage`) and `/usage` (and serves `yishan claude-statusline`); `codex` reads the Yishan agent's replies (the `codex.rate_limits` stream event, or response headers over SSE) and ChatGPT's usage endpoint with the agent's own sign-in |
-| `sidequestion`, `sidequestion/store` | `sideQuestion.*` RPCs: questions about an agent chat that the chat never learns about, with their follow-ups. It knows no agent: an open chat answers through its `Chats` port (`nativeagent/service`). SQLite items, removed with the workspace's worktree |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
 | `browser` | `browser.*` RPCs: agents' requests for the desktop app's browser tabs, sent to the connection that attached as browser host and matched with its answers; `browser.call` runs one for `yishan mcp` |
@@ -112,6 +111,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `agent/command`, `agent/env`, `agent/kind` | Agent command construction, managed child environments, and shared agent kind constants |
 | `agent/run`, `agent/transcript` | Single-prompt execution and local transcript readers |
 | `agent/claudestream` | Claude Code stream-json protocol for Claude mode B. Holds recorded fixtures only for now |
+| `agent/sidequestion`, `agent/sidequestion/store` | `sideQuestion.*` RPCs: questions about an agent chat that the chat never learns about, with their follow-ups. It knows no agent: an open chat answers through its `Chats` port (`nativeagent/service`). SQLite items, removed with the workspace's worktree |
 | `agent/setup`, `agent/setup/hooks`, `agent/hook` | Managed integrations, hook rules, and daemon HTTP hook ingress |
 | `files`, `git`, `git/exec` | Local file operations. `git.Client` runs Git commands without caches; `git.Layout` resolves GitDir and CommonDir and classifies metadata paths |
 | `github` | `github.Client`: pull requests through the gh CLI, with a short lookup cache |
