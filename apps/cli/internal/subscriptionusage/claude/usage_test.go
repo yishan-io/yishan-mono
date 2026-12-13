@@ -87,3 +87,45 @@ func TestUsagePoller_Poll(t *testing.T) {
 		})
 	}
 }
+
+func TestUsagePoller_UnreadableLineKeepsKnownWindows(t *testing.T) {
+	now := time.Date(2026, 12, 13, 2, 0, 0, 0, time.UTC)
+	text := "You are currently using your subscription to power your Claude Code usage\n\n" +
+		"Current session: about a third used\n" +
+		"Current week (all models): 52 of 100 used\n" +
+		"Current week (Fable): 4% used"
+	poller := &usagePoller{
+		command: func() (string, []string, bool) { return "/bin/claude", nil, true },
+		run: func(_ context.Context, _ string, args, _ []string) ([]byte, error) {
+			if slices.Equal(args, authStatusArgs) {
+				return []byte(`{}`), nil
+			}
+			return usageOutput(t, false, text), nil
+		},
+	}
+	service := subscriptionusage.NewService(subscriptionusage.Deps{
+		Pollers: map[subscriptionusage.Family]subscriptionusage.Poller{subscriptionusage.FamilyAnthropic: poller},
+		Now:     func() time.Time { return now },
+	})
+	session := subscriptionusage.Window{Kind: subscriptionusage.WindowSession, UsedPercent: 35}
+	weekly := subscriptionusage.Window{Kind: subscriptionusage.WindowWeekly, UsedPercent: 52}
+	service.Record(subscriptionusage.Reading{
+		Family: subscriptionusage.FamilyAnthropic, Source: subscriptionusage.SourceClaudeChat,
+		Status: subscriptionusage.StatusOK, At: now.Add(-time.Hour),
+		Windows: []subscriptionusage.Window{session, weekly},
+	})
+
+	result, err := service.Refresh(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	fable := subscriptionusage.Window{
+		Kind: subscriptionusage.WindowWeekly, Model: "Fable", UsedPercent: 4,
+		DurationMinutes: subscriptionusage.WeeklyWindowMinutes,
+	}
+	want := []subscriptionusage.Window{session, weekly, fable}
+	if len(result.Snapshots) != 1 || !slices.Equal(result.Snapshots[0].Windows, want) {
+		t.Errorf("snapshots = %+v, want windows %+v", result.Snapshots, want)
+	}
+}

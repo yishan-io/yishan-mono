@@ -12,10 +12,18 @@ import (
 // allModels is how /usage names the weekly window over every model.
 const allModels = "all models"
 
-// usageLine matches one window of Claude Code's /usage text, such as
-// "Current week (Fable): 12% used · resets Dec 15 at 3pm (Pacific/Auckland)".
-var usageLine = regexp.MustCompile(
-	`^Current (session|week)(?: \(([^)]+)\))?: (\d+(?:\.\d+)?)% used(?: · resets (.+?))?$`)
+const (
+	// windowLinePrefix starts every line of /usage's text that reports a window.
+	windowLinePrefix = "Current "
+	// usagePartSeparator separates the parts of such a line.
+	usagePartSeparator = " · "
+	// resetPartPrefix starts the part that gives the reset time.
+	resetPartPrefix = "resets "
+)
+
+// usedPart matches the first part of a window's line, such as
+// "Current week (Fable): 12% used".
+var usedPart = regexp.MustCompile(`^Current (session|week)(?: \(([^)]+)\))?: (\d+(?:\.\d+)?)% used$`)
 
 // resetZone splits a reset time from its IANA zone: "Dec 8 at 5:40pm (Pacific/Auckland)".
 var resetZone = regexp.MustCompile(`^(.+?)(?: \(([^)]+)\))?$`)
@@ -34,36 +42,54 @@ var resetLayouts = []struct {
 }
 
 // parseUsageText reads the windows from /usage's text. It is text written for
-// people, so a line it does not recognise is skipped and the caller decides
-// what no windows at all means.
-func parseUsageText(text string, now time.Time) []subscriptionusage.Window {
-	var windows []subscriptionusage.Window
+// people, so its form can change: unread holds the lines that should report a
+// window but could not be read. Other lines are skipped.
+func parseUsageText(text string, now time.Time) (windows []subscriptionusage.Window, unread []string) {
 	for line := range strings.Lines(text) {
-		match := usageLine.FindStringSubmatch(strings.TrimSpace(line))
-		if match == nil {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, windowLinePrefix) {
 			continue
 		}
-		used, err := strconv.ParseFloat(match[3], 64)
-		if err != nil {
-			continue
+		if window, ok := parseUsageLine(line, now); ok {
+			windows = append(windows, window)
+		} else {
+			unread = append(unread, line)
 		}
-		window := subscriptionusage.Window{
-			Kind:            subscriptionusage.WindowSession,
-			UsedPercent:     used,
-			DurationMinutes: subscriptionusage.SessionWindowMinutes,
-		}
-		if match[1] == "week" {
-			window.Kind, window.DurationMinutes = subscriptionusage.WindowWeekly, subscriptionusage.WeeklyWindowMinutes
-			if match[2] != allModels {
-				window.Model = match[2]
-			}
-		}
-		if match[4] != "" {
-			window.ResetsAt = subscriptionusage.FormatTime(parseResetTime(match[4], now))
-		}
-		windows = append(windows, window)
 	}
-	return windows
+	return windows, unread
+}
+
+// parseUsageLine reads one window's line, such as
+// "Current session: 35% used · 4h 42m of 5h · resets Dec 13 at 1:20pm (Pacific/Auckland)".
+// The first part gives the window and its percentage. Of the others only the
+// reset time is read, so Claude Code can add parts.
+func parseUsageLine(line string, now time.Time) (subscriptionusage.Window, bool) {
+	parts := strings.Split(line, usagePartSeparator)
+	match := usedPart.FindStringSubmatch(parts[0])
+	if match == nil {
+		return subscriptionusage.Window{}, false
+	}
+	used, err := strconv.ParseFloat(match[3], 64)
+	if err != nil {
+		return subscriptionusage.Window{}, false
+	}
+	window := subscriptionusage.Window{
+		Kind:            subscriptionusage.WindowSession,
+		UsedPercent:     used,
+		DurationMinutes: subscriptionusage.SessionWindowMinutes,
+	}
+	if match[1] == "week" {
+		window.Kind, window.DurationMinutes = subscriptionusage.WindowWeekly, subscriptionusage.WeeklyWindowMinutes
+		if match[2] != allModels {
+			window.Model = match[2]
+		}
+	}
+	for _, part := range parts[1:] {
+		if reset, ok := strings.CutPrefix(part, resetPartPrefix); ok {
+			window.ResetsAt = subscriptionusage.FormatTime(parseResetTime(reset, now))
+		}
+	}
+	return window, true
 }
 
 // parseResetTime reads a reset time such as "Dec 8 at 5:40pm (Pacific/Auckland)".
