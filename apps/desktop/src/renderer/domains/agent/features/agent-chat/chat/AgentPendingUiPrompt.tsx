@@ -1,21 +1,9 @@
-import {
-  Box,
-  Button,
-  Checkbox,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { useDisplayPreference } from "@renderer/domains/preferences";
+import { Box, Button, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentPendingUiRequest } from "../../../chat/types";
-import { chatPreference } from "../../../queries/chatPreference";
-import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
+import { OptionList } from "./OptionList";
+import { QuestionFrame } from "./QuestionFrame";
 
 type AgentPendingUiPromptProps = {
   request: AgentPendingUiRequest;
@@ -27,84 +15,29 @@ type AgentPendingUiPromptProps = {
 /** Asks the user what the agent wants to know, inside the chat. One prompt answers one request. */
 export function AgentPendingUiPrompt(props: AgentPendingUiPromptProps) {
   const { request } = props;
-  const { t } = useTranslation();
-  const { width } = useDisplayPreference(chatPreference);
-  const isFixedWidth = width === "fixed";
 
   return (
-    <Box
-      data-testid="agent-pending-ui-prompt"
-      sx={{
-        border: 1,
-        borderColor: "divider",
-        borderRadius: isFixedWidth ? 2 : 1,
-        bgcolor: "background.paper",
-        boxShadow: "0 -4px 16px 0 rgba(0,0,0,0.12)",
-        px: 1.5,
-        py: 1.25,
-        mb: 1,
-        ...(isFixedWidth
-          ? {
-              alignSelf: "center",
-              maxWidth: AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX,
-              width: "calc(100% - 32px)",
-            }
-          : { mx: 2 }),
-      }}
-    >
-      <Stack
-        direction="row"
-        spacing={1.25}
-        sx={{
-          alignItems: "flex-start",
-        }}
-      >
-        <Box
-          sx={{
-            width: 28,
-            height: 28,
-            borderRadius: "50%",
-            bgcolor: "primary.main",
-            color: "primary.contrastText",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            mt: 0.25,
-          }}
-        >
-          <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1 }}>
-            ?
+    <QuestionFrame originRole={request.originRole}>
+      <Box>
+        <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
+          {request.title}
+        </Typography>
+        {request.message ? (
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              whiteSpace: "pre-wrap",
+              mt: 0.5,
+            }}
+          >
+            {request.message}
           </Typography>
-        </Box>
-        <Stack spacing={2} sx={{ width: "100%", minWidth: 0 }}>
-          <Box>
-            {request.originRole ? (
-              <Typography variant="caption" color="textSecondary" component="div" sx={{ mb: 0.25 }}>
-                {t("agentChat.askUser.prompt.fromSubagent", { role: request.originRole })}
-              </Typography>
-            ) : null}
-            <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
-              {request.title}
-            </Typography>
-            {request.message ? (
-              <Typography
-                variant="body2"
-                sx={{
-                  color: "text.secondary",
-                  whiteSpace: "pre-wrap",
-                  mt: 0.5,
-                }}
-              >
-                {request.message}
-              </Typography>
-            ) : null}
-          </Box>
+        ) : null}
+      </Box>
 
-          <PromptBody {...props} />
-        </Stack>
-      </Stack>
-    </Box>
+      <PromptBody {...props} />
+    </QuestionFrame>
   );
 }
 
@@ -186,47 +119,14 @@ function Choices({ request, isMultiple, picked, onPick, onChoose, onCustomRespon
 
   return (
     <Stack spacing={1}>
-      <List
-        disablePadding
-        sx={{ border: 1, borderColor: "divider", borderRadius: 1, overflow: "hidden", width: "100%" }}
-      >
-        {request.options?.map(({ index, value, label, description }) => {
-          // Several picks are answered by number, so an option without one cannot be picked.
-          if (isMultiple && index === undefined) return null;
-          return (
-            <ListItemButton
-              key={value}
-              onClick={() => (isMultiple && index !== undefined ? toggle(index) : onChoose(value))}
-              divider
-              sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}
-            >
-              {isMultiple && index !== undefined ? (
-                <ListItemIcon sx={{ minWidth: 36 }}>
-                  <Checkbox edge="start" checked={picked.includes(index)} tabIndex={-1} disableRipple />
-                </ListItemIcon>
-              ) : null}
-              <ListItemText
-                primary={label}
-                secondary={description?.trim() ? description : undefined}
-                slotProps={{
-                  primary: { variant: "body2" },
-                  secondary: { variant: "caption", color: "text.secondary" },
-                }}
-                sx={{ my: 0 }}
-              />
-            </ListItemButton>
-          );
-        })}
-        {request.allowFreeform ? (
-          <ListItemButton onClick={onCustomResponse} sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}>
-            <ListItemText
-              primary={t("agentChat.askUser.prompt.customResponse")}
-              slotProps={{ primary: { variant: "body2" } }}
-              sx={{ my: 0 }}
-            />
-          </ListItemButton>
-        ) : null}
-      </List>
+      <OptionList
+        // Several picks are answered by number, so an option without one cannot be picked.
+        options={(request.options ?? []).filter(({ index }) => !isMultiple || index !== undefined)}
+        mark={isMultiple ? "checkbox" : undefined}
+        isPicked={({ index }) => index !== undefined && picked.includes(index)}
+        onPick={({ index, value }) => (isMultiple && index !== undefined ? toggle(index) : onChoose(value))}
+        onCustomResponse={request.allowFreeform ? onCustomResponse : undefined}
+      />
       <Stack direction="row" spacing={1}>
         {isMultiple ? (
           <Button

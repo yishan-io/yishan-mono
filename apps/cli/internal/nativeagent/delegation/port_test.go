@@ -14,13 +14,13 @@ type answeringPort struct {
 	answer chan ui.Answer
 }
 
-func (p *answeringPort) Ask(ctx context.Context, _ ui.Question) (ui.Answer, error) {
+func (p *answeringPort) Ask(ctx context.Context, _ ...ui.Question) ([]ui.Answer, error) {
 	p.asked <- struct{}{}
 	select {
 	case answer := <-p.answer:
-		return answer, nil
+		return []ui.Answer{answer}, nil
 	case <-ctx.Done():
-		return ui.Answer{}, ctx.Err()
+		return nil, ctx.Err()
 	}
 }
 
@@ -38,7 +38,7 @@ func TestYieldingPortGivesUpAReadSlotWhileTheUserAnswers(t *testing.T) {
 	}
 	done := make(chan asked, 1)
 	go func() {
-		answer, err := port.Ask(t.Context(), ui.Question{Kind: ui.KindText, Text: "which?"})
+		answer, err := ui.AskOne(t.Context(), port, ui.Question{Kind: ui.KindText, Text: "which?"})
 		done <- asked{answer, err}
 	}()
 	<-inner.asked

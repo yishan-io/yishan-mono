@@ -14,14 +14,14 @@ type yieldingPort struct {
 	slot  *Slot
 }
 
-func (p *yieldingPort) Ask(ctx context.Context, question ui.Question) (ui.Answer, error) {
+func (p *yieldingPort) Ask(ctx context.Context, questions ...ui.Question) ([]ui.Answer, error) {
 	p.slot.Yield()
-	answer, err := p.inner.Ask(ctx, question)
+	answers, err := p.inner.Ask(ctx, questions...)
 	p.slot.Resume()
 	if waitErr := p.slot.Wait(ctx); waitErr != nil && err == nil {
-		return ui.Answer{}, waitErr
+		return nil, waitErr
 	}
-	return answer, err
+	return answers, err
 }
 
 func (p *yieldingPort) Notify(message string, level ui.Level) { p.inner.Notify(message, level) }

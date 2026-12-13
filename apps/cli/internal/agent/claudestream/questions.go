@@ -28,27 +28,34 @@ type askOption struct {
 	Description string `json:"description"`
 }
 
-// answerQuestions asks AskUserQuestion's questions one at a time and allows
-// the call with the answers in its input, keyed by question text. A
-// dismissed question denies the call; the questions after it are not asked.
+// answerQuestions asks AskUserQuestion's questions as one set and allows the
+// call with the answers in its input, keyed by question text. A dismissed set
+// denies the call.
 func answerQuestions(ctx context.Context, port ui.Port, req canUseTool) map[string]any {
 	var input askInput
 	if json.Unmarshal(req.Input, &input) != nil || len(input.Questions) == 0 {
 		return denial("Yishan could not read the questions.")
 	}
-	answers := make(map[string]string, len(input.Questions))
+	questions := make([]ui.Question, 0, len(input.Questions))
 	for _, question := range input.Questions {
-		answer, err := port.Ask(ctx, toUIQuestion(question))
-		if err != nil {
-			return released(ctx)
-		}
+		questions = append(questions, toUIQuestion(question))
+	}
+	answers, err := port.Ask(ctx, questions...)
+	if err != nil {
+		return released(ctx)
+	}
+	if len(answers) != len(questions) {
+		return denial("Yishan could not read the answers.")
+	}
+	texts := make(map[string]string, len(answers))
+	for i, answer := range answers {
 		value, ok := answerText(answer)
 		if !ok {
 			return denial(declinedMessage)
 		}
-		answers[question.Question] = value
+		texts[input.Questions[i].Question] = value
 	}
-	updated, err := withAnswers(req.Input, answers)
+	updated, err := withAnswers(req.Input, texts)
 	if err != nil {
 		return denial("Yishan could not send the answers.")
 	}

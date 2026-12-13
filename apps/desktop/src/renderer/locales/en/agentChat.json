@@ -76,7 +76,13 @@
       "prompt": {
         "customResponse": "Type custom response",
         "decline": "Decline",
-        "fromSubagent": "Asked by the {{role}} subagent"
+        "fromSubagent": "Asked by the {{role}} subagent",
+        "next": "Next",
+        "backToOptions": "Back to options",
+        "questions": "Questions",
+        "questionNumber": "Question {{number}}",
+        "answeredTab": "{{header}}, answered",
+        "unansweredTab": "{{header}}, not answered"
       },
       "card": {
         "question": "Question:",

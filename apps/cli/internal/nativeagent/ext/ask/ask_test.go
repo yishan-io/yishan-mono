@@ -19,9 +19,9 @@ type scriptedPort struct {
 	err    error
 }
 
-func (p *scriptedPort) Ask(_ context.Context, question ui.Question) (ui.Answer, error) {
-	p.asked = append(p.asked, question)
-	return p.answer, p.err
+func (p *scriptedPort) Ask(_ context.Context, questions ...ui.Question) ([]ui.Answer, error) {
+	p.asked = append(p.asked, questions...)
+	return []ui.Answer{p.answer}, p.err
 }
 
 func (p *scriptedPort) Notify(string, ui.Level) {}

@@ -1,4 +1,4 @@
-import { THINKING_LEVELS } from "@yishan-io/core/agentChat";
+import { THINKING_LEVELS, requestQuestions } from "@yishan-io/core/agentChat";
 import type { AgentSessionEvent, AgentSessionMessage } from "@yishan-io/core/daemon";
 import type {
   AgentSessionModelInfo,
@@ -66,7 +66,7 @@ export function toAgentStreamEvent(delta: MessageDeltaEvent): AgentStreamEvent |
 /**
  * Maps a structured question to the pending-question UI's request. A
  * multiple choice uses the UI's multi-select input, which answers with option
- * numbers.
+ * numbers. A set keeps its questions as they came, for the question-set UI.
  */
 export function toPendingUiRequest(request: UIRequest): AgentPendingUiRequest {
   const { question } = request;
@@ -77,6 +77,7 @@ export function toPendingUiRequest(request: UIRequest): AgentPendingUiRequest {
     ...(request.origin ? { originRole: request.origin.role } : {}),
     // A choice's placeholder hints at the free-form answer.
     ...(question.placeholder ? { placeholder: question.placeholder } : {}),
+    ...(request.more?.length ? { questions: requestQuestions(request) } : {}),
   };
 
   if (question.kind === "confirm") {

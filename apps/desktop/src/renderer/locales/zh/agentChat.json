@@ -76,7 +76,13 @@
       "prompt": {
         "customResponse": "输入自定义回复",
         "decline": "拒绝",
-        "fromSubagent": "来自 {{role}} 子代理的提问"
+        "fromSubagent": "来自 {{role}} 子代理的提问",
+        "next": "下一题",
+        "backToOptions": "返回选项",
+        "questions": "问题列表",
+        "questionNumber": "问题 {{number}}",
+        "answeredTab": "{{header}}，已回答",
+        "unansweredTab": "{{header}}，未回答"
       },
       "card": {
         "question": "问题：",

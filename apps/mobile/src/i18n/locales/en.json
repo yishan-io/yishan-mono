@@ -322,6 +322,11 @@
       "confirmTitle": "The agent asks to go ahead",
       "questionTitle": "The agent asks you",
       "customResponse": "Or write your own answer…",
+      "submit": "Submit",
+      "previousQuestion": "Previous question",
+      "nextQuestion": "Next question",
+      "position": "{{current}} of {{total}}",
+      "answered": "answered",
       "prompt": {
         "allow": "Allow",
         "decline": "Decline"

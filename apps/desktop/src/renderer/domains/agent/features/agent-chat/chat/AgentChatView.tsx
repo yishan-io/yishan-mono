@@ -12,6 +12,7 @@ import { AgentPendingUiPrompt } from "./AgentPendingUiPrompt";
 import { ComposerPane } from "./ComposerPane";
 import { ContentLayout } from "./ContentLayout";
 import { EndedNotice } from "./EndedNotice";
+import { QuestionSetPrompt } from "./QuestionSetPrompt";
 import { MemoizedTranscriptPane } from "./TranscriptPane";
 import { useMarkViewed } from "./useMarkViewed";
 import { useSessionLifecycle } from "./useSessionLifecycle";
@@ -209,7 +210,9 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
         {isEnded ? (
           <EndedNotice sessionId={tabId} />
         ) : !isReadOnly ? (
-          pendingUiRequest ? (
+          pendingUiRequest?.questions ? (
+            <QuestionSetPrompt key={pendingUiRequest.id} sessionId={tabId} onCancel={handlePendingUiCancel} />
+          ) : pendingUiRequest ? (
             <AgentPendingUiPrompt
               key={pendingUiRequest.id}
               request={pendingUiRequest}

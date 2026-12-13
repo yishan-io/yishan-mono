@@ -73,7 +73,7 @@ func execute(ctx context.Context, port ui.Port, raw json.RawMessage) (extension.
 	if in.Question == "" {
 		return extension.AgentToolResult{}, ErrEmptyQuestion
 	}
-	answer, err := port.Ask(ctx, in.question())
+	answer, err := ui.AskOne(ctx, port, in.question())
 	if err != nil {
 		return extension.AgentToolResult{}, fmt.Errorf("ask_user: %w", err)
 	}

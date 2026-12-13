@@ -1,3 +1,5 @@
+import type { UIQuestion } from "@yishan-io/core/daemon/generated";
+
 /** Status of an agent chat session. */
 export type AgentSessionState = "starting" | "running" | "compacting" | "idle" | "error";
 
@@ -29,6 +31,8 @@ export type AgentPendingUiRequest = {
   selectionMode?: "single" | "multiple";
   /** The role of the subagent that asks; absent when the chat's own agent asks. */
   originRole?: string;
+  /** Every question of a set, when several are asked together; the fields above describe the first one. */
+  questions?: UIQuestion[];
 };
 
 export type AgentPendingUiAutoResponse = {

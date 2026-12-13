@@ -9,7 +9,6 @@ import type {
   AgentMessage,
   AgentModel,
   AgentPendingUiAutoResponse,
-  AgentPendingUiRequest,
   AgentQueueState,
   AgentSessionState,
   AgentSessionStats,
@@ -21,6 +20,7 @@ import {
   createHistoryRequestActions,
   matchesHistoryRequest,
 } from "./agentChatStoreHistory";
+import { type QuestionActions, createQuestionActions } from "./agentChatStoreQuestions";
 import {
   type AgentCatalog,
   type AgentChatSessionData,
@@ -36,7 +36,7 @@ import {
   recordAgentChatUsageLedgerStatsRequest,
 } from "./agentChatUsageLedger";
 
-export type AgentChatStoreState = {
+export type AgentChatStoreState = QuestionActions & {
   sessionsByTabId: Record<string, AgentChatSessionData>;
 
   /** Applies validated main-session runtime evidence. */
@@ -74,7 +74,6 @@ export type AgentChatStoreState = {
   recordSessionStatsRequest: (tabId: string, requestId: string) => void;
   setSessionStats: (tabId: string, stats: AgentSessionStats | null, requestId?: string) => void;
   setQueue: (tabId: string, queue: AgentQueueState) => void;
-  setPendingUiRequest: (tabId: string, request: AgentPendingUiRequest) => void;
   setPendingUiAutoResponse: (tabId: string, response: AgentPendingUiAutoResponse) => void;
   /** Binds a detail to the actual retained parent cache by session identity. */
   setSubagentCancelState: (tabId: string, rowKey: string, state: AgentSubagentCancelState) => void;
@@ -83,7 +82,6 @@ export type AgentChatStoreState = {
   replaceYsSubagentRuns: (tabId: string, runs: readonly WireSubagentRun[]) => void;
   /** Adds or replaces one Yishan agent subagent run. */
   putYsSubagentRun: (tabId: string, run: WireSubagentRun) => void;
-  clearPendingUiRequest: (tabId: string) => void;
   clearPendingUiAutoResponse: (tabId: string) => void;
   markStateLoaded: (tabId: string) => void;
   removeSession: (tabId: string) => void;
@@ -95,6 +93,7 @@ export const agentChatStore = create<AgentChatStoreState>()(
     sessionsByTabId: {},
     ...createHistoryRequestActions(set),
     ...createSessionRemovalActions(set),
+    ...createQuestionActions(set),
     ...createYsSubagentActions(set),
 
     applyToolExecution: (tabId, observation) => {
@@ -373,14 +372,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
       });
     },
 
-    setPendingUiRequest: (tabId, request) => {
-      set((state) => {
-        const session = state.sessionsByTabId[tabId];
-        if (!session) return;
-        session.pendingUiRequest = request;
-      });
-    },
-
     setPendingUiAutoResponse: (tabId, response) => {
       set((state) => {
         const session = state.sessionsByTabId[tabId];
@@ -402,14 +393,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         const session = state.sessionsByTabId[tabId];
         if (!session) return;
         delete session.subagentCancelStates[rowKey];
-      });
-    },
-
-    clearPendingUiRequest: (tabId) => {
-      set((state) => {
-        const session = state.sessionsByTabId[tabId];
-        if (!session) return;
-        session.pendingUiRequest = null;
       });
     },
 

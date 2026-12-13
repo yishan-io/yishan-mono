@@ -4,13 +4,31 @@ const mocked = vi.hoisted(() => ({ call: vi.fn() }));
 
 vi.mock("@/connection/connectionActions", () => ({ getDaemonClient: () => ({ call: mocked.call }) }));
 
-const { chooseModel, chooseThinkingLevel } = await import("./chatActions");
+const { answerRequest, chooseModel, chooseThinkingLevel } = await import("./chatActions");
 const { ThinkingLevelUnavailableError } = await import("./errors");
 
 const rpcError = (code: number, message: string) => Object.assign(new Error(message), { code });
 
 beforeEach(() => {
   mocked.call.mockReset().mockResolvedValue({});
+});
+
+describe("answerRequest", () => {
+  it("sends one answer, or a set's answers together", async () => {
+    await answerRequest("s1", "r1", { answer: { selections: ["Allow"] } });
+    expect(mocked.call).toHaveBeenLastCalledWith("agentSession.respondUi", {
+      sessionId: "s1",
+      requestId: "r1",
+      answer: { selections: ["Allow"] },
+    });
+    await answerRequest("s1", "r2", { answer: { text: "a" }, moreAnswers: [{ text: "b" }] });
+    expect(mocked.call).toHaveBeenLastCalledWith("agentSession.respondUi", {
+      sessionId: "s1",
+      requestId: "r2",
+      answer: { text: "a" },
+      moreAnswers: [{ text: "b" }],
+    });
+  });
 });
 
 describe("chooseModel", () => {

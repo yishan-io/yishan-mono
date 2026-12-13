@@ -37,8 +37,9 @@ func (b *uiBridge) Select(
 	for _, option := range options {
 		choices = append(choices, ui.Option{Title: option})
 	}
-	answer, err := b.port.Ask(
+	answer, err := ui.AskOne(
 		ctx,
+		b.port,
 		ui.Question{Kind: ui.KindChoice, Text: title, Options: choices, Timeout: dialogTimeout(opts)},
 	)
 	if err != nil || answer.Cancelled || len(answer.Selections) == 0 {
@@ -53,8 +54,9 @@ func (b *uiBridge) Confirm(
 	title, message string,
 	opts extension.ExtensionUIDialogOptions,
 ) (bool, error) {
-	answer, err := b.port.Ask(
+	answer, err := ui.AskOne(
 		ctx,
+		b.port,
 		ui.Question{Kind: ui.KindConfirm, Text: title, Context: message, Timeout: dialogTimeout(opts)},
 	)
 	if err != nil {
@@ -69,8 +71,9 @@ func (b *uiBridge) Input(
 	title, placeholder string,
 	opts extension.ExtensionUIDialogOptions,
 ) (string, error) {
-	answer, err := b.port.Ask(
+	answer, err := ui.AskOne(
 		ctx,
+		b.port,
 		ui.Question{Kind: ui.KindText, Text: title, Placeholder: placeholder, Timeout: dialogTimeout(opts)},
 	)
 	if err != nil || answer.Cancelled {
