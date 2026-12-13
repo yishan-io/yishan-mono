@@ -16,6 +16,7 @@ import type {
 import type { YsSubagentRuns } from "../chat/ysSubagentRuns";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { HistoryRequest } from "./agentChatStoreHistory";
+import { EMPTY_QUESTION_SET_DRAFT, type QuestionSetDraft } from "./agentChatStoreQuestions";
 import { createAgentChatUsageLedger } from "./agentChatUsageLedger";
 
 /** Display state for a live sub-agent progress row. */
@@ -57,6 +58,7 @@ export type AgentChatSessionData = {
   unconfirmedMessageIds: Record<string, true>;
   queue: AgentQueueState;
   pendingUiRequest: AgentPendingUiRequest | null;
+  questionSetDraft: QuestionSetDraft;
   pendingUiAutoResponse: AgentPendingUiAutoResponse | null;
   runningSubagents: RunningSubagent[];
   subagentCancelStates: Record<string, AgentSubagentCancelState>;
@@ -95,6 +97,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     unconfirmedMessageIds: {},
     queue: { steering: [], followUp: [] },
     pendingUiRequest: null,
+    questionSetDraft: EMPTY_QUESTION_SET_DRAFT,
     pendingUiAutoResponse: null,
     runningSubagents: [],
     subagentCancelStates: {},

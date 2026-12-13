@@ -153,6 +153,13 @@ describe("questions", () => {
     expect(toUiAnswer(multiple, { value: "neither, really" })).toEqual({ text: "neither, really" });
   });
 
+  it("keeps every question of a set beside the first one's fields", () => {
+    const name = { kind: "text", text: "Name?" };
+    const set = toPendingUiRequest({ ...choice, more: [name] });
+    expect(set).toMatchObject({ id: "r1", title: "Which DB?", questions: [choice.question, name] });
+    expect(toPendingUiRequest(choice).questions).toBeUndefined();
+  });
+
   it("maps answers for every kind", () => {
     const select = toPendingUiRequest(choice);
     expect(toUiAnswer(select, { value: "postgres" })).toEqual({ selections: ["postgres"] });

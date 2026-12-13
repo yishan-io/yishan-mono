@@ -1,4 +1,5 @@
 import { daemonClient } from "@renderer/transport/daemon";
+import type { RequestAnswers } from "@yishan-io/core/agentChat";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { setClaudePermissionMode } from "./claudeCommands";
 import {
@@ -8,6 +9,7 @@ import {
   sendYsPrompt,
   setYsModel,
   setYsThinkingLevel,
+  submitYsQuestionSet,
 } from "./ysCommands";
 import { loadYsModels } from "./ysSessionHydration";
 import {
@@ -51,6 +53,8 @@ type AgentChatBackend = {
   respondToUiRequest(id: string, requestId: string, response: UiResponse): Promise<void>;
   /** Answers a pending choice with the user's own text instead of an option. */
   respondWithCustomText(id: string, requestId: string, text: string): Promise<void>;
+  /** Submits the answers to every question of the pending set. */
+  submitQuestionSet(id: string, requestId: string, answers: RequestAnswers): Promise<void>;
   /** Makes a newly saved provider's models selectable. */
   onProviderSaved(id: string): Promise<void>;
 };
@@ -74,6 +78,7 @@ const ysBackend: AgentChatBackend = {
   setPermissionMode: () => Promise.reject(new Error("The Yishan agent has no permission mode")),
   respondToUiRequest: (id, requestId, response) => respondToYsUiRequest(id, requestId, response),
   respondWithCustomText: (id, requestId, text) => respondToYsUiRequest(id, requestId, { customText: text }),
+  submitQuestionSet: (id, requestId, answers) => submitYsQuestionSet(id, requestId, answers),
   onProviderSaved: (id) => loadYsModels(id),
 };
 

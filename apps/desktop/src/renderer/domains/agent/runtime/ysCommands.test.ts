@@ -3,7 +3,14 @@
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../state/agentChatStore";
-import { compactYsSession, respondToYsUiRequest, sendYsPrompt, setYsModel, setYsThinkingLevel } from "./ysCommands";
+import {
+  compactYsSession,
+  respondToYsUiRequest,
+  sendYsPrompt,
+  setYsModel,
+  setYsThinkingLevel,
+  submitYsQuestionSet,
+} from "./ysCommands";
 
 const mocks = vi.hoisted(() => ({
   prompt: vi.fn(),
@@ -101,6 +108,20 @@ describe("ysCommands", () => {
     agentChatStore.getState().setPendingUiRequest(TAB, { id: "q2", method: "input", title: "Name?" });
     mocks.respond.mockRejectedValue(rpcError("UI_REQUEST_EXPIRED"));
     await respondToYsUiRequest(TAB, "q2", { value: "zhe" });
+    expect(session()?.pendingUiRequest).toBeNull();
+  });
+
+  it("submits a set's answers together, and keeps the set when the daemon refuses them", async () => {
+    const questions = ["One?", "Two?"].map((text) => ({ kind: "text", text }));
+    const answers = { answer: { text: "1" }, moreAnswers: [{ text: "2" }] };
+    agentChatStore.getState().setPendingUiRequest(TAB, { id: "s", method: "input", title: "One?", questions });
+    mocks.respond.mockRejectedValue(rpcError("INVALID_PARAMS"));
+    await expect(submitYsQuestionSet(TAB, "s", answers)).rejects.toThrow("INVALID_PARAMS");
+    expect(session()?.pendingUiRequest?.id).toBe("s");
+
+    mocks.respond.mockResolvedValue({});
+    await submitYsQuestionSet(TAB, "s", answers);
+    expect(mocks.respond).toHaveBeenLastCalledWith({ sessionId: "s1", requestId: "s", ...answers });
     expect(session()?.pendingUiRequest).toBeNull();
   });
 });

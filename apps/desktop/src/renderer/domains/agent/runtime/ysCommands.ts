@@ -1,5 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { generateId } from "@shared/ids/generateId";
+import type { RequestAnswers } from "@yishan-io/core/agentChat";
 import { getAgentSessionErrorReason } from "@yishan-io/core/daemon";
 import { isAgentSessionBusy } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
@@ -84,8 +85,22 @@ export async function respondToYsUiRequest(
 ): Promise<void> {
   const request = agentChatStore.getState().sessionsByTabId[sessionId]?.pendingUiRequest;
   if (request?.id !== requestId) return;
+  await sendAnswers(sessionId, requestId, { answer: toUiAnswer(request, response) });
+}
+
+/** Submits the answers to the chat's pending set of questions; a set that already ended is just dismissed. */
+export async function submitYsQuestionSet(
+  sessionId: string,
+  requestId: string,
+  answers: RequestAnswers,
+): Promise<void> {
+  if (agentChatStore.getState().sessionsByTabId[sessionId]?.pendingUiRequest?.id !== requestId) return;
+  await sendAnswers(sessionId, requestId, answers);
+}
+
+async function sendAnswers(sessionId: string, requestId: string, answers: RequestAnswers): Promise<void> {
   try {
-    await daemonClient.call("agentSession.respondUi", { sessionId, requestId, answer: toUiAnswer(request, response) });
+    await daemonClient.call("agentSession.respondUi", { sessionId, requestId, ...answers });
   } catch (error) {
     if (getAgentSessionErrorReason(error) !== "UI_REQUEST_EXPIRED") throw error;
   }
