@@ -8,6 +8,7 @@ import (
 
 	"github.com/MichaelKinsy/PiG/agent"
 	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/nativeagent/prompt"
@@ -53,6 +54,7 @@ func (s *Session) SideQuestion(
 			ctx, prompts, side, s.sideConfig(model), reportText(onText), s.streamSide)
 		return err
 	})
+	logSideUsage(model, messages)
 	if s.runCtx.Err() != nil {
 		return "", ErrSessionClosed
 	}
@@ -172,6 +174,20 @@ func (s *Session) streamSide(
 	ctx context.Context, model *ai.Model, transcript ai.TranscriptContext, options ai.StreamOptions,
 ) (*ai.AssistantMessageEventStream, error) {
 	return s.deps.Models.StreamSimple(ctx, model, transcript.FrozenContext(), options), nil
+}
+
+// logSideUsage tells what each request read from the provider's prompt cache:
+// a side question is in no session's usage.
+func logSideUsage(model *ai.Model, messages []agent.AgentMessage) {
+	for _, message := range messages {
+		if message.Assistant == nil || message.Assistant.Usage == nil { // an earlier exchange has none
+			continue
+		}
+		usage := message.Assistant.Usage
+		log.Debug().Str("provider", model.ProviderMeta.ProviderID).Str("model", model.ID).
+			Int("input", usage.Input).Int("cacheRead", usage.CacheRead).Int("cacheWrite", usage.CacheWrite).
+			Int("output", usage.Output).Msg("side question: request usage")
+	}
 }
 
 func reportText(onText func(string)) agent.AgentEventSink {
