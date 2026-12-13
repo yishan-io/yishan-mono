@@ -78,8 +78,10 @@ export const DEFAULT_SOURCE_BRANCH = "main";
 /** Field limits of the daemon. */
 export const MAX_PROMPT_LENGTH = 4096;
 export const MAX_BRANCH_LENGTH = 200;
+
 /** An event type, a label or a GitHub user a trigger is limited to. */
 export const MAX_FILTER_VALUE_LENGTH = 100;
+
 /** A branch a trigger is limited to. */
 export const MAX_REF_LENGTH = 255;
 

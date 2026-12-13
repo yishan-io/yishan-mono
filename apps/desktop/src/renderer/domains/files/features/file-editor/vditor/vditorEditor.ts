@@ -87,6 +87,9 @@ export function createVditorEditor(root: HTMLElement, options: VditorEditorOptio
           hljs: {
             style: options.isDark ? "github-dark" : "github",
           },
+          // Callout parsing rewrites the file: `> [!NOTE]` is saved back as
+          // `> [!NOTE] ✏️ Note`. Keep them plain block quotes.
+          markdown: { callout: false },
         },
         value: options.defaultValue,
         placeholder: options.placeholder,

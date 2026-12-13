@@ -20,6 +20,11 @@ export function createNotifications() {
       const release = () => activeNotifications.delete(notification);
       notification.on("click", release);
       notification.on("close", release);
+      // macOS refuses notifications from an app that is not code-signed.
+      notification.on("failed", (_event, error) => {
+        release();
+        console.warn("[notifications] notification failed:", error);
+      });
       notification.show();
       return { sent: true, notificationId: generateId() };
     },

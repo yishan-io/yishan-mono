@@ -53,8 +53,8 @@ function createHostApi({ window, daemon, updater, notifications, devtools }: Hos
     },
     clipboard: {
       readFiles: readClipboardFilePaths,
-      writeText: (text) => {
-        clipboard.writeText(String(text ?? ""));
+      writeText: async (text) => {
+        await clipboard.writeText(String(text ?? ""));
         return ok;
       },
     },

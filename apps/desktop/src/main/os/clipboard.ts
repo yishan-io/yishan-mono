@@ -230,20 +230,18 @@ const defaultFailureMessages = {
   "parse-failed": "Clipboard content could not be parsed.",
 } as const;
 
-function readClipboardFormats(): string[] {
+async function readClipboardFormats(): Promise<string[]> {
   try {
-    return clipboard
-      .availableFormats()
-      .map((value) => value.trim())
-      .filter(Boolean);
+    const items = await clipboard.read();
+    return [...new Set(items.flatMap((item) => item.types))];
   } catch {
     return [];
   }
 }
 
-function readElectronTextAttempt(): ClipboardReadAttempt {
+async function readElectronTextAttempt(): Promise<ClipboardReadAttempt> {
   try {
-    return resolveTextAttempt(clipboard.readText(), "electron-clipboard-readText");
+    return resolveTextAttempt(await clipboard.readText(), "electron-clipboard-readText");
   } catch (error) {
     return toClipboardErrorAttempt("electron-clipboard-readText", error);
   }
@@ -251,8 +249,8 @@ function readElectronTextAttempt(): ClipboardReadAttempt {
 
 /** Reads absolute file paths from system clipboard using native runtime APIs plus OS-specific fallbacks. */
 export async function readClipboardFilePaths(): Promise<ExternalClipboardReadOutcome> {
-  const clipboardFormats = readClipboardFormats();
-  const attempts = [readElectronTextAttempt()];
+  const clipboardFormats = await readClipboardFormats();
+  const attempts = [await readElectronTextAttempt()];
 
   if (attempts[0]?.kind !== "success") {
     if (process.platform === "darwin") attempts.push(await readMacOsClipboardAttemptChain());

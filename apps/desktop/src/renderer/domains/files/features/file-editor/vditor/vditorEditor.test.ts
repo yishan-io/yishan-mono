@@ -175,6 +175,17 @@ describe("createVditorEditor factory", () => {
     (capturedConstructorOptions.current?.link as LinkOption).click(element);
   }
 
+  it("leaves callouts as plain block quotes so saving keeps `> [!NOTE]` unchanged", async () => {
+    const { createVditorEditor } = await import("./vditorEditor");
+    void createVditorEditor(document.createElement("div"), {
+      defaultValue: "",
+      isDark: false,
+      onMarkdownChange: vi.fn(),
+    });
+
+    expect(capturedConstructorOptions.current?.preview).toMatchObject({ markdown: { callout: false } });
+  });
+
   it("hands an IR-mode link's URL to onLinkClick instead of window.open", async () => {
     const onLinkClick = vi.fn();
     await createEditor(root, { defaultValue: "", isDark: false, onMarkdownChange, onLinkClick });

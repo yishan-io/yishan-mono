@@ -3,7 +3,7 @@ import { readClipboardFilePaths } from "./clipboard";
 
 const mocks = vi.hoisted(() => ({
   readCommandOutput: vi.fn(),
-  clipboardAvailableFormats: vi.fn(),
+  clipboardRead: vi.fn(),
   clipboardReadText: vi.fn(),
 }));
 
@@ -13,7 +13,7 @@ vi.mock("./process", () => ({
 
 vi.mock("electron", () => ({
   clipboard: {
-    availableFormats: mocks.clipboardAvailableFormats,
+    read: mocks.clipboardRead,
     readText: mocks.clipboardReadText,
   },
 }));
@@ -30,11 +30,11 @@ describe("readClipboardFilePaths", () => {
 
   beforeEach(() => {
     mocks.readCommandOutput.mockReset();
-    mocks.clipboardAvailableFormats.mockReset();
+    mocks.clipboardRead.mockReset();
     mocks.clipboardReadText.mockReset();
 
-    mocks.clipboardAvailableFormats.mockReturnValue([]);
-    mocks.clipboardReadText.mockReturnValue("");
+    mocks.clipboardRead.mockResolvedValue([]);
+    mocks.clipboardReadText.mockResolvedValue("");
   });
 
   afterEach(() => {
@@ -43,8 +43,8 @@ describe("readClipboardFilePaths", () => {
 
   it("returns success when Electron clipboard text contains one absolute path", async () => {
     setPlatform("darwin");
-    mocks.clipboardAvailableFormats.mockReturnValue(["public.utf8-plain-text"]);
-    mocks.clipboardReadText.mockReturnValue("/Users/test/Desktop/a.md");
+    mocks.clipboardRead.mockResolvedValue([{ types: ["public.utf8-plain-text"] }]);
+    mocks.clipboardReadText.mockResolvedValue("/Users/test/Desktop/a.md");
 
     const result = await readClipboardFilePaths();
 
@@ -59,8 +59,8 @@ describe("readClipboardFilePaths", () => {
 
   it("preserves macOS fallback extraction through osascript aliases", async () => {
     setPlatform("darwin");
-    mocks.clipboardAvailableFormats.mockReturnValue(["public.file-url"]);
-    mocks.clipboardReadText.mockReturnValue("");
+    mocks.clipboardRead.mockResolvedValue([{ types: ["public.file-url"] }]);
+    mocks.clipboardReadText.mockResolvedValue("");
     mocks.readCommandOutput.mockResolvedValue("/Users/test/Desktop/from-alias.txt\n");
 
     const result = await readClipboardFilePaths();
@@ -76,8 +76,8 @@ describe("readClipboardFilePaths", () => {
 
   it("preserves Windows fallback extraction through FileDropList", async () => {
     setPlatform("win32");
-    mocks.clipboardAvailableFormats.mockReturnValue(["FileNameW"]);
-    mocks.clipboardReadText.mockReturnValue("");
+    mocks.clipboardRead.mockResolvedValue([{ types: ["FileNameW"] }]);
+    mocks.clipboardReadText.mockResolvedValue("");
     mocks.readCommandOutput.mockResolvedValue("C:\\Users\\test\\Desktop\\from-windows.txt\n");
 
     const result = await readClipboardFilePaths();
@@ -92,10 +92,8 @@ describe("readClipboardFilePaths", () => {
 
   it("returns permission-denied when all darwin extraction attempts are denied", async () => {
     setPlatform("darwin");
-    mocks.clipboardAvailableFormats.mockReturnValue(["public.file-url"]);
-    mocks.clipboardReadText.mockImplementation(() => {
-      throw new Error("Not allowed to read clipboard");
-    });
+    mocks.clipboardRead.mockResolvedValue([{ types: ["public.file-url"] }]);
+    mocks.clipboardReadText.mockRejectedValue(new Error("Not allowed to read clipboard"));
     mocks.readCommandOutput.mockRejectedValue(new Error("Operation not permitted"));
 
     const result = await readClipboardFilePaths();
@@ -109,8 +107,8 @@ describe("readClipboardFilePaths", () => {
 
   it("returns unsupported on non-darwin and non-win32 platforms", async () => {
     setPlatform("linux");
-    mocks.clipboardAvailableFormats.mockReturnValue(["text/plain"]);
-    mocks.clipboardReadText.mockReturnValue("not-a-path");
+    mocks.clipboardRead.mockResolvedValue([{ types: ["text/plain"] }]);
+    mocks.clipboardReadText.mockResolvedValue("not-a-path");
 
     const result = await readClipboardFilePaths();
 
