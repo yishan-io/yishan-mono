@@ -181,6 +181,28 @@ describe("ysSessionRuntime", () => {
     await vi.waitFor(() => expect(session()?.isTurnActive).toBe(false));
   });
 
+  it("shows the run, not the compaction, when the compaction ended while disconnected", async () => {
+    addChat();
+    mocks.start.mockResolvedValue(snapshot(1, { isStreaming: true }));
+    await startYsChatSession(ID);
+    for (const listener of mocks.listeners) {
+      listener(envelope(2, { type: "compaction_start", reason: "threshold" }));
+    }
+    expect(session()?.state).toBe("compacting");
+
+    mocks.attach.mockResolvedValue({
+      snapshot: snapshot(4, { isStreaming: true }),
+      replay: [
+        envelope(3, { type: "compaction_end", reason: "threshold" }),
+        envelope(4, { type: "turn_start", turnIndex: 1 }),
+      ],
+      isReplayComplete: true,
+    });
+    deliver(4);
+    await vi.waitFor(() => expect(session()?.isTurnActive).toBe(true));
+    expect(session()).toMatchObject({ state: "running", compactionReason: null });
+  });
+
   it("reloads the transcript when the replay is incomplete after a reconnect", async () => {
     addChat();
     mocks.start.mockResolvedValue(snapshot(0));
