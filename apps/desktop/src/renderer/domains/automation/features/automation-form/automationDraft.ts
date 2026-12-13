@@ -81,6 +81,7 @@ function triggerFields({ trigger }: Automation): Partial<AutomationDraft> {
     const values = filters?.[name];
     if (values) fields[name] = values;
   }
+
   if (schedule) {
     Object.assign(fields, {
       cronExpression: schedule.cronExpression,
