@@ -31,7 +31,10 @@ func TestParseUsageText_ReadsEveryWindow(t *testing.T) {
 	auckland := mustZone(t, "Pacific/Auckland")
 	now := time.Date(2026, 12, 8, 15, 0, 0, 0, auckland)
 
-	windows := parseUsageText(realUsageText, now)
+	windows, unread := parseUsageText(realUsageText, now)
+	if len(unread) != 0 {
+		t.Errorf("unread = %q, want none", unread)
+	}
 
 	want := []subscriptionusage.Window{
 		{
@@ -64,10 +67,60 @@ func TestParseUsageText_ReadsEveryWindow(t *testing.T) {
 	}
 }
 
+func TestParseUsageText_LineForms(t *testing.T) {
+	auckland := mustZone(t, "Pacific/Auckland")
+	now := time.Date(2026, 12, 13, 13, 0, 0, 0, auckland)
+	weeklyReset := subscriptionusage.FormatTime(time.Date(2026, 12, 15, 15, 0, 0, 0, auckland))
+	session := subscriptionusage.Window{
+		Kind: subscriptionusage.WindowSession, UsedPercent: 35, DurationMinutes: subscriptionusage.SessionWindowMinutes,
+	}
+	sessionWithReset := session
+	sessionWithReset.ResetsAt = subscriptionusage.FormatTime(time.Date(2026, 12, 13, 13, 20, 0, 0, auckland))
+	weekly := subscriptionusage.Window{
+		Kind: subscriptionusage.WindowWeekly, UsedPercent: 52,
+		DurationMinutes: subscriptionusage.WeeklyWindowMinutes, ResetsAt: weeklyReset,
+	}
+	fable := weekly
+	fable.Model, fable.UsedPercent = "Fable", 0
+	// The lines with a part before the reset time are from Claude Code 2.1.346.
+	tests := []struct {
+		name string
+		line string
+		want subscriptionusage.Window
+	}{
+		{
+			"session with elapsed time",
+			"Current session: 35% used · 4h 42m of 5h · resets Dec 13 at 1:20pm (Pacific/Auckland)",
+			sessionWithReset,
+		},
+		{
+			"week with elapsed days",
+			"Current week (all models): 52% used · day 5 of 7 · resets Dec 15 at 3pm (Pacific/Auckland)",
+			weekly,
+		},
+		{"model week", "Current week (Fable): 0% used · resets Dec 15 at 3pm (Pacific/Auckland)", fable},
+		{
+			"part after the reset time",
+			"Current week (Fable): 0% used · resets Dec 15 at 3pm (Pacific/Auckland) · new",
+			fable,
+		},
+		{"no reset time", "Current session: 35% used · 4h 42m of 5h", session},
+		{"percentage only", "Current session: 35% used", session},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			windows, unread := parseUsageText(test.line, now)
+			if len(unread) != 0 || len(windows) != 1 || windows[0] != test.want {
+				t.Errorf("windows = %+v, unread = %q, want %+v", windows, unread, test.want)
+			}
+		})
+	}
+}
+
 func TestParseUsageText_NoWindows(t *testing.T) {
 	text := "You are using an API key. /usage shows subscription limits only."
-	if windows := parseUsageText(text, time.Now()); len(windows) != 0 {
-		t.Fatalf("windows = %+v, want none", windows)
+	if windows, unread := parseUsageText(text, time.Now()); len(windows) != 0 || len(unread) != 0 {
+		t.Fatalf("windows = %+v, unread = %q, want none", windows, unread)
 	}
 }
 

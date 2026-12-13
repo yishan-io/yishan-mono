@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rs/zerolog/log"
+
 	"yishan/apps/cli/internal/subscriptionusage"
 )
 
@@ -83,7 +85,12 @@ func readUsageOutput(output []byte, reading subscriptionusage.Reading) subscript
 		reading.Status, reading.Message = subscriptionusage.StatusFailed, firstLine(result.Result)
 		return reading
 	}
-	reading.Windows = parseUsageText(result.Result, reading.At)
+	windows, unread := parseUsageText(result.Result, reading.At)
+	if len(unread) > 0 {
+		log.Warn().Strs("lines", unread).Msg("subscription usage: claude /usage printed windows that could not be read")
+	}
+	// Partial keeps the windows that other sources read and this text lost.
+	reading.Windows, reading.Partial = windows, len(unread) > 0
 	switch {
 	case len(reading.Windows) > 0:
 		reading.Status = subscriptionusage.StatusOK
