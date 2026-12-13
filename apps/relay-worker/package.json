@@ -10,7 +10,7 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "hono": "^4.13.26"
+    "hono": "^5.0.2"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.11.3",

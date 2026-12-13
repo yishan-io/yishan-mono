@@ -10,9 +10,9 @@
     "deploy:worker": "wrangler deploy"
   },
   "dependencies": {
-    "@hono/zod-validator": "^0.7.6",
+    "@hono/zod-validator": "^0.9.1",
     "@yishan-io/core": "workspace:*",
-    "hono": "^4.13.26",
+    "hono": "^5.0.2",
     "http-status-codes": "^2.3.0",
     "uuid": "^11.1.0",
     "zod": "^4.6.7"
