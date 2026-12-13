@@ -23,12 +23,13 @@ type fakePort struct {
 	answerFn func(context.Context, ui.Question) (ui.Answer, error)
 }
 
-func (p *fakePort) Ask(ctx context.Context, question ui.Question) (ui.Answer, error) {
+func (p *fakePort) Ask(ctx context.Context, questions ...ui.Question) ([]ui.Answer, error) {
 	p.mu.Lock()
-	p.asked = append(p.asked, question)
+	p.asked = append(p.asked, questions...)
 	answerFn := p.answerFn
 	p.mu.Unlock()
-	return answerFn(ctx, question)
+	answer, err := answerFn(ctx, questions[0])
+	return []ui.Answer{answer}, err
 }
 
 func (p *fakePort) Notify(message string, level ui.Level) {

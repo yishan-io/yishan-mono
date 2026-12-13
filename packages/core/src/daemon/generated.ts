@@ -339,6 +339,7 @@ export type AgentSessionRespondUIParams = {
   sessionId: string;
   requestId: string;
   answer: UIAnswer;
+  moreAnswers?: UIAnswer[];
 };
 
 export type AgentSessionSaveAPIKeyParams = {
@@ -2099,6 +2100,7 @@ export type UIQuestionOption = {
 export type UIRequest = {
   requestId: string;
   question: UIQuestion;
+  more?: UIQuestion[];
   timeoutMs?: number;
   origin?: UIRequestOrigin;
 };

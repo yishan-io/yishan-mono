@@ -76,7 +76,7 @@ func answerToolUse(ctx context.Context, port ui.Port, req canUseTool) map[string
 	if req.isQuestion() {
 		return answerQuestions(ctx, port, req)
 	}
-	answer, err := port.Ask(ctx, permissionQuestion(req))
+	answer, err := ui.AskOne(ctx, port, permissionQuestion(req))
 	if err != nil {
 		return released(ctx)
 	}

@@ -274,9 +274,12 @@ type AgentSessionPermissionModeResult struct {
 }
 
 type AgentSessionRespondUIParams struct {
-	SessionID string   `json:"sessionId"`
-	RequestID string   `json:"requestId"`
-	Answer    UIAnswer `json:"answer"`
+	SessionID string `json:"sessionId"`
+	RequestID string `json:"requestId"`
+	// Answer answers the request's Question; cancelled, it dismisses the whole request.
+	Answer UIAnswer `json:"answer"`
+	// MoreAnswers answers the request's More, in order.
+	MoreAnswers []UIAnswer `json:"moreAnswers,omitempty"`
 }
 
 type AgentSessionRenameParams struct {
@@ -412,9 +415,12 @@ type UIRequestOrigin struct {
 	Role           string `json:"role"`
 }
 
+// UIRequest is what the user is asked at once and answers with one response.
 type UIRequest struct {
-	RequestID string           `json:"requestId"`
-	Question  UIQuestion       `json:"question"`
+	RequestID string     `json:"requestId"`
+	Question  UIQuestion `json:"question"`
+	// More holds the questions after the first when several are asked together.
+	More      []UIQuestion     `json:"more,omitempty"`
 	TimeoutMs int64            `json:"timeoutMs,omitempty"`
 	Origin    *UIRequestOrigin `json:"origin,omitempty"`
 }

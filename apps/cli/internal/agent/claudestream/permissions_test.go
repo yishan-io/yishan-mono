@@ -15,31 +15,37 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
-// scriptedPort answers questions in order; with block set it waits for the
-// ask's context instead.
+// scriptedPort answers questions in order, and dismisses a set it has too few
+// answers for; with block set it waits for the ask's context instead.
 type scriptedPort struct {
 	mu        sync.Mutex
 	answers   []ui.Answer
 	block     bool
 	questions []ui.Question
+	requests  int        // how often Ask was called
 	released  chan error // gets the cause of a blocked ask's end
 }
 
-func (p *scriptedPort) Ask(ctx context.Context, question ui.Question) (ui.Answer, error) {
+func (p *scriptedPort) Ask(ctx context.Context, questions ...ui.Question) ([]ui.Answer, error) {
 	p.mu.Lock()
-	p.questions = append(p.questions, question)
+	p.requests++
+	p.questions = append(p.questions, questions...)
 	if p.block {
 		p.mu.Unlock()
 		<-ctx.Done()
 		p.released <- context.Cause(ctx)
-		return ui.Answer{}, ctx.Err()
+		return nil, ctx.Err()
 	}
-	answer := ui.Answer{Cancelled: true}
-	if len(p.answers) > 0 {
-		answer, p.answers = p.answers[0], p.answers[1:]
+	defer p.mu.Unlock()
+	answers := make([]ui.Answer, len(questions))
+	for i := range answers {
+		answers[i].Cancelled = true
 	}
-	p.mu.Unlock()
-	return answer, nil
+	if len(p.answers) >= len(questions) {
+		copy(answers, p.answers)
+		p.answers = p.answers[len(questions):]
+	}
+	return answers, nil
 }
 
 func (p *scriptedPort) Notify(string, ui.Level) {}
@@ -287,10 +293,10 @@ func TestAnswerQuestions_multipleQuestions(t *testing.T) {
 		t.Fatalf("reply = %s\nwant    %s", got, want)
 	}
 	asked := port.asked()
-	if !asked[0].AllowMultiple || asked[1].Kind != ui.KindText {
+	if port.requests != 1 || !asked[0].AllowMultiple || asked[1].Kind != ui.KindText {
 		t.Fatalf("asked %+v", asked)
 	}
-	declined := &scriptedPort{answers: []ui.Answer{{Selections: []string{"A"}}, {Cancelled: true}}}
+	declined := &scriptedPort{}
 	got, _ = json.Marshal(answerToolUse(context.Background(), declined, req))
 	if !strings.Contains(string(got), declinedMessage) {
 		t.Fatalf("declined reply = %s", got)
@@ -298,7 +304,15 @@ func TestAnswerQuestions_multipleQuestions(t *testing.T) {
 }
 
 func TestAnswerToolUse_releasedAskIsDeniedUnlessWithdrawn(t *testing.T) {
-	req := canUseTool{ToolName: "Bash", Input: json.RawMessage(`{}`)}
+	set := canUseTool{ToolName: askUserQuestionTool, RequiresUserInteraction: true, Input: json.RawMessage(
+		`{"questions":[{"question":"One?","options":[]},{"question":"Two?","options":[]}]}`)}
+	for _, req := range []canUseTool{{ToolName: "Bash", Input: json.RawMessage(`{}`)}, set} {
+		checkReleasedAsk(t, req)
+	}
+}
+
+func checkReleasedAsk(t *testing.T, req canUseTool) {
+	t.Helper()
 	for cause, want := range map[error]bool{errReleased: true, errWithdrawn: false} {
 		ctx, cancel := context.WithCancelCause(context.Background())
 		cancel(cause)

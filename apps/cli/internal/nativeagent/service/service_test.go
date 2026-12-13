@@ -407,7 +407,7 @@ func TestRespondUIAnswersAPendingQuestion(t *testing.T) {
 	}
 	answers := make(chan ui.Answer, 1)
 	go func() {
-		answer, _ := open.ui.Ask(t.Context(), ui.Question{Kind: ui.KindText, Text: "Name?"})
+		answer, _ := ui.AskOne(t.Context(), open.ui, ui.Question{Kind: ui.KindText, Text: "Name?"})
 		answers <- answer
 	}()
 	var state SessionSnapshot

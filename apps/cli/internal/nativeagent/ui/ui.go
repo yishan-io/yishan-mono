@@ -6,6 +6,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"time"
 )
 
@@ -37,8 +38,8 @@ type Question struct {
 	AllowMultiple bool
 	AllowFreeform bool
 	Placeholder   string
-	// Timeout dismisses the question after this long; zero waits until the
-	// context ends.
+	// Timeout dismisses a question asked alone after this long; zero waits
+	// until the context ends. A set of several questions has no timeout.
 	Timeout time.Duration
 }
 
@@ -60,10 +61,24 @@ const (
 	LevelError   Level = "error"
 )
 
-// Port delivers questions and notices for one session. Ask blocks until the
-// user answers or ctx ends; it must return when ctx ends, since that is how an
-// aborted turn releases a pending question.
+// Port delivers questions and notices for one session. Ask shows its
+// questions together and blocks until the user submits an answer to each or
+// ctx ends; it must return when ctx ends, since that is how an aborted turn
+// releases a pending request. It returns one answer per question, in order.
+// The user dismisses the questions as a whole: then every answer is Cancelled.
 type Port interface {
-	Ask(ctx context.Context, question Question) (Answer, error)
+	Ask(ctx context.Context, questions ...Question) ([]Answer, error)
 	Notify(message string, level Level)
+}
+
+// AskOne asks a single question.
+func AskOne(ctx context.Context, port Port, question Question) (Answer, error) {
+	answers, err := port.Ask(ctx, question)
+	if err != nil {
+		return Answer{}, err
+	}
+	if len(answers) != 1 {
+		return Answer{}, fmt.Errorf("asked one question, got %d answers", len(answers))
+	}
+	return answers[0], nil
 }

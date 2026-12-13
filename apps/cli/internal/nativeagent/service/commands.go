@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -240,7 +241,7 @@ func (s *Service) GetStats(_ context.Context, req AgentSessionRef) (SessionStats
 	return open.runtime().stats(), nil
 }
 
-// RespondUI answers a pending question.
+// RespondUI answers a pending request: one question, or a set of them.
 func (s *Service) RespondUI(_ context.Context, req AgentSessionRespondUIParams) (AgentSessionEmptyResult, error) {
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
@@ -250,7 +251,11 @@ func (s *Service) RespondUI(_ context.Context, req AgentSessionRespondUIParams) 
 		return AgentSessionEmptyResult{}, NewAgentSessionError(rpc.CodeNotFound, ReasonUIRequestExpired,
 			"no question is waiting: "+req.RequestID)
 	}
-	if err := open.ui.respond(req.RequestID, toUIAnswer(req.Answer)); err != nil {
+	err = open.ui.respond(req.RequestID, toUIAnswers(req))
+	if errors.Is(err, errUIAnswersIncomplete) {
+		return AgentSessionEmptyResult{}, invalidParams(err.Error())
+	}
+	if err != nil {
 		return AgentSessionEmptyResult{}, NewAgentSessionError(
 			rpc.CodeNotFound,
 			ReasonUIRequestExpired,

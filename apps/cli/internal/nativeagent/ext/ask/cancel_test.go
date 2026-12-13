@@ -12,8 +12,8 @@ import (
 // blockingPort waits for an answer until the call's context ends.
 type blockingPort struct{ *canceltest.Blocker }
 
-func (p blockingPort) Ask(ctx context.Context, _ ui.Question) (ui.Answer, error) {
-	return ui.Answer{}, p.Block(ctx)
+func (p blockingPort) Ask(ctx context.Context, _ ...ui.Question) ([]ui.Answer, error) {
+	return nil, p.Block(ctx)
 }
 
 func (blockingPort) Notify(string, ui.Level) {}
