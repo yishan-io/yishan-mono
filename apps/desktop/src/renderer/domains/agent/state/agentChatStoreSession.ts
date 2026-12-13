@@ -31,6 +31,8 @@ export type AgentChatSessionData = {
   isTurnActive: boolean;
   activeCoreTurnAssistantId: string | null;
   compactionReason: AgentCompactionReason;
+  /** The state the compaction in progress interrupted; an automatic one returns to it. */
+  stateBeforeCompaction: AgentSessionState | null;
   /** What the transcript shows, derived from the messages and the facts below. */
   rows: readonly TranscriptRow[];
   /** What tool execution events reported, by call id. */
@@ -75,6 +77,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     isTurnActive: false,
     activeCoreTurnAssistantId: null,
     compactionReason: null,
+    stateBeforeCompaction: null,
     rows: [],
     toolExecutions: {},
     subagentRuns: {},

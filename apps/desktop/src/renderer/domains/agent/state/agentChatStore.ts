@@ -50,6 +50,10 @@ export type AgentChatStoreState = {
   setSessionState: (tabId: string, state: AgentSessionState) => void;
   setTurnActive: (tabId: string, active: boolean) => void;
   setCompactionReason: (tabId: string, reason: AgentCompactionReason) => void;
+  /** Shows the session as compacting and keeps the state it was in. */
+  startCompaction: (tabId: string, reason: AgentCompactionReason) => void;
+  /** Returns a compacting session to the state it was in before. */
+  endCompaction: (tabId: string) => void;
   setSessionError: (tabId: string, error: string) => void;
   setTurnError: (tabId: string, error: string) => void;
   clearTurnError: (tabId: string) => void;
@@ -139,6 +143,29 @@ export const agentChatStore = create<AgentChatStoreState>()(
         if (session) {
           session.compactionReason = reason;
         }
+      });
+    },
+
+    startCompaction: (tabId, reason) => {
+      set((state) => {
+        const session = state.sessionsByTabId[tabId];
+        if (!session) return;
+        if (session.state !== "compacting") session.stateBeforeCompaction = session.state;
+        session.compactionReason = reason;
+        session.state = "compacting";
+        refreshSessionTranscript(session);
+      });
+    },
+
+    endCompaction: (tabId) => {
+      set((state) => {
+        const session = state.sessionsByTabId[tabId];
+        if (!session) return;
+        // A run that started or settled meanwhile already set the state.
+        if (session.state === "compacting") session.state = session.stateBeforeCompaction ?? "idle";
+        session.stateBeforeCompaction = null;
+        session.compactionReason = null;
+        refreshSessionTranscript(session);
       });
     },
 

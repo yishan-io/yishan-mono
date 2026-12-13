@@ -149,6 +149,25 @@ describe("applyYsSessionEvent", () => {
     expect(effects.refreshStats).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["succeeds", undefined],
+    ["fails", "Auto-compaction failed: overloaded"],
+  ])("goes back to the open run when an automatic compaction %s", (_outcome, errorMessage) => {
+    apply({ type: "agent_start" }, { type: "compaction_start", reason: "threshold" });
+    expect(session()).toMatchObject({ state: "compacting", compactionReason: "threshold" });
+
+    apply({ type: "compaction_end", reason: "threshold", errorMessage });
+    expect(session()).toMatchObject({ state: "running", compactionReason: null, turnError: errorMessage ?? null });
+
+    apply({ type: "agent_settled" });
+    expect(session().state).toBe("idle");
+  });
+
+  it("does not show a run when an automatic compaction comes before one", () => {
+    apply({ type: "compaction_start", reason: "threshold" }, { type: "compaction_end", reason: "threshold" });
+    expect(session().state).toBe("idle");
+  });
+
   it("ends the chat and keeps its transcript when the session ends under it", () => {
     agentSessionStore.getState().add({
       id: TAB,

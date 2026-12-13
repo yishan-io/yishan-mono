@@ -70,8 +70,7 @@ function applyLifecycleEvent(tabId: string, event: AgentSessionEvent, effects: Y
       applySettled(tabId, effects);
       return;
     case "compaction_start":
-      store.setCompactionReason(tabId, event.reason);
-      store.setSessionState(tabId, "compacting");
+      store.startCompaction(tabId, event.reason);
       return;
     case "compaction_end":
       applyCompactionEnd(tabId, event, effects);
@@ -157,12 +156,11 @@ function applyCompactionEnd(tabId: string, event: EventOf<"compaction_end">, eff
     store.setTurnError(tabId, errorMessage);
   }
 
-  // Automatic compaction runs inside a run, which agent_settled ends; manual
-  // compaction is the whole operation.
-  if (event.reason === "manual") {
-    store.setCompactionReason(tabId, null);
-    store.setSessionState(tabId, "idle");
-  }
+  // Manual compaction is the whole operation. An automatic one interrupts a run,
+  // which goes on until agent_settled, or comes before a prompt's agent_start;
+  // that prompt can still fail without agent_settled, so do not assume a run.
+  store.endCompaction(tabId);
+  if (event.reason === "manual") store.setSessionState(tabId, "idle");
   effects.refreshStats();
 }
 
