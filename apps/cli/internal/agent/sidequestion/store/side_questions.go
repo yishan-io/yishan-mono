@@ -6,7 +6,7 @@ import (
 	"database/sql"
 	"fmt"
 
-	"yishan/apps/cli/internal/sidequestion"
+	"yishan/apps/cli/internal/agent/sidequestion"
 )
 
 // SideQuestions persists side questions and their exchanges.

@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"yishan/apps/cli/internal/agent/sidequestion"
+	"yishan/apps/cli/internal/agent/sidequestion/store"
 	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/sidequestion"
-	"yishan/apps/cli/internal/sidequestion/store"
 )
 
 // ask is one question a fake chat got; the test answers it through reply.

@@ -5,10 +5,10 @@ import (
 
 	"github.com/rs/zerolog/log"
 
+	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory/index"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
-	"yishan/apps/cli/internal/sidequestion"
 )
 
 // workspaceAgentCleanup is the Yishan agent's cleanup of one closing

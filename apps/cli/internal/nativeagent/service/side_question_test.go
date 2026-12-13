@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/sidequestion"
+	"yishan/apps/cli/internal/agent/sidequestion"
 )
 
 // useSideQuestionReply makes the fake claude answer side_question with reply,

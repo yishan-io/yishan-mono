@@ -6,9 +6,9 @@ import (
 	"fmt"
 
 	"yishan/apps/cli/internal/agent/claudestream"
+	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/sidequestion"
 )
 
 // The service is how open chats answer side questions.

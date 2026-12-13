@@ -5,9 +5,9 @@ import (
 	"errors"
 
 	"yishan/apps/cli/internal/agent/claudestream"
+	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/sidequestion"
 )
 
 // claudeChildUnsupported are the calls a Claude sub-agent's view does not

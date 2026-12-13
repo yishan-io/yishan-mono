@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/agent/claudestream"
+	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/delegation"
 	"yishan/apps/cli/internal/nativeagent/session"
-	"yishan/apps/cli/internal/sidequestion"
 	"yishan/apps/cli/internal/workspace"
 )
 

@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 
+	sidequestionstore "yishan/apps/cli/internal/agent/sidequestion/store"
 	analyticsstore "yishan/apps/cli/internal/analytics/store"
 	githubhookstore "yishan/apps/cli/internal/automation/sources/github/store"
 	webhookstore "yishan/apps/cli/internal/automation/sources/webhook/store"
@@ -11,7 +12,6 @@ import (
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
 	projectstore "yishan/apps/cli/internal/project/store"
-	sidequestionstore "yishan/apps/cli/internal/sidequestion/store"
 	tokenusagestore "yishan/apps/cli/internal/tokenusage/store"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )

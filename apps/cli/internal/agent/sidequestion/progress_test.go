@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/eventbus"
-	"yishan/apps/cli/internal/sidequestion"
 )
 
 func (f *fixture) nextEvent(t *testing.T) eventbus.Event {

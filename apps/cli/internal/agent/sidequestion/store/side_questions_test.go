@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/sidequestion"
 )
 
 func openStore(t *testing.T) *SideQuestions {
