@@ -31,13 +31,13 @@ func (s *Service) SideQuestionWorkspace(sessionID string) (string, error) {
 
 // AnswerSideQuestion asks the chat's agent.
 func (s *Service) AnswerSideQuestion(
-	ctx context.Context, sessionID, question string, earlier []sidequestion.Answered,
+	ctx context.Context, sessionID, question string, earlier []sidequestion.Answered, onText func(string),
 ) (string, error) {
 	open, err := s.lookup(sessionID)
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", sidequestion.ErrInterrupted, err)
 	}
-	return open.runtime().sideQuestion(ctx, question, earlier)
+	return open.runtime().sideQuestion(ctx, question, earlier, onText)
 }
 
 // answersSideQuestions reports whether the session is a chat of the user: a
@@ -50,8 +50,9 @@ func sideQuestionUnsupported() error {
 	return NewAgentSessionError(rpc.CodeInvalidRequest, ReasonUnsupported, sidequestion.ErrUnsupported.Error())
 }
 
+// Claude Code tells the answer only once it is complete.
 func (r claudeRuntime) sideQuestion(
-	ctx context.Context, question string, earlier []sidequestion.Answered,
+	ctx context.Context, question string, earlier []sidequestion.Answered, _ func(string),
 ) (string, error) {
 	history := make([]claudestream.SideExchange, 0, len(earlier))
 	for _, exchange := range earlier {
@@ -67,18 +68,20 @@ func (r claudeRuntime) sideQuestion(
 	return answer, err
 }
 
-func (r claudeChildRuntime) sideQuestion(context.Context, string, []sidequestion.Answered) (string, error) {
+func (r claudeChildRuntime) sideQuestion(
+	context.Context, string, []sidequestion.Answered, func(string),
+) (string, error) {
 	return "", sidequestion.ErrUnsupported
 }
 
 func (r ysRuntime) sideQuestion(
-	ctx context.Context, question string, earlier []sidequestion.Answered,
+	ctx context.Context, question string, earlier []sidequestion.Answered, onText func(string),
 ) (string, error) {
 	history := make([]session.SideExchange, 0, len(earlier))
 	for _, exchange := range earlier {
 		history = append(history, session.SideExchange{Question: exchange.Question, Answer: exchange.Answer})
 	}
-	answer, err := r.s.SideQuestion(ctx, question, history, nil)
+	answer, err := r.s.SideQuestion(ctx, question, history, onText)
 	if errors.Is(err, session.ErrSessionClosed) {
 		return "", fmt.Errorf("%w: %w", sidequestion.ErrInterrupted, err)
 	}

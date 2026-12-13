@@ -18,6 +18,7 @@ import (
 type ask struct {
 	question string
 	earlier  []sidequestion.Answered
+	onText   func(string)
 	reply    chan error // nil answers "answer"
 }
 
@@ -31,9 +32,9 @@ func (c fakeChats) SideQuestionWorkspace(sessionID string) (string, error) {
 }
 
 func (c fakeChats) AnswerSideQuestion(
-	ctx context.Context, _, question string, earlier []sidequestion.Answered,
+	ctx context.Context, _, question string, earlier []sidequestion.Answered, onText func(string),
 ) (string, error) {
-	asked := ask{question: question, earlier: earlier, reply: make(chan error, 1)}
+	asked := ask{question: question, earlier: earlier, onText: onText, reply: make(chan error, 1)}
 	c.asks <- asked
 	select {
 	case err := <-asked.reply:

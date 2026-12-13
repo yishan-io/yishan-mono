@@ -13,6 +13,8 @@ const (
 	TopicBrowserURLOpen  = "browser.url.open"
 	// TopicSideQuestionChanged carries a sidequestion.Changed.
 	TopicSideQuestionChanged = "sideQuestion.changed"
+	// TopicSideQuestionProgress carries a sidequestion.Progress.
+	TopicSideQuestionProgress = "sideQuestion.progress"
 	// TopicBrowserAgentRequest is sent only to the browser host connection
 	// (browser.attachHost), not through the bus.
 	TopicBrowserAgentRequest         = "browser.agent.request"

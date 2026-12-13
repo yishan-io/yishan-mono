@@ -180,6 +180,9 @@ export type DaemonEvents = {
   /** A side question of a chat was asked, answered or deleted. */
   "sideQuestion.changed": { sessionId: string; sideQuestionId: string };
 
+  /** The whole text so far of a running question's answer; each event replaces the one before it. */
+  "sideQuestion.progress": { sessionId: string; sideQuestionId: string; exchangeId: string; text: string };
+
   /** A subscription's usage snapshot changed: new windows, or the outcome of a check. */
   "subscriptionUsage.snapshot.changed": SubscriptionUsageSnapshot;
 

@@ -33,8 +33,11 @@ type agentRuntime interface {
 	setThinkingLevel(ctx context.Context, level string) (string, error)
 	// compact runs a manual compaction and waits for it.
 	compact(ctx context.Context, instructions string) (CompactionResult, error)
-	// sideQuestion answers without adding to the conversation.
-	sideQuestion(ctx context.Context, question string, earlier []sidequestion.Answered) (string, error)
+	// sideQuestion answers without adding to the conversation; onText gets
+	// the text so far, if the agent tells it.
+	sideQuestion(
+		ctx context.Context, question string, earlier []sidequestion.Answered, onText func(string),
+	) (string, error)
 }
 
 // runtime returns the session's runtime.

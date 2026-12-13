@@ -52,7 +52,7 @@ func (s *Service) begin(itemID string) (context.Context, error) {
 		return nil, invalidParams("too many side questions are waiting for an answer")
 	}
 	ctx, cancel := context.WithCancelCause(context.Background())
-	s.running[itemID] = cancel
+	s.running[itemID] = &runningAsk{cancel: cancel}
 	s.asks.Add(1)
 	return ctx, nil
 }
@@ -60,8 +60,8 @@ func (s *Service) begin(itemID string) (context.Context, error) {
 func (s *Service) end(itemID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if cancel, ok := s.running[itemID]; ok {
-		cancel(nil)
+	if ask, ok := s.running[itemID]; ok {
+		ask.cancel(nil)
 		delete(s.running, itemID)
 	}
 }
@@ -69,8 +69,8 @@ func (s *Service) end(itemID string) {
 func (s *Service) stopAsk(itemID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if cancel, ok := s.running[itemID]; ok {
-		cancel(errCancelled)
+	if ask, ok := s.running[itemID]; ok {
+		ask.cancel(errCancelled)
 	}
 }
 
@@ -78,7 +78,9 @@ func (s *Service) answer(ctx context.Context, item Item, exchange Exchange, earl
 	askCtx, cancel := context.WithTimeout(ctx, answerTimeout)
 	defer cancel()
 	prompt := buildPrompt(exchange.Question, item.Quote)
-	answer, err := s.deps.Chats.AnswerSideQuestion(askCtx, item.SessionID, prompt, earlier)
+	answer, err := s.deps.Chats.AnswerSideQuestion(askCtx, item.SessionID, prompt, earlier, func(text string) {
+		s.progress(item, exchange.ID, text)
+	})
 	settle(&exchange, answer, err, context.Cause(ctx))
 	if err != nil && exchange.State == StateFailed {
 		log.Debug().Err(err).Str("sessionId", item.SessionID).Msg("side question failed")
@@ -124,8 +126,8 @@ func settle(exchange *Exchange, answer string, err, stoppedBy error) {
 func (s *Service) Shutdown() {
 	s.mu.Lock()
 	s.stopped = true
-	for _, cancel := range s.running {
-		cancel(ErrInterrupted)
+	for _, ask := range s.running {
+		ask.cancel(ErrInterrupted)
 	}
 	s.mu.Unlock()
 	s.asks.Wait()

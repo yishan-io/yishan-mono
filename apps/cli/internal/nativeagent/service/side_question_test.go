@@ -39,7 +39,7 @@ func TestSideQuestion_ClaudeAnswers(t *testing.T) {
 	if workspaceID, err := f.service.SideQuestionWorkspace("c1"); err != nil || workspaceID != "w1" {
 		t.Fatalf("workspace = %q, %v", workspaceID, err)
 	}
-	answer, err := f.service.AnswerSideQuestion(t.Context(), "c1", "why?", nil)
+	answer, err := f.service.AnswerSideQuestion(t.Context(), "c1", "why?", nil, nil)
 	if err != nil || answer != "because" {
 		t.Fatalf("answer = %q, %v", answer, err)
 	}
@@ -49,11 +49,11 @@ func TestSideQuestion_FailuresNameTheirReason(t *testing.T) {
 	f := newClaudeFixture(t)
 	useSideQuestionReply(t, f, `"subtype":"error","error":"Unsupported","error_code":"unsupported_request"`)
 	f.startClaude(t, "c1")
-	if _, err := f.service.AnswerSideQuestion(t.Context(), "c1", "why?", nil); !errors.Is(
+	if _, err := f.service.AnswerSideQuestion(t.Context(), "c1", "why?", nil, nil); !errors.Is(
 		err, sidequestion.ErrUnsupported) {
 		t.Fatalf("old claude: err = %v, want %v", err, sidequestion.ErrUnsupported)
 	}
-	if _, err := f.service.AnswerSideQuestion(t.Context(), "none", "why?", nil); !errors.Is(
+	if _, err := f.service.AnswerSideQuestion(t.Context(), "none", "why?", nil, nil); !errors.Is(
 		err, sidequestion.ErrInterrupted) {
 		t.Fatalf("closed chat: err = %v, want %v", err, sidequestion.ErrInterrupted)
 	}
@@ -70,7 +70,7 @@ func TestSideQuestion_YishanAgentAnswers(t *testing.T) {
 		t.Fatalf("workspace = %q, %v", workspaceID, err)
 	}
 	earlier := []sidequestion.Answered{{Question: "what?", Answer: "that"}}
-	answer, err := f.service.AnswerSideQuestion(t.Context(), "s1", "why?", earlier)
+	answer, err := f.service.AnswerSideQuestion(t.Context(), "s1", "why?", earlier, nil)
 	if err != nil || answer != "because" {
 		t.Fatalf("answer = %q, %v", answer, err)
 	}
@@ -84,7 +84,7 @@ func TestSideQuestion_ClosingAYishanChatInterruptsIt(t *testing.T) {
 	asked := f.startSlowParent(t, "s1")
 	ended := make(chan error, 1)
 	go func() {
-		_, err := f.service.AnswerSideQuestion(context.Background(), "s1", "why?", nil)
+		_, err := f.service.AnswerSideQuestion(context.Background(), "s1", "why?", nil, nil)
 		ended <- err
 	}()
 	<-asked
