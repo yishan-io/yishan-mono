@@ -311,6 +311,11 @@
       "confirmTitle": "agent 请求继续",
       "questionTitle": "agent 向你提问",
       "customResponse": "或者写下你自己的回答…",
+      "submit": "提交",
+      "previousQuestion": "上一题",
+      "nextQuestion": "下一题",
+      "position": "第 {{current}} 题，共 {{total}} 题",
+      "answered": "已回答",
       "prompt": {
         "allow": "允许",
         "decline": "拒绝"

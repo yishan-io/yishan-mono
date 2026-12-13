@@ -11,6 +11,7 @@ import { useThemeTokens } from "@/theme/useThemeTokens";
 import KeyboardAvoidingArea from "@/views/KeyboardAvoidingArea";
 import Composer from "@/views/chat/Composer";
 import PendingRequestPanel from "@/views/chat/PendingRequestPanel";
+import QuestionSetPanel from "@/views/chat/QuestionSetPanel";
 import TranscriptRowView from "@/views/chat/TranscriptRowView";
 
 /** A ys conversation following new events live, newest at the bottom, with the message field or the pending question. */
@@ -79,7 +80,9 @@ export default function ConversationView({ sessionId }: { sessionId: string }) {
         }
         ListEmptyComponent={<Text style={[styles.status, muted]}>{t("agentChat.empty")}</Text>}
       />
-      {pendingRequest ? (
+      {pendingRequest?.more?.length ? (
+        <QuestionSetPanel key={pendingRequest.requestId} sessionId={sessionId} request={pendingRequest} />
+      ) : pendingRequest ? (
         <PendingRequestPanel key={pendingRequest.requestId} sessionId={sessionId} request={pendingRequest} />
       ) : (
         <Composer

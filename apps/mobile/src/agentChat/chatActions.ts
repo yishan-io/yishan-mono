@@ -1,5 +1,6 @@
+import type { RequestAnswers } from "@yishan-io/core/agentChat";
 import { isForbiddenError } from "@yishan-io/core/daemon";
-import type { AgentSessionModelInfo, UIAnswer } from "@yishan-io/core/daemon/generated";
+import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 
 import { ThinkingLevelUnavailableError } from "@/agentChat/errors";
 import { getDaemonClient } from "@/connection/connectionActions";
@@ -18,9 +19,9 @@ export async function stopTurn(sessionId: string): Promise<void> {
   await getDaemonClient().call("agentSession.abort", { sessionId });
 }
 
-/** Answers the question or approval the agent waits on. */
-export async function answerRequest(sessionId: string, requestId: string, answer: UIAnswer): Promise<void> {
-  await getDaemonClient().call("agentSession.respondUi", { sessionId, requestId, answer });
+/** Answers the question, the set of questions or the approval the agent waits on. */
+export async function answerRequest(sessionId: string, requestId: string, answers: RequestAnswers): Promise<void> {
+  await getDaemonClient().call("agentSession.respondUi", { sessionId, requestId, ...answers });
 }
 
 /** Switches the session's model; the session's events bring the change to the phone and the desktop. */

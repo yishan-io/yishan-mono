@@ -2,12 +2,14 @@ import { errorText } from "@/i18n/errorText";
 import type { UIAnswer, UIRequest } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { answerRequest } from "@/agentChat/chatActions";
 import { cancelAnswer, confirmAnswer, requestForm, selectionAnswer, textAnswer } from "@/agentChat/uiRequest";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import RequestAction from "@/views/chat/RequestAction";
 import RequestChoices from "@/views/chat/RequestChoices";
+import RequestTextInput from "@/views/chat/RequestTextInput";
 
 type Props = { sessionId: string; request: UIRequest };
 
@@ -24,7 +26,7 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
   const answer = (value: UIAnswer) => {
     setState({ isSending: true, error: "" });
     // On success the request's end event removes this panel.
-    answerRequest(sessionId, request.requestId, value).catch((reason: unknown) =>
+    answerRequest(sessionId, request.requestId, { answer: value }).catch((reason: unknown) =>
       setState({ isSending: false, error: errorText(reason, t) }),
     );
   };
@@ -57,38 +59,26 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
           />
         ) : null}
         {form.kind === "text" || (form.kind === "choice" && form.allowsText) ? (
-          <TextInput
+          <RequestTextInput
             value={text}
-            onChangeText={setText}
-            editable={!disabled}
-            multiline
-            placeholder={
-              form.kind === "text" && form.placeholder ? form.placeholder : t("agentChat.askUser.customResponse")
-            }
-            placeholderTextColor={tokens.colors.textSecondary}
-            style={[
-              styles.input,
-              {
-                color: tokens.colors.textPrimary,
-                borderColor: tokens.colors.borderDefault,
-                backgroundColor: tokens.colors.backgroundSurface,
-              },
-            ]}
+            onChange={setText}
+            disabled={disabled}
+            placeholder={form.kind === "text" ? form.placeholder : ""}
           />
         ) : null}
         {state.error ? <Text style={[styles.context, { color: tokens.colors.tag.red }]}>{state.error}</Text> : null}
       </ScrollView>
       <View style={styles.actions}>
-        <ActionButton label={t("common.actions.cancel")} onPress={() => answer(cancelAnswer)} disabled={disabled} />
+        <RequestAction label={t("common.actions.cancel")} onPress={() => answer(cancelAnswer)} disabled={disabled} />
         {form.kind === "confirm" ? (
           <>
-            <ActionButton
+            <RequestAction
               label={t("agentChat.askUser.prompt.decline")}
               onPress={() => answer(confirmAnswer(false))}
               disabled={disabled}
               tone="danger"
             />
-            <ActionButton
+            <RequestAction
               label={t("agentChat.askUser.prompt.allow")}
               onPress={() => answer(confirmAnswer(true))}
               disabled={disabled}
@@ -96,14 +86,14 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
             />
           </>
         ) : typed ? (
-          <ActionButton
+          <RequestAction
             label={t("agentChat.composer.send")}
             onPress={() => answer(textAnswer(typed))}
             disabled={disabled}
             tone="primary"
           />
         ) : form.kind === "choice" && form.isMultiple ? (
-          <ActionButton
+          <RequestAction
             label={
               picked.length ? t("common.actions.confirmCount", { count: picked.length }) : t("common.actions.confirm")
             }
@@ -117,45 +107,6 @@ export default function PendingRequestPanel({ sessionId, request }: Props) {
   );
 }
 
-type ActionProps = { label: string; onPress: () => void; disabled: boolean; tone?: "primary" | "danger" };
-
-function ActionButton({ label, onPress, disabled, tone }: ActionProps) {
-  const tokens = useThemeTokens();
-  const isPrimary = tone === "primary";
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={[
-        styles.action,
-        isPrimary
-          ? { backgroundColor: disabled ? tokens.colors.borderDefault : tokens.colors.primary }
-          : {
-              borderWidth: 1,
-              borderColor: tokens.colors.borderDefault,
-              backgroundColor: tokens.colors.backgroundSurface,
-            },
-      ]}
-      accessibilityRole="button"
-    >
-      <Text
-        style={[
-          styles.actionText,
-          {
-            color: isPrimary
-              ? tokens.colors.backgroundSurface
-              : tone === "danger"
-                ? tokens.colors.tag.red
-                : tokens.colors.textPrimary,
-          },
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   panel: { borderTopWidth: 1, paddingBottom: 10 },
   scroll: { maxHeight: 360 },
@@ -163,16 +114,5 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: "600" },
   question: { fontSize: 16, lineHeight: 23, fontWeight: "600" },
   context: { fontSize: 14, lineHeight: 20 },
-  input: {
-    minHeight: 44,
-    maxHeight: 120,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
-  },
   actions: { flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 12 },
-  action: { flex: 1, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  actionText: { fontSize: 16, fontWeight: "600" },
 });
