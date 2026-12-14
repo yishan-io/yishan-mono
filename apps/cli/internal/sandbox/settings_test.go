@@ -92,7 +92,8 @@ func TestLoadPolicy_Network(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.write.mode != tc.write || got.network.mode != tc.mode || !slices.Equal(got.network.domains, tc.domains) {
+			if got.write.mode != tc.write || got.network.mode != tc.mode ||
+				!slices.Equal(got.network.domains, tc.domains) {
 				t.Fatalf("got %+v, want writes %s, network %s and domains %v", got, tc.write, tc.mode, tc.domains)
 			}
 		})

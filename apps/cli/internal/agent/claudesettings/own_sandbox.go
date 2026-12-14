@@ -17,20 +17,32 @@ func OwnSandboxEnabled(configDir, root string) bool {
 		filepath.Join(root, ".claude", "settings.json"),
 		filepath.Join(configDir, "settings.json"),
 	} {
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		var file struct {
-			Sandbox struct {
-				Enabled *bool `json:"enabled"`
-			} `json:"sandbox"`
-		}
-		if json.Unmarshal(raw, &file) == nil && file.Sandbox.Enabled != nil {
-			return *file.Sandbox.Enabled
+		if enabled := readSettings(path).Sandbox.Enabled; enabled != nil {
+			return *enabled
 		}
 	}
 	return false
+}
+
+// settingsFile is what Yishan reads of a Claude Code settings file.
+type settingsFile struct {
+	Sandbox struct {
+		Enabled *bool `json:"enabled"`
+	} `json:"sandbox"`
+	Env map[string]any `json:"env"`
+}
+
+// readSettings returns an empty value for a file that cannot be read.
+func readSettings(path string) settingsFile {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return settingsFile{}
+	}
+	var file settingsFile
+	if json.Unmarshal(raw, &file) != nil {
+		return settingsFile{}
+	}
+	return file
 }
 
 // managedSettingsFile is where an organization puts Claude Code's settings.

@@ -15,4 +15,11 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, MethodClearWrites, func(ctx context.Context, params ListWritesParams) (struct{}, error) {
 		return struct{}{}, s.ClearWrites(ctx, params)
 	})
+	rpc.Register(router, MethodListDomains, s.ListDomains)
+	rpc.Register(router, MethodClearDomains, func(ctx context.Context, params ClearDomainsParams) (struct{}, error) {
+		return struct{}{}, s.ClearDomains(ctx, params)
+	})
+	rpc.Register(router, MethodDismissDomain, func(ctx context.Context, params DismissDomainParams) (struct{}, error) {
+		return struct{}{}, s.DismissDomain(ctx, params)
+	})
 }

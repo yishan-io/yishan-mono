@@ -2,19 +2,18 @@ package sandbox
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/preferences"
+	"yishan/apps/cli/internal/sandbox/netproxy"
 )
 
 // sandboxExec is macOS's program that runs a command in a Seatbelt sandbox.
@@ -35,21 +34,35 @@ type Store interface {
 type Deps struct {
 	Preferences preferences.Store
 	Store       Store
+	DomainStore DomainStore
+	// OnBlocked is told after a chat or run was refused domains; may be nil.
+	OnBlocked func(DomainsBlocked)
 	// HooksDir returns the folder Git runs a checkout's hooks from.
 	HooksDir func(ctx context.Context, root string) (string, error)
 	// ContextLinkName is the link to the project's context folder in a workspace.
 	ContextLinkName string
 	// Folders are writable for every process; nil means defaultFolders.
 	Folders []string
-	// ShellDir holds the shells of the agent sessions in the daemon; empty
-	// leaves their commands without a sandbox. Nothing else may be in it.
+	// ShellDir holds the shells of the agent sessions in the daemon, and the
+	// SSH configuration of the network limits; empty leaves their commands
+	// without a sandbox. Nothing else may be in it.
 	ShellDir string
+	// SSHCommand returns the core.sshCommand Git has for a checkout, or "".
+	SSHCommand func(ctx context.Context, root string) (string, error)
+	// ConnectCommand starts the program that connects SSH through the proxy
+	// (netproxy.Connect), given a host and a port. Without it SSH is not.
+	ConnectCommand []string
 }
 
-// Service starts commands in the sandbox and keeps the writes it reports.
+// Service starts commands in the sandbox, and keeps the writes and domains it
+// reports.
 type Service struct {
 	deps     Deps
 	recorder *recorder
+	proxy    *netproxy.Proxy
+	domains  *domainRecorder
+
+	sshConfigMu sync.Mutex
 }
 
 // NewService builds the service.
@@ -62,141 +75,18 @@ func NewService(deps Deps) *Service {
 			log.Warn().Err(err).Msg("sandbox: remove old shells")
 		}
 	}
-	return &Service{deps: deps, recorder: newRecorder(deps.Store)}
+	return &Service{
+		deps: deps, recorder: newRecorder(deps.Store), proxy: netproxy.New(os.Getenv),
+		domains: newDomainRecorder(deps.DomainStore, deps.OnBlocked),
+	}
 }
 
-// Close stops reading the system log and saves what was read.
+// Close ends the network connections, stops reading the system log and saves
+// what was read.
 func (s *Service) Close() {
+	s.proxy.Close()
+	s.domains.flush(context.Background())
 	s.recorder.close()
-}
-
-// Launch is one command to start.
-type Launch struct {
-	Owner Owner
-	// WorkspacePath is the checkout or folder the command works in.
-	WorkspacePath string
-	Binary        string
-	Args          []string
-	// ProgramName replaces the file name of Binary in the recorded writes.
-	ProgramName string
-	// Folders and Prefixes are what the program itself needs to write.
-	Folders, Prefixes []string
-	// OwnSandbox is whether the user turned on a sandbox the program brings
-	// along. macOS cannot run one sandbox inside another.
-	OwnSandbox bool
-	// RecordArgs and EnforceArgs are added in that mode. They turn the
-	// program's own sandbox off; EnforceArgs also tell it about the limits.
-	RecordArgs, EnforceArgs []string
-}
-
-// Command is what to start for a Launch.
-type Command struct {
-	Binary string
-	Args   []string
-	// Notice tells the user why a recording sandbox is not used; usually empty.
-	Notice  string
-	release func()
-}
-
-// Release ends the command's recording, once its process is gone.
-func (c Command) Release() {
-	if c.release != nil {
-		c.release()
-	}
-}
-
-// Prepare wraps a command as the user's settings say. It is called for every
-// start, so a changed setting applies to the next one. In enforce mode it
-// fails when the sandbox cannot start; in record mode the command then runs
-// without it, and Notice says so.
-func (s *Service) Prepare(ctx context.Context, launch Launch) (Command, error) {
-	plain := Command{Binary: launch.Binary, Args: launch.Args}
-	if s == nil {
-		return plain, nil
-	}
-	policy, err := loadPolicy(ctx, s.deps.Preferences, launch.Owner.ProjectID)
-	if err != nil {
-		return Command{}, err
-	}
-	switch policy.write.mode {
-	case ModeEnforce:
-		return s.wrap(ctx, launch, policy.write)
-	case ModeRecord:
-		if launch.OwnSandbox {
-			plain.Notice = "Writes outside the workspace are not recorded: the agent's own sandbox is on, " +
-				"and macOS cannot run both."
-			return plain, nil
-		}
-		wrapped, err := s.wrap(ctx, launch, policy.write)
-		if err != nil && ctx.Err() == nil {
-			log.Warn().Err(err).Str("sessionId", launch.Owner.SessionID).Msg("sandbox: not recording writes")
-			plain.Notice = notRecorded(err)
-			return plain, nil
-		}
-		return wrapped, err
-	default:
-		return plain, nil
-	}
-}
-
-func notRecorded(reason error) string {
-	return "Writes outside the workspace are not recorded: " + reason.Error()
-}
-
-// wrap runs the launch in the sandbox, after a check that it starts.
-func (s *Service) wrap(ctx context.Context, launch Launch, policy writePolicy) (Command, error) {
-	if !supported() {
-		return Command{}, errors.New("the write sandbox needs macOS")
-	}
-	rules, err := s.profile(ctx, launch, policy, tagPrefix+uuid.NewString())
-	if err != nil {
-		return Command{}, fmt.Errorf("prepare the write sandbox: %w", err)
-	}
-	args := rules.args()
-	if err := probe(ctx, args); err != nil {
-		return Command{}, err
-	}
-	release := s.recorder.track(ctx, rules.tag, launch)
-	modeArgs := launch.RecordArgs
-	if policy.mode == ModeEnforce {
-		modeArgs = launch.EnforceArgs
-	}
-	command := append(append(args, launch.Binary), launch.Args...)
-	return Command{Binary: sandboxExec, Args: append(command, modeArgs...), release: release}, nil
-}
-
-// profile is the rules of a launch, whose events carry tag.
-func (s *Service) profile(ctx context.Context, launch Launch, policy writePolicy, tag string) (profile, error) {
-	allow, deny, err := s.workspaceRules(ctx, launch.WorkspacePath)
-	if err != nil {
-		return profile{}, err
-	}
-	rules := profile{mode: policy.mode, tag: tag}
-	allow = append(append(append(allow, s.deps.Folders...), launch.Folders...), policy.folders...)
-	if rules.allow, err = realPaths(allow); err != nil {
-		return profile{}, err
-	}
-	if rules.allowPrefixes, err = realPrefixes(launch.Prefixes); err != nil {
-		return profile{}, err
-	}
-	if s.deps.ShellDir != "" {
-		deny = append(deny, s.deps.ShellDir)
-	}
-	rules.deny, err = realPaths(deny)
-	return rules, err
-}
-
-// probe checks that the rules apply. They cannot when the daemon itself runs
-// in a sandbox.
-func probe(ctx context.Context, args []string) error {
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, sandboxExec, append(append([]string{}, args...), "/usr/bin/true")...)
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("the write sandbox did not start: %w: %s", err, strings.TrimSpace(string(output)))
-	}
-	return nil
 }
 
 func supported() bool {

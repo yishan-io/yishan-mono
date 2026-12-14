@@ -168,6 +168,12 @@ func readCommonDir(gitDir string) string {
 	return filepath.Clean(commonDir)
 }
 
+// SSHCommand returns the core.sshCommand Git has for root, or "" without one.
+func (c *Client) SSHCommand(ctx context.Context, root string) (string, error) {
+	out, err := c.runReadCommand(ctx, root, "", true, "config", "--get", "core.sshCommand")
+	return strings.TrimSpace(out), err
+}
+
 // HooksDir returns the folder Git runs root's hooks from: core.hooksPath when
 // it is set, else the hooks folder of the shared Git directory.
 func (c *Client) HooksDir(ctx context.Context, root string) (string, error) {

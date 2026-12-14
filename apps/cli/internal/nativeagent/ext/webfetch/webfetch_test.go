@@ -205,3 +205,26 @@ func TestFitPageCutsOnACharacterBoundary(t *testing.T) {
 		t.Fatalf("fitPage = %q, %+v", got, report)
 	}
 }
+
+func TestFetchAsksForEachHostOfARedirect(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://refused.test/", http.StatusFound)
+	}))
+	defer site.Close()
+	f := testFetcher(nil)
+	refusal := errors.New("the user does not allow it")
+	var asked []string
+	f.permit = func(_ context.Context, host string) error {
+		asked = append(asked, host)
+		if host == "refused.test" {
+			return refusal
+		}
+		return nil
+	}
+	if _, _, err := f.fetch(t.Context(), site.URL); !errors.Is(err, refusal) {
+		t.Errorf("err = %v, want the refusal", err)
+	}
+	if len(asked) != 2 || asked[0] != "127.0.0.1" {
+		t.Errorf("asked %v, want the page's host and the one it redirects to", asked)
+	}
+}

@@ -54,7 +54,7 @@ func newRootCommand(deps *cmdutil.Deps) *cobra.Command {
 	command.AddCommand(auth.NewCommands(deps)...)
 	command.AddCommand(
 		newVersionCommand(), newHealthCommand(deps), newWhoamiCommand(deps), newProjectCommand(),
-		newSelfUpdateCommand(), newClaudeStatusLineCommand(),
+		newSelfUpdateCommand(), newClaudeStatusLineCommand(), newNetworkProxyConnectCommand(),
 	)
 	return command
 }

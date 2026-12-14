@@ -189,6 +189,8 @@ linters:
             - yishan/apps/cli/internal/platform/logging$
             - yishan/apps/cli/internal/platform/version$
             - yishan/apps/cli/internal/rpc$
+            # The hidden command that connects an agent's Git over SSH.
+            - yishan/apps/cli/internal/sandbox/netproxy$
             - yishan/apps/cli/internal/selfupdate$
             # `yishan claude-statusline` runs on every Claude Code status line
             # update and only writes a file the daemon reads.
@@ -293,6 +295,7 @@ linters:
             - yishan/apps/cli/internal/preferences$
             - yishan/apps/cli/internal/rpc$
             - yishan/apps/cli/internal/sandbox$
+            - yishan/apps/cli/internal/sandbox/netproxy$
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Pass what an agent needs in sandbox.Launch; the sandbox stays independent of agents.

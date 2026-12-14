@@ -183,6 +183,9 @@ export type DaemonEvents = {
   /** The whole text so far of a running question's answer; each event replaces the one before it. */
   "sideQuestion.progress": { sessionId: string; sideQuestionId: string; exchangeId: string; text: string };
 
+  /** The network limits refused a domain to an agent chat or run. */
+  "sandbox.domains.blocked": { sessionId: string };
+
   /** A subscription's usage snapshot changed: new windows, or the outcome of a check. */
   "subscriptionUsage.snapshot.changed": SubscriptionUsageSnapshot;
 

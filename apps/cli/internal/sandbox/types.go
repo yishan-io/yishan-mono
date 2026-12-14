@@ -1,6 +1,8 @@
 // Package sandbox limits or records where an agent's processes write on this
-// computer, with macOS Seatbelt (sandbox-exec). It knows no agent: a caller
-// hands it the command to start and the folders that agent needs.
+// computer and which domains they reach, each with its own setting. macOS
+// Seatbelt (sandbox-exec) blocks; a proxy (package netproxy) knows the
+// domains. It knows no agent: a caller hands it the command to start and the
+// folders and domains that agent needs.
 //
 // It protects against mistakes. It is not a security boundary: an allowed
 // process can still ask programs outside the sandbox to write for it.
@@ -14,20 +16,24 @@ import (
 
 // RPC methods.
 const (
-	MethodStatus      = "sandbox.status"
-	MethodListWrites  = "sandbox.listWrites"
-	MethodClearWrites = "sandbox.clearWrites"
+	MethodStatus        = "sandbox.status"
+	MethodListWrites    = "sandbox.listWrites"
+	MethodClearWrites   = "sandbox.clearWrites"
+	MethodListDomains   = "sandbox.listDomains"
+	MethodClearDomains  = "sandbox.clearDomains"
+	MethodDismissDomain = "sandbox.dismissDomain"
 )
 
-// Mode is what the sandbox does about a write outside the allowed folders.
+// Mode is what the sandbox does about a write outside the allowed folders, or
+// a connection to a domain that is not allowed.
 type Mode string
 
 const (
 	// ModeOff runs the command without a sandbox.
 	ModeOff Mode = "off"
-	// ModeRecord lets the write through and records it.
+	// ModeRecord lets it through and records it.
 	ModeRecord Mode = "record"
-	// ModeEnforce blocks the write and records the attempt.
+	// ModeEnforce blocks it and records the attempt.
 	ModeEnforce Mode = "enforce"
 )
 
@@ -84,6 +90,50 @@ type ListWritesParams struct {
 // ListWritesResult is the recorded writes, the latest first.
 type ListWritesResult struct {
 	Writes []Write `json:"writes"`
+}
+
+// Domain is a domain or IP address one chat or run reached, or was refused.
+type Domain struct {
+	OwnerKind   OwnerKind `json:"ownerKind"`
+	SessionID   string    `json:"sessionId"`
+	WorkspaceID string    `json:"workspaceId"`
+	ProjectID   string    `json:"projectId"`
+	Title       string    `json:"title"`
+	Domain      string    `json:"domain"`
+	Blocked     bool      `json:"blocked"`
+	// Dismissed is whether the user has answered a refused domain in the chat.
+	Dismissed bool      `json:"dismissed"`
+	Count     int       `json:"count"`
+	LastAt    time.Time `json:"lastAt"`
+}
+
+// ListDomainsParams filters the domains; empty fields list all.
+type ListDomainsParams struct {
+	ProjectID string `json:"projectId,omitempty"`
+	SessionID string `json:"sessionId,omitempty"`
+}
+
+// ListDomainsResult is the reached and refused domains, the latest first.
+type ListDomainsResult struct {
+	Domains []Domain `json:"domains"`
+}
+
+// ClearDomainsParams names the project whose domains are forgotten; empty is
+// all.
+type ClearDomainsParams struct {
+	ProjectID string `json:"projectId,omitempty"`
+}
+
+// DismissDomainParams names a refused domain of a chat.
+type DismissDomainParams struct {
+	SessionID string `json:"sessionId"`
+	Domain    string `json:"domain"`
+}
+
+// DomainsBlocked is the sandbox.domains.blocked event: a chat or run was
+// refused a domain.
+type DomainsBlocked struct {
+	SessionID string `json:"sessionId"`
 }
 
 var errUnavailable = apperror.New(apperror.ToolUnavailable, "the sandbox is not available in this daemon")

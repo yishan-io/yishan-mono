@@ -1,4 +1,4 @@
-package writelimits
+package agentlimits
 
 import (
 	"errors"

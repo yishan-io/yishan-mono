@@ -8,7 +8,11 @@ import (
 
 // profile is the Seatbelt rules of one start.
 type profile struct {
+	// mode is what happens to a write outside the allowed folders; off has no
+	// rules for writes.
 	mode Mode
+	// localNetwork allows connections to this computer only.
+	localNetwork bool
 	// tag marks the sandbox's events in the system log.
 	tag string
 	// allow are folders that may be written, allowPrefixes path prefixes.
@@ -30,16 +34,31 @@ func (p profile) allows(path string) bool {
 
 // args returns the sandbox-exec arguments that apply the profile. Paths go in
 // as parameters, never into the rules' text. The rules travel on the command
-// line, so there is no file a sandboxed process could change.
+// line, so there is no file a sandboxed process could change. Both kinds of
+// limits are one profile: macOS cannot run one sandbox inside another.
 func (p profile) args() []string {
+	var params []string
+	// Later rules win. Everything the rules do not name stays allowed.
+	rules := "(version 1)\n(allow default)\n"
+	if p.mode != ModeOff {
+		var writes string
+		writes, params = p.writeRules()
+		rules += writes
+	}
+	if p.localNetwork {
+		rules += "(deny network-outbound (remote ip))\n(allow network-outbound (remote ip \"localhost:*\"))\n"
+	}
+	return append([]string{"-p", rules}, params...)
+}
+
+func (p profile) writeRules() (text string, params []string) {
 	outside := `(allow file-write* (with report) (with message (param "TAG"))`
 	if p.mode == ModeEnforce {
 		outside = `(deny file-write* (with message (param "TAG"))`
 	}
-	params := []string{"-D", "TAG=" + p.tag}
+	params = []string{"-D", "TAG=" + p.tag}
 	var rules strings.Builder
-	// Later rules win. Everything but writes stays allowed.
-	rules.WriteString("(version 1)\n(allow default)\n" + outside + ")\n")
+	rules.WriteString(outside + ")\n")
 	rules.WriteString("(allow file-write* (regex #\"^/dev/\")")
 	add := func(filter, name, path string) {
 		fmt.Fprintf(&rules, " (%s (param %q))", filter, name)
@@ -59,5 +78,5 @@ func (p profile) args() []string {
 		}
 		rules.WriteString(")\n")
 	}
-	return append([]string{"-p", rules.String()}, params...)
+	return rules.String(), params
 }

@@ -41,6 +41,8 @@ type stores struct {
 	SideQuestions *sidequestionstore.SideQuestions
 	// SandboxWrites holds the writes the agent sandbox recorded.
 	SandboxWrites *sandboxstore.Writes
+	// SandboxDomains holds the domains agents reached or were refused.
+	SandboxDomains *sandboxstore.Domains
 }
 
 // newStores builds the stores over the account database.
@@ -60,5 +62,6 @@ func newStores(database *sql.DB) stores {
 		AgentCredentials: credentialstore.NewCredentials(database),
 		SideQuestions:    sidequestionstore.NewSideQuestions(database),
 		SandboxWrites:    sandboxstore.NewWrites(database),
+		SandboxDomains:   sandboxstore.NewDomains(database),
 	}
 }

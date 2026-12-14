@@ -24,12 +24,19 @@ func (s shellScript) refuse() error {
 	return s.write("echo 'Yishan did not prepare this command.' >&2\nexit 126\n")
 }
 
-func (s shellScript) runPlain() error {
-	return s.write("exec " + quoteAll(s.shell) + " \"$@\"\n")
-}
-
-func (s shellScript) runSandboxed(args []string) error {
-	return s.write("exec " + quoteAll(append(append([]string{sandboxExec}, args...), s.shell)...) + " \"$@\"\n")
+// run lets the script start the shell with env added to its environment, and
+// under a sandbox with the profile's args unless they are nil.
+func (s shellScript) run(env, args []string) error {
+	var body strings.Builder
+	for _, entry := range env {
+		body.WriteString("export " + quoteAll(entry) + "\n")
+	}
+	command := []string{s.shell}
+	if args != nil {
+		command = append(append([]string{sandboxExec}, args...), s.shell)
+	}
+	body.WriteString("exec " + quoteAll(command...) + " \"$@\"\n")
+	return s.write(body.String())
 }
 
 // write replaces the script in one step: another command of the session may

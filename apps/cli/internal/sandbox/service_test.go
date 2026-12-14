@@ -3,6 +3,7 @@ package sandbox
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,14 +65,14 @@ func shell(t *testing.T, service *Service, dir, script string) (string, error) {
 	t.Helper()
 	command, err := service.Prepare(t.Context(), Launch{
 		Owner: Owner{Kind: OwnerChat, SessionID: "s", ProjectID: "p"}, WorkspacePath: dir,
-		Binary: "/bin/sh", Args: []string{"-c", script},
+		Binary: "/bin/sh", Args: []string{"-c", script}, Domains: []string{"own.test"},
 	})
 	if err != nil {
 		t.Fatalf("prepare: %v", err)
 	}
 	defer command.Release()
 	cmd := exec.Command(command.Binary, command.Args...)
-	cmd.Dir, cmd.Env = dir, gitEnv()
+	cmd.Dir, cmd.Env = dir, append(gitEnv(), command.Env...)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -156,7 +157,9 @@ func TestPrepare_PassesExitCodeAndProcess(t *testing.T) {
 func testLaunch(ownSandbox bool) Launch {
 	return Launch{
 		WorkspacePath: "/nowhere", Binary: "/bin/agent", Args: []string{"-p", "x"}, OwnSandbox: ownSandbox,
-		RecordArgs: []string{"--recorded"}, EnforceArgs: []string{"--limited"},
+		LimitArgs: func(limits Limits) ([]string, error) {
+			return []string{fmt.Sprintf("--blocks=%v", limits)}, nil
+		},
 	}
 }
 
@@ -182,7 +185,7 @@ func TestPrepare_OwnSandbox(t *testing.T) {
 	launch.WorkspacePath = t.TempDir()
 	command, err = newTestService(`{"write":{"mode":"enforce"}}`).Prepare(t.Context(), launch)
 	if err != nil || command.Binary != sandboxExec ||
-		!slices.Equal(command.Args[len(command.Args)-4:], []string{"/bin/agent", "-p", "x", "--limited"}) {
+		!slices.Equal(command.Args[len(command.Args)-4:], []string{"/bin/agent", "-p", "x", "--blocks={true false}"}) {
 		t.Fatalf("enforce: got %+v, %v, want the sandbox and its arguments", command, err)
 	}
 }

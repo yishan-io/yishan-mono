@@ -76,7 +76,7 @@ type services struct {
 	Recent *recent.Service
 	// SubscriptionUsage keeps the Claude and Codex subscription usage.
 	SubscriptionUsage *subscriptionusage.Service
-	// Sandbox limits or records where agents write.
+	// Sandbox limits or records where agents write and which domains they reach.
 	Sandbox *sandbox.Service
 }
 

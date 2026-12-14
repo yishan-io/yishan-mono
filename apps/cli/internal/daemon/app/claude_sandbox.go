@@ -6,15 +6,30 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/rs/zerolog/log"
+
 	"yishan/apps/cli/internal/agent/claudesettings"
+	"yishan/apps/cli/internal/eventbus"
 	"yishan/apps/cli/internal/platform/shellenv"
 	"yishan/apps/cli/internal/sandbox"
+	"yishan/apps/cli/internal/sandbox/netproxy"
 	"yishan/apps/cli/internal/workspace"
 )
 
-// newSandbox keeps where agents write, as the user's settings say.
+// newSandbox keeps where agents write and which domains they reach, as the
+// user's settings say.
 func newSandbox(cfg Config, in infra, st stores, lc *lifecycle) *sandbox.Service {
-	deps := sandbox.Deps{HooksDir: in.Git.HooksDir, ContextLinkName: workspace.ContextLinkName()}
+	deps := sandbox.Deps{
+		HooksDir: in.Git.HooksDir, SSHCommand: in.Git.SSHCommand, ContextLinkName: workspace.ContextLinkName(),
+		OnBlocked: func(event sandbox.DomainsBlocked) {
+			in.Events.Publish(eventbus.Event{Topic: eventbus.TopicSandboxDomainsBlocked, Payload: event})
+		},
+	}
+	if self, err := os.Executable(); err != nil {
+		log.Warn().Err(err).Msg("sandbox: Git over SSH will not use the network proxy")
+	} else {
+		deps.ConnectCommand = []string{self, netproxy.ConnectCommandName}
+	}
 	if cfg.AgentHome != "" {
 		deps.ShellDir = filepath.Join(cfg.AgentHome, "shells")
 	}
@@ -23,6 +38,9 @@ func newSandbox(cfg Config, in infra, st stores, lc *lifecycle) *sandbox.Service
 	}
 	if st.SandboxWrites != nil {
 		deps.Store = st.SandboxWrites
+	}
+	if st.SandboxDomains != nil {
+		deps.DomainStore = st.SandboxDomains
 	}
 	service := sandbox.NewService(deps)
 	lc.OnStop(service.Close)
@@ -47,10 +65,6 @@ func (c claudeSandbox) prepare(ctx context.Context, binary string, args []string
 	if custom := shellenv.ValueOrDefault(c.env, "CLAUDE_CONFIG_DIR", ""); custom != "" {
 		configDir, globalConfig = custom, filepath.Join(custom, ".claude.json")
 	}
-	enforceArgs, err := claudesettings.WriteLimitsArgs()
-	if err != nil {
-		return sandbox.Command{}, err
-	}
 	return c.service.Prepare(ctx, sandbox.Launch{
 		Owner: c.owner, WorkspacePath: c.workspacePath, Binary: binary, Args: args, ProgramName: "claude",
 		// Sessions and settings, and the updates Claude Code installs itself.
@@ -59,6 +73,10 @@ func (c claudeSandbox) prepare(ctx context.Context, binary string, args []string
 		},
 		Prefixes:   []string{globalConfig}, // also its lock, backup and temporary files
 		OwnSandbox: claudesettings.OwnSandboxEnabled(configDir, c.workspacePath),
-		RecordArgs: claudesettings.DisableOwnSandboxArgs, EnforceArgs: enforceArgs,
+		Env:        c.env,
+		Domains:    claudesettings.OwnDomains(configDir, c.env),
+		LimitArgs: func(limits sandbox.Limits) ([]string, error) {
+			return claudesettings.LimitsArgs(limits.Writes, limits.Network)
+		},
 	})
 }

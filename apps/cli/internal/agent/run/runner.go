@@ -70,6 +70,7 @@ func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir 
 	} else {
 		proc.Env = agentenv.OverrideDaemonWSEndpoint(append(cmd.Env, cmd.ExtraEnv...), r.DaemonWSEndpoint)
 	}
+	proc.Env = append(proc.Env, command.Env...)
 	var stdout, stderr bytes.Buffer
 	proc.Stdout, proc.Stderr = &stdout, &stderr
 	err := proc.Run()
