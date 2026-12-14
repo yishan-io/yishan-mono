@@ -23,6 +23,7 @@ export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions"
 export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSessionSync";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
 export { startSideQuestionSync } from "./subscriptions/sideQuestionSync";
+export { startSandboxSync } from "./subscriptions/sandboxSync";
 export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";
 export { AgentProviderSettingsView } from "./features/providers/AgentProviderSettingsView";
 export { AgentChatWidthSettingsView } from "./features/agent-chat-width/AgentChatWidthSettingsView";
@@ -30,6 +31,7 @@ export { ClaudeOpenInSettingsView } from "./features/claude-settings/ClaudeOpenI
 export { AgentsSettingsView } from "./features/customize/AgentsSettingsView";
 export { ComputerUseSettingsView } from "./features/customize/ComputerUseSettingsView";
 export { SandboxSettingsView } from "./features/sandbox/SandboxSettingsView";
+export { NetworkLimitsSettingsView } from "./features/sandbox/NetworkLimitsSettingsView";
 export { McpSettingsView } from "./features/customize/McpSettingsView";
 export { SkillsSettingsView } from "./features/customize/SkillsSettingsView";
 export { MemorySettingsView } from "./features/agent-memory/MemorySettingsView";

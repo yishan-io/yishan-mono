@@ -26,6 +26,7 @@ import {
   MarkdownSettingsView,
   McpSettingsView,
   MemorySettingsView,
+  NetworkLimitsSettingsView,
   NotificationSettingsView,
   SandboxSettingsView,
   SkillsSettingsView,
@@ -100,6 +101,8 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
       return <ComputerUseSettingsView />;
     case "sandbox":
       return <SandboxSettingsView />;
+    case "networkLimits":
+      return <NetworkLimitsSettingsView />;
     case "mcp":
       return <McpSettingsView />;
     case "memory":
