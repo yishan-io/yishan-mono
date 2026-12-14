@@ -23,6 +23,8 @@ type ScheduledRun struct {
 	SessionID   string
 	WorkspaceID string
 	CWD         string
+	// Automation is the name of the automation that runs.
+	Automation string
 	// Title names the session.
 	Title  string
 	Prompt string
@@ -83,7 +85,9 @@ func (s *Service) openScheduled(ctx context.Context, run ScheduledRun) (*openSes
 	}
 	opts := session.OpenOptions{
 		SessionID: run.SessionID, CWD: run.CWD, Scheduled: true,
-		Scope:          scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID},
+		Scope: scope.Scope{
+			WorkspaceID: ws.ID, ProjectID: ws.ProjectID, WorkspacePath: ws.Path, Automation: run.Automation,
+		},
 		SelfExtensions: s.runner.Extensions,
 	}
 	opened, err := s.openWithModel(ctx, opts, run.Model)

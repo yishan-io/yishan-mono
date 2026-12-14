@@ -16,7 +16,7 @@ func TestToolSchemasAreValid(t *testing.T) {
 	if err := toolschema.Check(schemas, []string{"lsp_diagnostics", "lsp_fix"}); err != nil {
 		t.Fatal(err)
 	}
-	if diagnosticsDefinition("/a", "/c").Name != "lsp_diagnostics" || fixDefinition("/a", "/c").Name != "lsp_fix" {
+	if diagnosticsDefinition("/a", "/c").Name != "lsp_diagnostics" || fixDefinition("/a", "/c", nil).Name != "lsp_fix" {
 		t.Fatal("tool names changed")
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -40,6 +41,9 @@ type Deps struct {
 	ContextLinkName string
 	// Folders are writable for every process; nil means defaultFolders.
 	Folders []string
+	// ShellDir holds the shells of the agent sessions in the daemon; empty
+	// leaves their commands without a sandbox. Nothing else may be in it.
+	ShellDir string
 }
 
 // Service starts commands in the sandbox and keeps the writes it reports.
@@ -52,6 +56,11 @@ type Service struct {
 func NewService(deps Deps) *Service {
 	if deps.Folders == nil {
 		deps.Folders = defaultFolders()
+	}
+	if deps.ShellDir != "" { // what an earlier daemon left
+		if err := os.RemoveAll(deps.ShellDir); err != nil {
+			log.Warn().Err(err).Msg("sandbox: remove old shells")
+		}
 	}
 	return &Service{deps: deps, recorder: newRecorder(deps.Store)}
 }
@@ -121,7 +130,7 @@ func (s *Service) Prepare(ctx context.Context, launch Launch) (Command, error) {
 		wrapped, err := s.wrap(ctx, launch, policy.write)
 		if err != nil && ctx.Err() == nil {
 			log.Warn().Err(err).Str("sessionId", launch.Owner.SessionID).Msg("sandbox: not recording writes")
-			plain.Notice = "Writes outside the workspace are not recorded: " + err.Error()
+			plain.Notice = notRecorded(err)
 			return plain, nil
 		}
 		return wrapped, err
@@ -130,12 +139,16 @@ func (s *Service) Prepare(ctx context.Context, launch Launch) (Command, error) {
 	}
 }
 
+func notRecorded(reason error) string {
+	return "Writes outside the workspace are not recorded: " + reason.Error()
+}
+
 // wrap runs the launch in the sandbox, after a check that it starts.
 func (s *Service) wrap(ctx context.Context, launch Launch, policy writePolicy) (Command, error) {
 	if !supported() {
 		return Command{}, errors.New("the write sandbox needs macOS")
 	}
-	rules, err := s.profile(ctx, launch, policy)
+	rules, err := s.profile(ctx, launch, policy, tagPrefix+uuid.NewString())
 	if err != nil {
 		return Command{}, fmt.Errorf("prepare the write sandbox: %w", err)
 	}
@@ -152,18 +165,22 @@ func (s *Service) wrap(ctx context.Context, launch Launch, policy writePolicy) (
 	return Command{Binary: sandboxExec, Args: append(command, modeArgs...), release: release}, nil
 }
 
-func (s *Service) profile(ctx context.Context, launch Launch, policy writePolicy) (profile, error) {
+// profile is the rules of a launch, whose events carry tag.
+func (s *Service) profile(ctx context.Context, launch Launch, policy writePolicy, tag string) (profile, error) {
 	allow, deny, err := s.workspaceRules(ctx, launch.WorkspacePath)
 	if err != nil {
 		return profile{}, err
 	}
-	rules := profile{mode: policy.mode, tag: tagPrefix + uuid.NewString()}
+	rules := profile{mode: policy.mode, tag: tag}
 	allow = append(append(append(allow, s.deps.Folders...), launch.Folders...), policy.folders...)
 	if rules.allow, err = realPaths(allow); err != nil {
 		return profile{}, err
 	}
 	if rules.allowPrefixes, err = realPrefixes(launch.Prefixes); err != nil {
 		return profile{}, err
+	}
+	if s.deps.ShellDir != "" {
+		deny = append(deny, s.deps.ShellDir)
 	}
 	rules.deny, err = realPaths(deny)
 	return rules, err

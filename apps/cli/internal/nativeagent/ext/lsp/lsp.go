@@ -24,15 +24,20 @@ import (
 //go:embed schemas/*.json
 var schemas embed.FS
 
+// WriteCheck returns why a tool may not write the file at an absolute path, or
+// nil.
+type WriteCheck func(ctx context.Context, tool, path string) error
+
 // Extension registers the LSP tools for a session working in cwd. The user's
-// server config is read from agentDir on every call.
-func Extension(agentDir, cwd string) extension.InlineExtension {
+// server config is read from agentDir on every call. mayWrite is asked before
+// lsp_fix saves a file.
+func Extension(agentDir, cwd string, mayWrite WriteCheck) extension.InlineExtension {
 	return extension.NamedInlineExtension{
 		Name:   "lsp",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			api.RegisterTool(diagnosticsDefinition(agentDir, cwd))
-			api.RegisterTool(fixDefinition(agentDir, cwd))
+			api.RegisterTool(fixDefinition(agentDir, cwd, mayWrite))
 			return nil
 		},
 	}
@@ -65,7 +70,7 @@ func diagnosticsDefinition(agentDir, cwd string) extension.ToolDefinition {
 	}
 }
 
-func fixDefinition(agentDir, cwd string) extension.ToolDefinition {
+func fixDefinition(agentDir, cwd string, mayWrite WriteCheck) extension.ToolDefinition {
 	return extension.ToolDefinition{
 		Name:  "lsp_fix",
 		Label: "LSP: Fix",
@@ -82,7 +87,7 @@ func fixDefinition(agentDir, cwd string) extension.ToolDefinition {
 		Execute: func(
 			ctx context.Context, _ string, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
 		) (extension.AgentToolResult, error) {
-			return executeFix(ctx, agentDir, cwd, raw)
+			return executeFix(ctx, agentDir, cwd, raw, mayWrite)
 		},
 	}
 }
@@ -161,7 +166,7 @@ func executeDiagnostics(
 }
 
 func executeFix(
-	ctx context.Context, agentDir, cwd string, raw json.RawMessage,
+	ctx context.Context, agentDir, cwd string, raw json.RawMessage, mayWrite WriteCheck,
 ) (extension.AgentToolResult, error) {
 	var params fixParams
 	if err := decodeParams("lsp_fix", raw, &params); err != nil {
@@ -175,7 +180,7 @@ func executeFix(
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	text, details, err := runFix(ctx, server, root, params, config.timeout)
+	text, details, err := runFix(ctx, server, root, params, config.timeout, mayWrite)
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
@@ -185,5 +190,5 @@ func executeFix(
 // Definitions lists the tools the extension registers, as a settings page
 // shows them; they are not for running.
 func Definitions() []extension.ToolDefinition {
-	return []extension.ToolDefinition{diagnosticsDefinition("", ""), fixDefinition("", "")}
+	return []extension.ToolDefinition{diagnosticsDefinition("", ""), fixDefinition("", "", nil)}
 }

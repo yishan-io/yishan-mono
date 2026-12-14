@@ -13,8 +13,11 @@ import (
 )
 
 // newSandbox keeps where agents write, as the user's settings say.
-func newSandbox(in infra, st stores, lc *lifecycle) *sandbox.Service {
+func newSandbox(cfg Config, in infra, st stores, lc *lifecycle) *sandbox.Service {
 	deps := sandbox.Deps{HooksDir: in.Git.HooksDir, ContextLinkName: workspace.ContextLinkName()}
+	if cfg.AgentHome != "" {
+		deps.ShellDir = filepath.Join(cfg.AgentHome, "shells")
+	}
 	if st.Preferences != nil { // a nil store must not become a non-nil interface
 		deps.Preferences = st.Preferences
 	}

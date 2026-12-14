@@ -55,6 +55,10 @@ type Deps struct {
 	// chooses none; nil, or a zero or unusable model, leaves the choice to
 	// the agent settings.
 	DefaultModel func() ModelRef
+	// Shell returns the program that runs bash commands in place of the
+	// shell in the agent settings, which is empty for bash; nil changes
+	// nothing.
+	Shell func(shell string) string
 }
 
 // OpenOptions configures Open.
@@ -282,7 +286,28 @@ func createServices(
 	if err != nil {
 		return nil, fmt.Errorf("create session services: %w", err)
 	}
+	if err := replaceShell(services, deps.Shell); err != nil {
+		services.Close()
+		return nil, err
+	}
 	return services, nil
+}
+
+// replaceShell sets the session's shell. The bash tool copies the settings
+// when the session is created: a shell set later is ignored, and one set here
+// stays for good.
+func replaceShell(services *coding.AgentSessionServices, replace func(string) string) error {
+	if replace == nil {
+		return nil
+	}
+	configured, err := services.SettingsManager().GetShellPath()
+	if err != nil {
+		return fmt.Errorf("read the shell in the agent settings: %w", err)
+	}
+	if shell := replace(configured); shell != configured {
+		services.SettingsManager().ApplyOverrides(coding.Settings{ShellPath: shell})
+	}
+	return nil
 }
 
 func createSession(deps Deps, services *coding.AgentSessionServices, opts OpenOptions) (*coding.Session, error) {

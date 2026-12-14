@@ -82,11 +82,11 @@ func extensionNames(extensions []extension.InlineExtension) []string {
 func TestScheduledSessionsHaveNoAutomationTools(t *testing.T) {
 	var automations automationtool.Backend = (*automation.Service)(nil)
 	agent := &Agent{opts: Options{AgentDir: t.TempDir(), Tools: Tools{Automations: automations}}}
-	names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1"}))
+	names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1"}, nil))
 	if !slices.Contains(names, "automation") || slices.Contains(names, "automation-guard") {
 		t.Fatalf("a user's session has %v", names)
 	}
-	names = extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1", Scheduled: true}))
+	names = extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1", Scheduled: true}, nil))
 	if slices.Contains(names, "automation") || !slices.Contains(names, "automation-guard") {
 		t.Fatalf("a scheduled session has %v", names)
 	}

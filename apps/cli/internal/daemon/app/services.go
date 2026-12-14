@@ -90,7 +90,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		TokenUsage:   newTokenUsage(cfg, st, s, lc),
 		Browser:      browser.NewService(),
 		ComputerUse:  newComputerUse(cfg, st),
-		Sandbox:      newSandbox(in, st, lc),
+		Sandbox:      newSandbox(cfg, in, st, lc),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
 	svc.Skills = skillstore.New(cfg.AgentHome, "")

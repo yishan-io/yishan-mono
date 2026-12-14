@@ -52,7 +52,7 @@ func (s *Service) reopenScheduled(ctx context.Context, req AgentSessionOpenSched
 	}
 	opened, err := s.deps.Agent.Open(ctx, session.OpenOptions{
 		SessionID: req.SessionID, CWD: req.CWD, Scheduled: true,
-		Scope: scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID},
+		Scope: scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID, WorkspacePath: ws.Path},
 	})
 	if err != nil {
 		return nil, toRPCError(err)

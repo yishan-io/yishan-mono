@@ -830,8 +830,8 @@
     },
     "sandbox": {
       "title": "Write Limits",
-      "description": "Where Claude Code may write in chats and automations. This protects against mistakes; it is not a security boundary.",
-      "keywords": "sandbox write folder protect block record Claude Code",
+      "description": "Where Claude Code and the Yishan agent may write in chats and automations. This protects against mistakes; it is not a security boundary.",
+      "keywords": "sandbox write folder protect block record Claude Code Yishan agent",
       "unsupported": "Write limits need macOS.",
       "project": "Project (empty: all projects)",
       "mode": {
@@ -843,12 +843,12 @@
           "enforce": "Block"
         },
         "descriptions": {
-          "off": "Claude Code can write anywhere you can.",
+          "off": "Agents can write anywhere you can.",
           "record": "Nothing is blocked. The writes are listed below.",
-          "enforce": "Claude Code can only write the workspace, caches and the folders below."
+          "enforce": "Agents can only write the workspace, caches and the folders below."
         }
       },
-      "nestedWarning": "Programs that bring their own sandbox do not start from Claude Code in this mode: Electron apps, Chromium without --no-sandbox, and swift build. Claude Code's own sandbox cannot run at the same time: blocking turns it off for Yishan's chats and runs, and recording is skipped while it is on. A change applies to new chats, and to an open chat after you close and reopen it.",
+      "nestedWarning": "Programs that bring their own sandbox do not start from an agent in this mode: Electron apps, Chromium without --no-sandbox, and swift build. The Yishan agent's MCP servers are not limited. Claude Code's own sandbox cannot run at the same time: blocking turns it off for Yishan's chats and runs, and recording is skipped while it is on. A change applies to the Yishan agent's next command or file edit. For Claude Code it applies to new chats, and to an open chat after you close and reopen it.",
       "folders": {
         "title": "Allowed folders",
         "description": "Besides the workspace, the project's context folder and Git data, temporary folders and caches.",

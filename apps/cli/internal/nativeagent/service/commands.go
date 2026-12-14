@@ -43,7 +43,7 @@ func (s *Service) Start(
 	port := newUIPort(events)
 	opts := session.OpenOptions{
 		SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port,
-		Scope:          scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID},
+		Scope:          scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID, WorkspacePath: ws.Path},
 		SelfExtensions: s.runner.Extensions,
 	}
 	if req.Model != nil {

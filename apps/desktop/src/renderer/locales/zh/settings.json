@@ -830,8 +830,8 @@
     },
     "sandbox": {
       "title": "写入限制",
-      "description": "Claude Code 在聊天和自动化里可以写哪些位置。用来防止误操作，不是安全隔离。",
-      "keywords": "沙箱 sandbox 写入 文件夹 保护 拦截 记录 Claude Code",
+      "description": "Claude Code 和 Yishan agent 在聊天和自动化里可以写哪些位置。用来防止误操作，不是安全隔离。",
+      "keywords": "沙箱 sandbox 写入 文件夹 保护 拦截 记录 Claude Code Yishan agent",
       "unsupported": "写入限制只支持 macOS。",
       "project": "项目（留空表示所有项目）",
       "mode": {
@@ -843,12 +843,12 @@
           "enforce": "拦截"
         },
         "descriptions": {
-          "off": "Claude Code 可以写你能写的任何位置。",
+          "off": "Agent 可以写你能写的任何位置。",
           "record": "不拦截，写入会列在下面。",
-          "enforce": "Claude Code 只能写工作区、缓存和下面的文件夹。"
+          "enforce": "Agent 只能写工作区、缓存和下面的文件夹。"
         }
       },
-      "nestedWarning": "在这个模式下，Claude Code 不能启动自带沙箱的程序：Electron 应用、没有 --no-sandbox 的 Chromium，以及 swift build。Claude Code 自带的沙箱也不能同时使用：拦截时会在 Yishan 的聊天和运行里关闭它；它开启时不会记录写入。修改对新聊天生效；已打开的聊天要关掉再打开。",
+      "nestedWarning": "在这个模式下，agent 不能启动自带沙箱的程序：Electron 应用、没有 --no-sandbox 的 Chromium，以及 swift build。Yishan agent 的 MCP 服务不受限制。Claude Code 自带的沙箱也不能同时使用：拦截时会在 Yishan 的聊天和运行里关闭它；它开启时不会记录写入。修改对 Yishan agent 的下一条命令或下一次文件修改生效；对 Claude Code 的新聊天生效，已打开的聊天要关掉再打开。",
       "folders": {
         "title": "允许的文件夹",
         "description": "除此之外，工作区、项目的上下文文件夹、Git 数据、临时文件夹和缓存始终可以写。",
