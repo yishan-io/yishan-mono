@@ -20,7 +20,7 @@ import { SandboxWriteList } from "./SandboxWriteList";
 /** Stands for "as for all projects" in the mode menu, which needs a non-empty value. */
 const INHERIT = "inherit";
 
-/** The Write limits page: where Claude Code may write, for all projects or one, and what it wrote elsewhere. */
+/** The Write limits page: where agents may write, for all projects or one, and what they wrote elsewhere. */
 export function SandboxSettingsView() {
   const { t } = useTranslation();
   const [projectId, setProjectId] = useState<string | null>(null);

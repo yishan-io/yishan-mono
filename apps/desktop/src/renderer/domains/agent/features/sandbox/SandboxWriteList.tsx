@@ -18,7 +18,7 @@ import { allowSandboxFolder, clearSandboxWrites } from "../../mutations/sandboxM
 import { isFolderAllowed, sandboxPreference } from "../../queries/sandboxPreference";
 import { sandboxQueries } from "../../queries/sandboxQueries";
 
-/** What Claude Code wrote, or tried to write, outside the allowed folders; the latest first. */
+/** What agents wrote, or tried to write, outside the allowed folders; the latest first. */
 export function SandboxWriteList({ projectId }: { projectId: string | null }) {
   const { t } = useTranslation();
   const {

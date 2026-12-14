@@ -18,7 +18,7 @@ type Props = {
   inherited: string[];
 };
 
-/** The folders Claude Code may write besides its workspace. */
+/** The folders agents may write besides their workspace. */
 export function AllowedFolders({ projectId, folders, inherited }: Props) {
   const { t } = useTranslation();
 
