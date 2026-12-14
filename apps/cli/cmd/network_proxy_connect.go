@@ -16,6 +16,9 @@ func newNetworkProxyConnectCommand() *cobra.Command {
 		Hidden: true,
 		Short:  "Connect SSH through Yishan's network proxy",
 		Args:   cobra.ExactArgs(2),
+		// ssh shows what this prints to the agent: the logged error is enough.
+		SilenceUsage:  true,
+		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return netproxy.Connect(
 				cmd.Context(),
