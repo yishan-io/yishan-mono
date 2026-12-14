@@ -2,6 +2,7 @@ package sandbox
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -14,6 +15,17 @@ type profile struct {
 	allow, allowPrefixes []string
 	// deny are folders inside the allowed ones that may not be written.
 	deny []string
+}
+
+// allows reports whether the rules let a process write path, whose symlinks
+// are resolved. It decides as the rules of args do.
+func (p profile) allows(path string) bool {
+	isCovered := func(dir string) bool { return covers(dir, path) }
+	if slices.ContainsFunc(p.deny, isCovered) {
+		return false
+	}
+	return strings.HasPrefix(path, "/dev/") || slices.ContainsFunc(p.allow, isCovered) ||
+		slices.ContainsFunc(p.allowPrefixes, func(prefix string) bool { return strings.HasPrefix(path, prefix) })
 }
 
 // args returns the sandbox-exec arguments that apply the profile. Paths go in

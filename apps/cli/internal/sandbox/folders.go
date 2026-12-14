@@ -75,22 +75,56 @@ func isWithin(path, dir string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
 }
 
+// covers reports whether the file or folder at path is dir or inside it. It
+// also compares the folders themselves, as macOS ignores case in names.
+func covers(dir, path string) bool {
+	if isWithin(path, dir) {
+		return true
+	}
+	folder, err := os.Stat(dir)
+	if err != nil {
+		return false
+	}
+	for parent := path; ; parent = filepath.Dir(parent) {
+		if info, err := os.Stat(parent); err == nil && os.SameFile(info, folder) {
+			return true
+		}
+		if parent == filepath.Dir(parent) {
+			return false
+		}
+	}
+}
+
+// maxLinks bounds the links to missing files that realPath follows.
+const maxLinks = 40
+
 // realPath resolves the symlinks of path, as the kernel matches real paths.
 // The part that does not exist yet is kept as it is.
-func realPath(path string) (string, error) {
+func realPath(path string) (string, error) { return resolvePath(path, maxLinks) }
+
+func resolvePath(path string, links int) (string, error) {
 	real, err := filepath.EvalSymlinks(path)
 	if err == nil {
 		return real, nil
 	}
 	parent := filepath.Dir(path)
-	if !errors.Is(err, fs.ErrNotExist) || parent == path {
+	if !errors.Is(err, fs.ErrNotExist) || parent == path || links == 0 {
 		return "", fmt.Errorf("resolve %s: %w", path, err)
 	}
-	real, err = realPath(parent)
+	real, err = resolvePath(parent, links)
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(real, filepath.Base(path)), nil
+	real = filepath.Join(real, filepath.Base(path))
+	// Writing to a link whose target is missing creates the target.
+	target, err := os.Readlink(real)
+	if err != nil {
+		return real, nil //nolint:nilerr // not a link
+	}
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(filepath.Dir(real), target)
+	}
+	return resolvePath(target, links-1)
 }
 
 // realPrefixes resolves path prefixes. A prefix that is itself a symlink to a
