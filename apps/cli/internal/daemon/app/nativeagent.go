@@ -26,6 +26,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/session"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 // modelRefreshTimeout bounds the background model catalog refresh at start-up.
@@ -61,7 +62,9 @@ func newNativeAgent(
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
 		tools.PullRequests = agentPullRequests{workspaces: svc.Workspaces}
 	}
-	hooks := agentHooks{tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse)}
+	hooks := agentHooks{
+		tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse), sandbox: svc.Sandbox,
+	}
 	if svc.SubscriptionUsage != nil {
 		hooks.providerObserver = observeCodexUsage(svc.SubscriptionUsage)
 	}
@@ -195,6 +198,7 @@ func composeNativeAgent(
 		SecretSealer:      cipher,
 		BuiltinMCP:        hooks.builtinMCP,
 		ProviderObserver:  hooks.providerObserver,
+		Sandbox:           hooks.sandbox,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)
@@ -291,6 +295,7 @@ type agentHooks struct {
 	// providerObserver observes model responses and stream events; the zero
 	// value observes none.
 	providerObserver providerobserver.Observer
+	sandbox          *sandbox.Service
 }
 
 // builtinMCP is Yishan's own MCP servers for the agent: computer use while it

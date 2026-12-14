@@ -50,7 +50,7 @@ func (a scheduledAgents) run(ctx context.Context, req runagent.Request) (runagen
 	}
 	result, err := native.RunScheduled(ctx, nativeagentsvc.ScheduledRun{
 		SessionID: uuid.NewString(), WorkspaceID: target.ID, CWD: target.LocalPath,
-		Title: scheduledTitlePrefix + req.Name, Prompt: req.Prompt, Model: req.Model,
+		Automation: req.Name, Title: scheduledTitlePrefix + req.Name, Prompt: req.Prompt, Model: req.Model,
 	})
 	return runagent.Output{Output: result.Reply, SessionID: result.SessionID}, err
 }

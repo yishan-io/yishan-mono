@@ -23,6 +23,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
+	"yishan/apps/cli/internal/nativeagent/ext/writelimits"
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
@@ -30,6 +31,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/nativeagent/skills"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 var (
@@ -80,6 +82,8 @@ type Options struct {
 	// ProviderObserver observes model responses and provider stream events;
 	// the zero value observes none.
 	ProviderObserver providerobserver.Observer
+	// Sandbox limits or records where sessions write; nil does neither.
+	Sandbox *sandbox.Service
 }
 
 // Agent is the Yishan agent in this process: the providers and model runtime
@@ -152,19 +156,24 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 	if err := a.reserve(opts.SessionID); err != nil {
 		return nil, err
 	}
+	sc := opts.Scope
+	sc.SessionID, sc.CWD, sc.Scheduled = opts.SessionID, opts.CWD, sc.Scheduled || opts.Scheduled
+	limits := a.openWriteLimits(sc)
 	deps := session.Deps{
 		Models:           a.providers.Runtime(),
 		AgentDir:         a.opts.AgentDir,
 		History:          a.history,
 		Resources:        a.resources,
 		Extensions:       a.opts.Extensions,
-		ScopedExtensions: a.scopedExtensions,
+		ScopedExtensions: func(sc scope.Scope) []extension.InlineExtension { return a.scopedExtensions(sc, limits) },
 		StopGrace:        a.opts.StopGrace,
-		OnStop:           a.release,
+		OnStop:           func(stopped *session.Session) { limits.Close(); a.release(stopped) },
 		DefaultModel:     a.opts.DefaultModel,
+		Shell:            limits.Shell,
 	}
 	opened, err := session.Open(ctx, deps, opts)
 	if err != nil {
+		limits.Close()
 		a.drop(opts.SessionID)
 		return nil, err
 	}
@@ -265,7 +274,7 @@ type Tools struct {
 
 // scopedExtensions builds one session's extensions: its tools, then the
 // caller's own.
-func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
+func (a *Agent) scopedExtensions(sc scope.Scope, limits *sandbox.Session) []extension.InlineExtension {
 	var extensions []extension.InlineExtension
 	if a.opts.Tools.Tasks != nil {
 		extensions = append(extensions, task.Extension(a.opts.Tools.Tasks, sc))
@@ -290,7 +299,8 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
-	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD), webfetch.Extension(),
+	guard := writelimits.New(limits, sc)
+	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD, guard.CheckWrite), webfetch.Extension(),
 		mcpservers.Extension(a.mcp, sc))
 	if !a.opts.ProviderObserver.Empty() {
 		extensions = append(extensions, providerobserver.Extension(a.opts.ProviderObserver))
@@ -298,7 +308,23 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
 	}
-	return extensions
+	// Last, so a call that another extension blocked is not prepared.
+	return append(extensions, guard.Extension())
+}
+
+// openWriteLimits applies the user's write limits to a session working in sc.
+func (a *Agent) openWriteLimits(sc scope.Scope) *sandbox.Session {
+	owner := sandbox.Owner{
+		Kind: sandbox.OwnerChat, SessionID: sc.SessionID, WorkspaceID: sc.WorkspaceID, ProjectID: sc.ProjectID,
+	}
+	if sc.Scheduled {
+		owner.Kind, owner.Title = sandbox.OwnerRun, sc.Automation
+	}
+	workspacePath := sc.WorkspacePath
+	if workspacePath == "" {
+		workspacePath = sc.CWD
+	}
+	return a.opts.Sandbox.OpenSession(owner, workspacePath)
 }
 
 // InstallBuiltinSkills writes the built-in skills into the agent home, where

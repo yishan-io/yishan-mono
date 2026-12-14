@@ -12,6 +12,12 @@ type Scope struct {
 	SessionID   string
 	WorkspaceID string
 	ProjectID   string
+	// WorkspacePath is the workspace's folder, which CWD is in. A subagent
+	// has its parent's, wherever it works. Empty when there is none.
+	WorkspacePath string
+	// Automation names the automation that runs the session and its
+	// subagents; empty for a user's chat.
+	Automation string
 	// RemoteHost marks a session a cloud agent runs for a task: it sees no
 	// user-scope memory.
 	RemoteHost bool

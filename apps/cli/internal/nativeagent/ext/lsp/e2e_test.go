@@ -3,6 +3,7 @@ package lsp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -125,7 +126,8 @@ func TestAllFilesAreOpenedBeforePushPublicationsAreAwaited(t *testing.T) {
 func TestFixPreviewDoesNotWriteAndWriteDoes(t *testing.T) {
 	agentDir, project := workspace(t, "fix", `, "diagnosticsSettleMs": 30`, map[string]string{"a.foo": "one\ntwo\n"})
 	file := filepath.Join(project, "a.foo")
-	result, err := executeFix(context.Background(), agentDir, project, json.RawMessage(`{"path": "a.foo"}`))
+	raw := json.RawMessage(`{"path": "a.foo"}`)
+	result, err := executeFix(context.Background(), agentDir, project, raw, mayWriteAll)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +143,8 @@ func TestFixPreviewDoesNotWriteAndWriteDoes(t *testing.T) {
 	if data, _ := os.ReadFile(file); string(data) != "one\ntwo\n" {
 		t.Fatalf("preview wrote the file: %q", data)
 	}
-	result, err = executeFix(context.Background(), agentDir, project, json.RawMessage(`{"path":"a.foo","write":true}`))
+	raw = json.RawMessage(`{"path":"a.foo","write":true}`)
+	result, err = executeFix(context.Background(), agentDir, project, raw, mayWriteAll)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,5 +170,26 @@ func TestMissingExplicitCommandIsAnErrorWithTheHint(t *testing.T) {
 		"~/.yishan/agent/lsp.json."
 	if err == nil || err.Error() != want {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func mayWriteAll(context.Context, string, string) error { return nil }
+
+func TestFixAsksBeforeItWrites(t *testing.T) {
+	agentDir, project := workspace(t, "fix", `, "diagnosticsSettleMs": 30`, map[string]string{"a.foo": "one\ntwo\n"})
+	file := filepath.Join(project, "a.foo")
+	refused := errors.New("outside the limits")
+	refuse := func(_ context.Context, tool, path string) error {
+		if tool != "lsp_fix" || path != file {
+			t.Errorf("asked for %s to write %s, want lsp_fix and %s", tool, path, file)
+		}
+		return refused
+	}
+	raw := json.RawMessage(`{"path":"a.foo","write":true}`)
+	if _, err := executeFix(t.Context(), agentDir, project, raw, refuse); !errors.Is(err, refused) {
+		t.Errorf("err = %v, want the refusal", err)
+	}
+	if content, _ := os.ReadFile(file); string(content) != "one\ntwo\n" {
+		t.Errorf("the file was written: %q", content)
 	}
 }

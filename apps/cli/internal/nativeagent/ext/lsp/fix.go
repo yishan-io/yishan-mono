@@ -33,6 +33,7 @@ type fixOutcome struct {
 // the text and, when write is set, saves the result.
 func runFix(
 	ctx context.Context, server resolvedServer, root string, params fixParams, timeout time.Duration,
+	mayWrite WriteCheck,
 ) (string, fixDetails, error) {
 	file, err := resolveSingleFile(server, root, params.Path)
 	if err != nil {
@@ -58,6 +59,9 @@ func runFix(
 	}
 	changed := outcome.text != string(text)
 	if params.Write && changed {
+		if err := mayWrite(ctx, "lsp_fix", file); err != nil {
+			return "", fixDetails{}, err
+		}
 		if err := os.WriteFile(file, []byte(outcome.text), 0o644); err != nil {
 			return "", fixDetails{}, fmt.Errorf("write %s: %w", file, err)
 		}
