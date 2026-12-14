@@ -903,8 +903,8 @@
         "empty": "没有域名。"
       },
       "reached": {
-        "title": "连接过的域名",
-        "description": "保留 30 天。",
+        "title": "连接过和被拦截的域名",
+        "description": "按聊天或运行分别列出，保留 30 天。",
         "empty": "还没有域名。",
         "reached": "已连接",
         "allow": "允许此域名",

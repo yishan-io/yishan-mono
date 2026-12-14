@@ -19,8 +19,10 @@ export function BlockedEntry({ message, allowLabel, error, busy, onAllow, onDism
     <Alert
       severity="warning"
       variant="outlined"
+      // A long domain or folder wraps in a narrow pane; the buttons do not.
+      slotProps={{ message: { sx: { minWidth: 0, overflowWrap: "anywhere" } } }}
       action={
-        <Stack direction="row" spacing={0.5}>
+        <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>
           <Button color="inherit" size="small" disabled={busy} onClick={onAllow}>
             {allowLabel}
           </Button>

@@ -903,8 +903,8 @@
         "empty": "No domains."
       },
       "reached": {
-        "title": "Reached domains",
-        "description": "Kept for 30 days.",
+        "title": "Reached and blocked domains",
+        "description": "Listed per chat or run, and kept for 30 days.",
         "empty": "No domains yet.",
         "reached": "Reached",
         "allow": "Allow domain",
