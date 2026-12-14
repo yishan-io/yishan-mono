@@ -7,10 +7,6 @@ import (
 	"runtime"
 )
 
-// DisableOwnSandboxArgs turn Claude Code's own sandbox off for one process,
-// without touching the user's files.
-var DisableOwnSandboxArgs = []string{"--settings", `{"sandbox":{"enabled":false}}`}
-
 // OwnSandboxEnabled reports whether Claude Code's own sandbox is on for a
 // process in root: the first settings file that says so decides, in Claude
 // Code's order. A file that cannot be read says nothing, as for Claude Code.

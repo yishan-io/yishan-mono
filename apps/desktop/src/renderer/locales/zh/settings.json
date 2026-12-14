@@ -848,7 +848,7 @@
           "enforce": "Claude Code 只能写工作区、缓存和下面的文件夹。"
         }
       },
-      "nestedWarning": "在这个模式下，Claude Code 不能启动自带沙箱的程序：Electron 应用、没有 --no-sandbox 的 Chromium，以及 swift build。Claude Code 自带的沙箱也不能同时使用：拦截时会在 Yishan 的聊天和运行里关闭它；它开启时不会记录写入。修改后，下次启动 Claude Code 时生效。",
+      "nestedWarning": "在这个模式下，Claude Code 不能启动自带沙箱的程序：Electron 应用、没有 --no-sandbox 的 Chromium，以及 swift build。Claude Code 自带的沙箱也不能同时使用：拦截时会在 Yishan 的聊天和运行里关闭它；它开启时不会记录写入。修改对新聊天生效；已打开的聊天要关掉再打开。",
       "folders": {
         "title": "允许的文件夹",
         "description": "除此之外，工作区、项目的上下文文件夹、Git 数据、临时文件夹和缓存始终可以写。",

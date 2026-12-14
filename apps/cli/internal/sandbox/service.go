@@ -72,16 +72,12 @@ type Launch struct {
 	ProgramName string
 	// Folders and Prefixes are what the program itself needs to write.
 	Folders, Prefixes []string
-	OwnSandbox        OwnSandbox
-}
-
-// OwnSandbox describes a sandbox the program brings along. macOS cannot run
-// one sandbox inside another.
-type OwnSandbox struct {
-	// Enabled is whether the user turned it on.
-	Enabled bool
-	// DisableArgs turn it off for one process.
-	DisableArgs []string
+	// OwnSandbox is whether the user turned on a sandbox the program brings
+	// along. macOS cannot run one sandbox inside another.
+	OwnSandbox bool
+	// RecordArgs and EnforceArgs are added in that mode. They turn the
+	// program's own sandbox off; EnforceArgs also tell it about the limits.
+	RecordArgs, EnforceArgs []string
 }
 
 // Command is what to start for a Launch.
@@ -117,7 +113,7 @@ func (s *Service) Prepare(ctx context.Context, launch Launch) (Command, error) {
 	case ModeEnforce:
 		return s.wrap(ctx, launch, policy.write)
 	case ModeRecord:
-		if launch.OwnSandbox.Enabled {
+		if launch.OwnSandbox {
 			plain.Notice = "Writes outside the workspace are not recorded: the agent's own sandbox is on, " +
 				"and macOS cannot run both."
 			return plain, nil
@@ -148,10 +144,12 @@ func (s *Service) wrap(ctx context.Context, launch Launch, policy writePolicy) (
 		return Command{}, err
 	}
 	release := s.recorder.track(ctx, rules.tag, launch)
+	modeArgs := launch.RecordArgs
+	if policy.mode == ModeEnforce {
+		modeArgs = launch.EnforceArgs
+	}
 	command := append(append(args, launch.Binary), launch.Args...)
-	return Command{
-		Binary: sandboxExec, Args: append(command, launch.OwnSandbox.DisableArgs...), release: release,
-	}, nil
+	return Command{Binary: sandboxExec, Args: append(command, modeArgs...), release: release}, nil
 }
 
 func (s *Service) profile(ctx context.Context, launch Launch, policy writePolicy) (profile, error) {

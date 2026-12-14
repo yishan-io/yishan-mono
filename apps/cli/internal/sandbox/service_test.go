@@ -153,16 +153,18 @@ func TestPrepare_PassesExitCodeAndProcess(t *testing.T) {
 	}
 }
 
-func testLaunch(own OwnSandbox) Launch {
-	return Launch{WorkspacePath: "/nowhere", Binary: "/bin/agent", Args: []string{"-p", "x"}, OwnSandbox: own}
+func testLaunch(ownSandbox bool) Launch {
+	return Launch{
+		WorkspacePath: "/nowhere", Binary: "/bin/agent", Args: []string{"-p", "x"}, OwnSandbox: ownSandbox,
+		RecordArgs: []string{"--recorded"}, EnforceArgs: []string{"--limited"},
+	}
 }
 
 func TestPrepare_OffStartsThePlainCommand(t *testing.T) {
-	own := OwnSandbox{Enabled: true, DisableArgs: []string{"--no-sandbox"}}
 	for name, service := range map[string]*Service{
 		"off": newTestService(`{"write":{"mode":"off"}}`), "unset": newTestService(""), "no service": nil,
 	} {
-		command, err := service.Prepare(t.Context(), testLaunch(own))
+		command, err := service.Prepare(t.Context(), testLaunch(true))
 		if err != nil || command.Binary != "/bin/agent" || !slices.Equal(command.Args, []string{"-p", "x"}) ||
 			command.Notice != "" {
 			t.Errorf("%s: got %+v, %v, want the command as it is", name, command, err)
@@ -171,18 +173,17 @@ func TestPrepare_OffStartsThePlainCommand(t *testing.T) {
 }
 
 func TestPrepare_OwnSandbox(t *testing.T) {
-	own := OwnSandbox{Enabled: true, DisableArgs: []string{"--no-own-sandbox"}}
-	command, err := newTestService(`{"write":{"mode":"record"}}`).Prepare(t.Context(), testLaunch(own))
+	command, err := newTestService(`{"write":{"mode":"record"}}`).Prepare(t.Context(), testLaunch(true))
 	if err != nil || command.Binary != "/bin/agent" || command.Notice == "" {
 		t.Fatalf("record: got %+v, %v, want the plain command and a notice", command, err)
 	}
 	needsSandbox(t)
-	launch := testLaunch(own)
+	launch := testLaunch(true)
 	launch.WorkspacePath = t.TempDir()
 	command, err = newTestService(`{"write":{"mode":"enforce"}}`).Prepare(t.Context(), launch)
 	if err != nil || command.Binary != sandboxExec ||
-		!slices.Equal(command.Args[len(command.Args)-4:], []string{"/bin/agent", "-p", "x", "--no-own-sandbox"}) {
-		t.Fatalf("enforce: got %+v, %v, want the agent's own sandbox turned off", command, err)
+		!slices.Equal(command.Args[len(command.Args)-4:], []string{"/bin/agent", "-p", "x", "--limited"}) {
+		t.Fatalf("enforce: got %+v, %v, want the sandbox and its arguments", command, err)
 	}
 }
 
@@ -191,7 +192,7 @@ func TestPrepare_WhenTheSandboxCannotStart(t *testing.T) {
 	prepare := func(mode string) (Command, error) {
 		service := newTestService(`{"write":{"mode":"` + mode + `"}}`)
 		service.deps.HooksDir = func(context.Context, string) (string, error) { return "", errors.New("git is broken") }
-		launch := testLaunch(OwnSandbox{})
+		launch := testLaunch(false)
 		launch.WorkspacePath = c.worktree
 		return service.Prepare(t.Context(), launch)
 	}

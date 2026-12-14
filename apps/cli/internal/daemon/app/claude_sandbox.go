@@ -44,16 +44,18 @@ func (c claudeSandbox) prepare(ctx context.Context, binary string, args []string
 	if custom := shellenv.ValueOrDefault(c.env, "CLAUDE_CONFIG_DIR", ""); custom != "" {
 		configDir, globalConfig = custom, filepath.Join(custom, ".claude.json")
 	}
+	enforceArgs, err := claudesettings.WriteLimitsArgs()
+	if err != nil {
+		return sandbox.Command{}, err
+	}
 	return c.service.Prepare(ctx, sandbox.Launch{
 		Owner: c.owner, WorkspacePath: c.workspacePath, Binary: binary, Args: args, ProgramName: "claude",
 		// Sessions and settings, and the updates Claude Code installs itself.
 		Folders: []string{
 			configDir, filepath.Join(home, ".local/share/claude"), filepath.Join(home, ".local/state/claude"),
 		},
-		Prefixes: []string{globalConfig}, // also its lock, backup and temporary files
-		OwnSandbox: sandbox.OwnSandbox{
-			Enabled:     claudesettings.OwnSandboxEnabled(configDir, c.workspacePath),
-			DisableArgs: claudesettings.DisableOwnSandboxArgs,
-		},
+		Prefixes:   []string{globalConfig}, // also its lock, backup and temporary files
+		OwnSandbox: claudesettings.OwnSandboxEnabled(configDir, c.workspacePath),
+		RecordArgs: claudesettings.DisableOwnSandboxArgs, EnforceArgs: enforceArgs,
 	})
 }

@@ -848,7 +848,7 @@
           "enforce": "Claude Code can only write the workspace, caches and the folders below."
         }
       },
-      "nestedWarning": "Programs that bring their own sandbox do not start from Claude Code in this mode: Electron apps, Chromium without --no-sandbox, and swift build. Claude Code's own sandbox cannot run at the same time: blocking turns it off for Yishan's chats and runs, and recording is skipped while it is on. A change applies when Claude Code starts next.",
+      "nestedWarning": "Programs that bring their own sandbox do not start from Claude Code in this mode: Electron apps, Chromium without --no-sandbox, and swift build. Claude Code's own sandbox cannot run at the same time: blocking turns it off for Yishan's chats and runs, and recording is skipped while it is on. A change applies to new chats, and to an open chat after you close and reopen it.",
       "folders": {
         "title": "Allowed folders",
         "description": "Besides the workspace, the project's context folder and Git data, temporary folders and caches.",
