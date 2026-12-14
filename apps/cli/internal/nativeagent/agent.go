@@ -159,7 +159,7 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 	}
 	sc := opts.Scope
 	sc.SessionID, sc.CWD, sc.Scheduled = opts.SessionID, opts.CWD, sc.Scheduled || opts.Scheduled
-	limits := a.openLimits(sc)
+	limits := a.openLimits(sc, opts.Child)
 	deps := session.Deps{
 		Models:           a.providers.Runtime(),
 		AgentDir:         a.opts.AgentDir,
@@ -317,10 +317,14 @@ func (a *Agent) scopedExtensions(sc scope.Scope, limits *sandbox.Session) []exte
 	return append(extensions, guard.Extension())
 }
 
-// openLimits applies the user's write and network limits to a session working in sc.
-func (a *Agent) openLimits(sc scope.Scope) *sandbox.Session {
+// openLimits applies the user's write and network limits to a session working
+// in sc. What a subagent does is listed, and shown, in its parent's chat.
+func (a *Agent) openLimits(sc scope.Scope, child *session.Child) *sandbox.Session {
 	owner := sandbox.Owner{
 		Kind: sandbox.OwnerChat, SessionID: sc.SessionID, WorkspaceID: sc.WorkspaceID, ProjectID: sc.ProjectID,
+	}
+	if child != nil {
+		owner.SessionID = child.ParentID
 	}
 	if sc.Scheduled {
 		owner.Kind, owner.Title = sandbox.OwnerRun, sc.Automation

@@ -11,6 +11,9 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/nativeagent/delegation"
+	"yishan/apps/cli/internal/nativeagent/role"
+	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/sandbox"
 )
 
@@ -141,5 +144,25 @@ func TestNetworkLimits_WhenTheProxyCannotStart(t *testing.T) {
 				t.Errorf("result = %q, want the command run = %v and %q", got, wantRun, want)
 			}
 		})
+	}
+}
+
+func TestNetworkLimits_ASubagentsDomainsShowInItsParentsChat(t *testing.T) {
+	l := newNetworkLimited(t, `{"network":{"mode":"enforce"}}`)
+	worker := role.Role{Name: "worker", Prompt: "Work.", Tools: []string{"bash"}, Access: role.AccessWrite}
+	runner := delegation.NewRunner(delegation.Deps{
+		Sessions: delegation.AgentOpener{Agent: l.agent}, Roles: oneRole{worker},
+	})
+	t.Cleanup(runner.Shutdown)
+	model := l.fauxModel(t, callTool("Agent", map[string]any{"agent": "worker", "prompt": "fetch"}),
+		bash("curl -s http://docs.test"), reply("child ok"), reply("ok"))
+	parent, err := l.agent.Open(t.Context(), session.OpenOptions{
+		SessionID: "parent", CWD: l.workspace(t, "parent"), Model: model, SelfExtensions: runner.Extensions,
+	})
+	mustNoErr(t, err)
+	promptAndWait(t, parent, "go")
+	listing, err := l.agent.opts.Sandbox.ListDomains(t.Context(), sandbox.ListDomainsParams{})
+	if mustNoErr(t, err); len(listing.Domains) != 1 || listing.Domains[0].SessionID != "parent" {
+		t.Errorf("listed %+v, want the domain in the parent's chat", listing.Domains)
 	}
 }
