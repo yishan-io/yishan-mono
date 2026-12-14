@@ -29,6 +29,7 @@ export { AgentChatWidthSettingsView } from "./features/agent-chat-width/AgentCha
 export { ClaudeOpenInSettingsView } from "./features/claude-settings/ClaudeOpenInSettingsView";
 export { AgentsSettingsView } from "./features/customize/AgentsSettingsView";
 export { ComputerUseSettingsView } from "./features/customize/ComputerUseSettingsView";
+export { SandboxSettingsView } from "./features/sandbox/SandboxSettingsView";
 export { McpSettingsView } from "./features/customize/McpSettingsView";
 export { SkillsSettingsView } from "./features/customize/SkillsSettingsView";
 export { MemorySettingsView } from "./features/agent-memory/MemorySettingsView";

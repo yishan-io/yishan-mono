@@ -23,6 +23,7 @@
       "skills": "Skills",
       "subagents": "Subagents",
       "computerUse": "Computer Use",
+      "sandbox": "Write Limits",
       "mcp": "MCP Servers",
       "memory": "Memory",
       "agentCli": "Agent CLIs",
@@ -825,6 +826,52 @@
       "templates": {
         "title": "Task Templates",
         "description": "Create and edit the Markdown templates new Local Tasks start from, and pick the one agents use."
+      }
+    },
+    "sandbox": {
+      "title": "Write Limits",
+      "description": "Where Claude Code may write in chats and automations. This protects against mistakes; it is not a security boundary.",
+      "keywords": "sandbox write folder protect block record Claude Code",
+      "unsupported": "Write limits need macOS.",
+      "project": "Project (empty: all projects)",
+      "mode": {
+        "label": "Writes outside the workspace",
+        "inherit": "As for all projects ({{mode}})",
+        "options": {
+          "off": "Allow",
+          "record": "Allow and record",
+          "enforce": "Block"
+        },
+        "descriptions": {
+          "off": "Claude Code can write anywhere you can.",
+          "record": "Nothing is blocked. The writes are listed below.",
+          "enforce": "Claude Code can only write the workspace, caches and the folders below."
+        }
+      },
+      "nestedWarning": "Programs that bring their own sandbox do not start from Claude Code in this mode: Electron apps, Chromium without --no-sandbox, and swift build. Claude Code's own sandbox cannot run at the same time: blocking turns it off for Yishan's chats and runs, and recording is skipped while it is on. A change applies to new chats, and to an open chat after you close and reopen it.",
+      "folders": {
+        "title": "Allowed folders",
+        "description": "Besides the workspace, the project's context folder and Git data, temporary folders and caches.",
+        "add": "Add folder",
+        "remove": "Remove folder",
+        "empty": "No extra folders.",
+        "inherited": "All projects"
+      },
+      "writes": {
+        "title": "Writes outside",
+        "description": "Kept for 30 days. macOS does not report every write, so the list can miss some, mostly blocked ones. Blocking itself does not depend on the list.",
+        "empty": "No writes outside the allowed folders.",
+        "clear": "Clear",
+        "blocked": "Blocked",
+        "recorded": "Recorded",
+        "allow": "Allow folder",
+        "allowed": "Allowed",
+        "allowHint": "Allow {{folder}} for this project",
+        "count_one": "{{count}} write",
+        "count_other": "{{count}} writes",
+        "run": "Automation: {{name}}",
+        "chat": "Chat in {{workspace}}",
+        "closedChat": "Chat in a closed workspace"
       }
     },
     "renderError": "Something went wrong while rendering {{section}}.",

@@ -13,6 +13,7 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/nativeagent/ui"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 const (
@@ -40,6 +41,9 @@ type Options struct {
 	Env    []string
 	// ExtraArgs go after the stream-json flags (for example --add-dir).
 	ExtraArgs []string
+	// Prepare wraps the command of each process start in the sandbox the
+	// user chose; nil starts Binary as it is.
+	Prepare func(ctx context.Context, binary string, args []string) (sandbox.Command, error)
 	// Transcript returns the session's transcript file, "" while none exists.
 	Transcript func() (string, error)
 	// IdleTimeout; zero means DefaultIdleTimeout.
@@ -98,6 +102,8 @@ type Session struct {
 	chosenModel, chosenEffort string
 	// sideQuestions counts the side questions waiting for their answer.
 	sideQuestions int
+	// sandboxNotice is the last notice of Prepare, so it is shown once.
+	sandboxNotice string
 }
 
 // Open starts the session's process and completes the handshake, so a

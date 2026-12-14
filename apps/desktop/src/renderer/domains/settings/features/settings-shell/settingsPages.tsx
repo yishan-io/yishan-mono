@@ -22,5 +22,6 @@ export { CLISettingsView } from "../cli/CLISettingsView";
 export { SkillsSettingsView } from "@renderer/domains/agent";
 export { AgentsSettingsView as SubagentsSettingsView } from "@renderer/domains/agent";
 export { ComputerUseSettingsView } from "@renderer/domains/agent";
+export { SandboxSettingsView } from "@renderer/domains/agent";
 export { McpSettingsView } from "@renderer/domains/agent";
 export { MemorySettingsView } from "@renderer/domains/agent";

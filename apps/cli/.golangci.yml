@@ -278,6 +278,24 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/agent/sidequestion/store
               desc: Inject side question storage from daemon.
+        sandbox-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/sandbox/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/sandbox/store
+              desc: Inject sandbox storage from daemon.
+        # The sandbox serves every agent, so it knows none of them.
+        agent-sandbox:
+          list-mode: lax
+          files: ['**/internal/sandbox/**/*.go', '!$test']
+          allow:
+            - yishan/apps/cli/internal/apperror$
+            - yishan/apps/cli/internal/git$
+            - yishan/apps/cli/internal/preferences$
+            - yishan/apps/cli/internal/rpc$
+            - yishan/apps/cli/internal/sandbox$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Pass what an agent needs in sandbox.Launch; the sandbox stays independent of agents.
         nativeagent-ownership:
           files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/nativeagent/**']
           deny:

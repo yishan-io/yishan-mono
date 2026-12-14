@@ -1,6 +1,7 @@
 package git
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -165,4 +166,18 @@ func readCommonDir(gitDir string) string {
 		commonDir = filepath.Join(gitDir, commonDir)
 	}
 	return filepath.Clean(commonDir)
+}
+
+// HooksDir returns the folder Git runs root's hooks from: core.hooksPath when
+// it is set, else the hooks folder of the shared Git directory.
+func (c *Client) HooksDir(ctx context.Context, root string) (string, error) {
+	out, err := c.runReadCommand(ctx, root, "", false, "rev-parse", "--git-path", "hooks")
+	if err != nil {
+		return "", err
+	}
+	dir := strings.TrimSuffix(out, "\n")
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(root, dir)
+	}
+	return dir, nil
 }

@@ -27,8 +27,9 @@ type localHub struct {
 func newEventHub(cfg Config, in infra, st stores, svc *services) (localHub, error) {
 	agents := scheduledAgents{
 		// The rule's timeout reaches the runner as ctx's deadline.
-		cli: agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true},
-		st:  st, nodeID: cfg.NodeID, native: func() *nativeagentsvc.Service { return svc.NativeAgent },
+		cli:     agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true},
+		sandbox: svc.Sandbox,
+		st:      st, nodeID: cfg.NodeID, native: func() *nativeagentsvc.Service { return svc.NativeAgent },
 	}
 	changed := publishAutomationChange(in.Events)
 	hub := eventhub.New(eventhub.Deps{

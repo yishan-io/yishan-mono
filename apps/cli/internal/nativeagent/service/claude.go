@@ -17,9 +17,11 @@ type ClaudeLaunch struct {
 	SessionID   string
 	CWD         string
 	WorkspaceID string
-	ProjectID   string
-	TabID       string
-	PaneID      string
+	// WorkspacePath is the workspace's folder, which CWD is in.
+	WorkspacePath string
+	ProjectID     string
+	TabID         string
+	PaneID        string
 	// UI asks the user to approve Claude's tool calls and answer its questions.
 	UI ui.Port
 }
@@ -54,7 +56,7 @@ func (s *Service) startClaude(
 	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
 	port := newUIPort(events)
 	claude, err := s.deps.Claude(ctx, ClaudeLaunch{
-		SessionID: req.SessionID, CWD: req.CWD, WorkspaceID: ws.ID, ProjectID: ws.ProjectID,
+		SessionID: req.SessionID, CWD: req.CWD, WorkspaceID: ws.ID, WorkspacePath: ws.Path, ProjectID: ws.ProjectID,
 		TabID: req.TabID, PaneID: req.PaneID, UI: port,
 	})
 	if err != nil {

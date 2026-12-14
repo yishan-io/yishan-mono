@@ -12,6 +12,7 @@ import (
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
 	projectstore "yishan/apps/cli/internal/project/store"
+	sandboxstore "yishan/apps/cli/internal/sandbox/store"
 	tokenusagestore "yishan/apps/cli/internal/tokenusage/store"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
@@ -38,6 +39,8 @@ type stores struct {
 	AgentCredentials *credentialstore.Credentials
 	// SideQuestions holds the questions asked beside agent chats.
 	SideQuestions *sidequestionstore.SideQuestions
+	// SandboxWrites holds the writes the agent sandbox recorded.
+	SandboxWrites *sandboxstore.Writes
 }
 
 // newStores builds the stores over the account database.
@@ -56,5 +59,6 @@ func newStores(database *sql.DB) stores {
 		Analytics:        analyticsstore.NewAnalytics(database),
 		AgentCredentials: credentialstore.NewCredentials(database),
 		SideQuestions:    sidequestionstore.NewSideQuestions(database),
+		SandboxWrites:    sandboxstore.NewWrites(database),
 	}
 }

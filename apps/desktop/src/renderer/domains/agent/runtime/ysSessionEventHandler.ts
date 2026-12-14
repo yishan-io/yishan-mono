@@ -1,3 +1,4 @@
+import { showToast } from "@renderer/toast/toastStore";
 import type { AgentSessionEvent } from "@yishan-io/core/daemon";
 import { PER_MESSAGE_UTF8_BYTES, truncateUtf8Bytes } from "../chat/inboundMessage";
 import { parseToolExecution } from "../chat/toolExecution";
@@ -98,6 +99,12 @@ function applyStateEvent(tabId: string, event: AgentSessionEvent, effects: YsSes
         store.clearPendingUiRequest(tabId);
         store.clearPendingUiAutoResponse(tabId);
       }
+      return;
+    case "ui_notify":
+      // Claude Code's are from the daemon, such as a sandbox it could not start; the Yishan agent's come from
+      // its extensions and are not shown.
+      if (agentSessionStore.getState().sessions[tabId]?.agent === "claude" && event.level !== "info")
+        showToast({ severity: event.level, message: event.message });
       return;
     case "model_changed":
       store.setCurrentModel(tabId, toAgentModel(event.model));
