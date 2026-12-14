@@ -24,6 +24,7 @@
       "subagents": "子代理",
       "computerUse": "电脑操作",
       "sandbox": "写入限制",
+      "networkLimits": "网络限制",
       "mcp": "MCP 服务器",
       "memory": "记忆",
       "agentCli": "智能体 CLI",
@@ -872,6 +873,43 @@
         "run": "自动化：{{name}}",
         "chat": "{{workspace}} 中的聊天",
         "closedChat": "已关闭工作区中的聊天"
+      }
+    },
+    "networkLimits": {
+      "title": "网络限制",
+      "description": "Claude Code 和 Yishan agent 在聊天和自动化里可以连接哪些域名。用来防止误操作，不是安全隔离。",
+      "keywords": "网络 network 域名 domain 代理 proxy 联网 保护 拦截 记录 Claude Code Yishan agent",
+      "unsupported": "网络限制只支持 macOS。",
+      "mode": {
+        "label": "连接其他域名",
+        "descriptions": {
+          "off": "Agent 可以连接任何域名。",
+          "record": "不拦截，域名会列在下面。",
+          "enforce": "Agent 只能连接本机和下面的域名。"
+        }
+      },
+      "notes": {
+        "record": "列表不包含忽略代理设置的程序，例如直接运行的 ssh；通过 SSH 使用的 Git 会记录。修改模式后，对 Yishan agent 的下一条命令生效；对 Claude Code 的新聊天或重新打开的聊天生效。",
+        "enforce": "忽略代理设置的程序（例如直接运行的 ssh）完全不能联网，即使域名已允许；通过 SSH 使用的 Git 可以用。自带沙箱的程序不能启动：Electron 应用、没有 --no-sandbox 的 Chromium，以及 swift build。Yishan agent 的 MCP 服务不受限制。Claude Code 自带的沙箱会在 Yishan 的聊天和运行里关闭。修改模式后，对 Yishan agent 的下一条命令生效；对 Claude Code 的新聊天或重新打开的聊天生效。"
+      },
+      "domains": {
+        "title": "允许的域名",
+        "description": "Claude Code 自己需要的域名始终对它允许。修改立即生效。",
+        "add": "添加域名",
+        "submit": "添加",
+        "field": "域名",
+        "help": "example.com 只允许这个域名；*.example.com 允许它下面的所有域名。",
+        "remove": "移除域名",
+        "empty": "没有域名。"
+      },
+      "reached": {
+        "title": "连接过和被拦截的域名",
+        "description": "按聊天或运行分别列出，保留 30 天。",
+        "empty": "还没有域名。",
+        "reached": "已连接",
+        "allow": "允许此域名",
+        "count_one": "{{count}} 次连接",
+        "count_other": "{{count}} 次连接"
       }
     },
     "renderError": "渲染 {{section}} 时出错。",

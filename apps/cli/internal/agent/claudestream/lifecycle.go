@@ -37,7 +37,10 @@ func (s *Session) ensureProcessLocked(ctx context.Context) error {
 		return err
 	}
 	proc, err := startProcess(spawn{
-		Binary: command.Binary, Args: command.Args, Env: sessionEnv(s.opts.Env), CWD: s.opts.CWD,
+		Binary: command.Binary,
+		Args:   command.Args,
+		Env:    append(sessionEnv(s.opts.Env), command.Env...),
+		CWD:    s.opts.CWD,
 	})
 	if err != nil {
 		command.Release()

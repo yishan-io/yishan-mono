@@ -150,6 +150,12 @@
       "continue": "继续",
       "close": "关闭"
     },
+    "blocked": {
+      "domain": "网络限制拦截了 {{domain}}。",
+      "allow": "允许",
+      "allowInProject": "在此项目中允许",
+      "dismiss": "忽略"
+    },
     "attachment": {
       "removeFile": "移除文件附件",
       "removeImage": "移除图片附件",

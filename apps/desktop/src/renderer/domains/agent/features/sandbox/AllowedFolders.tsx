@@ -1,26 +1,19 @@
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
+import { usePreference } from "@renderer/domains/preferences";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { AddButton } from "@renderer/ui/common/AddButton";
-import { EmptyListText } from "@renderer/ui/common/EmptyListText";
-import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
-import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
-import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsEntryList } from "@renderer/ui/settings/SettingsEntryList";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
-import { LuTrash2 } from "react-icons/lu";
-import { allowSandboxFolder, updateSandboxWrites } from "../../mutations/sandboxMutations";
+import { allowSandboxFolder, setSandboxFolders } from "../../mutations/sandboxMutations";
+import { sandboxPreference } from "../../queries/sandboxPreference";
 
-type Props = {
-  projectId: string | null;
-  folders: string[];
-  /** The folders of all projects, which a project also has. */
-  inherited: string[];
-};
-
-/** The folders agents may write besides their workspace. */
-export function AllowedFolders({ projectId, folders, inherited }: Props) {
+/** The folders agents may write besides their workspace, of one project or of all. */
+export function AllowedFolders({ projectId }: { projectId: string | null }) {
   const { t } = useTranslation();
+  const settings = usePreference(sandboxPreference);
+  if (!settings) return null;
+  const folders = (projectId ? settings.projects[projectId]?.write.folders : settings.write.folders) ?? [];
 
   const handleAdd = async () => {
     const folder = await getDesktopHostBridge().window.pickFolder();
@@ -34,42 +27,19 @@ export function AllowedFolders({ projectId, folders, inherited }: Props) {
         description={t("settings.sandbox.folders.description")}
         action={<AddButton label={t("settings.sandbox.folders.add")} onClick={() => void handleAdd()} />}
       />
-      <SettingsCard>
-        {folders.length + inherited.length === 0 ? (
-          <EmptyListText>{t("settings.sandbox.folders.empty")}</EmptyListText>
-        ) : (
-          <SettingsRows>
-            {inherited.map((folder) => (
-              <SettingsControlRow
-                key={`inherited:${folder}`}
-                title={folder}
-                control={
-                  <Typography variant="caption" color="textSecondary">
-                    {t("settings.sandbox.folders.inherited")}
-                  </Typography>
-                }
-              />
-            ))}
-            {folders.map((folder) => (
-              <SettingsControlRow
-                key={folder}
-                title={folder}
-                control={
-                  <TooltipIconButton
-                    size="small"
-                    label={t("settings.sandbox.folders.remove")}
-                    onClick={() =>
-                      void updateSandboxWrites(projectId, { folders: folders.filter((other) => other !== folder) })
-                    }
-                  >
-                    <LuTrash2 size={14} />
-                  </TooltipIconButton>
-                }
-              />
-            ))}
-          </SettingsRows>
-        )}
-      </SettingsCard>
+      <SettingsEntryList
+        entries={folders}
+        inherited={projectId ? settings.write.folders : []}
+        inheritedLabel={t("settings.sandbox.folders.inherited")}
+        emptyText={t("settings.sandbox.folders.empty")}
+        removeLabel={t("settings.sandbox.folders.remove")}
+        onRemove={(folder) =>
+          void setSandboxFolders(
+            projectId,
+            folders.filter((other) => other !== folder),
+          )
+        }
+      />
     </Box>
   );
 }

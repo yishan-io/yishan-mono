@@ -32,9 +32,11 @@ const (
 //go:embed schemas/*.json
 var schemas embed.FS
 
-// Extension registers web_fetch.
-func Extension() extension.InlineExtension {
+// Extension registers web_fetch. permit returns why a host, also one a page
+// redirects to, may not be asked; nil permits every one.
+func Extension(permit func(ctx context.Context, host string) error) extension.InlineExtension {
 	f := newFetcher(isPublic)
+	f.permit = permit
 	return extension.NamedInlineExtension{
 		Name:   "webfetch",
 		Hidden: true,

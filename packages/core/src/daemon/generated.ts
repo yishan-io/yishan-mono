@@ -1723,6 +1723,37 @@ export type ReviewThread = {
   comments: ReviewComment[];
 };
 
+export type SandboxClearDomainsParams = {
+  projectId?: string;
+};
+
+export type SandboxDismissDomainParams = {
+  sessionId: string;
+  domain: string;
+};
+
+export type SandboxDomain = {
+  ownerKind: string;
+  sessionId: string;
+  workspaceId: string;
+  projectId: string;
+  title: string;
+  domain: string;
+  blocked: boolean;
+  dismissed: boolean;
+  count: number;
+  lastAt: string;
+};
+
+export type SandboxListDomainsParams = {
+  projectId?: string;
+  sessionId?: string;
+};
+
+export type SandboxListDomainsResult = {
+  domains: SandboxDomain[];
+};
+
 export type SandboxListWritesParams = {
   projectId?: string;
 };
@@ -2487,7 +2518,10 @@ export type DaemonMethods = {
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
   "project.upgradeToGit": { params: ProjectRefParams; result: ProjectWithWorkspaces };
+  "sandbox.clearDomains": { params: SandboxClearDomainsParams; result: Record<string, never> };
   "sandbox.clearWrites": { params: SandboxListWritesParams; result: Record<string, never> };
+  "sandbox.dismissDomain": { params: SandboxDismissDomainParams; result: Record<string, never> };
+  "sandbox.listDomains": { params: SandboxListDomainsParams; result: SandboxListDomainsResult };
   "sandbox.listWrites": { params: SandboxListWritesParams; result: SandboxListWritesResult };
   "sandbox.status": { params: undefined; result: SandboxStatus };
   "sideQuestion.ask": { params: SideQuestionAskParams; result: SideQuestion };

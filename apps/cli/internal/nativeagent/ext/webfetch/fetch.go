@@ -33,6 +33,7 @@ var ErrUnsupportedContent = errors.New("the response is not text")
 // fetcher reads pages over HTTP, refusing addresses that allow rejects.
 type fetcher struct {
 	client  *http.Client
+	permit  func(ctx context.Context, host string) error // nil permits every host
 	allow   func(net.IP) bool
 	resolve func(ctx context.Context, host string) ([]net.IP, error)
 	proxies map[string]bool

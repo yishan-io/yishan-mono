@@ -65,11 +65,17 @@ var tsNames = map[string]string{
 	// computeruse: computer use status.
 	"yishan/apps/cli/internal/computeruse.Status":      "ComputerUseStatus",
 	"yishan/apps/cli/internal/computeruse.Permissions": "ComputerUsePermissions",
-	// sandbox: where agents may write, and their writes elsewhere.
-	"yishan/apps/cli/internal/sandbox.Status":           "SandboxStatus",
-	"yishan/apps/cli/internal/sandbox.Write":            "SandboxWrite",
-	"yishan/apps/cli/internal/sandbox.ListWritesParams": "SandboxListWritesParams",
-	"yishan/apps/cli/internal/sandbox.ListWritesResult": "SandboxListWritesResult",
+	// sandbox: where agents may write and what they reach, and their writes
+	// and domains.
+	"yishan/apps/cli/internal/sandbox.Status":              "SandboxStatus",
+	"yishan/apps/cli/internal/sandbox.Write":               "SandboxWrite",
+	"yishan/apps/cli/internal/sandbox.ListWritesParams":    "SandboxListWritesParams",
+	"yishan/apps/cli/internal/sandbox.ListWritesResult":    "SandboxListWritesResult",
+	"yishan/apps/cli/internal/sandbox.Domain":              "SandboxDomain",
+	"yishan/apps/cli/internal/sandbox.ListDomainsParams":   "SandboxListDomainsParams",
+	"yishan/apps/cli/internal/sandbox.ListDomainsResult":   "SandboxListDomainsResult",
+	"yishan/apps/cli/internal/sandbox.ClearDomainsParams":  "SandboxClearDomainsParams",
+	"yishan/apps/cli/internal/sandbox.DismissDomainParams": "SandboxDismissDomainParams",
 	// subscriptionusage: Claude and Codex subscription limits, DeepSeek balance.
 	"yishan/apps/cli/internal/subscriptionusage.Snapshot":        "SubscriptionUsageSnapshot",
 	"yishan/apps/cli/internal/subscriptionusage.Window":          "SubscriptionUsageWindow",

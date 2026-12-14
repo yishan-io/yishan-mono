@@ -48,8 +48,8 @@ func isPublic(ip net.IP) bool {
 	return true
 }
 
-// checkURL accepts an http or https URL whose host resolves only to addresses
-// allow accepts.
+// checkURL accepts an http or https URL whose host permit accepts, and
+// resolves only to addresses allow accepts.
 func (f *fetcher) checkURL(ctx context.Context, target *url.URL) error {
 	if target.Scheme != "http" && target.Scheme != "https" {
 		return fmt.Errorf("only http and https URLs can be fetched, not %q", target.Scheme)
@@ -57,6 +57,11 @@ func (f *fetcher) checkURL(ctx context.Context, target *url.URL) error {
 	host := target.Hostname()
 	if host == "" {
 		return errors.New("the URL has no host")
+	}
+	if f.permit != nil {
+		if err := f.permit(ctx, host); err != nil {
+			return err
+		}
 	}
 	ips := []net.IP{net.ParseIP(host)}
 	if ips[0] == nil {

@@ -12,6 +12,7 @@ import (
 	_ "github.com/MichaelKinsy/PiG/ai/all"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/agentlimits"
 	"yishan/apps/cli/internal/nativeagent/ext/automationtool"
 	browsertool "yishan/apps/cli/internal/nativeagent/ext/browser"
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
@@ -23,7 +24,6 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
-	"yishan/apps/cli/internal/nativeagent/ext/writelimits"
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
@@ -82,7 +82,8 @@ type Options struct {
 	// ProviderObserver observes model responses and provider stream events;
 	// the zero value observes none.
 	ProviderObserver providerobserver.Observer
-	// Sandbox limits or records where sessions write; nil does neither.
+	// Sandbox limits or records where sessions write and which domains they
+	// reach; nil does neither.
 	Sandbox *sandbox.Service
 }
 
@@ -158,7 +159,7 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 	}
 	sc := opts.Scope
 	sc.SessionID, sc.CWD, sc.Scheduled = opts.SessionID, opts.CWD, sc.Scheduled || opts.Scheduled
-	limits := a.openWriteLimits(sc)
+	limits := a.openLimits(sc, opts.Child)
 	deps := session.Deps{
 		Models:           a.providers.Runtime(),
 		AgentDir:         a.opts.AgentDir,
@@ -299,9 +300,13 @@ func (a *Agent) scopedExtensions(sc scope.Scope, limits *sandbox.Session) []exte
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
-	guard := writelimits.New(limits, sc)
-	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD, guard.CheckWrite), webfetch.Extension(),
-		mcpservers.Extension(a.mcp, sc))
+	guard := agentlimits.New(limits, sc)
+	extensions = append(
+		extensions,
+		lsp.Extension(a.opts.AgentDir, sc.CWD, guard.CheckWrite),
+		webfetch.Extension(guard.CheckDomain),
+		mcpservers.Extension(a.mcp, sc),
+	)
 	if !a.opts.ProviderObserver.Empty() {
 		extensions = append(extensions, providerobserver.Extension(a.opts.ProviderObserver))
 	}
@@ -312,10 +317,14 @@ func (a *Agent) scopedExtensions(sc scope.Scope, limits *sandbox.Session) []exte
 	return append(extensions, guard.Extension())
 }
 
-// openWriteLimits applies the user's write limits to a session working in sc.
-func (a *Agent) openWriteLimits(sc scope.Scope) *sandbox.Session {
+// openLimits applies the user's write and network limits to a session working
+// in sc. What a subagent does is listed, and shown, in its parent's chat.
+func (a *Agent) openLimits(sc scope.Scope, child *session.Child) *sandbox.Session {
 	owner := sandbox.Owner{
 		Kind: sandbox.OwnerChat, SessionID: sc.SessionID, WorkspaceID: sc.WorkspaceID, ProjectID: sc.ProjectID,
+	}
+	if child != nil {
+		owner.SessionID = child.ParentID
 	}
 	if sc.Scheduled {
 		owner.Kind, owner.Title = sandbox.OwnerRun, sc.Automation

@@ -43,6 +43,9 @@ vi.mock("@renderer/transport/daemon", () =>
 
 const K = "settings.sandbox";
 
+/** The network settings, which this page leaves as they are. */
+const NETWORK = { mode: "off", domains: [] };
+
 const WRITE: SandboxWrite = {
   ownerKind: "chat",
   sessionId: "s",
@@ -94,7 +97,11 @@ describe("SandboxSettingsView", () => {
     await pickMode(`${K}.mode.options.enforce`);
 
     await waitFor(() =>
-      expect(mocked.set).toHaveBeenCalledWith({ write: { mode: "enforce", folders: [] }, projects: {} }),
+      expect(mocked.set).toHaveBeenCalledWith({
+        write: { mode: "enforce", folders: [] },
+        network: NETWORK,
+        projects: {},
+      }),
     );
     expect(screen.getByText(`${K}.nestedWarning`)).toBeTruthy();
   });
@@ -112,7 +119,8 @@ describe("SandboxSettingsView", () => {
     await waitFor(() =>
       expect(mocked.set).toHaveBeenCalledWith({
         write: { mode: "record", folders: ["/shared"] },
-        projects: { p: { write: { mode: "off", folders: [] } } },
+        network: NETWORK,
+        projects: { p: { write: { mode: "off", folders: [] }, network: { domains: [] } } },
       }),
     );
   });
@@ -128,7 +136,8 @@ describe("SandboxSettingsView", () => {
     await waitFor(() =>
       expect(mocked.set).toHaveBeenCalledWith({
         write: { mode: "enforce", folders: [] },
-        projects: { p: { write: { folders: ["/Users/me/other"] } } },
+        network: NETWORK,
+        projects: { p: { write: { folders: ["/Users/me/other"] }, network: { domains: [] } } },
       }),
     );
     const allowed = await screen.findByRole<HTMLButtonElement>("button", { name: `${K}.writes.allowed` });

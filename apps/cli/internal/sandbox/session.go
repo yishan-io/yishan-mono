@@ -4,21 +4,25 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/sandbox/netproxy"
 )
 
 // defaultShell runs a session's commands unless the agent names another one.
 const defaultShell = "/bin/bash"
 
-// Session applies the write limits to an agent that runs inside the daemon.
-// The daemon writes to every workspace, so its process cannot be sandboxed:
-// the agent's shell commands run in the sandbox, and its file tools ask
-// before each write. A nil Session limits nothing.
+// Session applies the limits to an agent that runs inside the daemon. The
+// daemon writes to every workspace, so its process cannot be sandboxed: the
+// agent's shell commands run in the sandbox, and its file and web tools ask
+// before each write and request. A nil Session limits nothing.
 type Session struct {
 	service *Service
 	launch  Launch
@@ -29,9 +33,13 @@ type Session struct {
 	mu      sync.Mutex
 	closed  bool
 	release func() // ends the recording; nil until a command is recorded
+	// network is the session's access to the proxy and env points programs
+	// at it; nil until a command needs them.
+	network *netproxy.Client
+	env     []string
 }
 
-// OpenSession starts limiting the writes of one agent session. A subagent
+// OpenSession starts limiting one agent session. A subagent
 // opens its own with its parent's workspace. Close ends it.
 func (s *Service) OpenSession(owner Owner, workspacePath string) *Session {
 	if s == nil {
@@ -45,7 +53,7 @@ func (s *Service) OpenSession(owner Owner, workspacePath string) *Session {
 // Shell returns the program that runs the session's commands in place of
 // shell, the one the agent is set up with; empty is bash. It refuses every
 // command until PrepareShell. It returns shell itself where the sandbox does
-// not exist; PrepareShell then fails if the user wants writes blocked.
+// not exist; PrepareShell then fails if the user wants something blocked.
 func (s *Session) Shell(shell string) string {
 	if s == nil || s.service.deps.ShellDir == "" || !supported() {
 		return shell
@@ -55,7 +63,7 @@ func (s *Session) Shell(shell string) string {
 		script.shell = defaultShell
 	}
 	if err := script.refuse(); err != nil {
-		log.Warn().Err(err).Str("sessionId", s.launch.Owner.SessionID).Msg("sandbox: no shell for the write limits")
+		log.Warn().Err(err).Str("sessionId", s.launch.Owner.SessionID).Msg("sandbox: no shell for the limits")
 		return shell
 	}
 	s.shell = script
@@ -64,9 +72,9 @@ func (s *Session) Shell(shell string) string {
 
 // ShellRun is how the next command runs.
 type ShellRun struct {
-	// Enforced is whether writes outside the allowed folders are blocked.
-	Enforced bool
-	// Notice says why a recording sandbox is not used; usually empty.
+	// Blocks is what the command may not do outside the limits.
+	Blocks Limits
+	// Notice says why writes or domains are not recorded; usually empty.
 	Notice string
 }
 
@@ -81,34 +89,92 @@ func (s *Session) PrepareShell(ctx context.Context) (ShellRun, error) {
 	if err != nil {
 		return ShellRun{}, err
 	}
-	if policy.write.mode == ModeOff {
-		return ShellRun{}, s.shell.runPlain()
+	run := ShellRun{Blocks: Limits{
+		Writes: policy.write.mode == ModeEnforce, Network: policy.network.mode == ModeEnforce,
+	}}
+	var notices []string
+	env, err := s.openNetwork(ctx, policy.network.mode)
+	if err != nil {
+		if run.Blocks.Network || ctx.Err() != nil {
+			return ShellRun{}, err
+		}
+		notices = append(notices, domainsNotRecorded(s.launch.Owner, err))
 	}
-	err = s.limitShell(ctx, policy.write)
-	if err == nil || policy.write.mode == ModeEnforce || ctx.Err() != nil {
-		return ShellRun{Enforced: policy.write.mode == ModeEnforce}, err
+	err = s.limitShell(ctx, policy.write, run.Blocks.Network, env)
+	if err != nil && policy.write.mode == ModeRecord && ctx.Err() == nil {
+		notices = append(notices, writesNotRecorded(s.launch.Owner, err))
+		err = s.limitShell(ctx, writePolicy{mode: ModeOff}, run.Blocks.Network, env)
 	}
-	log.Warn().Err(err).Str("sessionId", s.launch.Owner.SessionID).Msg("sandbox: not recording writes")
-	return ShellRun{Notice: notRecorded(err)}, s.shell.runPlain()
+	run.Notice = strings.Join(notices, "\n")
+	return run, err
 }
 
-func (s *Session) limitShell(ctx context.Context, policy writePolicy) error {
+// limitShell lets the next command run with env, in the sandbox when a limit
+// or the record of the writes needs it.
+func (s *Session) limitShell(ctx context.Context, write writePolicy, localNetwork bool, env []string) error {
+	if write.mode == ModeOff && !localNetwork {
+		return s.shell.run(env, nil)
+	}
 	if s.shell.path == "" {
-		return errors.New("the write sandbox is not available for shell commands")
+		return errNoShell
 	}
-	rules, err := s.service.profile(ctx, s.launch, policy, s.tag)
+	args, err := s.service.sandboxArgs(ctx, s.launch, write, localNetwork, s.tag)
 	if err != nil {
-		return fmt.Errorf("prepare the write sandbox: %w", err)
-	}
-	args := rules.args()
-	if err := probe(ctx, args); err != nil {
 		return err
 	}
-	if err := s.shell.runSandboxed(args); err != nil {
+	if err := s.shell.run(env, args); err != nil {
 		return err
 	}
-	s.record(ctx)
+	if write.mode != ModeOff {
+		s.record(ctx)
+	}
 	return nil
+}
+
+var errNoShell = errors.New("the sandbox is not available for shell commands")
+
+// openNetwork returns the environment that points a command at the proxy, or
+// nil without a network setting.
+func (s *Session) openNetwork(ctx context.Context, mode Mode) ([]string, error) {
+	if mode == ModeOff {
+		return nil, nil
+	}
+	if s.shell.path == "" {
+		return nil, errNoShell
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, net.ErrClosed
+	}
+	if s.network == nil {
+		client, env, err := s.service.prepareNetwork(ctx, s.launch, mode)
+		if err != nil {
+			return nil, err
+		}
+		s.network, s.env = client, env
+	}
+	return s.env, nil
+}
+
+// CheckDomain asks whether a web tool of the agent may reach host, and lists
+// it. On an error the tool must not connect.
+func (s *Session) CheckDomain(ctx context.Context, host string) (allowed bool, err error) {
+	if s == nil {
+		return true, nil
+	}
+	return s.service.checkDomain(ctx, s.launch.Owner, nil, host)
+}
+
+// TakeRefused returns the domains refused to the session's commands since the
+// last call.
+func (s *Session) TakeRefused() []string {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.network.TakeRefused()
 }
 
 // record reads the session's events from the system log from now on.
@@ -178,7 +244,8 @@ func (s *Session) add(ctx context.Context, tool, path string, blocked bool) {
 	}
 }
 
-// Close removes the session's shell and ends its recording.
+// Close removes the session's shell, and ends its recording and its network
+// connections.
 func (s *Session) Close() {
 	if s == nil {
 		return
@@ -186,6 +253,7 @@ func (s *Session) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	s.network.Close()
 	if s.release != nil {
 		s.release()
 	}

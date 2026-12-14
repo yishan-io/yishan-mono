@@ -1,7 +1,8 @@
-// Package writelimits applies the user's write limits (package sandbox) to a
-// Yishan agent session: its shell runs in a sandbox, and its file tools are
-// checked before they write. It also tells the model why a write failed.
-package writelimits
+// Package agentlimits applies the user's write and network limits (package
+// sandbox) to a Yishan agent session: its shell runs in a sandbox, and its
+// file and web tools are checked before they write or connect. It also tells
+// the model why something was refused.
+package agentlimits
 
 import (
 	"context"
@@ -32,16 +33,30 @@ const blockedCommandHint = "[Yishan's write limits are on: macOS refuses every w
 	"own, such as Electron, Chromium without --no-sandbox and swift build, cannot run at all while the limits are " +
 	"on. " + advice + "]"
 
+// networkAdvice is advice for a refused domain.
+const networkAdvice = "Retrying, or another tool or program, does not change it. If it is needed, tell the user that " +
+	"Yishan blocked it and name the domain. They can allow the domain in this chat, or in Yishan under Settings > " +
+	"Network Limits; that applies at once."
+
+// blockedConnectionHint follows the output of a command that macOS refused
+// something, as it does when a program connects past the proxy.
+const blockedConnectionHint = "[Yishan's network limits are on: programs reach the internet only through the proxy " +
+	"in HTTPS_PROXY, and macOS refuses every other connection except to this computer. That can be the cause of " +
+	"\"operation not permitted\" on a connection here. Git over SSH is set up for the proxy; other SSH commands and " +
+	"programs that ignore the proxy variables cannot connect, whichever domains are allowed. Programs that start a " +
+	"sandbox of their own, such as Electron, Chromium without --no-sandbox and swift build, cannot run at all while " +
+	"the limits are on. If the user needs this, tell them.]"
+
 // refusedOperation matches the output of a command that macOS refused
 // something.
 var refusedOperation = regexp.MustCompile(`(?i)operation not permitted|\bEPERM\b`)
 
-// Guard holds one session to its write limits.
+// Guard holds one session to its limits.
 type Guard struct {
 	limits *sandbox.Session
 	cwd    string
-	// enforced is whether the last command was prepared to block writes.
-	enforced atomic.Bool
+	// blocks is what the last command was prepared to block.
+	blocks atomic.Pointer[sandbox.Limits]
 	// notice is the last one shown, so each is shown once.
 	notice atomic.Pointer[string]
 	// pending is a notice the next command's result shows.
@@ -54,7 +69,7 @@ func New(limits *sandbox.Session, sc scope.Scope) *Guard { return &Guard{limits:
 // Extension checks the session's tool calls.
 func (g *Guard) Extension() extension.InlineExtension {
 	return extension.NamedInlineExtension{
-		Name:   "write-limits",
+		Name:   "agent-limits",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			if g.limits == nil {
@@ -90,10 +105,10 @@ func (g *Guard) beforeCall(
 func (g *Guard) prepareShell(ctx context.Context) error {
 	run, err := g.limits.PrepareShell(ctx)
 	if err != nil {
-		return fmt.Errorf("the command did not run, because Yishan could not apply the user's write limits. "+
+		return fmt.Errorf("the command did not run, because Yishan could not apply the user's limits. "+
 			"Tell the user: %w", err)
 	}
-	g.enforced.Store(run.Enforced)
+	g.blocks.Store(&run.Blocks)
 	if last := g.notice.Swap(&run.Notice); run.Notice != "" && (last == nil || *last != run.Notice) {
 		g.pending.Store(&run.Notice)
 	}
@@ -133,7 +148,23 @@ func (g *Guard) CheckWrite(ctx context.Context, tool, path string) error {
 	return nil
 }
 
-// afterCall adds to a command's output why a write failed.
+// CheckDomain returns why a web tool may not reach host, as the model reads
+// it, or nil.
+func (g *Guard) CheckDomain(ctx context.Context, host string) error {
+	allowed, err := g.limits.CheckDomain(ctx, host)
+	if err != nil {
+		return fmt.Errorf("nothing was requested, because Yishan could not check the user's network limits. "+
+			"Tell the user: %w", err)
+	}
+	if !allowed {
+		return errors.New(
+			"Yishan blocked " + host + ": the user does not let agents reach this domain. " + networkAdvice,
+		)
+	}
+	return nil
+}
+
+// afterCall adds to a command's output why a write or a connection failed.
 func (g *Guard) afterCall(_ context.Context, event extension.ToolResultEvent) (extension.ToolResultEventResult, error) {
 	result, ok := event.(extension.CustomToolResultEvent)
 	if !ok || result.ToolName != "bash" {
@@ -143,13 +174,33 @@ func (g *Guard) afterCall(_ context.Context, event extension.ToolResultEvent) (e
 	if notice := g.pending.Swap(nil); notice != nil {
 		notes = append(notes, ai.TextContent{Text: "[" + *notice + "]"})
 	}
-	if g.enforced.Load() && refusedOperation.MatchString(textOf(result.Content)) {
-		notes = append(notes, ai.TextContent{Text: blockedCommandHint})
+	for _, hint := range g.hints(textOf(result.Content)) {
+		notes = append(notes, ai.TextContent{Text: hint})
 	}
 	if notes == nil {
 		return extension.ToolResultEventResult{}, nil
 	}
 	return extension.ToolResultEventResult{Content: append(append([]any{}, result.Content...), notes...)}, nil
+}
+
+// hints explains a command's failures from its output, and from the domains
+// the proxy refused since the last command.
+func (g *Guard) hints(output string) []string {
+	var hints []string
+	blocks := g.blocks.Load()
+	if blocks != nil && refusedOperation.MatchString(output) {
+		if blocks.Writes {
+			hints = append(hints, blockedCommandHint)
+		}
+		if blocks.Network {
+			hints = append(hints, blockedConnectionHint)
+		}
+	}
+	if refused := g.limits.TakeRefused(); len(refused) > 0 {
+		hints = append(hints, "[Yishan's network limits are on, and the user does not let agents reach these domains, "+
+			"which programs of yours just asked for: "+strings.Join(refused, ", ")+". "+networkAdvice+"]")
+	}
+	return hints
 }
 
 // textOf joins a result's text blocks.

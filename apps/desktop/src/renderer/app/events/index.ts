@@ -11,6 +11,7 @@ import {
   startAgentTaskRunSessions,
   startAgentTerminalSessionSync,
   startAgentWorkspaceSync,
+  startSandboxSync,
   startSideQuestionSync,
 } from "@renderer/domains/agent";
 import { startAutomationEventHandlers } from "@renderer/domains/automation";
@@ -50,6 +51,7 @@ export function startEvents() {
   const stopTerminalSessionSync = startTerminalSessionSync();
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
   const stopSideQuestionSync = startSideQuestionSync();
+  const stopSandboxSync = startSandboxSync();
   const stopFileSessionSync = startFileSessionSync();
   const stopDiffSessionSync = startDiffSessionSync();
   const stopBrowserSessionSync = startBrowserSessionSync();
@@ -94,6 +96,7 @@ export function startEvents() {
     stopTerminalSessionSync();
     stopAgentWorkspaceSync();
     stopSideQuestionSync();
+    stopSandboxSync();
     stopFileSessionSync();
     stopDiffSessionSync();
     stopBrowserSessionSync();

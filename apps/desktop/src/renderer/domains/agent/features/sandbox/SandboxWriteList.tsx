@@ -1,22 +1,18 @@
-import { Box, Button, Stack, Tooltip } from "@mui/material";
+import { Button, Stack, Tooltip } from "@mui/material";
 import { usePreference } from "@renderer/domains/preferences";
 import { useQueryScope } from "@renderer/domains/session";
-import { useWorkspaces } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import { EmptyListText } from "@renderer/ui/common/EmptyListText";
-import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { formatTimeAgo } from "@renderer/ui/common/formatTimeAgo";
-import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
-import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
-import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { SandboxWrite } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { allowSandboxFolder, clearSandboxWrites } from "../../mutations/sandboxMutations";
 import { isFolderAllowed, sandboxPreference } from "../../queries/sandboxPreference";
 import { sandboxQueries } from "../../queries/sandboxQueries";
+import { RecordedList } from "./RecordedList";
+import { useOwnerName } from "./useOwnerName";
 
 /** What agents wrote, or tried to write, outside the allowed folders; the latest first. */
 export function SandboxWriteList({ projectId }: { projectId: string | null }) {
@@ -26,45 +22,25 @@ export function SandboxWriteList({ projectId }: { projectId: string | null }) {
     error,
     refetch,
   } = useQuery(sandboxQueries.writes(useQueryScope(), projectId), rendererQueryClient);
-  const clear = useMutation({ mutationFn: () => clearSandboxWrites(projectId) }, rendererQueryClient);
 
   return (
-    <Box>
-      <SettingsSectionHeader
-        title={t("settings.sandbox.writes.title")}
-        description={t("settings.sandbox.writes.description")}
-        action={
-          writes?.length ? (
-            <Button size="small" disabled={clear.isPending} onClick={() => clear.mutate()}>
-              {t("settings.sandbox.writes.clear")}
-            </Button>
-          ) : undefined
-        }
-      />
-      {error ? <ErrorRetryAlert message={error.message} onRetry={() => void refetch()} /> : null}
-      {writes ? (
-        <SettingsCard>
-          {writes.length === 0 ? (
-            <EmptyListText>{t("settings.sandbox.writes.empty")}</EmptyListText>
-          ) : (
-            <SettingsRows>
-              {writes.map((write) => (
-                <SandboxWriteRow
-                  key={[write.sessionId, write.folder, write.program, write.blocked].join("\n")}
-                  write={write}
-                />
-              ))}
-            </SettingsRows>
-          )}
-        </SettingsCard>
-      ) : null}
-    </Box>
+    <RecordedList
+      title={t("settings.sandbox.writes.title")}
+      description={t("settings.sandbox.writes.description")}
+      emptyText={t("settings.sandbox.writes.empty")}
+      rows={writes?.map((write) => (
+        <SandboxWriteRow key={[write.sessionId, write.folder, write.program, write.blocked].join("\n")} write={write} />
+      ))}
+      error={error}
+      onRetry={() => void refetch()}
+      onClear={() => clearSandboxWrites(projectId)}
+    />
   );
 }
 
 function SandboxWriteRow({ write }: { write: SandboxWrite }) {
   const { t } = useTranslation();
-  const source = useWriteSource(write);
+  const source = useOwnerName(write);
   const settings = usePreference(sandboxPreference);
   const allowed = settings ? isFolderAllowed(settings, write.projectId, write.folder) : false;
   return (
@@ -103,14 +79,4 @@ function SandboxWriteRow({ write }: { write: SandboxWrite }) {
       }
     />
   );
-}
-
-/** Names the chat by its workspace, and a run by its automation. */
-function useWriteSource({ ownerKind, title, workspaceId }: SandboxWrite): string {
-  const { t } = useTranslation();
-  const workspace = useWorkspaces().find(({ id }) => id === workspaceId);
-  if (ownerKind === "run") return t("settings.sandbox.writes.run", { name: title });
-  return workspace
-    ? t("settings.sandbox.writes.chat", { workspace: workspace.name })
-    : t("settings.sandbox.writes.closedChat");
 }

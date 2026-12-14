@@ -24,6 +24,7 @@
       "subagents": "Subagents",
       "computerUse": "Computer Use",
       "sandbox": "Write Limits",
+      "networkLimits": "Network Limits",
       "mcp": "MCP Servers",
       "memory": "Memory",
       "agentCli": "Agent CLIs",
@@ -872,6 +873,43 @@
         "run": "Automation: {{name}}",
         "chat": "Chat in {{workspace}}",
         "closedChat": "Chat in a closed workspace"
+      }
+    },
+    "networkLimits": {
+      "title": "Network Limits",
+      "description": "Which domains Claude Code and the Yishan agent may reach in chats and automations. This protects against mistakes; it is not a security boundary.",
+      "keywords": "network domain host proxy internet protect block record Claude Code Yishan agent",
+      "unsupported": "Network limits need macOS.",
+      "mode": {
+        "label": "Connections to other domains",
+        "descriptions": {
+          "off": "Agents can reach any domain.",
+          "record": "Nothing is blocked. The domains are listed below.",
+          "enforce": "Agents can only reach this computer and the domains below."
+        }
+      },
+      "notes": {
+        "record": "The list misses programs that ignore proxy settings, such as plain ssh. Git over SSH is included. A change of the mode applies to the Yishan agent's next command, and to new or reopened Claude Code chats.",
+        "enforce": "Programs that ignore proxy settings, such as plain ssh, cannot connect at all, even to an allowed domain. Git over SSH works. Programs that bring their own sandbox do not start: Electron apps, Chromium without --no-sandbox, and swift build. The Yishan agent's MCP servers are not limited. Claude Code's own sandbox is turned off for Yishan's chats and runs. A change of the mode applies to the Yishan agent's next command, and to new or reopened Claude Code chats."
+      },
+      "domains": {
+        "title": "Allowed domains",
+        "description": "The domains Claude Code itself needs are always allowed for it. A change applies at once.",
+        "add": "Add domain",
+        "submit": "Add",
+        "field": "Domain",
+        "help": "example.com allows only that domain; *.example.com allows every domain below it.",
+        "remove": "Remove domain",
+        "empty": "No domains."
+      },
+      "reached": {
+        "title": "Reached and blocked domains",
+        "description": "Listed per chat or run, and kept for 30 days.",
+        "empty": "No domains yet.",
+        "reached": "Reached",
+        "allow": "Allow domain",
+        "count_one": "{{count}} connection",
+        "count_other": "{{count}} connections"
       }
     },
     "renderError": "Something went wrong while rendering {{section}}.",
