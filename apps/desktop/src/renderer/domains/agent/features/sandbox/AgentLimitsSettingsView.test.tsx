@@ -101,12 +101,20 @@ async function pickMode(scope: ReturnType<typeof within>, label: string, option:
   fireEvent.click(within(await screen.findByRole("listbox")).getByText(option));
 }
 
-/** Picks the only project with the keyboard: the menu draws just the rows in view, which jsdom has none of. */
-async function pickProject() {
-  const field = await screen.findByRole("combobox", { name: `${K}.projects.setUp` });
+/**
+ * Sets up the only project in the dialog, picked with the keyboard: the menu draws just the rows in view, which jsdom
+ * has none of.
+ */
+async function setUpProject() {
+  fireEvent.click(await screen.findByRole("button", { name: `${K}.projects.setUp` }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const submit = dialog.getByRole<HTMLButtonElement>("button", { name: `${K}.projects.submit` });
+  expect(submit.disabled).toBe(true);
+  const field = dialog.getByRole("combobox", { name: `${K}.projects.field` });
   fireEvent.change(field, { target: { value: "Project" } });
   fireEvent.keyDown(field, { key: "ArrowDown" });
   fireEvent.keyDown(field, { key: "Enter" });
+  fireEvent.click(submit);
 }
 
 describe("AgentLimitsSettingsView", () => {
@@ -160,12 +168,14 @@ describe("AgentLimitsSettingsView", () => {
     expect(screen.getByTestId("location").textContent).toBe("?tab=agentLimits&project=p");
   });
 
-  it("says when no project differs, and sets one up from the picker", async () => {
+  it("says when no project differs, and sets one up in a dialog", async () => {
     renderPage();
     expect(await screen.findByText(`${K}.projects.empty`)).toBeTruthy();
-    await pickProject();
+    await setUpProject();
 
     expect(await screen.findByTestId("agent-limits-project")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("location").textContent).toBe("?tab=agentLimits&project=p");
     expect(mocked.writes).toHaveBeenLastCalledWith({ projectId: "p" });
     expect(mocked.domains).toHaveBeenLastCalledWith({ projectId: "p" });
   });

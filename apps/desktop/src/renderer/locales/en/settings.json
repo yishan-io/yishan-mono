@@ -756,6 +756,9 @@
         "description": "Projects that differ from the default. What a project does not change follows the default, and the default's folders and domains are allowed in it too.",
         "empty": "All projects follow the default.",
         "setUp": "Set up a project",
+        "submit": "Set up",
+        "field": "Project",
+        "help": "The project's limits open below. Until you change something there, it follows the default.",
         "edit": "Edit",
         "shown": "Shown below",
         "unknown": "Unknown project"

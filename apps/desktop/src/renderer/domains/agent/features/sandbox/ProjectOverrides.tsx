@@ -1,16 +1,17 @@
-import { Box, Button, Stack } from "@mui/material";
+import { Box, Button } from "@mui/material";
 import { useVisibleProjects } from "@renderer/domains/workspace";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { EmptyListText } from "@renderer/ui/common/EmptyListText";
-import { FormField } from "@renderer/ui/common/FormField";
-import { ProjectField } from "@renderer/ui/project/ProjectField";
 import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ProjectLimits, type SandboxSettings, overridingProjectIds } from "../../queries/sandboxPreference";
+import { SetUpProjectDialog } from "./SetUpProjectDialog";
 
 type Props = {
   settings: SandboxSettings;
@@ -24,62 +25,58 @@ export function ProjectOverrides({ settings, selectedId, onSelect }: Props) {
   const { t } = useTranslation();
   const projects = useVisibleProjects();
   const ids = overridingProjectIds(settings);
+  const [isSettingUp, setIsSettingUp] = useState(false);
 
   return (
     <Box>
       <SettingsSectionHeader
         title={t("settings.agentLimits.projects.title")}
         description={t("settings.agentLimits.projects.description")}
+        action={<AddButton label={t("settings.agentLimits.projects.setUp")} onClick={() => setIsSettingUp(true)} />}
       />
-      <Stack spacing={1}>
-        <SettingsCard>
-          {ids.length === 0 ? (
-            <EmptyListText>{t("settings.agentLimits.projects.empty")}</EmptyListText>
-          ) : (
-            <SettingsRows>
-              {ids.map((id) => {
-                const project = projects.find((known) => known.id === id);
-                return (
-                  <SettingsControlRow
-                    key={id}
-                    title={
-                      project ? (
-                        <ProjectLabel name={project.name} icon={project.icon} color={project.color} />
-                      ) : (
-                        t("settings.agentLimits.projects.unknown")
-                      )
-                    }
-                    description={summarize(settings.projects[id], t)}
-                    control={
-                      <Button size="small" disabled={id === selectedId} onClick={() => onSelect(id)}>
-                        {t(
-                          id === selectedId
-                            ? "settings.agentLimits.projects.shown"
-                            : "settings.agentLimits.projects.edit",
-                        )}
-                      </Button>
-                    }
-                  />
-                );
-              })}
-            </SettingsRows>
-          )}
-        </SettingsCard>
-        <Box sx={{ maxWidth: 360 }}>
-          <FormField label={t("settings.agentLimits.projects.setUp")}>
-            {({ id }) => (
-              <ProjectField
-                id={id}
-                options={projects}
-                value={selectedId}
-                onChange={(projectId) => {
-                  if (projectId) onSelect(projectId);
-                }}
-              />
-            )}
-          </FormField>
-        </Box>
-      </Stack>
+      <SettingsCard>
+        {ids.length === 0 ? (
+          <EmptyListText>{t("settings.agentLimits.projects.empty")}</EmptyListText>
+        ) : (
+          <SettingsRows>
+            {ids.map((id) => {
+              const project = projects.find((known) => known.id === id);
+              return (
+                <SettingsControlRow
+                  key={id}
+                  title={
+                    project ? (
+                      <ProjectLabel name={project.name} icon={project.icon} color={project.color} />
+                    ) : (
+                      t("settings.agentLimits.projects.unknown")
+                    )
+                  }
+                  description={summarize(settings.projects[id], t)}
+                  control={
+                    <Button size="small" disabled={id === selectedId} onClick={() => onSelect(id)}>
+                      {t(
+                        id === selectedId
+                          ? "settings.agentLimits.projects.shown"
+                          : "settings.agentLimits.projects.edit",
+                      )}
+                    </Button>
+                  }
+                />
+              );
+            })}
+          </SettingsRows>
+        )}
+      </SettingsCard>
+      {isSettingUp ? (
+        <SetUpProjectDialog
+          options={projects.filter(({ id }) => !ids.includes(id))}
+          onSubmit={(projectId) => {
+            setIsSettingUp(false);
+            onSelect(projectId);
+          }}
+          onClose={() => setIsSettingUp(false)}
+        />
+      ) : null}
     </Box>
   );
 }
