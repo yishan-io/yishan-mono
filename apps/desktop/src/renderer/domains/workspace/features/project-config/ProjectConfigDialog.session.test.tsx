@@ -9,6 +9,7 @@ import {
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, useProject } from "../../queries/projectLookups";
 import { ProjectConfigDialog } from "./ProjectConfigDialog";
@@ -50,7 +51,9 @@ function renderDialog() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <LiveDialog onClose={onClose} />
+      <MemoryRouter>
+        <LiveDialog onClose={onClose} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return { ...view, onClose, queryClient };

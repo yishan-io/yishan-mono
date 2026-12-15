@@ -6,6 +6,7 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { SandboxWrite } from "@yishan-io/core/daemon/generated";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { groupByFolder } from "./BlockedWrites";
 import { ChatBlockedEntries } from "./ChatBlockedEntries";
@@ -38,6 +39,20 @@ vi.mock("@renderer/transport/daemon", () =>
 );
 
 const K = "agentChat.blocked";
+
+function Location() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{`${pathname}${search}`}</output>;
+}
+
+function renderEntries() {
+  return renderWithQueryClient(
+    <MemoryRouter>
+      <ChatBlockedEntries sessionId="s" />
+      <Location />
+    </MemoryRouter>,
+  );
+}
 
 const BLOCKED: SandboxWrite = {
   ownerKind: "chat",
@@ -87,7 +102,7 @@ describe("BlockedWrites", () => {
       { ...BLOCKED, folder: "/Users/me/dismissed", dismissed: true },
       { ...BLOCKED, folder: "/Users/me/allowed/deeper" },
     ]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
 
     expect(await screen.findByText(`${K}.write /Users/me/code/other (claude, sh)`)).toBeTruthy();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
@@ -97,7 +112,7 @@ describe("BlockedWrites", () => {
   it("shows nothing once the project no longer blocks writes", async () => {
     mocked.stored.value = { write: { mode: "enforce" }, projects: { p: { write: { mode: "record" } } } };
     mocked.writes.mockReturnValue([BLOCKED]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
 
     await waitFor(() => expect(mocked.writes).toHaveBeenCalled());
     expect(screen.queryByRole("alert")).toBeNull();
@@ -105,7 +120,7 @@ describe("BlockedWrites", () => {
 
   it("allows the folder for the chat's project, after which the entry goes", async () => {
     mocked.writes.mockReturnValue([BLOCKED]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
     fireEvent.click(await screen.findByRole("button", { name: `${K}.allowInProject` }));
 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
@@ -117,7 +132,7 @@ describe("BlockedWrites", () => {
 
   it("offers no allow button for a folder too broad to allow", async () => {
     mocked.writes.mockReturnValue([{ ...BLOCKED, folder: "/Users/me", canAllow: false }]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
 
     expect(await screen.findByText(`${K}.write /Users/me (claude) ${K}.tooBroad`)).toBeTruthy();
     expect(screen.queryByRole("button", { name: `${K}.allowInProject` })).toBeNull();
@@ -125,11 +140,19 @@ describe("BlockedWrites", () => {
 
   it("dismisses a folder without allowing it", async () => {
     mocked.writes.mockReturnValueOnce([BLOCKED]).mockReturnValue([{ ...BLOCKED, dismissed: true }]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
     fireEvent.click(await screen.findByRole("button", { name: `${K}.dismiss` }));
 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(mocked.dismiss).toHaveBeenCalledWith({ sessionId: "s", folder: "/Users/me/code/other" });
     expect(mocked.stored.value).toEqual({ write: { mode: "enforce", folders: ["/Users/me/allowed"] } });
+  });
+
+  it("opens the agent limits of the chat's project", async () => {
+    mocked.writes.mockReturnValue([BLOCKED]);
+    renderEntries();
+    fireEvent.click(await screen.findByRole("button", { name: `${K}.openLimits` }));
+
+    expect(screen.getByTestId("location").textContent).toBe("/settings?tab=agentLimits&project=p");
   });
 });

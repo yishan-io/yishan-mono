@@ -1,4 +1,4 @@
-import { Typography } from "@mui/material";
+import { Stack, Typography } from "@mui/material";
 import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { LuTrash2 } from "react-icons/lu";
@@ -11,13 +11,23 @@ type Props = {
   /** Entries set elsewhere, shown first and not removable here. */
   inherited: string[];
   inheritedLabel: string;
+  /** Said beside each own entry, when the list mixes them with inherited ones. */
+  entryLabel?: string;
   emptyText: string;
   removeLabel: string;
   onRemove: (entry: string) => void;
 };
 
 /** A settings card that lists short texts, such as folders or domains, each with a remove button. */
-export function SettingsEntryList({ entries, inherited, inheritedLabel, emptyText, removeLabel, onRemove }: Props) {
+export function SettingsEntryList({
+  entries,
+  inherited,
+  inheritedLabel,
+  entryLabel,
+  emptyText,
+  removeLabel,
+  onRemove,
+}: Props) {
   return (
     <SettingsCard>
       {entries.length + inherited.length === 0 ? (
@@ -40,9 +50,16 @@ export function SettingsEntryList({ entries, inherited, inheritedLabel, emptyTex
               key={entry}
               title={entry}
               control={
-                <TooltipIconButton size="small" label={removeLabel} onClick={() => onRemove(entry)}>
-                  <LuTrash2 size={14} />
-                </TooltipIconButton>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                  {entryLabel ? (
+                    <Typography variant="caption" color="textSecondary">
+                      {entryLabel}
+                    </Typography>
+                  ) : null}
+                  <TooltipIconButton size="small" label={removeLabel} onClick={() => onRemove(entry)}>
+                    <LuTrash2 size={14} />
+                  </TooltipIconButton>
+                </Stack>
               }
             />
           ))}

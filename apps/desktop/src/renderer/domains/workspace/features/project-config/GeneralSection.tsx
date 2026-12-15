@@ -7,6 +7,7 @@ import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { isGitProject, projectPrimaryWorkspace } from "../../queries/projectLookups";
+import { AgentLimitsField } from "./AgentLimitsField";
 import { PathField } from "./PathField";
 import { ReadOnlyField } from "./ReadOnlyField";
 import { TaskPrefixField } from "./TaskPrefixField";
@@ -17,9 +18,11 @@ type Props = {
   draft: ConfigDraft;
   setDraft: Dispatch<SetStateAction<ConfigDraft>>;
   isSaving: boolean;
+  /** Closes the dialog, when the user goes to settings kept elsewhere. */
+  onLeave: () => void;
 };
 
-export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
+export function GeneralSection({ project, draft, setDraft, isSaving, onLeave }: Props) {
   const { t } = useTranslation();
   return (
     <Stack spacing={2}>
@@ -54,6 +57,7 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
         disabled={isSaving}
         onChange={(checked) => setDraft((previous) => ({ ...previous, contextEnabled: checked }))}
       />
+      <AgentLimitsField projectId={project.id} onLeave={onLeave} />
       <Stack direction="row" spacing={2}>
         <IconField
           label={t("project.config.icon")}

@@ -55,12 +55,7 @@ function item(id: string, changes: Partial<SideQuestion> = {}): SideQuestion {
 function renderChat({ isReadOnly = false, onKeyDown = vi.fn() } = {}) {
   return renderWithQueryClient(
     <div onKeyDown={onKeyDown}>
-      <SideQuestionLayout
-        sessionId={CHAT}
-        cwd="/repo"
-        isActive
-        isReadOnly={isReadOnly}
-      >
+      <SideQuestionLayout sessionId={CHAT} cwd="/repo" isActive isReadOnly={isReadOnly}>
         <p data-message-id="m1">The cache is warm.</p>
         <p data-message-id="m2">Another message.</p>
       </SideQuestionLayout>

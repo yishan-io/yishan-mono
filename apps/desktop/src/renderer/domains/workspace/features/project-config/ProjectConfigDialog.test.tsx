@@ -3,6 +3,7 @@
 import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getProject } from "../../queries/projectLookups";
 import { ProjectConfigDialog } from "./ProjectConfigDialog";
@@ -34,7 +35,9 @@ function renderProjectConfigDialog(repoId = "repo-1") {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <ProjectConfigDialog project={project} onClose={() => {}} />
+      <MemoryRouter>
+        <ProjectConfigDialog project={project} onClose={() => {}} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

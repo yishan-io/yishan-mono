@@ -147,7 +147,7 @@ func TestWriteLimits_Shell(t *testing.T) {
 				}
 			}
 			result := results(t, s)[0]
-			if !strings.Contains(result, "done") || strings.Contains(result, "Settings > Write Limits") == wantOutside {
+			if !strings.Contains(result, "done") || strings.Contains(result, "Settings > Agent Limits") == wantOutside {
 				t.Errorf("result = %q, want the reason only for blocked writes", result)
 			}
 		})

@@ -6,6 +6,7 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { SandboxDomain } from "@yishan-io/core/daemon/generated";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatBlockedEntries } from "./ChatBlockedEntries";
 
@@ -36,6 +37,20 @@ vi.mock("@renderer/transport/daemon", () =>
 );
 
 const K = "agentChat.blocked";
+
+function Location() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{`${pathname}${search}`}</output>;
+}
+
+function renderEntries() {
+  return renderWithQueryClient(
+    <MemoryRouter>
+      <ChatBlockedEntries sessionId="s" />
+      <Location />
+    </MemoryRouter>,
+  );
+}
 
 const REFUSED: SandboxDomain = {
   ownerKind: "chat",
@@ -68,7 +83,7 @@ describe("BlockedDomains", () => {
       { ...REFUSED, domain: "dismissed.com", dismissed: true },
       { ...REFUSED, domain: "api.allowed.com" },
     ]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
 
     expect(await screen.findByText(`${K}.domain example.com`)).toBeTruthy();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
@@ -77,7 +92,7 @@ describe("BlockedDomains", () => {
 
   it("allows the domain for the chat's project, after which the entry goes", async () => {
     mocked.domains.mockReturnValue([REFUSED]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
     fireEvent.click(await screen.findByRole("button", { name: `${K}.allowInProject` }));
 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
@@ -89,7 +104,7 @@ describe("BlockedDomains", () => {
 
   it("dismisses an entry without allowing the domain", async () => {
     mocked.domains.mockReturnValueOnce([REFUSED]).mockReturnValue([{ ...REFUSED, dismissed: true }]);
-    renderWithQueryClient(<ChatBlockedEntries sessionId="s" />);
+    renderEntries();
     fireEvent.click(await screen.findByRole("button", { name: `${K}.dismiss` }));
 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());

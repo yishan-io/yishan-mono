@@ -51,7 +51,7 @@ export function ProjectConfigDialog({ project, onClose }: Props) {
         </Box>
         <Box sx={{ flex: 1, overflow: "auto", p: 2.5 }}>
           {activeSection === "general" && (
-            <GeneralSection project={project} draft={draft} setDraft={setDraft} isSaving={isSaving} />
+            <GeneralSection project={project} draft={draft} setDraft={setDraft} isSaving={isSaving} onLeave={onClose} />
           )}
           {activeSection === "scripts" && <ScriptsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />}
           {activeSection === "commands" && <CommandsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />}

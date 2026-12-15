@@ -1,9 +1,11 @@
+import { agentLimitsPath } from "@renderer/app/contracts/agentLimits";
 import { usePreference } from "@renderer/domains/preferences";
 import { useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { SandboxWrite } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { allowSandboxFolder, dismissBlockedWrite } from "../../../mutations/sandboxMutations";
 import { isFolderAllowed, sandboxPreference, writeModeOf } from "../../../queries/sandboxPreference";
 import { sandboxQueries } from "../../../queries/sandboxQueries";
@@ -54,6 +56,7 @@ export function BlockedWrite({
   blocked: { sessionId, projectId, folder, programs, canAllow },
 }: { blocked: BlockedFolder }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const allow = useMutation({ mutationFn: () => allowSandboxFolder(projectId || null, folder) }, rendererQueryClient);
   const dismiss = useMutation({ mutationFn: () => dismissBlockedWrite(sessionId, folder) }, rendererQueryClient);
   const message = t("agentChat.blocked.write", { folder, programs: programs.join(", ") });
@@ -71,6 +74,7 @@ export function BlockedWrite({
       error={(allow.error ?? dismiss.error)?.message}
       busy={allow.isPending || dismiss.isPending}
       onDismiss={() => dismiss.mutate()}
+      onOpenLimits={() => navigate(agentLimitsPath(projectId))}
     />
   );
 }

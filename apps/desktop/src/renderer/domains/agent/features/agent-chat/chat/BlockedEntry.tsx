@@ -9,10 +9,12 @@ type Props = {
   error?: string;
   busy: boolean;
   onDismiss: () => void;
+  /** Opens the agent limits, where it can be allowed for the project or for all. */
+  onOpenLimits: () => void;
 };
 
 /** One thing the limits refused an agent, with a way to allow it from the chat. */
-export function BlockedEntry({ message, allow, error, busy, onDismiss }: Props) {
+export function BlockedEntry({ message, allow, error, busy, onDismiss, onOpenLimits }: Props) {
   const { t } = useTranslation();
   return (
     <Alert
@@ -27,6 +29,9 @@ export function BlockedEntry({ message, allow, error, busy, onDismiss }: Props) 
               {allow.label}
             </Button>
           ) : null}
+          <Button color="inherit" size="small" onClick={onOpenLimits}>
+            {t("agentChat.blocked.openLimits")}
+          </Button>
           <Button color="inherit" size="small" disabled={busy} onClick={onDismiss}>
             {t("agentChat.blocked.dismiss")}
           </Button>

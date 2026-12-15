@@ -16,7 +16,7 @@ const blockedWriteHint = `Yishan's write limits are on for this Claude Code proc
 	`caches, and the folders the user allowed. This is the likely cause of "operation not permitted" here. ` +
 	`Retrying, another tool or command, dangerouslyDisableSandbox, and Claude Code's own settings or permissions ` +
 	`do not change it. If the write is needed, tell the user that Yishan blocked it, name the folder, and end your ` +
-	`turn. They can allow the folder in this chat, or in Yishan under Settings > Write Limits. Yishan then starts ` +
+	`turn. They can allow the folder in this chat, or in Yishan under Settings > Agent Limits. Yishan then starts ` +
 	`Claude Code again with this conversation before the next message, and the write works from then on.`
 
 // blockedConnectionHint is the same for a program that connects past the
@@ -35,7 +35,7 @@ const blockedDomainsHint = `Yishan's network limits are on, and the user does no
 	`which Claude Code or a program it started just asked for: ` + blockedDomainsMark + `. Retrying, another tool or ` +
 	`program, dangerouslyDisableSandbox, and Claude Code's own settings or permissions do not change it. If the ` +
 	`domain is needed, tell the user that Yishan blocked it and name the domain. They can allow it in this chat, or ` +
-	`in Yishan under Settings > Network Limits; that applies at once, without a restart.`
+	`in Yishan under Settings > Agent Limits; that applies at once, without a restart.`
 
 type hookCommand struct {
 	Type    string `json:"type"`
