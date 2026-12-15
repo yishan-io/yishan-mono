@@ -51,8 +51,8 @@ function SandboxWriteRow({ write }: { write: SandboxWrite }) {
         </Tooltip>
       }
       description={[
-        write.program,
         source,
+        write.program,
         t("settings.sandbox.writes.count", { count: write.count }),
         formatTimeAgo(write.lastAt, t),
       ].join(" · ")}

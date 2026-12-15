@@ -20,7 +20,7 @@ const (
 
 // blockedWritesHeader starts the list of the folders a run was refused.
 const blockedWritesHeader = "Yishan's write limits blocked writes to these folders. If the job needs them, " +
-	"allow them in Yishan under Settings > Write Limits:"
+	"allow them in Yishan under Settings > Agent Limits:"
 
 // limitsChanged reports whether the project's limits now differ from started.
 // A setting that cannot be read counts as unchanged: the next start fails on

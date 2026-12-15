@@ -21,8 +21,7 @@
       "skills": "Skills",
       "subagents": "Subagents",
       "computerUse": "Computer Use",
-      "sandbox": "Write Limits",
-      "networkLimits": "Network Limits",
+      "agentLimits": "Agent Limits",
       "mcp": "MCP Servers",
       "memory": "Memory",
       "workspace": "Workspace",
@@ -743,15 +742,51 @@
         "aliases": "aliases"
       }
     },
+    "agentLimits": {
+      "title": "Agent Limits",
+      "description": "Where Claude Code and the Yishan agent may write, and which domains they may reach, in chats and automations. Set the default for all projects, then change it only for the projects that need something else. This protects against mistakes; it is not a security boundary.",
+      "keywords": "sandbox write folder network domain proxy protect block record project default override Claude Code Yishan agent",
+      "unsupported": "Agent limits need macOS.",
+      "default": {
+        "title": "Project Default",
+        "description": "What every project uses, unless it is set up in Projects. Changes are saved at once."
+      },
+      "projects": {
+        "title": "Projects",
+        "description": "Every project uses the project default unless it is set up here. What a project does not change follows the default, and the default's folders and domains are allowed in it too.",
+        "setUp": "Set up a project",
+        "field": "Project",
+        "edit": "Edit",
+        "unknown": "Unknown project"
+      },
+      "outside": {
+        "title": "Outside the limits",
+        "description": "What agents wrote or connected to outside the limits in chats and automations, by project. Allow a folder or domain here for its project. Kept for 30 days."
+      },
+      "project": {
+        "description": "Each choice says whether it follows the project default or is changed for this project. Changes are saved at once.",
+        "reset": "Reset to default",
+        "done": "Done"
+      },
+      "summary": {
+        "write": "Writes: {{mode}}",
+        "network": "Network: {{mode}}",
+        "folders_one": "{{count}} more folder",
+        "folders_other": "{{count}} more folders",
+        "domains_one": "{{count}} more domain",
+        "domains_other": "{{count}} more domains"
+      },
+      "inheritOption": "Default ({{mode}})",
+      "followsDefault": "Follows the default: {{mode}}.",
+      "overrides": "Changed for this project; the default is {{mode}}.",
+      "useDefault": "Use default",
+      "fromDefault": "Default"
+    },
     "sandbox": {
       "title": "Write Limits",
-      "description": "Where Claude Code and the Yishan agent may write in chats and automations. This protects against mistakes; it is not a security boundary.",
       "keywords": "sandbox write folder protect block record Claude Code Yishan agent",
-      "unsupported": "Write limits need macOS.",
-      "project": "Project (empty: all projects)",
       "mode": {
         "label": "Writes outside the workspace",
-        "inherit": "As for all projects ({{mode}})",
         "options": {
           "off": "Allow",
           "record": "Allow and record",
@@ -769,12 +804,11 @@
         "description": "Besides the workspace, the project's context folder and Git data, temporary folders and caches.",
         "add": "Add folder",
         "remove": "Remove folder",
-        "empty": "No extra folders.",
-        "inherited": "All projects"
+        "empty": "No extra folders."
       },
       "writes": {
-        "title": "Writes outside",
-        "description": "Kept for 30 days. macOS does not report every write, so the list can miss some, mostly blocked ones. Blocking itself does not depend on the list.",
+        "title": "Writes",
+        "description": "macOS does not report every write, so the list can miss some, mostly blocked ones. Blocking itself does not depend on the list.",
         "empty": "No writes outside the allowed folders.",
         "clear": "Clear",
         "blocked": "Blocked",
@@ -791,9 +825,7 @@
     },
     "networkLimits": {
       "title": "Network Limits",
-      "description": "Which domains Claude Code and the Yishan agent may reach in chats and automations. This protects against mistakes; it is not a security boundary.",
       "keywords": "network domain host proxy internet protect block record Claude Code Yishan agent",
-      "unsupported": "Network limits need macOS.",
       "mode": {
         "label": "Connections to other domains",
         "descriptions": {
@@ -817,8 +849,8 @@
         "empty": "No domains."
       },
       "reached": {
-        "title": "Reached and blocked domains",
-        "description": "Listed per chat or run, and kept for 30 days.",
+        "title": "Domains",
+        "description": "One entry per chat or run and domain.",
         "empty": "No domains yet.",
         "reached": "Reached",
         "allow": "Allow domain",

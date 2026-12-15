@@ -56,6 +56,18 @@ export function networkModeOf({ network, projects }: SandboxSettings, projectId:
   return projects[projectId]?.network.mode ?? network.mode;
 }
 
+/** Whether a project sets anything of its own, rather than only following the settings of all projects. */
+export function overridesDefault({ write, network }: ProjectLimits): boolean {
+  return write.mode !== undefined || network.mode !== undefined || write.folders.length + network.domains.length > 0;
+}
+
+/** The ids of the projects that set anything of their own, in the order they were set up. */
+export function overridingProjectIds({ projects }: SandboxSettings): string[] {
+  return Object.entries(projects)
+    .filter(([, limits]) => overridesDefault(limits))
+    .map(([id]) => id);
+}
+
 function parseLimits(stored: unknown): ProjectLimits {
   const write = toFields(toFields(stored).write);
   const network = toFields(toFields(stored).network);

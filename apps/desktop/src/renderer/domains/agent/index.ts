@@ -31,8 +31,7 @@ export { AgentProviderSettingsView } from "./features/providers/AgentProviderSet
 export { AgentChatSettingsView } from "./features/agent-chat-settings/AgentChatSettingsView";
 export { AgentsSettingsView } from "./features/customize/AgentsSettingsView";
 export { ComputerUseSettingsView } from "./features/customize/ComputerUseSettingsView";
-export { SandboxSettingsView } from "./features/sandbox/SandboxSettingsView";
-export { NetworkLimitsSettingsView } from "./features/sandbox/NetworkLimitsSettingsView";
+export { AgentLimitsSettingsView } from "./features/sandbox/AgentLimitsSettingsView";
 export { McpSettingsView } from "./features/customize/McpSettingsView";
 export { SkillsSettingsView } from "./features/customize/SkillsSettingsView";
 export { MemorySettingsView } from "./features/agent-memory/MemorySettingsView";

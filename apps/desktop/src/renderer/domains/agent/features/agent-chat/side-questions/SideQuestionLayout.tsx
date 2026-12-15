@@ -27,13 +27,7 @@ type Props = {
 const NO_ITEMS: never[] = [];
 
 /** Places the side panel beside a chat, with its points and side questions, and the ways to open it on top of the chat. */
-export function SideQuestionLayout({
-  sessionId,
-  cwd,
-  isActive,
-  isReadOnly,
-  children,
-}: Props) {
+export function SideQuestionLayout({ sessionId, cwd, isActive, isReadOnly, children }: Props) {
   const scope = useQueryScope();
   const canAsk = useCanAskSideQuestions(sessionId);
   const isAvailable = canAsk && !isReadOnly;

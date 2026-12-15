@@ -46,6 +46,10 @@ vi.mock("@renderer/domains/agent/features/customize/ComputerUseSettingsView", ()
   ComputerUseSettingsView: () => <div data-testid="computer-use-settings-panel" />,
 }));
 
+vi.mock("@renderer/domains/agent/features/sandbox/AgentLimitsSettingsView", () => ({
+  AgentLimitsSettingsView: () => <div data-testid="agent-limits-settings-panel" />,
+}));
+
 vi.mock("../daemon/DaemonSettingsView", () => ({
   DaemonSettingsView: () => <div data-testid="daemon-settings-panel" />,
 }));
@@ -232,6 +236,8 @@ describe("SettingsView", () => {
   it.each([
     ["cli", "tools-settings-panel"],
     ["terminal", "daemon-settings-panel"],
+    ["sandbox", "agent-limits-settings-panel"],
+    ["networkLimits", "agent-limits-settings-panel"],
   ])("opens the page that now holds an old %s link", async (tab, testId) => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={[`/settings?tab=${tab}`]}>

@@ -27,6 +27,7 @@ export function RecordedList({ title, description, emptyText, rows, error, onRet
   return (
     <Box>
       <SettingsSectionHeader
+        level="subsection"
         title={title}
         description={description}
         action={

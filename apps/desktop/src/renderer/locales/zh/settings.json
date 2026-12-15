@@ -21,8 +21,7 @@
       "skills": "技能",
       "subagents": "子代理",
       "computerUse": "电脑操作",
-      "sandbox": "写入限制",
-      "networkLimits": "网络限制",
+      "agentLimits": "Agent 限制",
       "mcp": "MCP 服务器",
       "memory": "记忆",
       "workspace": "工作区",
@@ -743,15 +742,51 @@
         "aliases": "别名"
       }
     },
+    "agentLimits": {
+      "title": "Agent 限制",
+      "description": "Claude Code 和 Yishan agent 在聊天和自动化里可以写哪些位置、可以连接哪些域名。先设置所有项目的默认值，只在需要不同设置的项目里修改。用来防止误操作，不是安全隔离。",
+      "keywords": "沙箱 sandbox 写入 文件夹 网络 network 域名 domain 代理 proxy 保护 拦截 记录 项目 默认 覆盖 Claude Code Yishan agent",
+      "unsupported": "Agent 限制只支持 macOS。",
+      "default": {
+        "title": "项目默认值",
+        "description": "每个项目都使用它，除非在“项目”里单独设置。修改立即保存。"
+      },
+      "projects": {
+        "title": "项目",
+        "description": "每个项目都使用项目默认值，除非在这里单独设置。项目没有修改的部分沿用默认值，默认的文件夹和域名在项目里也允许。",
+        "setUp": "设置一个项目",
+        "field": "项目",
+        "edit": "编辑",
+        "unknown": "未知项目"
+      },
+      "outside": {
+        "title": "超出限制",
+        "description": "Agent 在聊天和自动化里超出限制的写入和连接，按项目列出，可以直接为该项目允许。保留 30 天。"
+      },
+      "project": {
+        "description": "每一项都会标明是沿用项目默认值，还是为这个项目修改过。修改立即保存。",
+        "reset": "恢复默认",
+        "done": "完成"
+      },
+      "summary": {
+        "write": "写入：{{mode}}",
+        "network": "网络：{{mode}}",
+        "folders_one": "另加 {{count}} 个文件夹",
+        "folders_other": "另加 {{count}} 个文件夹",
+        "domains_one": "另加 {{count}} 个域名",
+        "domains_other": "另加 {{count}} 个域名"
+      },
+      "inheritOption": "默认（{{mode}}）",
+      "followsDefault": "沿用默认值：{{mode}}。",
+      "overrides": "为这个项目修改过；默认值是 {{mode}}。",
+      "useDefault": "使用默认值",
+      "fromDefault": "默认"
+    },
     "sandbox": {
       "title": "写入限制",
-      "description": "Claude Code 和 Yishan agent 在聊天和自动化里可以写哪些位置。用来防止误操作，不是安全隔离。",
       "keywords": "沙箱 sandbox 写入 文件夹 保护 拦截 记录 Claude Code Yishan agent",
-      "unsupported": "写入限制只支持 macOS。",
-      "project": "项目（留空表示所有项目）",
       "mode": {
         "label": "写入工作区以外的位置",
-        "inherit": "与所有项目相同（{{mode}}）",
         "options": {
           "off": "允许",
           "record": "允许并记录",
@@ -769,12 +804,11 @@
         "description": "除此之外，工作区、项目的上下文文件夹、Git 数据、临时文件夹和缓存始终可以写。",
         "add": "添加文件夹",
         "remove": "移除文件夹",
-        "empty": "没有额外的文件夹。",
-        "inherited": "所有项目"
+        "empty": "没有额外的文件夹。"
       },
       "writes": {
-        "title": "工作区以外的写入",
-        "description": "保留 30 天。macOS 不会报告每一次写入，所以列表可能有遗漏，主要是被拦截的写入。拦截本身不依赖这个列表。",
+        "title": "写入",
+        "description": "macOS 不会报告每一次写入，所以列表可能有遗漏，主要是被拦截的写入。拦截本身不依赖这个列表。",
         "empty": "没有写入允许范围以外的位置。",
         "clear": "清除",
         "blocked": "已拦截",
@@ -791,9 +825,7 @@
     },
     "networkLimits": {
       "title": "网络限制",
-      "description": "Claude Code 和 Yishan agent 在聊天和自动化里可以连接哪些域名。用来防止误操作，不是安全隔离。",
       "keywords": "网络 network 域名 domain 代理 proxy 联网 保护 拦截 记录 Claude Code Yishan agent",
-      "unsupported": "网络限制只支持 macOS。",
       "mode": {
         "label": "连接其他域名",
         "descriptions": {
@@ -817,8 +849,8 @@
         "empty": "没有域名。"
       },
       "reached": {
-        "title": "连接过和被拦截的域名",
-        "description": "按聊天或运行分别列出，保留 30 天。",
+        "title": "域名",
+        "description": "每个聊天或运行、每个域名一条。",
         "empty": "还没有域名。",
         "reached": "已连接",
         "allow": "允许此域名",

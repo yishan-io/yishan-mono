@@ -12,6 +12,7 @@ import { ThemePreferencePicker } from "./ThemePreferencePicker";
 import {
   AccountSettingsView,
   AgentChatSettingsView,
+  AgentLimitsSettingsView,
   AgentProviderSettingsView,
   ComputerUseSettingsView,
   DaemonSettingsView,
@@ -23,10 +24,8 @@ import {
   MarkdownSettingsView,
   McpSettingsView,
   MemorySettingsView,
-  NetworkLimitsSettingsView,
   NotificationSettingsView,
   PointSettingsView,
-  SandboxSettingsView,
   SkillsSettingsView,
   SubagentsSettingsView,
   TaskTagsSettingsView,
@@ -94,10 +93,8 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
       return <SubagentsSettingsView />;
     case "computerUse":
       return <ComputerUseSettingsView />;
-    case "sandbox":
-      return <SandboxSettingsView />;
-    case "networkLimits":
-      return <NetworkLimitsSettingsView />;
+    case "agentLimits":
+      return <AgentLimitsSettingsView />;
     case "mcp":
       return <McpSettingsView />;
     case "memory":

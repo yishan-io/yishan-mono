@@ -23,7 +23,7 @@ import (
 // model tries other ways, and gives the user wrong advice.
 const advice = "Retrying, or another tool or command, does not change it. If the write is needed, tell the user " +
 	"that Yishan blocked it and name the folder. They can allow the folder in this chat, or in Yishan under " +
-	"Settings > Write Limits; that applies from your next call on."
+	"Settings > Agent Limits; that applies from your next call on."
 
 // blockedCommandHint follows the output of a command that macOS refused
 // something.
@@ -36,7 +36,7 @@ const blockedCommandHint = "[Yishan's write limits are on: macOS refuses every w
 // networkAdvice is advice for a refused domain.
 const networkAdvice = "Retrying, or another tool or program, does not change it. If it is needed, tell the user that " +
 	"Yishan blocked it and name the domain. They can allow the domain in this chat, or in Yishan under Settings > " +
-	"Network Limits; that applies at once."
+	"Agent Limits; that applies at once."
 
 // blockedConnectionHint follows the output of a command that macOS refused
 // something, as it does when a program connects past the proxy.

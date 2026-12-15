@@ -38,6 +38,13 @@ export function setSandboxMode(projectId: string | null, part: SandboxPart, mode
   return updateLimits(projectId, part, { mode });
 }
 
+/** Lets a project follow the settings of all projects again, for writes and the network. */
+export async function resetProjectLimits(projectId: string): Promise<void> {
+  const { projects } = await getPreference(sandboxPreference);
+  const { [projectId]: _reset, ...others } = projects;
+  await updatePreference(sandboxPreference, { projects: others });
+}
+
 /** Allows one more folder; one that is allowed already stays once. */
 export async function allowSandboxFolder(projectId: string | null, folder: string): Promise<void> {
   const { write, projects } = await getPreference(sandboxPreference);

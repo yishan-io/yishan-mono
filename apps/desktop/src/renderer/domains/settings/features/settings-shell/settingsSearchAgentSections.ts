@@ -1,4 +1,14 @@
-import { LuBot, LuBrain, LuFolderPen, LuHammer, LuMonitor, LuNetwork, LuPlug, LuUsers } from "react-icons/lu";
+import {
+  LuBot,
+  LuBrain,
+  LuFolderPen,
+  LuHammer,
+  LuMonitor,
+  LuNetwork,
+  LuPlug,
+  LuShieldCheck,
+  LuUsers,
+} from "react-icons/lu";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";
 
 /** Search entries of the pages about agents, by the page that owns them. */
@@ -30,34 +40,44 @@ export const MCP_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
 ];
 
-export const NETWORK_LIMITS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+export const AGENT_LIMITS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
-    id: "network-limits",
-    tab: "networkLimits",
-    icon: LuNetwork,
-    labelKey: "settings.networkLimits.title",
-    sectionLabelKey: "settings.items.networkLimits",
+    id: "agent-limits",
+    tab: "agentLimits",
+    icon: LuShieldCheck,
+    labelKey: "settings.agentLimits.title",
+    sectionLabelKey: "settings.items.agentLimits",
     keywordKeys: [
-      "settings.networkLimits.description",
-      "settings.networkLimits.keywords",
-      "settings.networkLimits.domains.title",
-      "settings.networkLimits.reached.title",
+      "settings.agentLimits.description",
+      "settings.agentLimits.keywords",
+      "settings.agentLimits.default.title",
+      "settings.agentLimits.projects.title",
     ],
   },
-];
-
-export const SANDBOX_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
-    id: "sandbox",
-    tab: "sandbox",
+    id: "agent-limits-write",
+    tab: "agentLimits",
     icon: LuFolderPen,
     labelKey: "settings.sandbox.title",
-    sectionLabelKey: "settings.items.sandbox",
+    sectionLabelKey: "settings.items.agentLimits",
     keywordKeys: [
-      "settings.sandbox.description",
       "settings.sandbox.keywords",
+      "settings.sandbox.mode.label",
       "settings.sandbox.folders.title",
       "settings.sandbox.writes.title",
+    ],
+  },
+  {
+    id: "agent-limits-network",
+    tab: "agentLimits",
+    icon: LuNetwork,
+    labelKey: "settings.networkLimits.title",
+    sectionLabelKey: "settings.items.agentLimits",
+    keywordKeys: [
+      "settings.networkLimits.keywords",
+      "settings.networkLimits.mode.label",
+      "settings.networkLimits.domains.title",
+      "settings.networkLimits.reached.title",
     ],
   },
 ];

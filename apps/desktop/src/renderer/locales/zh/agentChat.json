@@ -172,9 +172,10 @@
     "blocked": {
       "domain": "网络限制拦截了 {{domain}}。",
       "write": "写入限制拦截了 {{programs}} 对 {{folder}} 的写入。",
-      "tooBroad": "这个文件夹范围太大，不能在聊天里允许；请在“设置 > 写入限制”里添加更具体的文件夹。",
+      "tooBroad": "这个文件夹范围太大，不能在聊天里允许；请在 Agent 限制里添加更具体的文件夹。",
       "allow": "允许",
       "allowInProject": "在此项目中允许",
+      "openLimits": "限制设置",
       "dismiss": "忽略"
     },
     "attachment": {

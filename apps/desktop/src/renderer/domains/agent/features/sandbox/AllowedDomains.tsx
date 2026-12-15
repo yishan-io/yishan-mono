@@ -27,7 +27,7 @@ export function AllowedDomains({ projectId }: { projectId: string | null }) {
       <SettingsEntryList
         entries={domains}
         inherited={projectId ? settings.network.domains : []}
-        inheritedLabel={t("settings.sandbox.folders.inherited")}
+        inheritedLabel={t("settings.agentLimits.fromDefault")}
         emptyText={t("settings.networkLimits.domains.empty")}
         removeLabel={t("settings.networkLimits.domains.remove")}
         onRemove={(domain) =>
