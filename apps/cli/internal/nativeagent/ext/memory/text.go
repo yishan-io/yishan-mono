@@ -10,7 +10,7 @@ import (
 )
 
 // searchText lists results for the model, one per line with its snippet:
-// entries by scope and slug, for memory_read, and documents by path, for read.
+// entries by scope and slug, and documents by path, both for memory_read.
 func searchText(results []index.SearchResult) string {
 	if len(results) == 0 {
 		return "No memory matches. Try other keywords."
@@ -23,6 +23,8 @@ func searchText(results []index.SearchResult) string {
 			if r.Status != "" && r.Status != string(entry.StatusActive) {
 				fmt.Fprintf(&b, " (%s)", r.Status)
 			}
+		case index.SourceFolder:
+			fmt.Fprintf(&b, "- document %s (linked folder %s)", r.Path, r.Folder)
 		case index.SourceTaskContext:
 			fmt.Fprintf(&b, "- task %s %q, %s: %s", r.TaskID, r.TaskTitle, r.DocumentType, r.Path)
 		default:
@@ -51,6 +53,14 @@ func entryText(e entry.Entry) string {
 	}
 	b.WriteString("\n\n" + e.Body)
 	return b.String()
+}
+
+// documentText shows a document with where it came from, then its body.
+func documentText(doc memory.DocumentView) string {
+	if doc.Folder != "" {
+		return fmt.Sprintf("%s (linked folder %s)\n\n%s", doc.Path, doc.Folder, doc.Body)
+	}
+	return doc.Path + "\n\n" + doc.Body
 }
 
 // entryDetails is what the desktop's card shows of an entry.

@@ -39,6 +39,8 @@ type SearchResult struct {
 	TaskID       string  `json:"taskId,omitempty"`
 	TaskTitle    string  `json:"taskTitle,omitempty"`
 	DocumentType string  `json:"documentType,omitempty"`
+	// Folder is the linked folder a folder document came from.
+	Folder string `json:"folder,omitempty"`
 }
 
 // SearchInput filters a search. An empty ProjectID does not restrict
@@ -59,7 +61,8 @@ func (db *DB) SearchMemory(input SearchInput) ([]SearchResult, error) {
 	}
 	where, args := searchFilter(input)
 	stmt := `SELECT m.path, snippet(memory_fts, 2, '<mark>', '</mark>', '...', 40), rank, m.source, m.scope,
-		m.slug, m.title, m.status, m.project_id, m.task_id, m.task_title, m.document_type
+		m.slug, m.title, m.status, m.project_id, m.task_id, m.task_title, m.document_type,
+		CASE WHEN m.source = 'folder' THEN m.project_path ELSE '' END
 		FROM memory_fts JOIN memory_files m ON memory_fts.rowid = m.id
 		WHERE memory_fts MATCH ? AND ` + where + ` ORDER BY rank LIMIT ?`
 	args = append([]any{escapeFTS5(input.Query)}, append(args, limit)...)
@@ -75,7 +78,7 @@ func (db *DB) SearchMemory(input SearchInput) ([]SearchResult, error) {
 	for rows.Next() {
 		var r SearchResult
 		if err := rows.Scan(&r.Path, &r.Snippet, &r.Score, &r.Source, &r.Scope, &r.Slug, &r.Title, &r.Status,
-			&r.ProjectID, &r.TaskID, &r.TaskTitle, &r.DocumentType); err != nil {
+			&r.ProjectID, &r.TaskID, &r.TaskTitle, &r.DocumentType, &r.Folder); err != nil {
 			return nil, err
 		}
 		results = append(results, r)

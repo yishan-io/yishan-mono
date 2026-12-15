@@ -49,6 +49,7 @@ vi.mock("@renderer/transport/daemon", () =>
 );
 
 vi.mock("./MemoryEntriesView", () => ({ MemoryEntriesView: () => null }));
+vi.mock("./MemoryFoldersView", () => ({ MemoryFoldersView: () => null }));
 
 describe("MemorySettingsView", () => {
   beforeEach(() => {

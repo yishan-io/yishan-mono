@@ -48,6 +48,12 @@ func (b RPCBackend) Get(ctx context.Context, t memory.Target, slug string) (entr
 	return entryFromView(view), err
 }
 
+func (b RPCBackend) ReadDocument(ctx context.Context, req memory.ReadDocumentRequest) (memory.DocumentView, error) {
+	return call[memory.DocumentView](ctx, b, rpc.MethodMemoryReadDocument, memory.ReadDocumentParams{
+		Path: req.Path, ProjectID: req.ProjectID, RemoteHost: req.RemoteHost,
+	})
+}
+
 func (b RPCBackend) Save(ctx context.Context, req memory.SaveRequest) (entry.Entry, error) {
 	view, err := call[memory.EntryView](ctx, b, rpc.MethodMemorySave, memory.SaveParams{
 		TargetParams: targetParams(req.Target), OriginParams: originParams(req.Origin),

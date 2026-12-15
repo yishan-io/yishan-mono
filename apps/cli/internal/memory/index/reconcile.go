@@ -198,7 +198,8 @@ func (db *DB) Reconcile(in ReconcileInput) (ReconcileResult, error) {
 	if err != nil {
 		return ReconcileResult{}, err
 	}
-	dbPaths, err := db.AllPaths()
+	// Linked folders reconcile on their own; see ReconcileFolders.
+	dbPaths, err := db.pathsOutside(SourceFolder)
 	if err != nil {
 		return ReconcileResult{}, fmt.Errorf("read db paths: %w", err)
 	}

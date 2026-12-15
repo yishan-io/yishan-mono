@@ -23,6 +23,7 @@ type fakeBackend struct {
 	renderErr  error
 	render     memory.RenderRequest
 	search     memory.SearchRequest
+	document   memory.ReadDocumentRequest
 	saved      memory.SaveRequest
 	superseded struct {
 		origin   memory.Origin
@@ -44,7 +45,13 @@ func (f *fakeBackend) Search(_ context.Context, req memory.SearchRequest) ([]ind
 	return []index.SearchResult{
 		{Source: index.SourceEntry, Scope: "project", Slug: "use-bun", Title: "Use bun", Snippet: "bun  over\nnpm"},
 		{Source: index.SourceDoc, Path: "/ctx/architecture/flows/memory.md"},
+		{Source: index.SourceFolder, Path: "/vault/notes/bun.md", Folder: "/vault"},
 	}, nil
+}
+
+func (f *fakeBackend) ReadDocument(_ context.Context, req memory.ReadDocumentRequest) (memory.DocumentView, error) {
+	f.document = req
+	return memory.DocumentView{Path: req.Path, Source: index.SourceFolder, Folder: "/vault", Body: "Bun notes."}, nil
 }
 
 func (f *fakeBackend) Get(_ context.Context, t memory.Target, slug string) (entry.Entry, error) {
@@ -112,7 +119,8 @@ func TestSearchUsesTheSessionScopes(t *testing.T) {
 	if backend.search != want {
 		t.Fatalf("search = %+v", backend.search)
 	}
-	wantText := "- entry project: use-bun — Use bun\n  bun over npm\n- document /ctx/architecture/flows/memory.md"
+	wantText := "- entry project: use-bun — Use bun\n  bun over npm\n- document /ctx/architecture/flows/memory.md\n" +
+		"- document /vault/notes/bun.md (linked folder /vault)"
 	if text != wantText || details["query"] != "bun" {
 		t.Fatalf("text = %q, details = %v", text, details)
 	}
@@ -130,6 +138,27 @@ func TestReadShowsTheEntry(t *testing.T) {
 	}
 	if _, _, err := run(t, o, "memory_read", map[string]any{"slug": "missing"}); !errors.Is(err, entry.ErrNotFound) {
 		t.Fatalf("missing entry: %v", err)
+	}
+}
+
+func TestReadShowsTheDocumentInTheSessionScopes(t *testing.T) {
+	backend := &fakeBackend{}
+	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1", RemoteHost: true}}
+	text, details, err := run(t, o, "memory_read", map[string]any{"path": "/vault/notes/bun.md"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := memory.ReadDocumentRequest{Path: "/vault/notes/bun.md", ProjectID: "p1", RemoteHost: true}
+	if backend.document != want {
+		t.Fatalf("request = %+v", backend.document)
+	}
+	if text != "/vault/notes/bun.md (linked folder /vault)\n\nBun notes." || details["folder"] != "/vault" {
+		t.Fatalf("text = %q, details = %v", text, details)
+	}
+	for _, args := range []map[string]any{{}, {"slug": "use-bun", "path": "/vault/notes/bun.md"}} {
+		if _, _, err := run(t, o, "memory_read", args); !errors.Is(err, errReadWhat) {
+			t.Fatalf("%v: %v", args, err)
+		}
 	}
 }
 

@@ -12,6 +12,7 @@ import type { MemoryConfigResult } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { memoryQueries } from "../../queries/memoryQueries";
 import { MemoryEntriesView } from "./MemoryEntriesView";
+import { MemoryFoldersView } from "./MemoryFoldersView";
 
 type MemoryConfig = Pick<MemoryConfigResult, "model">;
 
@@ -36,6 +37,7 @@ export function MemorySettingsView() {
     <Stack spacing={2} data-testid="memory-settings-panel">
       {/* The memory itself first; how it gets written comes after. */}
       <MemoryEntriesView />
+      <MemoryFoldersView />
 
       {config ? (
         <Box>

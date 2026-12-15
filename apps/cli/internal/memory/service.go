@@ -71,6 +71,15 @@ type Service struct {
 
 	taskContextsMu sync.RWMutex
 	taskContexts   map[string]index.TaskContextRef
+
+	// foldersMu guards the linked folders and what their last sync found.
+	foldersMu    sync.Mutex
+	folders      storedFolders
+	folderStatus map[string]index.FolderStatus
+	// folderSyncMu serializes folder syncs; folderSyncedAt is when the last
+	// one ran.
+	folderSyncMu   sync.Mutex
+	folderSyncedAt time.Time
 }
 
 func NewService(deps Deps) (*Service, error) {
@@ -92,12 +101,14 @@ func NewService(deps Deps) (*Service, error) {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{
+	s := &Service{
 		preferences: deps.Preferences, db: db, history: history, marks: marks,
 		userDir: deps.UserDir, projectsDir: deps.ProjectsDir, projects: deps.Projects,
 		now: now, sources: deps.Sources, ownsRoot: deps.OwnsContextRoot,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
-	}, nil
+	}
+	s.loadFolders(context.Background())
+	return s, nil
 }
 
 func (s *Service) Close() error {
