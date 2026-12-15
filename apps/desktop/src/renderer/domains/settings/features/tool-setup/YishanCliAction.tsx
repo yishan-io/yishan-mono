@@ -24,7 +24,7 @@ export function YishanCliAction({ check }: { check: ToolCheck }) {
           {t(isUninstalling ? `${key}.uninstalling` : `${key}.uninstall`)}
         </Button>
       ) : (
-        <Button size="small" variant="contained" loading={isInstalling} onClick={install}>
+        <Button size="small" variant="contained" color="primary" loading={isInstalling} onClick={install}>
           {t(isInstalling ? `${key}.installing` : `${key}.installAction`)}
         </Button>
       )}
