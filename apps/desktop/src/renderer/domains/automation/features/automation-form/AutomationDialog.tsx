@@ -1,7 +1,7 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
-import { useProjects, workspaceStore } from "@renderer/domains/workspace";
+import { useProjects, useSelectableProjects, useVisibleProjects, workspaceStore } from "@renderer/domains/workspace";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
 import { ProjectField } from "@renderer/ui/project/ProjectField";
@@ -40,11 +40,15 @@ function AutomationDialogForm({ automation, open, onClose }: Props) {
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);
   const activeProjectId = workspaceStore((state) => state.activeProjectId);
-  const projects = useProjects();
-  // A new automation goes to the selected project.
-  const form = useAutomationForm(automation, activeProjectId);
+  const allProjects = useProjects();
+  const visibleProjects = useVisibleProjects();
+  // A new automation goes to the selected project, unless that project is hidden.
+  const isActiveProjectHidden = allProjects.some((project) => project.id === activeProjectId && project.hidden);
+  const form = useAutomationForm(automation, isActiveProjectHidden ? "" : activeProjectId);
   const { draft, initial, update, timeoutMinutes } = form;
-  const projectId = draft.projectId || projects[0]?.id || "";
+  const projectId = draft.projectId || visibleProjects[0]?.id || "";
+  // An automation being edited keeps showing its project, hidden or not.
+  const projects = useSelectableProjects(projectId);
   const createMutation = useCreateAutomation();
   const updateMutation = useUpdateAutomation(automation?.id ?? "");
   const { isPending, error } = automation ? updateMutation : createMutation;

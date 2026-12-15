@@ -22,20 +22,21 @@ import { useWorkspaceCreation } from "./useWorkspaceCreation";
 
 type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
 
-/** Merges the renderer catalog with all daemon-resolved Hub project displays by stable project ID. */
+/**
+ * Merges the renderer catalog with all daemon-resolved Hub project displays by stable project ID.
+ * Hidden projects are left out, as in the navigator, unless one is the selected filter.
+ */
 export function getTaskHubProjectFilterOptions(
   projects: ProjectWithWorkspaces[],
   projectDisplayById: Record<string, TaskHubProjectFilterOption>,
+  selectedProjectId?: string | null,
 ): TaskHubProjectFilterOption[] {
-  const projectsById = new Map(
-    projects.map((project) => [
-      project.id,
-      project.icon
-        ? { id: project.id, name: project.name, icon: project.icon }
-        : { id: project.id, name: project.name },
-    ]),
+  const hiddenProjectIds = new Set(
+    projects.filter((project) => project.hidden && project.id !== selectedProjectId).map((project) => project.id),
   );
-  for (const project of Object.values(projectDisplayById)) {
+  const projectsById = new Map<string, TaskHubProjectFilterOption>();
+  for (const project of [...projects, ...Object.values(projectDisplayById)]) {
+    if (hiddenProjectIds.has(project.id)) continue;
     projectsById.set(
       project.id,
       project.icon
@@ -66,8 +67,8 @@ export function TaskHubView() {
   const selectedTask = useLocalTask(selectedTaskId).data;
   const { mutationError } = useLocalTaskMutationState();
   const filterProjects = useMemo(
-    () => getTaskHubProjectFilterOptions(projects, projectDisplayById),
-    [projects, projectDisplayById],
+    () => getTaskHubProjectFilterOptions(projects, projectDisplayById, filters.projectId),
+    [projects, projectDisplayById, filters.projectId],
   );
 
   const { refetch: refetchHub } = hub;

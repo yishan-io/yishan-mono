@@ -46,6 +46,7 @@ export {
   useIsProjectsLoaded,
   useProject,
   useProjects,
+  useSelectableProjects,
   useVisibleProjects,
 } from "./queries/projectLookups";
 

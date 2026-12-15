@@ -25,6 +25,26 @@ function visibleOf(projects: ProjectWithWorkspaces[]): ProjectWithWorkspaces[] {
   return visible;
 }
 
+const selectableByProjects = new WeakMap<ProjectWithWorkspaces[], Map<string, ProjectWithWorkspaces[]>>();
+
+/** The projects that are not hidden plus a hidden selected one, kept stable per project list and selection. */
+function selectableOf(projects: ProjectWithWorkspaces[], selectedProjectId: string | null | undefined) {
+  if (!selectedProjectId || !projects.some((project) => project.id === selectedProjectId && project.hidden)) {
+    return visibleOf(projects);
+  }
+  let bySelection = selectableByProjects.get(projects);
+  if (!bySelection) {
+    bySelection = new Map();
+    selectableByProjects.set(projects, bySelection);
+  }
+  let selectable = bySelection.get(selectedProjectId);
+  if (!selectable) {
+    selectable = projects.filter((project) => !project.hidden || project.id === selectedProjectId);
+    bySelection.set(selectedProjectId, selectable);
+  }
+  return selectable;
+}
+
 /** The project with this id, if it is loaded. */
 export function getProject(projectId: string | null | undefined): ProjectWithWorkspaces | undefined {
   if (!projectId) return undefined;
@@ -65,6 +85,15 @@ export function getVisibleProjects(): ProjectWithWorkspaces[] {
 /** Subscribes to the projects the navigator shows. */
 export function useVisibleProjects(): ProjectWithWorkspaces[] {
   return visibleOf(useProjects());
+}
+
+/**
+ * Subscribes to the projects a project picker offers: those the navigator
+ * shows, plus `selectedProjectId` when it is hidden, so a chosen project
+ * still shows as the value.
+ */
+export function useSelectableProjects(selectedProjectId?: string | null): ProjectWithWorkspaces[] {
+  return selectableOf(useProjects(), selectedProjectId);
 }
 
 /** The ids of the projects the navigator shows. */
