@@ -7,7 +7,7 @@ type Props = {
   onDone: () => void;
 };
 
-/** The tool setup page: checks git, the GitHub CLI and Claude Code, and says how to set up what is missing. */
+/** The tool setup page: checks git, the GitHub CLI, Claude Code and the Yishan CLI, and says how to set up what is missing. */
 export function ToolSetupView({ onDone }: Props) {
   const { t } = useTranslation();
 

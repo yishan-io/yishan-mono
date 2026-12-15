@@ -105,7 +105,6 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/agent/points.UpdateConfigParams": "ConversationPointUpdateConfigParams",
 	// localtask: params and results renamed to drop the LocalTask prefix.
 	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
-	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",
 	"yishan/apps/cli/internal/localtask.CreateParams":           "LocalTaskCreateParams",
 	"yishan/apps/cli/internal/localtask.IDParams":               "LocalTaskIDParams",
 	"yishan/apps/cli/internal/localtask.ListProjectionParams":   "LocalTaskListProjectionParams",

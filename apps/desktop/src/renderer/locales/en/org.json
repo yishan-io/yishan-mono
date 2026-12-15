@@ -26,27 +26,8 @@
       "title": "Organization settings",
       "notifications": {
         "title": "Notifications",
-        "subtitle": "Manage notifications and in-app sound behavior.",
+        "subtitle": "Choose whether and for which events Yishan notifies you. Each notification shows on your system and plays a short sound.",
         "enabled": "Enable notifications",
-        "osEnabled": "Enable OS notifications",
-        "general": {
-          "title": "General",
-          "hint": "Manage notification preview and focus behavior."
-        },
-        "sound": {
-          "title": "Sound",
-          "hint": "Configure sound playback and per-event sound choices."
-        },
-        "soundEnabled": "Play notification sound",
-        "soundSelection": "sound",
-        "sounds": {
-          "chime": "Ding-dong",
-          "ping": "Three-note",
-          "pop": "Piano",
-          "zip": "Zip",
-          "alert": "Bleep descending"
-        },
-        "volume": "Notification volume",
         "events": {
           "title": "Trigger events",
           "hint": "Choose which events can trigger notifications.",
@@ -56,12 +37,10 @@
           "pullRequest": "Pull request update"
         },
         "errors": {
-          "previewFailed": "Failed to preview notification.",
-          "previewSoundFailed": "Failed to preview notification sound."
+          "previewFailed": "Failed to preview notification."
         },
         "preview": {
           "button": "Play",
-          "soundButton": "Preview Sound",
           "status": {
             "inProgress": "Sending notification preview",
             "success": "Notification preview sent",
@@ -71,21 +50,13 @@
           "runFailed": "Run needs attention",
           "runFinished": "Run finished",
           "body": "Notification preview",
-          "eventTypeLabel": "Notification type",
           "pullRequest": "Checks failed on #42"
         },
         "searchKeywords": {
           "enabled": "notifications mute disable notification",
-          "osEnabled": "os notification system notification notification center banner",
-          "soundEnabled": "sound mute sound play sound",
-          "volume": "volume notification volume sound level",
-          "soundRunFinished": "sound run finished sound success sound",
-          "soundRunFailed": "sound run failed sound failure sound",
-          "soundPendingQuestion": "sound pending question input approval confirmation attention",
           "eventRunFinished": "trigger event event filter run finished",
           "eventRunFailed": "trigger event event filter run failed",
           "eventPendingQuestion": "trigger event pending question input approval confirmation attention",
-          "soundPullRequest": "sound pull request pr checks review merged",
           "eventPullRequest": "trigger event pull request pr checks review merged"
         },
         "saved": "Notification settings saved."

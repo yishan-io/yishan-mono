@@ -6,19 +6,17 @@
     "searchPlaceholder": "搜索设置...",
     "searchNoResults": "没有匹配的设置项。",
     "sections": {
-      "general": "通用",
+      "app": "应用",
       "agent": "智能体",
       "work": "工作",
-      "system": "系统",
-      "account": "账号"
+      "system": "系统"
     },
     "items": {
+      "general": "通用",
       "appearance": "外观",
-      "language": "语言",
       "editor": "编辑器",
       "notifications": "通知",
       "keybindings": "键盘快捷键",
-      "links": "链接",
       "providers": "模型提供商",
       "skills": "技能",
       "subagents": "子代理",
@@ -27,13 +25,10 @@
       "networkLimits": "网络限制",
       "mcp": "MCP 服务器",
       "memory": "记忆",
-      "agentCli": "智能体 CLI",
       "workspace": "工作区",
       "localTags": "任务标签",
-      "taskTemplates": "任务模板",
       "daemon": "守护进程",
-      "cli": "命令行工具",
-      "terminal": "终端会话",
+      "tools": "工具",
       "account": "云账号",
       "eventSources": "事件来源"
     },
@@ -91,37 +86,19 @@
     "workspace": {
       "title": "工作区",
       "description": "管理工作区和项目创建时使用的默认偏好设置。",
-      "loading": "正在加载工作区设置...",
       "defaultContext": {
         "label": "启用默认上下文",
-        "description": "启用后，新建项目和工作区会默认创建并链接 .my-context 文件夹。",
-        "status": {
-          "enabled": "已启用",
-          "disabled": "已禁用"
-        }
+        "description": "启用后，新建项目和工作区会默认创建并链接 .my-context 文件夹。"
       },
       "errors": {
         "saveFailed": "保存工作区设置失败：{{message}}"
       },
       "autoFix": {
-        "label": "自动修复失败的检查",
+        "label": "自动修复 PR 检查失败",
         "description": "agent 提交的 PR 检查失败时，把失败自动发给这个 agent 修一次；修复后仍失败则交给你处理。"
       }
     },
     "agents": {
-      "description": "管理哪些智能体显示在新建标签菜单，并检查本地 CLI 检测状态。",
-      "loadError": "加载智能体检测状态失败。",
-      "inUse": "使用中",
-      "noneDetected": "未检测到其他智能体。",
-      "status": {
-        "checking": "检测中...",
-        "detected": "已检测",
-        "versionPrefix": "版本：",
-        "versionUnknown": "版本：未知",
-        "detectedVersion": "检测到版本：{{version}}",
-        "detectedVersionUnknown": "检测到版本：未知",
-        "notDetected": "未检测到"
-      },
       "items": {
         "opencode": "OpenCode",
         "codex": "Codex",
@@ -132,9 +109,8 @@
         "cursor": "Cursor"
       },
       "claudeOpenIn": {
-        "title": "Claude Code",
         "label": "Claude Code 打开方式",
-        "description": "新建的 Claude Code 标签、任务运行和历史记录都按此方式打开。聊天：在 Yishan 的聊天视图中运行 Claude Code；终端：在终端标签中运行 claude。自动化始终运行 claude -p。",
+        "description": "新建的 Claude Code 标签、任务运行和历史记录按此方式打开。自动化始终运行 claude -p。",
         "options": {
           "chat": "聊天",
           "terminal": "终端"
@@ -148,27 +124,6 @@
       "actions": {
         "rescanAll": "全部重新扫描"
       }
-    },
-    "cli": {
-      "title": "命令行",
-      "description": "安装并管理智能体、终端和集成使用的 CLI 工具。",
-      "loadError": "加载 CLI 工具状态失败。",
-      "actions": {
-        "recheckAll": "全部重新检查",
-        "openSetup": "设置向导"
-      },
-      "status": {
-        "checking": "检测中...",
-        "connected": "已连接"
-      },
-      "github": {
-        "label": "GitHub CLI",
-        "description": "GitHub CLI (gh) 连接状态",
-        "connectedAs": "已连接为 {{username}}",
-        "notInstalled": "CLI 未安装",
-        "notLoggedIn": "未登录"
-      },
-      "agentsTitle": "其他智能体"
     },
     "skills": {
       "title": "技能",
@@ -263,7 +218,7 @@
       },
       "agentChat": {
         "title": "智能体聊天",
-        "description": "选择智能体聊天内容的显示宽度。",
+        "description": "选择智能体聊天的宽度，以及 Claude Code 的打开方式。",
         "width": {
           "label": "聊天内容宽度",
           "description": "使用固定的易读列宽，或填满可用空间。",
@@ -274,7 +229,7 @@
         }
       },
       "titleBar": {
-        "title": "标题栏",
+        "title": "标题栏组件",
         "description": "选择标题栏显示哪些组件。关闭的组件也会停止其后台检查。",
         "usageMonitor": {
           "label": "订阅用量",
@@ -365,32 +320,6 @@
         "action": "查看日志",
         "title": "守护进程日志"
       },
-      "cli": {
-        "title": "Yishan CLI",
-        "description": "在终端安装 yishan 后，你可以在本地 shell、脚本和远程 SSH 会话中直接使用 AI agent 工作流。",
-        "rows": {
-          "status": "状态",
-          "detectedPath": "检测到的命令路径",
-          "installPath": "托管安装路径",
-          "mode": "安装模式"
-        },
-        "status": {
-          "installed": "已安装",
-          "notInstalled": "未安装"
-        },
-        "mode": {
-          "managed": "由桌面应用托管",
-          "external": "外部安装"
-        },
-        "install": {
-          "action": "安装",
-          "inProgress": "安装中..."
-        },
-        "uninstall": {
-          "action": "卸载",
-          "inProgress": "卸载中..."
-        }
-      },
       "relay": {
         "title": "远程访问",
         "description": "通过 Yishan 中继，从你已登录的其他设备访问这台电脑。远程设备只能使用有限的操作；终端和文件编辑只在这台电脑上可用。",
@@ -412,30 +341,9 @@
         }
       }
     },
-    "terminal": {
-      "title": "终端会话",
-      "description": "在一个位置查看所有运行中的终端并停止会话。",
-      "loadError": "加载终端会话失败。",
-      "empty": "未找到终端会话。",
-      "noRunningSessions": "当前没有运行中的会话。",
-      "columns": {
-        "session": "会话",
-        "workspace": "工作区",
-        "repo": "项目",
-        "pid": "PID",
-        "status": "状态",
-        "actions": "操作"
-      },
-      "unknownWorkspace": "未知工作区",
-      "unknownRepo": "未知项目",
-      "status": {
-        "running": "运行中",
-        "exited": "已退出"
-      },
-      "actions": {
-        "kill": "结束",
-        "killing": "结束中..."
-      }
+    "tools": {
+      "title": "工具",
+      "description": "Yishan 依赖的本机工具：是否已安装、已登录，以及如何设置缺少的工具。"
     },
     "memory": {
       "title": "记忆",
@@ -832,13 +740,7 @@
       "keywords": {
         "tags": "标签",
         "colors": "颜色",
-        "aliases": "别名",
-        "templates": "模板",
-        "agentDefault": "智能体默认"
-      },
-      "templates": {
-        "title": "任务模板",
-        "description": "创建和编辑新建本地任务时使用的 Markdown 模板，并选择智能体使用的模板。"
+        "aliases": "别名"
       }
     },
     "sandbox": {

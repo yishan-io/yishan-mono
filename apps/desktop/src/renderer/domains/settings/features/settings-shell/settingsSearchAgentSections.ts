@@ -1,16 +1,4 @@
-import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
-import { AGENT_KINDS } from "@yishan-io/core";
-import {
-  LuBot,
-  LuBrain,
-  LuFolderPen,
-  LuHammer,
-  LuMonitor,
-  LuNetwork,
-  LuPlug,
-  LuTerminal,
-  LuUsers,
-} from "react-icons/lu";
+import { LuBot, LuBrain, LuFolderPen, LuHammer, LuMonitor, LuNetwork, LuPlug, LuUsers } from "react-icons/lu";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";
 
 /** Search entries of the pages about agents, by the page that owns them. */
@@ -104,30 +92,6 @@ export const SUBAGENTS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.customize.agents.managed",
     ],
   },
-];
-
-export const AGENT_CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
-  {
-    id: "cli-agents",
-    tab: "agentCli",
-    icon: LuTerminal,
-    labelKey: "settings.cli.agentsTitle",
-    sectionLabelKey: "settings.items.agentCli",
-    keywordKeys: [
-      "settings.agents.description",
-      "settings.agents.status.detected",
-      "settings.agents.status.notDetected",
-      "settings.agents.inUse",
-    ],
-  },
-  ...AGENT_KINDS.map((agentKind) => ({
-    id: `cli-agent-${agentKind}`,
-    tab: "agentCli" as const,
-    icon: LuTerminal,
-    labelKey: AGENT_SETTINGS_LABEL_KEY_BY_KIND[agentKind],
-    sectionLabelKey: "settings.items.agentCli",
-    keywordKeys: ["settings.agents.inUse", "settings.agents.status.detected", "settings.agents.status.notDetected"],
-  })),
 ];
 
 export const PROVIDERS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [

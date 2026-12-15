@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { themePreference } from "@renderer/domains/preferences";
+import { languagePreference, themePreference } from "@renderer/domains/preferences";
 import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
@@ -34,12 +34,8 @@ vi.mock("@renderer/domains/notification/features/settings/NotificationSettingsVi
   ),
 }));
 
-vi.mock("../cli/CLISettingsView", () => ({
-  CLISettingsView: () => <div data-testid="cli-settings-panel" />,
-}));
-
-vi.mock("../cli/AgentCliSettingsView", () => ({
-  AgentCliSettingsView: () => <div data-testid="agent-settings-panel" />,
+vi.mock("../tools/ToolsSettingsView", () => ({
+  ToolsSettingsView: () => <div data-testid="tools-settings-panel" />,
 }));
 
 vi.mock("@renderer/domains/agent/features/customize/AgentsSettingsView", () => ({
@@ -50,16 +46,8 @@ vi.mock("@renderer/domains/agent/features/customize/ComputerUseSettingsView", ()
   ComputerUseSettingsView: () => <div data-testid="computer-use-settings-panel" />,
 }));
 
-vi.mock("@renderer/domains/terminal/features/manage-terminal-sessions/TerminalSettingsView", () => ({
-  TerminalSettingsView: () => <div data-testid="terminal-settings-panel" />,
-}));
-
 vi.mock("../daemon/DaemonSettingsView", () => ({
   DaemonSettingsView: () => <div data-testid="daemon-settings-panel" />,
-}));
-
-vi.mock("../workspace/GitWorkspaceSettingsView", () => ({
-  GitWorkspaceSettingsView: () => <div data-testid="git-workspace-settings-panel" />,
 }));
 
 vi.mock("../keybindings/KeybindingsSettingsView", () => ({
@@ -119,19 +107,19 @@ describe("SettingsView", () => {
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
-      target: { value: "volume" },
+      target: { value: "pullRequest" },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: /org\.settings\.notifications\.volume/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /org\.settings\.notifications\.events\.pullRequest/ }));
 
     expect(
       (await screen.findByTestId("notification-settings-panel", {}, { timeout: 30000 })).getAttribute(
         "data-focus-item-id",
       ),
-    ).toBe("volume");
+    ).toBe("event-pull-request");
   });
 
-  it("opens appearance when the link names no tab", async () => {
+  it("opens General when the link names no tab", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings"]}>
         <Routes>
@@ -146,7 +134,7 @@ describe("SettingsView", () => {
   it("renders appearance theme cards and triggers preference change", async () => {
     seedPreference(themePreference);
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=appearance"]}>
+      <MemoryRouter initialEntries={["/settings?tab=general"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
@@ -162,7 +150,7 @@ describe("SettingsView", () => {
     expect(cachedPreference(themePreference)?.theme).toBe("dark");
   });
 
-  it("matches appearance theme settings in search and opens appearance tab", async () => {
+  it("matches theme settings in search and opens General", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
@@ -229,19 +217,7 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId("local-task-tags-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("renders terminal panel when terminal tab is selected", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=terminal"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("terminal-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
-  it("renders daemon panel when daemon tab is selected", async () => {
+  it("renders the daemon page", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=daemon"]}>
         <Routes>
@@ -251,6 +227,35 @@ describe("SettingsView", () => {
     );
 
     expect(await screen.findByTestId("daemon-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
+  });
+
+  it.each([
+    ["cli", "tools-settings-panel"],
+    ["terminal", "daemon-settings-panel"],
+  ])("opens the page that now holds an old %s link", async (tab, testId) => {
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={[`/settings?tab=${tab}`]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId(testId, {}, { timeout: 30000 })).toBeTruthy();
+  });
+
+  it.each(["appearance", "language", "links", "agentCli"])("opens General for an old %s link", async (tab) => {
+    seedPreference(languagePreference);
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={[`/settings?tab=${tab}`]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId("settings-theme-option-light", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByRole("combobox", { name: "settings.language.selectLabel" })).toBeTruthy();
   });
 
   it("matches daemon settings in search and opens daemon tab", async () => {
@@ -307,7 +312,7 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId(panel, {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("opens appearance for an unknown tab", async () => {
+  it("opens General for an unknown tab", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=nope"]}>
         <Routes>
@@ -328,31 +333,7 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId("git-workspace-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
-  it("renders the agent CLIs page when the agentCli tab is selected", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=agentCli"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("agent-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
-  it("renders the command line tools page when the cli tab is selected", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=cli"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("cli-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByTestId("workspace-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders current user profile details on account tab", async () => {
@@ -435,7 +416,11 @@ describe("SettingsView", () => {
     expect(screen.getByRole("button", { name: "settings.account.signIn" })).toBeTruthy();
   });
 
-  it("matches agent CLI settings in search and opens the agentCli tab", async () => {
+  it.each([
+    ["links.targetLabel", /settings\.links\.title/, "settings-theme-option-light"],
+    ["claudeOpenIn.description", /settings\.agents\.claudeOpenIn\.label/, "settings-theme-option-light"],
+    ["tools.yishan.description", /onboarding\.toolSetup\.tools\.yishan\.name/, "tools-settings-panel"],
+  ])("finds %s on the page that now holds it", async (query, result, testId) => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
@@ -444,13 +429,10 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
-      target: { value: "codex" },
-    });
+    fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), { target: { value: query } });
+    fireEvent.click(await screen.findByRole("button", { name: result }));
 
-    fireEvent.click(await screen.findByRole("button", { name: /settings\.agents\.items\.codex/ }));
-
-    expect(await screen.findByTestId("agent-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByTestId(testId, {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders keybindings panel when keybindings tab is selected", async () => {

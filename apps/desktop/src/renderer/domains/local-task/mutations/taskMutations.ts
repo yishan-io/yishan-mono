@@ -5,8 +5,6 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import type {
   LocalTaskCreateParams,
-  LocalTaskSetTemplatesParams,
-  LocalTaskTemplatesResult,
   LocalTaskUpdateParams,
   Task,
   WorkspaceLink,
@@ -73,14 +71,6 @@ export async function unlinkLocalTaskWorkspace(linkId: string): Promise<void> {
   const scope = getQueryScope();
   await daemonClient.call("localTask.unlinkWorkspace", { linkId });
   await invalidateAll(scope);
-}
-
-/** Saves templates and stores the daemon's response as the cached template list. */
-export async function saveLocalTaskTemplates(input: LocalTaskSetTemplatesParams): Promise<LocalTaskTemplatesResult> {
-  const scope = getQueryScope();
-  const saved = await daemonClient.call("localTask.setTemplates", input);
-  rendererQueryClient.setQueryData(localTaskKeys.templates(scope), saved);
-  return saved;
 }
 
 async function createTask(scope: QueryScope, input: CreateLocalTaskInput): Promise<Task> {

@@ -1254,11 +1254,6 @@ export type LocalTaskSearchParams = {
   tagIds?: string[];
 };
 
-export type LocalTaskSetTemplatesParams = {
-  templates: Template[];
-  agentDefaultId: string;
-};
-
 export type LocalTaskTemplatesResult = {
   templates: Template[];
   agentDefaultId: string;
@@ -2555,7 +2550,6 @@ export type DaemonMethods = {
   "localTask.readDocument": { params: LocalTaskReadDocumentParams; result: LocalTaskDocumentResult };
   "localTask.renameTag": { params: LocalTaskRenameTagParams; result: LocalTaskRenameTagResult };
   "localTask.search": { params: LocalTaskSearchParams; result: SearchResult[] };
-  "localTask.setTemplates": { params: LocalTaskSetTemplatesParams; result: LocalTaskTemplatesResult };
   "localTask.unlinkWorkspace": { params: LocalTaskLinkIDParams; result: Record<string, never> | null };
   "localTask.update": { params: LocalTaskUpdateParams; result: Task };
   "localTask.updateTagColor": { params: LocalTaskUpdateTagColorParams; result: Tag };

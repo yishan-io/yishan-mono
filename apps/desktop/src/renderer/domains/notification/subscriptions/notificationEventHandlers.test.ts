@@ -50,17 +50,7 @@ function emit(event: Partial<Event>) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const preferences = (patch: Partial<Settings>) =>
-  seedPreference(notificationPreference, {
-    volume: 0.4,
-    enabledEventTypes: ["run-finished", "pending-question"],
-    eventSounds: {
-      "run-finished": "zip",
-      "run-failed": "alert",
-      "pending-question": "ping",
-      "pull-request": "pop",
-    },
-    ...patch,
-  });
+  seedPreference(notificationPreference, { enabledEventTypes: ["run-finished", "pending-question"], ...patch });
 
 beforeAll(async () => {
   initI18n();
@@ -85,7 +75,7 @@ afterEach(() => {
 });
 
 describe("startNotificationEventHandlers", () => {
-  it("shows the OS notification and plays the event's sound", async () => {
+  it("shows the OS notification and plays the event's sound at full volume", async () => {
     emit({ state: "waiting" });
     await settle();
 
@@ -94,16 +84,13 @@ describe("startNotificationEventHandlers", () => {
       body: "Claude Code in workspace-1 is waiting for your input.",
       silent: true,
     });
-    expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith({ soundId: "ping", volume: 0.4 });
+    expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith({ soundId: "ping", volume: 1 });
     expect(markUnread).toHaveBeenCalledExactlyOnceWith("workspace-1", "error");
   });
 
   it.each([
     ["notifications are off", { enabled: false }, 0, 0],
     ["the event type is off", { enabledEventTypes: [] }, 0, 0],
-    ["OS notifications are off", { osEnabled: false }, 0, 1],
-    ["sounds are off", { soundEnabled: false }, 1, 0],
-    ["the volume is zero", { volume: 0 }, 1, 0],
   ])("follows the preferences when %s", async (_name, patch, shown, played) => {
     preferences(patch);
     emit({});

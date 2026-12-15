@@ -5,27 +5,22 @@ import {
   LuBot,
   LuBrain,
   LuCpu,
-  LuDownload,
-  LuExternalLink,
-  LuFileText,
   LuFolderPen,
   LuGitBranch,
-  LuGlobe,
   LuHammer,
   LuKeyboard,
   LuMonitor,
   LuNetwork,
-  LuPalette,
   LuPencil,
   LuPlug,
+  LuSettings,
   LuTags,
-  LuTerminal,
   LuUser,
   LuUsers,
   LuWebhook,
+  LuWrench,
 } from "react-icons/lu";
 import {
-  AGENT_CLI_SEARCH_ITEMS,
   COMPUTER_USE_SEARCH_ITEMS,
   MCP_SEARCH_ITEMS,
   MEMORY_SEARCH_ITEMS,
@@ -37,29 +32,23 @@ import {
 } from "./settingsSearchAgentSections";
 import {
   ACCOUNT_SEARCH_ITEMS,
-  APPEARANCE_SEARCH_ITEMS,
-  CLI_SEARCH_ITEMS,
   DAEMON_SEARCH_ITEMS,
   EDITOR_SEARCH_ITEMS,
   EVENT_SOURCES_SEARCH_ITEMS,
+  GENERAL_SEARCH_ITEMS,
   GIT_WORKSPACE_SEARCH_ITEMS,
   KEYBINDINGS_SEARCH_ITEMS,
-  LANGUAGE_SEARCH_ITEMS,
-  LINKS_SEARCH_ITEMS,
   LOCAL_TAGS_SEARCH_ITEMS,
-  LOCAL_TASK_TEMPLATES_SEARCH_ITEMS,
   NOTIFICATION_SEARCH_ITEMS,
-  TERMINAL_SEARCH_ITEMS,
+  TOOLS_SEARCH_ITEMS,
 } from "./settingsSearchCatalogSections";
 
 /** The settings pages, in sidebar order. */
 export const SETTINGS_TABS = [
-  "appearance",
-  "language",
+  "general",
   "editor",
   "notifications",
   "keybindings",
-  "links",
   "providers",
   "skills",
   "subagents",
@@ -68,21 +57,18 @@ export const SETTINGS_TABS = [
   "networkLimits",
   "mcp",
   "memory",
-  "agentCli",
   "workspace",
   "localTags",
-  "taskTemplates",
   "eventSources",
   "daemon",
-  "cli",
-  "terminal",
+  "tools",
   "account",
 ] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** The page settings opens on when the link names none. */
-export const DEFAULT_SETTINGS_TAB: SettingsTab = "appearance";
+export const DEFAULT_SETTINGS_TAB: SettingsTab = "general";
 
 export type SettingsNavSection = {
   titleKey: string;
@@ -105,14 +91,12 @@ export type SettingsSearchCatalogItem = {
 
 export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
   {
-    titleKey: "settings.sections.general",
+    titleKey: "settings.sections.app",
     items: [
-      { tab: "appearance", labelKey: "settings.items.appearance", icon: LuPalette },
-      { tab: "language", labelKey: "settings.items.language", icon: LuGlobe },
+      { tab: "general", labelKey: "settings.items.general", icon: LuSettings },
       { tab: "editor", labelKey: "settings.items.editor", icon: LuPencil },
       { tab: "notifications", labelKey: "settings.items.notifications", icon: LuBell },
       { tab: "keybindings", labelKey: "settings.items.keybindings", icon: LuKeyboard },
-      { tab: "links", labelKey: "settings.items.links", icon: LuExternalLink },
     ],
   },
   {
@@ -126,7 +110,6 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
       { tab: "networkLimits", labelKey: "settings.items.networkLimits", icon: LuNetwork },
       { tab: "mcp", labelKey: "settings.items.mcp", icon: LuPlug },
       { tab: "memory", labelKey: "settings.items.memory", icon: LuBrain },
-      { tab: "agentCli", labelKey: "settings.items.agentCli", icon: LuTerminal },
     ],
   },
   {
@@ -134,7 +117,6 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
     items: [
       { tab: "workspace", labelKey: "settings.items.workspace", icon: LuGitBranch },
       { tab: "localTags", labelKey: "settings.items.localTags", icon: LuTags },
-      { tab: "taskTemplates", labelKey: "settings.items.taskTemplates", icon: LuFileText },
       { tab: "eventSources", labelKey: "settings.items.eventSources", icon: LuWebhook },
     ],
   },
@@ -142,13 +124,9 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
     titleKey: "settings.sections.system",
     items: [
       { tab: "daemon", labelKey: "settings.items.daemon", icon: LuCpu },
-      { tab: "cli", labelKey: "settings.items.cli", icon: LuDownload },
-      { tab: "terminal", labelKey: "settings.items.terminal", icon: LuTerminal },
+      { tab: "tools", labelKey: "settings.items.tools", icon: LuWrench },
+      { tab: "account", labelKey: "settings.items.account", icon: LuUser },
     ],
-  },
-  {
-    titleKey: "settings.sections.account",
-    items: [{ tab: "account", labelKey: "settings.items.account", icon: LuUser }],
   },
 ];
 
@@ -159,6 +137,16 @@ const LEGACY_CUSTOMIZE_PANELS: Record<string, SettingsTab> = {
   mcp: "mcp",
 };
 
+/** Pages of earlier versions that were merged into another page. */
+const MERGED_TABS: Record<string, SettingsTab> = {
+  appearance: "general",
+  language: "general",
+  links: "general",
+  agentCli: "general",
+  cli: "tools",
+  terminal: "daemon",
+};
+
 function isSettingsTab(value: string | null): value is SettingsTab {
   return (SETTINGS_TABS as readonly string[]).includes(value ?? "");
 }
@@ -167,7 +155,8 @@ function isSettingsTab(value: string | null): value is SettingsTab {
 export function resolveSettingsTab(tab: string | null, focus: string | null): SettingsTab {
   if (isSettingsTab(tab)) return tab;
   if (tab === "customize") return LEGACY_CUSTOMIZE_PANELS[focus ?? ""] ?? "skills";
-  return DEFAULT_SETTINGS_TAB;
+  const mergedInto = tab && Object.hasOwn(MERGED_TABS, tab) ? MERGED_TABS[tab] : undefined;
+  return mergedInto ?? DEFAULT_SETTINGS_TAB;
 }
 
 const SETTINGS_TAB_SEARCH_ITEMS: SettingsSearchCatalogItem[] = SETTINGS_NAV_SECTIONS.flatMap((section) =>
@@ -183,12 +172,10 @@ const SETTINGS_TAB_SEARCH_ITEMS: SettingsSearchCatalogItem[] = SETTINGS_NAV_SECT
 
 export const SETTINGS_SEARCH_CATALOG: SettingsSearchCatalogItem[] = [
   ...SETTINGS_TAB_SEARCH_ITEMS,
-  ...APPEARANCE_SEARCH_ITEMS,
-  ...LANGUAGE_SEARCH_ITEMS,
+  ...GENERAL_SEARCH_ITEMS,
   ...EDITOR_SEARCH_ITEMS,
   ...NOTIFICATION_SEARCH_ITEMS,
   ...KEYBINDINGS_SEARCH_ITEMS,
-  ...LINKS_SEARCH_ITEMS,
   ...PROVIDERS_SEARCH_ITEMS,
   ...SKILLS_SEARCH_ITEMS,
   ...SUBAGENTS_SEARCH_ITEMS,
@@ -197,13 +184,10 @@ export const SETTINGS_SEARCH_CATALOG: SettingsSearchCatalogItem[] = [
   ...NETWORK_LIMITS_SEARCH_ITEMS,
   ...MCP_SEARCH_ITEMS,
   ...MEMORY_SEARCH_ITEMS,
-  ...AGENT_CLI_SEARCH_ITEMS,
   ...GIT_WORKSPACE_SEARCH_ITEMS,
   ...LOCAL_TAGS_SEARCH_ITEMS,
-  ...LOCAL_TASK_TEMPLATES_SEARCH_ITEMS,
   ...EVENT_SOURCES_SEARCH_ITEMS,
   ...DAEMON_SEARCH_ITEMS,
-  ...CLI_SEARCH_ITEMS,
-  ...TERMINAL_SEARCH_ITEMS,
+  ...TOOLS_SEARCH_ITEMS,
   ...ACCOUNT_SEARCH_ITEMS,
 ];

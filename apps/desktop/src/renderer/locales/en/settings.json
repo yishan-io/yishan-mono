@@ -6,19 +6,17 @@
     "searchPlaceholder": "Search settings...",
     "searchNoResults": "No matching settings.",
     "sections": {
-      "general": "General",
+      "app": "App",
       "agent": "Agent",
       "work": "Work",
-      "system": "System",
-      "account": "Account"
+      "system": "System"
     },
     "items": {
+      "general": "General",
       "appearance": "Appearance",
-      "language": "Language",
       "editor": "Editor",
       "notifications": "Notifications",
       "keybindings": "Keyboard Shortcuts",
-      "links": "Links",
       "providers": "Model Providers",
       "skills": "Skills",
       "subagents": "Subagents",
@@ -27,13 +25,10 @@
       "networkLimits": "Network Limits",
       "mcp": "MCP Servers",
       "memory": "Memory",
-      "agentCli": "Agent CLIs",
       "workspace": "Workspace",
       "localTags": "Task Tags",
-      "taskTemplates": "Task Templates",
       "daemon": "Daemon",
-      "cli": "Command Line Tools",
-      "terminal": "Terminal Sessions",
+      "tools": "Tools",
       "account": "Cloud Account",
       "eventSources": "Event Sources"
     },
@@ -91,37 +86,19 @@
     "workspace": {
       "title": "Workspace",
       "description": "Manage default preferences used for workspace and project setup.",
-      "loading": "Loading workspace settings...",
       "defaultContext": {
         "label": "Enable default context",
-        "description": "When enabled, new projects and workspaces create and link the .my-context folder by default.",
-        "status": {
-          "enabled": "Enabled",
-          "disabled": "Disabled"
-        }
+        "description": "When enabled, new projects and workspaces create and link the .my-context folder by default."
       },
       "errors": {
         "saveFailed": "Failed to save workspace setting: {{message}}"
       },
       "autoFix": {
-        "label": "Fix failed checks by itself",
+        "label": "Auto-fix failed PR checks",
         "description": "When the checks of a pull request an agent opened fail, send the failure to that agent once. If its fix fails too, you decide."
       }
     },
     "agents": {
-      "description": "Manage which agents are available in tab creation and verify local CLI detection.",
-      "loadError": "Failed to load agent detection statuses.",
-      "inUse": "In use",
-      "noneDetected": "No other agents detected.",
-      "status": {
-        "checking": "Checking...",
-        "detected": "Detected",
-        "versionPrefix": "Version:",
-        "versionUnknown": "Version: unknown",
-        "detectedVersion": "Detected version: {{version}}",
-        "detectedVersionUnknown": "Detected version: unknown",
-        "notDetected": "Not detected"
-      },
       "items": {
         "opencode": "OpenCode",
         "codex": "Codex",
@@ -132,9 +109,8 @@
         "cursor": "Cursor"
       },
       "claudeOpenIn": {
-        "title": "Claude Code",
         "label": "Open Claude Code as",
-        "description": "New Claude Code tabs, task runs and history rows open this way. A chat runs Claude Code in Yishan's chat view; a terminal runs claude in a terminal tab. Automations always run claude -p.",
+        "description": "New Claude Code tabs, task runs and history open this way. Automations always run claude -p.",
         "options": {
           "chat": "Chat",
           "terminal": "Terminal"
@@ -148,27 +124,6 @@
       "actions": {
         "rescanAll": "Rescan All"
       }
-    },
-    "cli": {
-      "title": "CLI",
-      "description": "Install and manage the CLI tools used by agents, terminals, and integrations.",
-      "loadError": "Failed to load CLI tool statuses.",
-      "actions": {
-        "recheckAll": "Recheck All",
-        "openSetup": "Setup guide"
-      },
-      "status": {
-        "checking": "Checking...",
-        "connected": "Connected"
-      },
-      "github": {
-        "label": "GitHub CLI",
-        "description": "GitHub CLI (gh) connection status",
-        "connectedAs": "Connected as {{username}}",
-        "notInstalled": "CLI not installed",
-        "notLoggedIn": "Not logged in"
-      },
-      "agentsTitle": "Other agents"
     },
     "skills": {
       "title": "Skills",
@@ -263,7 +218,7 @@
       },
       "agentChat": {
         "title": "Agent chat",
-        "description": "Choose how wide agent chat content appears.",
+        "description": "Choose how wide agent chats are and how Claude Code opens.",
         "width": {
           "label": "Chat content width",
           "description": "Use a fixed readable column or fill the available space.",
@@ -274,7 +229,7 @@
         }
       },
       "titleBar": {
-        "title": "Title bar",
+        "title": "Title bar widgets",
         "description": "Choose which widgets the title bar shows. A widget that is off also stops its background checks.",
         "usageMonitor": {
           "label": "Subscription usage",
@@ -384,58 +339,11 @@
           "off": "Off",
           "disabled": "Not available"
         }
-      },
-      "cli": {
-        "title": "Yishan CLI",
-        "description": "Install yishan in your terminal to use AI agent workflows directly from your shell, scripts, and remote SSH sessions.",
-        "rows": {
-          "status": "Status",
-          "detectedPath": "Detected command path",
-          "installPath": "Managed install path",
-          "mode": "Install mode"
-        },
-        "status": {
-          "installed": "Installed",
-          "notInstalled": "Not installed"
-        },
-        "mode": {
-          "managed": "Managed by desktop app",
-          "external": "External install"
-        },
-        "install": {
-          "action": "Install",
-          "inProgress": "Installing..."
-        },
-        "uninstall": {
-          "action": "Uninstall",
-          "inProgress": "Uninstalling..."
-        }
       }
     },
-    "terminal": {
-      "title": "Terminal sessions",
-      "description": "Review all running terminals and stop sessions from one place.",
-      "loadError": "Failed to load terminal sessions.",
-      "empty": "No terminal sessions found.",
-      "noRunningSessions": "No running sessions right now.",
-      "columns": {
-        "session": "Session",
-        "workspace": "Workspace",
-        "repo": "Project",
-        "pid": "PID",
-        "status": "Status",
-        "actions": "Actions"
-      },
-      "unknownWorkspace": "Unknown workspace",
-      "unknownRepo": "Unknown project",
-      "status": {
-        "running": "Running",
-        "exited": "Exited"
-      },
-      "actions": {
-        "kill": "KILL",
-        "killing": "KILLING..."
-      }
+    "tools": {
+      "title": "Tools",
+      "description": "The tools on this machine that Yishan works through: whether each is installed and signed in, and how to set up what is missing."
     },
     "memory": {
       "title": "Memory",
@@ -832,13 +740,7 @@
       "keywords": {
         "tags": "tags",
         "colors": "colors",
-        "aliases": "aliases",
-        "templates": "templates",
-        "agentDefault": "agent default"
-      },
-      "templates": {
-        "title": "Task Templates",
-        "description": "Create and edit the Markdown templates new Local Tasks start from, and pick the one agents use."
+        "aliases": "aliases"
       }
     },
     "sandbox": {

@@ -39,8 +39,7 @@ type Deps struct {
 	DocumentChanged func(path string)
 	// TaskFinished is told the outcome a finished task recorded.
 	TaskFinished func(ctx context.Context, task Task, outcome string)
-	// DataDir is the data dir that holds task-templates.json and the task
-	// contexts (ContextPath).
+	// DataDir is the data dir that holds the task contexts (ContextPath).
 	DataDir string
 }
 

@@ -11,10 +11,7 @@ import { applySessionChange, loadTerminalSessions, showWaitingSessions, toAgentK
 export function startTerminalSessionSync(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
   let wasDisconnected = false;
   const stops = [
-    subscribe("terminal.session.changed", (change) => {
-      applySessionChange(change);
-      void rendererQueryClient.invalidateQueries({ queryKey: terminalQueries.sessions().queryKey });
-    }),
+    subscribe("terminal.session.changed", applySessionChange),
     subscribe("terminal.detectedPorts.changed", ({ ports }) => {
       rendererQueryClient.setQueryData(terminalQueries.ports().queryKey, ports);
     }),

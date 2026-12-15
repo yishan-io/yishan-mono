@@ -3,9 +3,7 @@ import {
   LuBell,
   LuBot,
   LuCpu,
-  LuDownload,
   LuExternalLink,
-  LuFileText,
   LuGitBranch,
   LuGlobe,
   LuKeyboard,
@@ -13,31 +11,13 @@ import {
   LuPanelTop,
   LuPencil,
   LuTags,
-  LuTerminal,
   LuUser,
   LuWebhook,
+  LuWrench,
 } from "react-icons/lu";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";
 
 /** Search entries of each settings page, by the page that owns them. */
-
-export const TERMINAL_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
-  {
-    id: "terminal-sessions",
-    tab: "terminal",
-    icon: LuTerminal,
-    labelKey: "settings.terminal.title",
-    sectionLabelKey: "settings.items.terminal",
-    keywordKeys: [
-      "settings.terminal.description",
-      "settings.terminal.columns.workspace",
-      "settings.terminal.columns.repo",
-      "settings.terminal.columns.pid",
-      "settings.terminal.columns.status",
-      "settings.terminal.actions.kill",
-    ],
-  },
-];
 
 export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
@@ -84,6 +64,17 @@ export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
 ];
 
+export const TOOLS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = (["git", "github", "claude", "yishan"] as const).map(
+  (toolId) => ({
+    id: `tools-${toolId}`,
+    tab: "tools",
+    icon: LuWrench,
+    labelKey: `onboarding.toolSetup.tools.${toolId}.name`,
+    sectionLabelKey: "settings.items.tools",
+    keywordKeys: [`onboarding.toolSetup.tools.${toolId}.description`, "settings.tools.description"],
+  }),
+);
+
 export const ACCOUNT_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "account-profile",
@@ -99,13 +90,13 @@ export const ACCOUNT_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
 ];
-export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+export const GENERAL_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "appearance-theme",
-    tab: "appearance",
+    tab: "general",
     icon: LuPalette,
     labelKey: "settings.appearance.theme.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.appearance.theme.description",
       "settings.appearance.theme.options.light",
@@ -115,11 +106,24 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
   {
+    id: "language-selection",
+    tab: "general",
+    icon: LuGlobe,
+    labelKey: "settings.language.title",
+    sectionLabelKey: "settings.items.general",
+    keywordKeys: [
+      "settings.language.description",
+      "settings.language.selectLabel",
+      "settings.language.options.en",
+      "settings.language.options.zh",
+    ],
+  },
+  {
     id: "appearance-agent-chat-width",
-    tab: "appearance",
+    tab: "general",
     icon: LuBot,
     labelKey: "settings.appearance.agentChat.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.appearance.agentChat.description",
       "settings.appearance.agentChat.width.label",
@@ -129,17 +133,43 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
   {
+    id: "appearance-claude-open-in",
+    tab: "general",
+    icon: LuBot,
+    labelKey: "settings.agents.claudeOpenIn.label",
+    sectionLabelKey: "settings.items.general",
+    keywordKeys: [
+      "settings.appearance.agentChat.title",
+      "settings.agents.claudeOpenIn.description",
+      "settings.agents.claudeOpenIn.options.chat",
+      "settings.agents.claudeOpenIn.options.terminal",
+    ],
+  },
+  {
     id: "appearance-title-bar",
-    tab: "appearance",
+    tab: "general",
     icon: LuPanelTop,
     labelKey: "settings.appearance.titleBar.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.appearance.titleBar.description",
       "settings.appearance.titleBar.usageMonitor.label",
       "settings.appearance.titleBar.usageMonitor.description",
       "settings.appearance.titleBar.ports.label",
       "settings.appearance.titleBar.ports.description",
+    ],
+  },
+  {
+    id: "link-target",
+    tab: "general",
+    icon: LuExternalLink,
+    labelKey: "settings.links.title",
+    sectionLabelKey: "settings.items.general",
+    keywordKeys: [
+      "settings.links.description",
+      "settings.links.targetLabel",
+      "settings.links.options.built-in",
+      "settings.links.options.external",
     ],
   },
 ];
@@ -184,36 +214,6 @@ export const EDITOR_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
 ];
-export const LANGUAGE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
-  {
-    id: "language-selection",
-    tab: "language",
-    icon: LuGlobe,
-    labelKey: "settings.language.title",
-    sectionLabelKey: "settings.items.language",
-    keywordKeys: [
-      "settings.language.description",
-      "settings.language.selectLabel",
-      "settings.language.options.en",
-      "settings.language.options.zh",
-    ],
-  },
-];
-export const LINKS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
-  {
-    id: "link-target",
-    tab: "links",
-    icon: LuExternalLink,
-    labelKey: "settings.links.title",
-    sectionLabelKey: "settings.items.links",
-    keywordKeys: [
-      "settings.links.description",
-      "settings.links.targetLabel",
-      "settings.links.options.built-in",
-      "settings.links.options.external",
-    ],
-  },
-];
 export const KEYBINDINGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "keybindings-list",
@@ -224,23 +224,6 @@ export const KEYBINDINGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     keywordKeys: ["keybindings.subtitle", "keybindings.scope.global", "keybindings.scope.workspace"],
   },
 ];
-export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
-  {
-    id: "cli-supported",
-    tab: "cli",
-    icon: LuDownload,
-    labelKey: "settings.cli.title",
-    sectionLabelKey: "settings.items.cli",
-    keywordKeys: [
-      "settings.cli.description",
-      "settings.cli.github.label",
-      "settings.cli.github.description",
-      "settings.cli.github.notInstalled",
-      "settings.cli.github.notLoggedIn",
-      "settings.daemon.cli.title",
-    ],
-  },
-];
 export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "workspace-default-context",
@@ -248,11 +231,7 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     icon: LuGitBranch,
     labelKey: "settings.workspace.defaultContext.label",
     sectionLabelKey: "settings.items.workspace",
-    keywordKeys: [
-      "settings.workspace.defaultContext.description",
-      "settings.workspace.defaultContext.status.enabled",
-      "settings.workspace.defaultContext.status.disabled",
-    ],
+    keywordKeys: ["settings.workspace.defaultContext.description"],
   },
   {
     id: "workspace-auto-fix",
@@ -302,21 +281,6 @@ export const LOCAL_TAGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.localTasks.keywords.tags",
       "settings.localTasks.keywords.colors",
       "settings.localTasks.keywords.aliases",
-    ],
-  },
-];
-
-export const LOCAL_TASK_TEMPLATES_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
-  {
-    id: "local-task-templates",
-    tab: "taskTemplates",
-    icon: LuFileText,
-    labelKey: "settings.localTasks.templates.title",
-    sectionLabelKey: "settings.items.taskTemplates",
-    keywordKeys: [
-      "settings.localTasks.templates.description",
-      "settings.localTasks.keywords.templates",
-      "settings.localTasks.keywords.agentDefault",
     ],
   },
 ];

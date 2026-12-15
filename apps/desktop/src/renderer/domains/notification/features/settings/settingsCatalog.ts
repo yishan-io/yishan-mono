@@ -1,12 +1,6 @@
 import type { NotificationEventType } from "@shared/notifications/notificationTypes";
 
-export type NotificationSettingId =
-  | "enabled"
-  | "os-enabled"
-  | "sound-enabled"
-  | "volume"
-  | `sound-${NotificationEventType}`
-  | `event-${NotificationEventType}`;
+export type NotificationSettingId = "enabled" | `event-${NotificationEventType}`;
 
 type NotificationSetting = { id: NotificationSettingId; labelKey: string; keywordKeys: string[] };
 
@@ -20,13 +14,6 @@ export const EVENTS: { type: NotificationEventType; labelKey: string }[] = [
 /** Every notification setting the settings search finds. */
 export const NOTIFICATION_SETTINGS: NotificationSetting[] = [
   setting("enabled", "enabled", "enabled"),
-  setting("os-enabled", "osEnabled", "osEnabled"),
-  setting("sound-enabled", "soundEnabled", "soundEnabled"),
-  setting("volume", "volume", "volume"),
-  setting("sound-run-finished", "events.runFinished", "soundRunFinished"),
-  setting("sound-run-failed", "events.runFailed", "soundRunFailed"),
-  setting("sound-pending-question", "events.pendingQuestion", "soundPendingQuestion"),
-  setting("sound-pull-request", "events.pullRequest", "soundPullRequest"),
   setting("event-run-finished", "events.runFinished", "eventRunFinished"),
   setting("event-run-failed", "events.runFailed", "eventRunFailed"),
   setting("event-pending-question", "events.pendingQuestion", "eventPendingQuestion"),

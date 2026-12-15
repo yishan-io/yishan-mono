@@ -1,10 +1,9 @@
-import { Alert, Box, Button, Divider, Stack } from "@mui/material";
+import { Alert, Box, Button, Stack } from "@mui/material";
 import { updatePreference } from "@renderer/domains/preferences";
-import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";
 import { toolSetupPreference } from "../../queries/toolSetupPreference";
-import { ToolCheckRow } from "./ToolCheckRow";
+import { ToolCheckList } from "./ToolCheckList";
 import { useToolChecks } from "./useToolChecks";
 
 type Props = {
@@ -27,14 +26,7 @@ export function ToolSetupPanel({ onDone }: Props) {
   return (
     <Stack spacing={2}>
       {hasLoadError ? <Alert severity="error">{t("onboarding.toolSetup.loadError")}</Alert> : null}
-      <Box>
-        {checks.map((check, index) => (
-          <Fragment key={check.toolId}>
-            {index > 0 ? <Divider /> : null}
-            <ToolCheckRow check={check} isChecking={isChecking} />
-          </Fragment>
-        ))}
-      </Box>
+      <ToolCheckList checks={checks} isChecking={isChecking} />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Button
           size="small"

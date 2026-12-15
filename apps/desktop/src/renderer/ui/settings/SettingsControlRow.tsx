@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 type SettingsRowLabelProps = {
   title: ReactNode;
-  description?: string;
+  description?: ReactNode;
 };
 
 /**
@@ -33,7 +33,7 @@ function SettingsRowLabel({ title, description }: SettingsRowLabelProps) {
 
 type SettingsControlRowProps = {
   title: ReactNode;
-  description?: string;
+  description?: ReactNode;
   control: ReactNode;
 };
 

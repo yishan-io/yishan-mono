@@ -5,14 +5,6 @@ import { queryOptions } from "@tanstack/react-query";
 export const terminalQueries = {
   key: ["terminal"] as const,
 
-  /** Every running session, whether or not the renderer shows it. */
-  sessions: () =>
-    queryOptions({
-      queryKey: [...terminalQueries.key, "sessions"],
-      queryFn: () => daemonClient.call("terminal.listSessions", {}),
-      networkMode: "always",
-    }),
-
   /** The ports that programs in terminals listen on. */
   ports: () =>
     queryOptions({

@@ -134,7 +134,7 @@ $YISHAN_HOME/                # default ~/.yishan
   data/                      # back this up: local data
     yishan.db                # projects, workspaces, tasks, token usage, agent credentials
     memory/                  # memory.db index, user/ and orgs/<orgId>/ entries
-    task-templates.json, browser-history.jsonl
+    browser-history.jsonl
   contexts/                  # back this up: each project's .my-context
   worktrees/ repos/          # managed git worktrees and shared bare clones
   agent/                     # the Yishan agent home
