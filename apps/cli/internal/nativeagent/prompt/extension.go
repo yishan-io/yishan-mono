@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 )
 
 // Extension renders the whole system prompt before every agent run from the

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/MichaelKinsy/PiG/coding"
+	"github.com/Pi-in-Go/PiG/coding"
 	"github.com/rs/zerolog/log"
 )
 

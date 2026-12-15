@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/MichaelKinsy/PiG/ai"
-	"github.com/MichaelKinsy/PiG/coding"
+	"github.com/Pi-in-Go/PiG/ai"
+	"github.com/Pi-in-Go/PiG/coding"
 )
 
 // DefaultStopGrace is how long Stop waits for a run to settle after

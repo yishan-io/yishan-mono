@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/Pi-in-Go/PiG/ai"
 )
 
 // fakeGateway is an OpenAI-compatible server, such as LiteLLM: it lists

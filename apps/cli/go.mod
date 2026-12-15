@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/JohannesKaufmann/html-to-markdown/v2 v2.5.2
-	github.com/MichaelKinsy/PiG v0.8.0
+	github.com/Pi-in-Go/PiG v0.9.5
 	github.com/creack/pty v1.1.24
 	github.com/fsnotify/fsevents v0.2.0
 	github.com/fsnotify/fsnotify v1.7.0
@@ -29,8 +29,8 @@ require (
 	cloud.google.com/go/compute/metadata v0.9.0 // indirect
 	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/JohannesKaufmann/dom v0.3.1 // indirect
-	github.com/MichaelKinsy/PiG/extensions/sdk v0.8.0 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
+	github.com/Pi-in-Go/PiG/extensions/sdk v0.9.5 // indirect
 	github.com/alessio/shellescape v1.4.1 // indirect
 	github.com/aws/aws-sdk-go-v2 v1.47.1 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.10 // indirect

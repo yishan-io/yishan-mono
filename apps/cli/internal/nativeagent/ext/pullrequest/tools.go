@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/MichaelKinsy/PiG/ai"
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/ai"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/toolschema"
 	"yishan/apps/cli/internal/rpc"

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/Pi-in-Go/PiG/ai"
 )
 
 func longReply(words int) ai.FauxResponseStep { return reply(strings.Repeat("word ", words)) }

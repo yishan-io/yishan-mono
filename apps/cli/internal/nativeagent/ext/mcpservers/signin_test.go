@@ -16,8 +16,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/MichaelKinsy/PiG/ai"
-	"github.com/MichaelKinsy/PiG/mcp/oauth"
+	"github.com/Pi-in-Go/PiG/ai"
+	"github.com/Pi-in-Go/PiG/mcp/oauth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"yishan/apps/cli/internal/nativeagent/credential"

@@ -4,7 +4,7 @@ import (
 	"context"
 	"regexp"
 
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 )
 
 // cliWrite matches a `yishan automation` command that changes automations

@@ -1,7 +1,7 @@
 package session
 
 import (
-	"github.com/MichaelKinsy/PiG/agent"
+	"github.com/Pi-in-Go/PiG/agent"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
 )

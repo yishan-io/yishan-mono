@@ -6,11 +6,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/Pi-in-Go/PiG/ai"
 	// Links the providers PiG keeps outside ai, such as Amazon Bedrock, so
 	// every model the agent lists can run.
-	_ "github.com/MichaelKinsy/PiG/ai/all"
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	_ "github.com/Pi-in-Go/PiG/ai/all"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/agentlimits"
 	"yishan/apps/cli/internal/nativeagent/ext/automationtool"

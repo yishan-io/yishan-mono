@@ -8,7 +8,7 @@ package providerobserver
 import (
 	"context"
 
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 )
 
 // Observer receives provider answers. The provider waits for each call, so

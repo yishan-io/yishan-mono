@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/MichaelKinsy/PiG/mcp/oauth"
+	"github.com/Pi-in-Go/PiG/mcp/oauth"
 
 	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	"yishan/apps/cli/internal/nativeagent/provider"

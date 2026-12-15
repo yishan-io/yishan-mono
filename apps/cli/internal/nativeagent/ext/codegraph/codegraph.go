@@ -9,7 +9,7 @@ import (
 	"embed"
 	"encoding/json"
 
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/toolschema"
 )

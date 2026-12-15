@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/Pi-in-Go/PiG/ai"
 
 	"yishan/apps/cli/internal/nativeagent/canceltest"
 	"yishan/apps/cli/internal/nativeagent/conversation"

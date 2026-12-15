@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 )
 
 // serverNamePattern is what a server name may contain: it becomes part of

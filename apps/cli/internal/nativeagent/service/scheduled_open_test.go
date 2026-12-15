@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/Pi-in-Go/PiG/ai"
 )
 
 func (f *fixture) openScheduled(t *testing.T, sessionID string) (AgentSessionAttachResult, error) {

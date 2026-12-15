@@ -1,5 +1,5 @@
 // Package nativeagent is the Yishan agent ("ys"): Yishan's own coding agent,
-// built on the PiG Go SDK (github.com/MichaelKinsy/PiG) and embedded in the
+// built on the PiG Go SDK (github.com/Pi-in-Go/PiG) and embedded in the
 // daemon. Unlike the agents under internal/agent (pi, Claude Code, Codex),
 // which run as external CLI processes, it runs in-process, and it shares no
 // code paths with the pi subprocess integration.

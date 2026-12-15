@@ -3,7 +3,7 @@ package mcpservers
 import (
 	"strings"
 
-	pigmcp "github.com/MichaelKinsy/PiG/mcp"
+	pigmcp "github.com/Pi-in-Go/PiG/mcp"
 
 	"yishan/apps/cli/internal/nativeagent/scope"
 )
