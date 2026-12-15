@@ -50,7 +50,6 @@
           "runFailed": "运行需要关注",
           "runFinished": "运行完成",
           "body": "通知示例",
-          "eventTypeLabel": "通知类型",
           "pullRequest": "#42 检查失败"
         },
         "searchKeywords": {

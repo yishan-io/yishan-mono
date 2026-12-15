@@ -64,7 +64,7 @@ describe("NotificationSettingsView", () => {
 
   it("previews a notification and hides its result after a while", async () => {
     vi.useFakeTimers();
-    fireEvent.click(screen.getByRole("button", { name: "preview.button" }));
+    fireEvent.click(screen.getByRole("button", { name: "preview.button events.runFinished" }));
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     expect(mocks.show).toHaveBeenCalledWith({ title: "preview.runFinished", body: "preview.body", silent: true });
@@ -77,7 +77,7 @@ describe("NotificationSettingsView", () => {
 
   it("shows that a preview was blocked", async () => {
     mocks.show.mockResolvedValue({ sent: false });
-    fireEvent.click(screen.getByRole("button", { name: "preview.button" }));
+    fireEvent.click(screen.getByRole("button", { name: "preview.button events.pullRequest" }));
 
     expect(await screen.findByLabelText("preview.status.failed")).toBeTruthy();
   });

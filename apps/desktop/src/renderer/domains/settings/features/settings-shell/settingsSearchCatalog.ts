@@ -119,11 +119,10 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
   },
   {
     titleKey: "settings.sections.system",
-    items: [{ tab: "daemon", labelKey: "settings.items.daemon", icon: LuCpu }],
-  },
-  {
-    titleKey: "settings.sections.account",
-    items: [{ tab: "account", labelKey: "settings.items.account", icon: LuUser }],
+    items: [
+      { tab: "daemon", labelKey: "settings.items.daemon", icon: LuCpu },
+      { tab: "account", labelKey: "settings.items.account", icon: LuUser },
+    ],
   },
 ];
 

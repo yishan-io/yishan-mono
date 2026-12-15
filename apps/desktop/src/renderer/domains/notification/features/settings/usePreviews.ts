@@ -6,7 +6,7 @@ import { EVENT_SOUNDS } from "../../queries/notificationPreference";
 
 const STATUS_SHOWN_MS = 2500;
 
-type PreviewStatus = "inProgress" | "success" | "failed" | null;
+export type PreviewStatus = "inProgress" | "success" | "failed" | null;
 
 const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
   "run-finished": "org.settings.notifications.preview.runFinished",
@@ -15,20 +15,22 @@ const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
   "pull-request": "org.settings.notifications.preview.pullRequest",
 };
 
-/** A preview of one event's notification and its sound. */
+/** Previews of an event's notification and its sound; only the latest one's status is kept. */
 export function usePreviews() {
   const { t } = useTranslation();
   const [errorKey, setErrorKey] = useState<"previewFailed" | null>(null);
-  const [previewStatus, setPreviewStatus] = useState<PreviewStatus>(null);
+  const [preview, setPreview] = useState<{ eventType: NotificationEventType; status: PreviewStatus } | null>(null);
+  const setPreviewStatus = (eventType: NotificationEventType, status: PreviewStatus) =>
+    setPreview({ eventType, status });
 
   useEffect(() => {
-    if (!previewStatus || previewStatus === "inProgress") return;
-    const timeoutId = window.setTimeout(() => setPreviewStatus(null), STATUS_SHOWN_MS);
+    if (!preview || preview.status === "inProgress") return;
+    const timeoutId = window.setTimeout(() => setPreview(null), STATUS_SHOWN_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [previewStatus]);
+  }, [preview]);
 
   const previewNotification = async (eventType: NotificationEventType) => {
-    setPreviewStatus("inProgress");
+    setPreviewStatus(eventType, "inProgress");
     setErrorKey(null);
     try {
       const { notifications } = getDesktopHostBridge();
@@ -38,13 +40,16 @@ export function usePreviews() {
         silent: true,
       });
       await notifications.playSound({ soundId: EVENT_SOUNDS[eventType], volume: 1 });
-      setPreviewStatus(sent ? "success" : "failed");
+      setPreviewStatus(eventType, sent ? "success" : "failed");
     } catch (error) {
       console.error("Failed to preview notification", error);
-      setPreviewStatus("failed");
+      setPreviewStatus(eventType, "failed");
       setErrorKey("previewFailed");
     }
   };
 
-  return { errorKey, previewStatus, previewNotification };
+  const statusOf = (eventType: NotificationEventType): PreviewStatus =>
+    preview?.eventType === eventType ? preview.status : null;
+
+  return { errorKey, statusOf, previewNotification };
 }

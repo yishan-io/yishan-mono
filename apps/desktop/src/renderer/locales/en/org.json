@@ -50,7 +50,6 @@
           "runFailed": "Run needs attention",
           "runFinished": "Run finished",
           "body": "Notification preview",
-          "eventTypeLabel": "Notification type",
           "pullRequest": "Checks failed on #42"
         },
         "searchKeywords": {
