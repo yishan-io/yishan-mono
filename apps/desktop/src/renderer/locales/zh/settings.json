@@ -6,12 +6,13 @@
     "searchPlaceholder": "搜索设置...",
     "searchNoResults": "没有匹配的设置项。",
     "sections": {
-      "general": "通用",
+      "app": "应用",
       "agent": "智能体",
       "work": "工作",
       "system": "系统"
     },
     "items": {
+      "general": "通用",
       "appearance": "外观",
       "editor": "编辑器",
       "notifications": "通知",

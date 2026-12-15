@@ -11,9 +11,9 @@ import {
   LuKeyboard,
   LuMonitor,
   LuNetwork,
-  LuPalette,
   LuPencil,
   LuPlug,
+  LuSettings,
   LuTags,
   LuUser,
   LuUsers,
@@ -32,10 +32,10 @@ import {
 } from "./settingsSearchAgentSections";
 import {
   ACCOUNT_SEARCH_ITEMS,
-  APPEARANCE_SEARCH_ITEMS,
   DAEMON_SEARCH_ITEMS,
   EDITOR_SEARCH_ITEMS,
   EVENT_SOURCES_SEARCH_ITEMS,
+  GENERAL_SEARCH_ITEMS,
   GIT_WORKSPACE_SEARCH_ITEMS,
   KEYBINDINGS_SEARCH_ITEMS,
   LOCAL_TAGS_SEARCH_ITEMS,
@@ -45,7 +45,7 @@ import {
 
 /** The settings pages, in sidebar order. */
 export const SETTINGS_TABS = [
-  "appearance",
+  "general",
   "editor",
   "notifications",
   "keybindings",
@@ -68,7 +68,7 @@ export const SETTINGS_TABS = [
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** The page settings opens on when the link names none. */
-export const DEFAULT_SETTINGS_TAB: SettingsTab = "appearance";
+export const DEFAULT_SETTINGS_TAB: SettingsTab = "general";
 
 export type SettingsNavSection = {
   titleKey: string;
@@ -91,9 +91,9 @@ export type SettingsSearchCatalogItem = {
 
 export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
   {
-    titleKey: "settings.sections.general",
+    titleKey: "settings.sections.app",
     items: [
-      { tab: "appearance", labelKey: "settings.items.appearance", icon: LuPalette },
+      { tab: "general", labelKey: "settings.items.general", icon: LuSettings },
       { tab: "editor", labelKey: "settings.items.editor", icon: LuPencil },
       { tab: "notifications", labelKey: "settings.items.notifications", icon: LuBell },
       { tab: "keybindings", labelKey: "settings.items.keybindings", icon: LuKeyboard },
@@ -139,9 +139,10 @@ const LEGACY_CUSTOMIZE_PANELS: Record<string, SettingsTab> = {
 
 /** Pages of earlier versions that were merged into another page. */
 const MERGED_TABS: Record<string, SettingsTab> = {
-  language: "appearance",
-  links: "appearance",
-  agentCli: "appearance",
+  appearance: "general",
+  language: "general",
+  links: "general",
+  agentCli: "general",
   cli: "tools",
   terminal: "daemon",
 };
@@ -171,7 +172,7 @@ const SETTINGS_TAB_SEARCH_ITEMS: SettingsSearchCatalogItem[] = SETTINGS_NAV_SECT
 
 export const SETTINGS_SEARCH_CATALOG: SettingsSearchCatalogItem[] = [
   ...SETTINGS_TAB_SEARCH_ITEMS,
-  ...APPEARANCE_SEARCH_ITEMS,
+  ...GENERAL_SEARCH_ITEMS,
   ...EDITOR_SEARCH_ITEMS,
   ...NOTIFICATION_SEARCH_ITEMS,
   ...KEYBINDINGS_SEARCH_ITEMS,

@@ -61,7 +61,7 @@ export function SettingsView() {
 function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }): ReactNode {
   const { t } = useTranslation();
   switch (tab) {
-    case "appearance":
+    case "general":
       return (
         <Stack spacing={2}>
           <ThemePreferencePicker />

@@ -57,7 +57,7 @@ describe("AgentChatWidthSettings search", () => {
     const agentChatWidthResult = screen.getByRole("button", {
       name: /settings\.appearance\.agentChat\.title/,
     });
-    expect(agentChatWidthResult.textContent).toContain("settings.items.appearance");
+    expect(agentChatWidthResult.textContent).toContain("settings.items.general");
 
     fireEvent.click(agentChatWidthResult);
 

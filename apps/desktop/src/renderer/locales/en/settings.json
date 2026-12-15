@@ -6,12 +6,13 @@
     "searchPlaceholder": "Search settings...",
     "searchNoResults": "No matching settings.",
     "sections": {
-      "general": "General",
+      "app": "App",
       "agent": "Agent",
       "work": "Work",
       "system": "System"
     },
     "items": {
+      "general": "General",
       "appearance": "Appearance",
       "editor": "Editor",
       "notifications": "Notifications",

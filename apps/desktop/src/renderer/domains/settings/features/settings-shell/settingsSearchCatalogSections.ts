@@ -90,13 +90,13 @@ export const ACCOUNT_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
 ];
-export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+export const GENERAL_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "appearance-theme",
-    tab: "appearance",
+    tab: "general",
     icon: LuPalette,
     labelKey: "settings.appearance.theme.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.appearance.theme.description",
       "settings.appearance.theme.options.light",
@@ -107,10 +107,10 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
   {
     id: "language-selection",
-    tab: "appearance",
+    tab: "general",
     icon: LuGlobe,
     labelKey: "settings.language.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.language.description",
       "settings.language.selectLabel",
@@ -120,10 +120,10 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
   {
     id: "appearance-agent-chat-width",
-    tab: "appearance",
+    tab: "general",
     icon: LuBot,
     labelKey: "settings.appearance.agentChat.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.appearance.agentChat.description",
       "settings.appearance.agentChat.width.label",
@@ -134,10 +134,10 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
   {
     id: "appearance-claude-open-in",
-    tab: "appearance",
+    tab: "general",
     icon: LuBot,
     labelKey: "settings.agents.claudeOpenIn.label",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.appearance.agentChat.title",
       "settings.agents.claudeOpenIn.description",
@@ -147,10 +147,10 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
   {
     id: "appearance-title-bar",
-    tab: "appearance",
+    tab: "general",
     icon: LuPanelTop,
     labelKey: "settings.appearance.titleBar.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.appearance.titleBar.description",
       "settings.appearance.titleBar.usageMonitor.label",
@@ -161,10 +161,10 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
   {
     id: "link-target",
-    tab: "appearance",
+    tab: "general",
     icon: LuExternalLink,
     labelKey: "settings.links.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.general",
     keywordKeys: [
       "settings.links.description",
       "settings.links.targetLabel",

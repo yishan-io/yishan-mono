@@ -119,7 +119,7 @@ describe("SettingsView", () => {
     ).toBe("event-pull-request");
   });
 
-  it("opens appearance when the link names no tab", async () => {
+  it("opens General when the link names no tab", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings"]}>
         <Routes>
@@ -134,7 +134,7 @@ describe("SettingsView", () => {
   it("renders appearance theme cards and triggers preference change", async () => {
     seedPreference(themePreference);
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=appearance"]}>
+      <MemoryRouter initialEntries={["/settings?tab=general"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
@@ -150,7 +150,7 @@ describe("SettingsView", () => {
     expect(cachedPreference(themePreference)?.theme).toBe("dark");
   });
 
-  it("matches appearance theme settings in search and opens appearance tab", async () => {
+  it("matches theme settings in search and opens General", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
@@ -244,7 +244,7 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId(testId, {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it.each(["language", "links", "agentCli"])("opens appearance for an old %s link", async (tab) => {
+  it.each(["appearance", "language", "links", "agentCli"])("opens General for an old %s link", async (tab) => {
     seedPreference(languagePreference);
     renderWithQueryClient(
       <MemoryRouter initialEntries={[`/settings?tab=${tab}`]}>
@@ -312,7 +312,7 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId(panel, {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("opens appearance for an unknown tab", async () => {
+  it("opens General for an unknown tab", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=nope"]}>
         <Routes>
