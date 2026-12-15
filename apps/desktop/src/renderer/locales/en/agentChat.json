@@ -158,6 +158,8 @@
     },
     "blocked": {
       "domain": "The network limits blocked {{domain}}.",
+      "write": "The write limits blocked writes to {{folder}} by {{programs}}.",
+      "tooBroad": "This folder is too broad to allow from the chat; add a narrower one in Settings > Write Limits.",
       "allow": "Allow",
       "allowInProject": "Allow for this project",
       "dismiss": "Dismiss"
