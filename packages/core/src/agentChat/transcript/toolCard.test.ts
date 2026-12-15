@@ -37,10 +37,10 @@ describe("buildToolCard", () => {
     expect(build("read", { result: result() })).toMatchObject({ executionState: "succeeded", isPending: false });
   });
 
-  it("keeps a background command's card running until the command ends", () => {
+  it("ends a background command's call once it started, and keeps the command's state beside it", () => {
     const started = result({ content: "Command running in background with ID: b1." });
     const running = build("Bash", { result: started, background: { status: "running" } }, { command: "sleep 9" });
-    expect(running).toMatchObject({ isPending: true, isLive: true, backgroundCommand: { status: "running" } });
+    expect(running).toMatchObject({ isPending: false, isLive: false, backgroundCommand: { status: "running" } });
     const failed = { status: "failed", summary: "failed with exit code 3" } as const;
     const ended = build("Bash", { result: started, background: failed }, { command: "sleep 9" });
     expect(ended).toMatchObject({ isPending: false, isLive: false, isError: false, backgroundCommand: failed });

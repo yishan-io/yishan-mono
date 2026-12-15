@@ -230,10 +230,12 @@ describe("applyYsSessionEvent", () => {
   it("keeps the background commands its events report, by the call that started them", () => {
     const command = { taskId: "b1", toolCallId: "call-1", description: "Sleep" };
     apply({ type: "background_command", ...command, status: "running" });
-    expect(session().backgroundCommands).toEqual({ "call-1": { status: "running" } });
+    expect(session().backgroundCommands).toEqual({ "call-1": { status: "running", description: "Sleep" } });
 
     apply({ type: "background_command", ...command, status: "stopped", summary: "Sleep" });
-    expect(session().backgroundCommands).toEqual({ "call-1": { status: "stopped", summary: "Sleep" } });
+    expect(session().backgroundCommands).toEqual({
+      "call-1": { status: "stopped", description: "Sleep", summary: "Sleep" },
+    });
 
     // A reload replaces them with the daemon's list.
     agentChatStore

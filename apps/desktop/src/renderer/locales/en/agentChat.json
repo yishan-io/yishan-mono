@@ -357,6 +357,11 @@
       "thinking": "Thinking: {{value}}",
       "renameFailed": "Failed to rename agent chat"
     },
+    "backgroundCommands": {
+      "title": "Background commands",
+      "running": "Running in background",
+      "untitled": "Background command"
+    },
     "subagent": {
       "title": "Sub-agents",
       "running": "Sub-agent running",

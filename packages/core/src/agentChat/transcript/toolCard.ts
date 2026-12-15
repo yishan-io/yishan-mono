@@ -33,12 +33,9 @@ export function buildToolCard({
   const call = normalizeClaudeToolCall(rawCall);
   const executionState = result ? (result.isError ? "failed" : "succeeded") : (reported ?? "unknown");
   const isAgent = call.name === "Agent";
-  // An Agent call's result may only say that the sub-agent was accepted; a background command's, that it started.
-  const state = isAgent
-    ? getAgentState(executionState, result, runs)
-    : background?.status === "running"
-      ? "running"
-      : executionState;
+  // An Agent call's result may only say that the sub-agent was accepted. A background command's call is done once
+  // it started: the command runs on without holding up the chat, and its badge tells how it is doing.
+  const state = isAgent ? getAgentState(executionState, result, runs) : executionState;
   const isError = result?.isError === true || state === "failed";
   const text = result ? getMessageText(result.content) : "";
   const shownResult: ResultDisplay | null =

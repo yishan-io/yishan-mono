@@ -36,5 +36,9 @@ function toState(command: BackgroundCommand): BackgroundCommandState {
     command.status === "running" || command.status === "completed" || command.status === "stopped"
       ? command.status
       : "failed";
-  return command.summary ? { status, summary: command.summary } : { status };
+  return {
+    status,
+    ...(command.description ? { description: command.description } : {}),
+    ...(command.summary ? { summary: command.summary } : {}),
+  };
 }

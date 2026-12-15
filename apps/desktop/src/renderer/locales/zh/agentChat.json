@@ -350,6 +350,11 @@
       "thinking": "思考：{{value}}",
       "renameFailed": "重命名 Agent 会话失败"
     },
+    "backgroundCommands": {
+      "title": "后台命令",
+      "running": "后台运行中",
+      "untitled": "后台命令"
+    },
     "subagent": {
       "title": "子代理",
       "running": "子代理运行中",

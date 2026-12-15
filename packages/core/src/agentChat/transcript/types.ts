@@ -5,6 +5,8 @@ export type ToolExecutionState = "unknown" | "pending" | "running" | "succeeded"
 /** A shell command the agent runs in the background, such as a Claude Code `Bash` call with `run_in_background`. */
 export type BackgroundCommandState = {
   readonly status: "running" | "completed" | "failed" | "stopped";
+  /** What the command does, in the agent's words. */
+  readonly description?: string;
   /** The agent's line about the end, such as the exit code. */
   readonly summary?: string;
 };
