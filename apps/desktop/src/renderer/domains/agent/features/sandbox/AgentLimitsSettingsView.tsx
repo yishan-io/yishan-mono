@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { sandboxPreference } from "../../queries/sandboxPreference";
 import { sandboxQueries } from "../../queries/sandboxQueries";
-import { DefaultLimitsCard, DefaultLimitsDialog } from "./DefaultLimits";
+import { DefaultLimitsDialog } from "./DefaultLimits";
 import { ProjectLimitsDialog } from "./ProjectLimitsDialog";
 import { ProjectOverrides } from "./ProjectOverrides";
 import { SandboxDomainList } from "./SandboxDomainList";
@@ -51,8 +51,12 @@ export function AgentLimitsSettingsView() {
         />
         {status.supported ? null : <Alert severity="info">{t("settings.agentLimits.unsupported")}</Alert>}
       </Stack>
-      <DefaultLimitsCard settings={settings} onEdit={() => setIsEditingDefault(true)} />
-      <ProjectOverrides settings={settings} onEdit={editProject} onSetUp={() => setIsSettingUp(true)} />
+      <ProjectOverrides
+        settings={settings}
+        onEditDefault={() => setIsEditingDefault(true)}
+        onEdit={editProject}
+        onSetUp={() => setIsSettingUp(true)}
+      />
       <Stack spacing={2}>
         <SettingsSectionHeader
           title={t("settings.agentLimits.outside.title")}

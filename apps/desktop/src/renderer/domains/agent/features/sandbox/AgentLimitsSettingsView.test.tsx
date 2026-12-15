@@ -173,17 +173,20 @@ describe("AgentLimitsSettingsView", () => {
     expect(screen.queryByText(`${K}.projects.unknown`)).toBeNull(); // q sets nothing of its own
     expect(screen.queryByTestId("agent-limits-project")).toBeNull();
 
-    fireEvent.click(
-      within(screen.getByTestId("agent-limits-projects")).getByRole("button", { name: `${K}.projects.edit` }),
-    );
+    const [, editProject] = within(screen.getByTestId("agent-limits-projects")).getAllByRole("button", {
+      name: `${K}.projects.edit`,
+    }); // the first edits the default
+    if (!editProject) throw new Error("no Edit button for the project");
+    fireEvent.click(editProject);
     expect(await dialog().findByTestId("agent-limits-project")).toBeTruthy();
     expect(dialog().queryByRole("combobox", { name: `${K}.projects.field` })).toBeNull();
     expect(screen.getByTestId("location").textContent).toBe("?tab=agentLimits&project=p");
   });
 
-  it("says when no project differs, and sets one up in the dialog", async () => {
+  it("lists only the project default while no project differs, and sets one up in the dialog", async () => {
     renderPage();
-    expect(await screen.findByText(`${K}.projects.empty`)).toBeTruthy();
+    const rows = within(await screen.findByTestId("agent-limits-projects"));
+    expect(rows.getAllByRole("button", { name: `${K}.projects.edit` })).toHaveLength(1);
     await setUpProject();
     expect(await dialog().findByTestId("agent-limits-project")).toBeTruthy();
 

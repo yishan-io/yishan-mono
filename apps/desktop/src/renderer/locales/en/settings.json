@@ -749,12 +749,11 @@
       "unsupported": "Agent limits need macOS.",
       "default": {
         "title": "Project Default",
-        "description": "What every project uses, unless it is set up under Projects. Changes are saved at once."
+        "description": "What every project uses, unless it is set up in Projects. Changes are saved at once."
       },
       "projects": {
         "title": "Projects",
-        "description": "Projects that differ from the project default. What a project does not change follows the default, and the default's folders and domains are allowed in it too.",
-        "empty": "All projects use the project default.",
+        "description": "Every project uses the project default unless it is set up here. What a project does not change follows the default, and the default's folders and domains are allowed in it too.",
         "setUp": "Set up a project",
         "field": "Project",
         "edit": "Edit",
