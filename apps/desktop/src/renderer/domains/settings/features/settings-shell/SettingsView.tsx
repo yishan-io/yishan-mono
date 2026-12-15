@@ -11,10 +11,9 @@ import { SettingsSidebar } from "./SettingsSidebar";
 import { ThemePreferencePicker } from "./ThemePreferencePicker";
 import {
   AccountSettingsView,
-  AgentChatWidthSettingsView,
+  AgentChatSettingsView,
   AgentProviderSettingsView,
   CLISettingsView,
-  ClaudeOpenInSettingsView,
   ComputerUseSettingsView,
   DaemonSettingsView,
   EditorSettingsView,
@@ -67,8 +66,7 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
         <Stack spacing={2}>
           <ThemePreferencePicker />
           <LanguageSettingsView />
-          <AgentChatWidthSettingsView />
-          <ClaudeOpenInSettingsView />
+          <AgentChatSettingsView />
           <TitleBarSettingsView />
           <LinkSettingsView />
         </Stack>

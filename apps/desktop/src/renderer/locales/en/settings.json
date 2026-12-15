@@ -112,9 +112,8 @@
         "cursor": "Cursor"
       },
       "claudeOpenIn": {
-        "title": "Claude Code",
         "label": "Open Claude Code as",
-        "description": "New Claude Code tabs, task runs and history rows open this way. A chat runs Claude Code in Yishan's chat view; a terminal runs claude in a terminal tab. Automations always run claude -p.",
+        "description": "New Claude Code tabs, task runs and history open this way. Automations always run claude -p.",
         "options": {
           "chat": "Chat",
           "terminal": "Terminal"
@@ -242,7 +241,7 @@
       },
       "agentChat": {
         "title": "Agent chat",
-        "description": "Choose how wide agent chat content appears.",
+        "description": "Choose how wide agent chats are and how Claude Code opens.",
         "width": {
           "label": "Chat content width",
           "description": "Use a fixed readable column or fill the available space.",

@@ -143,7 +143,7 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     labelKey: "settings.agents.claudeOpenIn.label",
     sectionLabelKey: "settings.items.appearance",
     keywordKeys: [
-      "settings.agents.claudeOpenIn.title",
+      "settings.appearance.agentChat.title",
       "settings.agents.claudeOpenIn.description",
       "settings.agents.claudeOpenIn.options.chat",
       "settings.agents.claudeOpenIn.options.terminal",

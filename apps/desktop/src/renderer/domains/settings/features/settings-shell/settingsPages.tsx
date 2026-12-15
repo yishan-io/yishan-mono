@@ -1,7 +1,7 @@
 /** The settings pages, gathered from the settings features and the Domains that own them. */
 
 export { AccountSettingsView } from "../account/AccountSettingsView";
-export { AgentChatWidthSettingsView, ClaudeOpenInSettingsView } from "@renderer/domains/agent";
+export { AgentChatSettingsView } from "@renderer/domains/agent";
 export { DaemonSettingsView } from "../daemon/DaemonSettingsView";
 export { EventSourcesSettingsView } from "../event-sources/EventSourcesSettingsView";
 export { EditorSettingsView } from "../editor/EditorSettingsView";

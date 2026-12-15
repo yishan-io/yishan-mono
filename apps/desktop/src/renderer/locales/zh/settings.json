@@ -112,9 +112,8 @@
         "cursor": "Cursor"
       },
       "claudeOpenIn": {
-        "title": "Claude Code",
         "label": "Claude Code 打开方式",
-        "description": "新建的 Claude Code 标签、任务运行和历史记录都按此方式打开。聊天：在 Yishan 的聊天视图中运行 Claude Code；终端：在终端标签中运行 claude。自动化始终运行 claude -p。",
+        "description": "新建的 Claude Code 标签、任务运行和历史记录按此方式打开。自动化始终运行 claude -p。",
         "options": {
           "chat": "聊天",
           "terminal": "终端"
@@ -242,7 +241,7 @@
       },
       "agentChat": {
         "title": "智能体聊天",
-        "description": "选择智能体聊天内容的显示宽度。",
+        "description": "选择智能体聊天的宽度，以及 Claude Code 的打开方式。",
         "width": {
           "label": "聊天内容宽度",
           "description": "使用固定的易读列宽，或填满可用空间。",
