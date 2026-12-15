@@ -31,7 +31,6 @@ export function AllowedFolders({ projectId }: { projectId: string | null }) {
         entries={folders}
         inherited={projectId ? settings.write.folders : []}
         inheritedLabel={t("settings.agentLimits.fromDefault")}
-        entryLabel={projectId ? t("settings.agentLimits.thisProject") : undefined}
         emptyText={t("settings.sandbox.folders.empty")}
         removeLabel={t("settings.sandbox.folders.remove")}
         onRemove={(folder) =>

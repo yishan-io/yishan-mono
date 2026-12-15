@@ -781,8 +781,7 @@
       "followsDefault": "沿用默认值：{{mode}}。",
       "overrides": "为这个项目修改过；默认值是 {{mode}}。",
       "useDefault": "使用默认值",
-      "fromDefault": "默认",
-      "thisProject": "此项目"
+      "fromDefault": "默认"
     },
     "sandbox": {
       "title": "写入限制",

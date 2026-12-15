@@ -781,8 +781,7 @@
       "followsDefault": "Follows the default: {{mode}}.",
       "overrides": "Changed for this project; the default is {{mode}}.",
       "useDefault": "Use default",
-      "fromDefault": "Default",
-      "thisProject": "This project"
+      "fromDefault": "Default"
     },
     "sandbox": {
       "title": "Write Limits",

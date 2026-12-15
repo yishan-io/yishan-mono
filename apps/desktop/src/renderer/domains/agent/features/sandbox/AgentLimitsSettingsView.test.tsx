@@ -227,12 +227,12 @@ describe("AgentLimitsSettingsView", () => {
     expect(screen.queryByText(`${N}.notes.enforce`)).toBeNull();
   });
 
-  it("marks the project's own folders, and closes the dialog", async () => {
+  it("marks the default's folders apart from the project's own, and closes the dialog", async () => {
     mocked.stored.value = { write: { folders: ["/shared"] }, projects: { p: { write: { folders: ["/own"] } } } };
     renderPage("?tab=agentLimits&project=p");
     await screen.findByTestId("agent-limits-project");
     expect(project().getByText("/own")).toBeTruthy();
-    expect(project().getByText(`${K}.thisProject`)).toBeTruthy();
+    expect(project().queryByText(`${K}.fromDefault`)).toBeTruthy(); // the default's folder, not removable
 
     fireEvent.click(project().getByRole("button", { name: `${W}.folders.remove` }));
     await waitFor(() => expect(mocked.stored.value).toMatchObject({ projects: { p: { write: { folders: [] } } } }));
