@@ -1,0 +1,11 @@
+{"type":"user","uuid":"u1","timestamp":"2026-12-15T07:00:00.000Z","message":{"role":"user","content":"Look at the page"}}
+{"type":"assistant","uuid":"a1","timestamp":"2026-12-15T07:00:01.000Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"thinking","thinking":"Read it first.","signature":"sig"}]}}
+{"type":"assistant","uuid":"a2","timestamp":"2026-12-15T07:00:01.100Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"text","text":"Reading."}]}}
+{"type":"assistant","uuid":"a3","timestamp":"2026-12-15T07:00:01.200Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"mcp__artifacts__read_file","input":{}}]}}
+{"type":"assistant","uuid":"a4","timestamp":"2026-12-15T07:00:01.300Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"tool_use","id":"toolu_2","name":"mcp__artifacts__list_files","input":{}}]}}
+{"type":"user","uuid":"t1","timestamp":"2026-12-15T07:00:02.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"page"}]}}
+{"type":"user","uuid":"t2","timestamp":"2026-12-15T07:00:02.100Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_2","content":"files"}]}}
+{"type":"assistant","uuid":"a5","timestamp":"2026-12-15T07:00:03.000Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"tool_use","id":"toolu_3","name":"Bash","input":{"command":"ls"}}],"usage":{"input_tokens":3,"output_tokens":40}}}
+{"type":"user","uuid":"t3","timestamp":"2026-12-15T07:00:04.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_3","content":"a.txt"}]}}
+{"type":"user","uuid":"u2","timestamp":"2026-12-15T07:00:05.000Z","message":{"role":"user","content":"Again"}}
+{"type":"assistant","uuid":"a6","timestamp":"2026-12-15T07:00:06.000Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"text","text":"Done."}]}}

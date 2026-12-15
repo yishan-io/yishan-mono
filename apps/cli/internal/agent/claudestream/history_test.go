@@ -74,3 +74,31 @@ func TestPage_pagesBackwardsFromCursor(t *testing.T) {
 		t.Fatalf("unknown cursor err = %v", err)
 	}
 }
+
+func TestReadHistory_joinsBlocksThatFollowEarlyToolResults(t *testing.T) {
+	messages, err := ReadHistory(filepath.Join("testdata", "transcript", "repeated-message-id.jsonl"))
+	if err != nil {
+		t.Fatalf("read history: %v", err)
+	}
+	var got []string
+	for _, message := range messages {
+		got = append(got, string(message.Role)+" "+message.MessageID)
+	}
+	want := []string{
+		"user u1", "assistant msg_1", "toolResult t1", "toolResult t2", "toolResult t3", "user u2", "assistant a6",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("messages = %q, want %q", got, want)
+	}
+	var names []string
+	for _, block := range messages[1].Content {
+		names = append(names, string(block.Kind)+" "+block.Name)
+	}
+	wantNames := []string{
+		"thinking ", "text ", "toolCall mcp__artifacts__read_file",
+		"toolCall mcp__artifacts__list_files", "toolCall Bash",
+	}
+	if !slices.Equal(names, wantNames) || messages[1].Usage == nil || messages[1].Usage.Output != 40 {
+		t.Fatalf("content = %q, usage %+v", names, messages[1].Usage)
+	}
+}
