@@ -49,6 +49,29 @@ type Command struct {
 	// empty.
 	Notice  string
 	release func()
+	// Changed reports whether the limits differ from the ones prepared; nil
+	// when they cannot.
+	Changed func(ctx context.Context) bool
+	// Blocked returns the folders the command was refused, as a summary; nil
+	// when it is not limited.
+	Blocked func(ctx context.Context) string
+}
+
+// LimitsChanged reports whether the user changed what the command's sandbox
+// applies since it was prepared. macOS keeps the rules a process started
+// with, so the process must start again to get the new ones. Allowed domains
+// do not count: the proxy reads them for every connection.
+func (c Command) LimitsChanged(ctx context.Context) bool {
+	return c.Changed != nil && c.Changed(ctx)
+}
+
+// BlockedWrites says which folders the command's processes were refused,
+// after they are gone; empty when none. It is for a run nobody watches.
+func (c Command) BlockedWrites(ctx context.Context) string {
+	if c.Blocked == nil {
+		return ""
+	}
+	return c.Blocked(ctx)
 }
 
 // Release ends the command's recording and its network access, once its
@@ -92,6 +115,11 @@ func (s *Service) Prepare(ctx context.Context, launch Launch) (Command, error) {
 	}
 	endRecording := command.release
 	command.Env, command.Notice = env, strings.Join(notices, "\n")
+	started := policy.startKey()
+	command.Changed = func(ctx context.Context) bool { return s.limitsChanged(ctx, launch.Owner.ProjectID, started) }
+	if policy.write.mode == ModeEnforce {
+		command.Blocked = func(ctx context.Context) string { return s.BlockedWrites(ctx, launch.Owner.SessionID) }
+	}
 	command.release = func() {
 		client.Close()
 		if endRecording != nil {

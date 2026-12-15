@@ -67,6 +67,11 @@ func (s *Service) RunScheduled(ctx context.Context, run ScheduledRun) (Scheduled
 	}
 	final, aborted := watch.result()
 	result := ScheduledResult{SessionID: run.SessionID, Reply: conversation.TextOf(final)}
+	if s.deps.BlockedWrites != nil {
+		if blocked := s.deps.BlockedWrites(ctx, run.SessionID); blocked != "" {
+			result.Reply = strings.TrimSpace(result.Reply + "\n\n" + blocked)
+		}
+	}
 	switch {
 	case ctx.Err() != nil:
 		return result, ctx.Err()

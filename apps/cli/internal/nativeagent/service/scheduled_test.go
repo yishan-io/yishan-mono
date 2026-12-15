@@ -112,3 +112,18 @@ func TestRunScheduledFailsWithoutTheAgentOrTheWorkspace(t *testing.T) {
 		t.Fatalf("unknown workspace = %+v, %v", result, err)
 	}
 }
+
+func TestRunScheduledListsTheFoldersTheRunWasRefused(t *testing.T) {
+	f := newFixture(t)
+	var asked string
+	f.service.deps.BlockedWrites = func(_ context.Context, sessionID string) string {
+		asked = sessionID
+		return "Yishan's write limits blocked writes to these folders:\n- /x (bash)"
+	}
+	run := f.scheduledRun(scheduledModel(t, f, ai.FauxConfig{}, textStep("done")))
+	result, err := f.service.RunScheduled(t.Context(), run)
+	want := "done\n\nYishan's write limits blocked writes to these folders:\n- /x (bash)"
+	if err != nil || result.Reply != want || asked != run.SessionID {
+		t.Fatalf("result = %+v, %v (asked for %q), want the reply and the folders", result, err, asked)
+	}
+}

@@ -3,17 +3,16 @@ import { useTranslation } from "react-i18next";
 
 type Props = {
   message: string;
-  /** What allowing it does, said on the button. */
-  allowLabel: string;
+  /** How to allow it, said on the button; without one it cannot be allowed from the chat. */
+  allow?: { label: string; onAllow: () => void };
   /** Why the last try to allow or dismiss it failed. */
   error?: string;
   busy: boolean;
-  onAllow: () => void;
   onDismiss: () => void;
 };
 
 /** One thing the limits refused an agent, with a way to allow it from the chat. */
-export function BlockedEntry({ message, allowLabel, error, busy, onAllow, onDismiss }: Props) {
+export function BlockedEntry({ message, allow, error, busy, onDismiss }: Props) {
   const { t } = useTranslation();
   return (
     <Alert
@@ -23,9 +22,11 @@ export function BlockedEntry({ message, allowLabel, error, busy, onAllow, onDism
       slotProps={{ message: { sx: { minWidth: 0, overflowWrap: "anywhere" } } }}
       action={
         <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>
-          <Button color="inherit" size="small" disabled={busy} onClick={onAllow}>
-            {allowLabel}
-          </Button>
+          {allow ? (
+            <Button color="inherit" size="small" disabled={busy} onClick={allow.onAllow}>
+              {allow.label}
+            </Button>
+          ) : null}
           <Button color="inherit" size="small" disabled={busy} onClick={onDismiss}>
             {t("agentChat.blocked.dismiss")}
           </Button>

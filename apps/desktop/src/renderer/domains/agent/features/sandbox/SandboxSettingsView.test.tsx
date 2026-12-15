@@ -56,6 +56,7 @@ const WRITE: SandboxWrite = {
   folder: "/Users/me/other",
   path: "/Users/me/other/file",
   blocked: true,
+  dismissed: false,
   count: 2,
   lastAt: new Date().toISOString(),
   canAllow: true,

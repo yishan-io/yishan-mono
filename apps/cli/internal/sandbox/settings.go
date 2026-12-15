@@ -109,6 +109,13 @@ func (s settings) policyFor(projectID string) (policy, error) {
 	return merged, nil
 }
 
+// startKey is what a process keeps from its start: the rules macOS applies.
+// The allowed domains are not part of it, as the proxy reads them anew.
+func (p policy) startKey() string {
+	folders := slices.Sorted(slices.Values(p.write.folders))
+	return strings.Join(append([]string{string(p.write.mode), string(p.network.mode)}, folders...), "\x00")
+}
+
 func mergeModes(global, project Mode) (Mode, error) {
 	mode := cmp.Or(project, global, ModeOff)
 	if !slices.Contains([]Mode{ModeOff, ModeRecord, ModeEnforce}, mode) {

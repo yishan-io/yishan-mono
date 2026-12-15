@@ -77,3 +77,9 @@ export async function dismissBlockedDomain(sessionId: string, domain: string): P
   await daemonClient.call("sandbox.dismissDomain", { sessionId, domain });
   await rendererQueryClient.invalidateQueries({ queryKey: sandboxKeys.chatDomains(getQueryScope(), sessionId) });
 }
+
+/** Takes a blocked folder out of its chat without allowing it. */
+export async function dismissBlockedWrite(sessionId: string, folder: string): Promise<void> {
+  await daemonClient.call("sandbox.dismissWrite", { sessionId, folder });
+  await rendererQueryClient.invalidateQueries({ queryKey: sandboxKeys.chatWrites(getQueryScope(), sessionId) });
+}

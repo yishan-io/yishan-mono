@@ -22,4 +22,7 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, MethodDismissDomain, func(ctx context.Context, params DismissDomainParams) (struct{}, error) {
 		return struct{}{}, s.DismissDomain(ctx, params)
 	})
+	rpc.Register(router, MethodDismissWrite, func(ctx context.Context, params DismissWriteParams) (struct{}, error) {
+		return struct{}{}, s.DismissWrite(ctx, params)
+	})
 }

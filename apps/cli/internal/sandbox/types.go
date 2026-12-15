@@ -22,6 +22,7 @@ const (
 	MethodListDomains   = "sandbox.listDomains"
 	MethodClearDomains  = "sandbox.clearDomains"
 	MethodDismissDomain = "sandbox.dismissDomain"
+	MethodDismissWrite  = "sandbox.dismissWrite"
 )
 
 // Mode is what the sandbox does about a write outside the allowed folders, or
@@ -68,10 +69,12 @@ type Write struct {
 	Program     string    `json:"program"`
 	Folder      string    `json:"folder"`
 	// Path is the last path written in Folder.
-	Path    string    `json:"path"`
-	Blocked bool      `json:"blocked"`
-	Count   int       `json:"count"`
-	LastAt  time.Time `json:"lastAt"`
+	Path    string `json:"path"`
+	Blocked bool   `json:"blocked"`
+	// Dismissed is whether the user has answered a blocked folder in the chat.
+	Dismissed bool      `json:"dismissed"`
+	Count     int       `json:"count"`
+	LastAt    time.Time `json:"lastAt"`
 	// CanAllow is whether Folder may be offered as an allowed folder: not
 	// the home folder or one above it, and not a Git hooks folder.
 	CanAllow bool `json:"canAllow"`
@@ -82,9 +85,10 @@ type Status struct {
 	Supported bool `json:"supported"`
 }
 
-// ListWritesParams filters the recorded writes; an empty ProjectID lists all.
+// ListWritesParams filters the recorded writes; empty fields list all.
 type ListWritesParams struct {
 	ProjectID string `json:"projectId,omitempty"`
+	SessionID string `json:"sessionId,omitempty"`
 }
 
 // ListWritesResult is the recorded writes, the latest first.
@@ -128,6 +132,18 @@ type ClearDomainsParams struct {
 type DismissDomainParams struct {
 	SessionID string `json:"sessionId"`
 	Domain    string `json:"domain"`
+}
+
+// DismissWriteParams names a blocked folder of a chat.
+type DismissWriteParams struct {
+	SessionID string `json:"sessionId"`
+	Folder    string `json:"folder"`
+}
+
+// WritesBlocked is the sandbox.writes.blocked event: a chat or run was
+// refused writes.
+type WritesBlocked struct {
+	SessionID string `json:"sessionId"`
 }
 
 // DomainsBlocked is the sandbox.domains.blocked event: a chat or run was

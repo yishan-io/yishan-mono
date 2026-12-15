@@ -9,7 +9,7 @@ import { agentSessionStore } from "../../../state/agentSessionStore";
 
 import { SideQuestionLayout } from "../side-questions/SideQuestionLayout";
 import { AgentPendingUiPrompt } from "./AgentPendingUiPrompt";
-import { BlockedDomains } from "./BlockedDomains";
+import { ChatBlockedEntries } from "./ChatBlockedEntries";
 import { ComposerPane } from "./ComposerPane";
 import { ContentLayout } from "./ContentLayout";
 import { EndedNotice } from "./EndedNotice";
@@ -208,7 +208,7 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
             <Alert severity="error">{turnError}</Alert>
           </Box>
         ) : null}
-        <BlockedDomains sessionId={tabId} />
+        <ChatBlockedEntries sessionId={tabId} />
         {isEnded ? (
           <EndedNotice sessionId={tabId} />
         ) : !isReadOnly ? (

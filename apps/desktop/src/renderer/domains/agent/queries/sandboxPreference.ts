@@ -46,6 +46,11 @@ export function isDomainAllowed({ network, projects }: SandboxSettings, projectI
   return allowed.some((entry) => (entry.startsWith("*.") ? domain.endsWith(entry.slice(1)) : domain === entry));
 }
 
+/** What happens to an agent's writes outside the allowed folders in a project. */
+export function writeModeOf({ write, projects }: SandboxSettings, projectId: string): SandboxMode {
+  return projects[projectId]?.write.mode ?? write.mode;
+}
+
 /** What happens to an agent's connections in a project. */
 export function networkModeOf({ network, projects }: SandboxSettings, projectId: string): SandboxMode {
   return projects[projectId]?.network.mode ?? network.mode;

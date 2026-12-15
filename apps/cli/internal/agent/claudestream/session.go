@@ -104,6 +104,8 @@ type Session struct {
 	sideQuestions int
 	// sandboxNotice is the last notice of Prepare, so it is shown once.
 	sandboxNotice string
+	// command is how the running process was started.
+	command sandbox.Command
 }
 
 // Open starts the session's process and completes the handshake, so a
@@ -169,6 +171,7 @@ type Image struct {
 // Prompt sends input. It reports "started", or "queued" when a turn is
 // running: Claude Code queues it.
 func (s *Session) Prompt(ctx context.Context, text string, images []Image) (string, error) {
+	s.restartForLimits(ctx)
 	s.deliverMu.Lock()
 	defer s.deliverMu.Unlock()
 	s.mu.Lock()

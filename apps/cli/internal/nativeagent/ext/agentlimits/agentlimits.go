@@ -22,8 +22,8 @@ import (
 // advice ends what the model reads about a blocked write. Without it the
 // model tries other ways, and gives the user wrong advice.
 const advice = "Retrying, or another tool or command, does not change it. If the write is needed, tell the user " +
-	"that Yishan blocked it and name the folder. They can allow the folder in Yishan under Settings > Write " +
-	"Limits; that applies from your next call on."
+	"that Yishan blocked it and name the folder. They can allow the folder in this chat, or in Yishan under " +
+	"Settings > Write Limits; that applies from your next call on."
 
 // blockedCommandHint follows the output of a command that macOS refused
 // something.

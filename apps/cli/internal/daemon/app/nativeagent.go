@@ -80,7 +80,8 @@ func newNativeAgent(
 	}
 	service := nativeagentsvc.NewService(nativeagentsvc.Deps{
 		Agent: agent, Workspaces: workspaces, Activity: activity,
-		Claude: claudeChatLauncher(cfg.WSEndpoint, svc.Sandbox, observeClaudeChats(svc.SubscriptionUsage, lc)),
+		Claude:        claudeChatLauncher(cfg.WSEndpoint, svc.Sandbox, observeClaudeChats(svc.SubscriptionUsage, lc)),
+		BlockedWrites: svc.Sandbox.BlockedWrites,
 	})
 	lc.OnStop(service.Shutdown)
 	if cfg.AgentModelNetwork {

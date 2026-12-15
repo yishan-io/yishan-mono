@@ -12,6 +12,7 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/nativeagent/ui"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 type recorder struct {
@@ -73,6 +74,8 @@ type fakeSetup struct {
 	transcript string // returned by Options.Transcript
 	crash      bool
 	turnEnded  func(*Session)
+	// prepare is Options.Prepare; the binary it gets is the fake.
+	prepare func(ctx context.Context, binary string, args []string) (sandbox.Command, error)
 }
 
 func openFake(t *testing.T, setup fakeSetup) (*Session, *recorder, string) {
@@ -99,7 +102,7 @@ func openFake(t *testing.T, setup fakeSetup) (*Session, *recorder, string) {
 	session, err := Open(context.Background(), Options{
 		SessionID: "00000000-0000-4000-8000-000000000001", CWD: t.TempDir(), Binary: exe, Env: env,
 		Transcript: func() (string, error) { return setup.transcript, nil }, UI: setup.ui,
-		TurnEnded: setup.turnEnded,
+		TurnEnded: setup.turnEnded, Prepare: setup.prepare,
 	})
 	if err != nil {
 		t.Fatalf("open: %v", err)

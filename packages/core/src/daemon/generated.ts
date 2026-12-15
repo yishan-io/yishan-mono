@@ -1732,6 +1732,11 @@ export type SandboxDismissDomainParams = {
   domain: string;
 };
 
+export type SandboxDismissWriteParams = {
+  sessionId: string;
+  folder: string;
+};
+
 export type SandboxDomain = {
   ownerKind: string;
   sessionId: string;
@@ -1756,6 +1761,7 @@ export type SandboxListDomainsResult = {
 
 export type SandboxListWritesParams = {
   projectId?: string;
+  sessionId?: string;
 };
 
 export type SandboxListWritesResult = {
@@ -1776,6 +1782,7 @@ export type SandboxWrite = {
   folder: string;
   path: string;
   blocked: boolean;
+  dismissed: boolean;
   count: number;
   lastAt: string;
   canAllow: boolean;
@@ -2521,6 +2528,7 @@ export type DaemonMethods = {
   "sandbox.clearDomains": { params: SandboxClearDomainsParams; result: Record<string, never> };
   "sandbox.clearWrites": { params: SandboxListWritesParams; result: Record<string, never> };
   "sandbox.dismissDomain": { params: SandboxDismissDomainParams; result: Record<string, never> };
+  "sandbox.dismissWrite": { params: SandboxDismissWriteParams; result: Record<string, never> };
   "sandbox.listDomains": { params: SandboxListDomainsParams; result: SandboxListDomainsResult };
   "sandbox.listWrites": { params: SandboxListWritesParams; result: SandboxListWritesResult };
   "sandbox.status": { params: undefined; result: SandboxStatus };
