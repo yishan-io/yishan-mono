@@ -11,6 +11,7 @@ import (
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/agent/claudesettings"
+	"yishan/apps/cli/internal/agent/points"
 	"yishan/apps/cli/internal/agent/recent"
 	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/analytics"
@@ -62,8 +63,10 @@ type services struct {
 	NativeAgentOff error
 	// SideQuestions keeps the questions asked beside agent chats.
 	SideQuestions *sidequestion.Service
-	Terminals     *terminal.Service
-	Automations   *automation.Service
+	// Points keeps the points of agent chats; nil only in MethodTable.
+	Points      *points.Service
+	Terminals   *terminal.Service
+	Automations *automation.Service
 	// Webhooks keeps this node's webhooks and takes the requests sent to them.
 	Webhooks *webhook.Service
 	// GitHub installs webhooks on GitHub and takes their deliveries.
@@ -114,6 +117,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
 	svc.Recent = newRecentSessions(agent, in.Terminals)
 	svc.SideQuestions = newSideQuestions(st, in, svc.NativeAgent, lc)
+	svc.Points = newPoints(st, in, svc, agent, lc)
 	linkWorkspaceAgents(svc)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	switches[portsWidgetKey] = in.Terminals.SetPortScanEnabled
@@ -231,7 +235,7 @@ func linkWorkspaceAgents(svc *services) {
 	workspaces.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (workspacesvc.AgentCleanup, error) {
 			cleanup := workspaceAgentCleanup{
-				workspaceID: workspaceID, native: native, sideQuestions: svc.SideQuestions,
+				workspaceID: workspaceID, native: native, sideQuestions: svc.SideQuestions, points: svc.Points,
 			}
 			return cleanup, native.BeginWorkspaceCleanup(ctx, workspaceID)
 		},

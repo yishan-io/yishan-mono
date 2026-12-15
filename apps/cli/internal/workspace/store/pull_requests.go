@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -190,4 +191,21 @@ func prResolvedAt(pullRequest *workspace.PullRequest) *string {
 	}
 	resolvedAt := time.Now().UTC().Format(time.RFC3339Nano)
 	return &resolvedAt
+}
+
+// StateInProject returns the state of the pull request with number recorded
+// for a workspace of projectID, the latest detection first; false when none
+// was recorded.
+func (store *PullRequests) StateInProject(ctx context.Context, projectID string, number int) (string, bool, error) {
+	var state string
+	err := store.database.QueryRowContext(ctx, `SELECT p.state FROM workspace_pull_requests p
+		JOIN workspaces w ON w.id = p.workspace_id WHERE w.project_id = ? AND p.pr_id = ?
+		ORDER BY p.detected_at DESC LIMIT 1`, projectID, strconv.Itoa(number)).Scan(&state)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("read the state of a pull request: %w", err)
+	}
+	return state, true, nil
 }

@@ -45,6 +45,12 @@ func newMemoryExtraction(svc *services, agent *nativeagent.Agent, lc *lifecycle)
 	return runner
 }
 
+// afterRun tells memory extraction and points of a ys run's change.
+func (s *services) afterRun(change nativeagentsvc.RunChange) {
+	s.extractAfterRun(change)
+	s.pointsAfterRun(change)
+}
+
 // extractAfterRun schedules a ys session once its run finished; the runner
 // waits until the session has been quiet for a while. A subagent's session is
 // not read: its parent's transcript holds what came of it.
