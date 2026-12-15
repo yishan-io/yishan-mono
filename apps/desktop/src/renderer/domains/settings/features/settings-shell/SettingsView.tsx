@@ -1,4 +1,4 @@
-import { Box, Stack } from "@mui/material";
+import { Stack } from "@mui/material";
 import { isNotificationSettingId } from "@renderer/domains/notification";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, useCallback } from "react";
@@ -13,7 +13,6 @@ import {
   AccountSettingsView,
   AgentChatSettingsView,
   AgentProviderSettingsView,
-  CLISettingsView,
   ComputerUseSettingsView,
   DaemonSettingsView,
   EditorSettingsView,
@@ -32,6 +31,7 @@ import {
   SubagentsSettingsView,
   TaskTagsSettingsView,
   TitleBarSettingsView,
+  ToolsSettingsView,
   WorkspaceSettingsView,
 } from "./settingsPages";
 import { type SettingsTab, resolveSettingsTab } from "./settingsSearchCatalog";
@@ -114,15 +114,12 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
     case "eventSources":
       return <EventSourcesSettingsView />;
     case "daemon":
+      return <DaemonSettingsView />;
+    case "tools":
       return (
-        <>
-          <DaemonSettingsView />
-          <Box sx={{ mt: 3 }}>
-            <SettingsErrorBoundary sectionLabel={t("settings.cli.title")}>
-              <CLISettingsView />
-            </SettingsErrorBoundary>
-          </Box>
-        </>
+        <SettingsErrorBoundary sectionLabel={t("settings.tools.title")}>
+          <ToolsSettingsView />
+        </SettingsErrorBoundary>
       );
     case "account":
       return <AccountSettingsView />;

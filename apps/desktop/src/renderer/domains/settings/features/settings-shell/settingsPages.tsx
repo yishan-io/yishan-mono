@@ -9,13 +9,13 @@ export { KeybindingsSettingsView } from "../keybindings/KeybindingsSettingsView"
 export { LanguageSettingsView } from "../language/LanguageSettingsView";
 export { LinkSettingsView } from "@renderer/domains/browser";
 export { TitleBarSettingsView } from "../title-bar/TitleBarSettingsView";
+export { ToolsSettingsView } from "../tools/ToolsSettingsView";
 export { TaskTagsSettingsView } from "@renderer/domains/local-task";
 export { MarkdownSettingsView } from "@renderer/domains/files";
 export { NotificationSettingsView } from "@renderer/domains/notification";
 export { WorkspaceSettingsView } from "@renderer/domains/workspace";
 
 export { AgentProviderSettingsView } from "@renderer/domains/agent";
-export { CLISettingsView } from "../cli/CLISettingsView";
 export { SkillsSettingsView } from "@renderer/domains/agent";
 export { AgentsSettingsView as SubagentsSettingsView } from "@renderer/domains/agent";
 export { ComputerUseSettingsView } from "@renderer/domains/agent";

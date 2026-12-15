@@ -35,6 +35,14 @@
           "description": "Lets you run Claude Code in a workspace. Sign in by running claude once.",
           "install": "Install it in a terminal:",
           "login": "Then run it once and sign in:"
+        },
+        "yishan": {
+          "name": "Yishan CLI",
+          "description": "The yishan command, for your shell, scripts and SSH sessions.",
+          "installAction": "Install",
+          "installing": "Installing…",
+          "uninstall": "Uninstall",
+          "uninstalling": "Uninstalling…"
         }
       },
       "copy": "Copy command",

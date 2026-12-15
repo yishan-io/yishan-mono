@@ -3,6 +3,7 @@ import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { StatusBadge, type StatusTone } from "@renderer/ui/common/StatusBadge";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { LuSquareTerminal } from "react-icons/lu";
 import { SiGit, SiGithub } from "react-icons/si";
 import { CommandLine } from "./CommandLine";
 import type { SetupToolId, ToolCheck, ToolCheckState } from "./toolChecks";
@@ -10,12 +11,15 @@ import type { SetupToolId, ToolCheck, ToolCheckState } from "./toolChecks";
 type Props = {
   check: ToolCheck;
   isChecking: boolean;
+  /** A button the row offers next to its state, such as installing the tool. */
+  action?: ReactNode;
 };
 
 const ICON_BY_TOOL: Record<SetupToolId, ReactNode> = {
   git: <SiGit size={16} />,
   github: <SiGithub size={16} />,
   claude: <AgentIcon agentKind="claude" context="settingsRow" decorative />,
+  yishan: <LuSquareTerminal size={16} />,
 };
 
 const TONE_BY_STATE: Record<ToolCheckState, StatusTone> = {
@@ -26,7 +30,7 @@ const TONE_BY_STATE: Record<ToolCheckState, StatusTone> = {
 };
 
 /** One tool on the setup page: what it is for, whether it is ready, and the commands that set it up. */
-export function ToolCheckRow({ check, isChecking }: Props) {
+export function ToolCheckRow({ check, isChecking, action }: Props) {
   const { t } = useTranslation();
   const { toolId, required, state, version, account, steps } = check;
   const meta = [
@@ -55,6 +59,7 @@ export function ToolCheckRow({ check, isChecking }: Props) {
           </Typography>
         </Box>
         <StatusBadge label={badgeLabel} tone={TONE_BY_STATE[state]} />
+        {action}
       </Box>
       {steps.length > 0 ? (
         <Stack spacing={0.75} sx={{ pl: 4 }}>

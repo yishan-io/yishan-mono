@@ -13,17 +13,27 @@ function byId(statuses: Status[] | undefined, platform: NodeJS.Platform = "darwi
     if (!check) throw new Error(`no check for ${toolId}`);
     return check;
   };
-  return { git: find("git"), github: find("github"), claude: find("claude") };
+  return { git: find("git"), github: find("github"), claude: find("claude"), yishan: find("yishan") };
 }
 
 describe("toToolChecks", () => {
-  it("lists git, GitHub and Claude Code in order, as unknown before statuses load", () => {
+  it("lists git, GitHub, Claude Code and the Yishan CLI in order, as unknown before statuses load", () => {
     const checks = toToolChecks(undefined, "darwin");
     expect(checks.map((check) => [check.toolId, check.required, check.state, check.steps])).toEqual([
       ["git", true, "unknown", []],
       ["github", true, "unknown", []],
       ["claude", false, "unknown", []],
+      ["yishan", false, "unknown", []],
     ]);
+  });
+
+  it("gives no command for a missing Yishan CLI, which the page installs itself", () => {
+    const { yishan } = byId([status("yishan", { installed: false })]);
+    expect(yishan).toMatchObject({ state: "missing", steps: [] });
+    expect(byId([status("yishan", { managedInstall: true })]).yishan).toMatchObject({
+      state: "ready",
+      managedInstall: true,
+    });
   });
 
   it("marks installed tools ready, keeping version and account", () => {

@@ -3,7 +3,6 @@ import {
   LuBell,
   LuBot,
   LuCpu,
-  LuDownload,
   LuExternalLink,
   LuGitBranch,
   LuGlobe,
@@ -14,6 +13,7 @@ import {
   LuTags,
   LuUser,
   LuWebhook,
+  LuWrench,
 } from "react-icons/lu";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";
 
@@ -62,22 +62,18 @@ export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.daemon.relay.rows.status",
     ],
   },
-  {
-    id: "cli-supported",
-    tab: "daemon",
-    icon: LuDownload,
-    labelKey: "settings.cli.title",
-    sectionLabelKey: "settings.items.daemon",
-    keywordKeys: [
-      "settings.cli.description",
-      "settings.cli.github.label",
-      "settings.cli.github.description",
-      "settings.cli.github.notInstalled",
-      "settings.cli.github.notLoggedIn",
-      "settings.daemon.cli.title",
-    ],
-  },
 ];
+
+export const TOOLS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = (["git", "github", "claude", "yishan"] as const).map(
+  (toolId) => ({
+    id: `tools-${toolId}`,
+    tab: "tools",
+    icon: LuWrench,
+    labelKey: `onboarding.toolSetup.tools.${toolId}.name`,
+    sectionLabelKey: "settings.items.tools",
+    keywordKeys: [`onboarding.toolSetup.tools.${toolId}.description`, "settings.tools.description"],
+  }),
+);
 
 export const ACCOUNT_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {

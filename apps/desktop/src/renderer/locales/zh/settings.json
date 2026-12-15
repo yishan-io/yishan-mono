@@ -27,6 +27,7 @@
       "workspace": "工作区",
       "localTags": "任务标签",
       "daemon": "守护进程",
+      "tools": "工具",
       "account": "云账号",
       "eventSources": "事件来源"
     },
@@ -126,26 +127,6 @@
       "loadError": "加载 CLI 工具状态失败。",
       "actions": {
         "rescanAll": "全部重新扫描"
-      }
-    },
-    "cli": {
-      "title": "命令行",
-      "description": "安装并管理智能体、终端和集成使用的 CLI 工具。",
-      "loadError": "加载 CLI 工具状态失败。",
-      "actions": {
-        "recheckAll": "全部重新检查",
-        "openSetup": "设置向导"
-      },
-      "status": {
-        "checking": "检测中...",
-        "connected": "已连接"
-      },
-      "github": {
-        "label": "GitHub CLI",
-        "description": "GitHub CLI (gh) 连接状态",
-        "connectedAs": "已连接为 {{username}}",
-        "notInstalled": "CLI 未安装",
-        "notLoggedIn": "未登录"
       }
     },
     "skills": {
@@ -343,32 +324,6 @@
         "action": "查看日志",
         "title": "守护进程日志"
       },
-      "cli": {
-        "title": "Yishan CLI",
-        "description": "在终端安装 yishan 后，你可以在本地 shell、脚本和远程 SSH 会话中直接使用 AI agent 工作流。",
-        "rows": {
-          "status": "状态",
-          "detectedPath": "检测到的命令路径",
-          "installPath": "托管安装路径",
-          "mode": "安装模式"
-        },
-        "status": {
-          "installed": "已安装",
-          "notInstalled": "未安装"
-        },
-        "mode": {
-          "managed": "由桌面应用托管",
-          "external": "外部安装"
-        },
-        "install": {
-          "action": "安装",
-          "inProgress": "安装中..."
-        },
-        "uninstall": {
-          "action": "卸载",
-          "inProgress": "卸载中..."
-        }
-      },
       "relay": {
         "title": "远程访问",
         "description": "通过 Yishan 中继，从你已登录的其他设备访问这台电脑。远程设备只能使用有限的操作；终端和文件编辑只在这台电脑上可用。",
@@ -389,6 +344,10 @@
           "disabled": "不可用"
         }
       }
+    },
+    "tools": {
+      "title": "工具",
+      "description": "Yishan 依赖的本机工具：是否已安装、已登录，以及如何设置缺少的工具。"
     },
     "memory": {
       "title": "记忆",

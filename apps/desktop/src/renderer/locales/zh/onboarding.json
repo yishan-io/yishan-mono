@@ -35,6 +35,14 @@
           "description": "在工作区中运行 Claude Code。运行一次 claude 即可登录。",
           "install": "在终端中安装：",
           "login": "然后运行一次并登录："
+        },
+        "yishan": {
+          "name": "Yishan CLI",
+          "description": "yishan 命令，可在 shell、脚本和 SSH 会话中使用。",
+          "installAction": "安装",
+          "installing": "正在安装…",
+          "uninstall": "卸载",
+          "uninstalling": "正在卸载…"
         }
       },
       "copy": "复制命令",

@@ -1,7 +1,7 @@
 import type { Status } from "@yishan-io/core/daemon/generated";
 
 /** The tools the setup page checks, by their `cliTools.listStatuses` tool id. */
-export type SetupToolId = "git" | "github" | "claude";
+export type SetupToolId = "git" | "github" | "claude" | "yishan";
 
 /** Where one tool stands: `unknown` until its status has loaded. */
 export type ToolCheckState = "ready" | "missing" | "loggedOut" | "unknown";
@@ -15,6 +15,8 @@ export type ToolCheck = {
   state: ToolCheckState;
   version?: string;
   account?: string;
+  /** Yishan installed it, so it may also uninstall it. */
+  managedInstall?: boolean;
   /** What is left to do, in order; empty when the tool is ready or its state is unknown. */
   steps: SetupStep[];
 };
@@ -24,7 +26,8 @@ type ToolSpec = {
   required: boolean;
   /** Yishan checks the login only where the tool reports it itself (`gh auth status`). */
   checksLogin: boolean;
-  install: { darwin: string; linux: string };
+  /** The command that installs it; none when Yishan installs it itself. */
+  install?: { darwin: string; linux: string };
   /** Run after installing, or when the tool reports it is logged out. */
   login?: string;
 };
@@ -54,6 +57,12 @@ const TOOL_SPECS: ToolSpec[] = [
     },
     login: "claude",
   },
+  {
+    // Yishan's own command line tool; the setup page installs it with a button.
+    toolId: "yishan",
+    required: false,
+    checksLogin: false,
+  },
 ];
 
 /** The setup page's checks, in display order, from the daemon's CLI tool statuses. */
@@ -73,10 +82,17 @@ export function areRequiredToolsReady(checks: ToolCheck[]): boolean {
 }
 
 function toToolCheck(spec: ToolSpec, status: Status | undefined, platform: NodeJS.Platform): ToolCheck {
-  const base = { toolId: spec.toolId, required: spec.required, version: status?.version, account: status?.account };
+  const base = {
+    toolId: spec.toolId,
+    required: spec.required,
+    version: status?.version,
+    account: status?.account,
+    managedInstall: status?.managedInstall,
+  };
   const login: SetupStep[] = spec.login ? [{ kind: "login", command: spec.login }] : [];
   if (!status) return { ...base, state: "unknown", steps: [] };
   if (!status.installed) {
+    if (!spec.install) return { ...base, state: "missing", steps: [] };
     const install = platform === "darwin" ? spec.install.darwin : spec.install.linux;
     return { ...base, state: "missing", steps: [{ kind: "install", command: install }, ...login] };
   }

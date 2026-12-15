@@ -27,6 +27,7 @@
       "workspace": "Workspace",
       "localTags": "Task Tags",
       "daemon": "Daemon",
+      "tools": "Tools",
       "account": "Cloud Account",
       "eventSources": "Event Sources"
     },
@@ -126,26 +127,6 @@
       "loadError": "Failed to load CLI tool statuses.",
       "actions": {
         "rescanAll": "Rescan All"
-      }
-    },
-    "cli": {
-      "title": "Command line tools",
-      "description": "Install and manage the CLI tools used by agents, terminals, and integrations.",
-      "loadError": "Failed to load CLI tool statuses.",
-      "actions": {
-        "recheckAll": "Recheck All",
-        "openSetup": "Setup guide"
-      },
-      "status": {
-        "checking": "Checking...",
-        "connected": "Connected"
-      },
-      "github": {
-        "label": "GitHub CLI",
-        "description": "GitHub CLI (gh) connection status",
-        "connectedAs": "Connected as {{username}}",
-        "notInstalled": "CLI not installed",
-        "notLoggedIn": "Not logged in"
       }
     },
     "skills": {
@@ -362,33 +343,11 @@
           "off": "Off",
           "disabled": "Not available"
         }
-      },
-      "cli": {
-        "title": "Yishan CLI",
-        "description": "Install yishan in your terminal to use AI agent workflows directly from your shell, scripts, and remote SSH sessions.",
-        "rows": {
-          "status": "Status",
-          "detectedPath": "Detected command path",
-          "installPath": "Managed install path",
-          "mode": "Install mode"
-        },
-        "status": {
-          "installed": "Installed",
-          "notInstalled": "Not installed"
-        },
-        "mode": {
-          "managed": "Managed by desktop app",
-          "external": "External install"
-        },
-        "install": {
-          "action": "Install",
-          "inProgress": "Installing..."
-        },
-        "uninstall": {
-          "action": "Uninstall",
-          "inProgress": "Uninstalling..."
-        }
       }
+    },
+    "tools": {
+      "title": "Tools",
+      "description": "The tools on this machine that Yishan works through: whether each is installed and signed in, and how to set up what is missing."
     },
     "memory": {
       "title": "Memory",

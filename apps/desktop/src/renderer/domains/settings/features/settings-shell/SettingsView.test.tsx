@@ -34,8 +34,8 @@ vi.mock("@renderer/domains/notification/features/settings/NotificationSettingsVi
   ),
 }));
 
-vi.mock("../cli/CLISettingsView", () => ({
-  CLISettingsView: () => <div data-testid="cli-settings-panel" />,
+vi.mock("../tools/ToolsSettingsView", () => ({
+  ToolsSettingsView: () => <div data-testid="tools-settings-panel" />,
 }));
 
 vi.mock("@renderer/domains/agent/features/customize/AgentsSettingsView", () => ({
@@ -221,7 +221,7 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId("local-task-tags-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("renders the daemon page with the command line tools", async () => {
+  it("renders the daemon page", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=daemon"]}>
         <Routes>
@@ -231,10 +231,12 @@ describe("SettingsView", () => {
     );
 
     expect(await screen.findByTestId("daemon-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
-    expect(screen.getByTestId("cli-settings-panel")).toBeTruthy();
   });
 
-  it.each(["cli", "terminal"])("opens the daemon page for an old %s link", async (tab) => {
+  it.each([
+    ["cli", "tools-settings-panel"],
+    ["terminal", "daemon-settings-panel"],
+  ])("opens the page that now holds an old %s link", async (tab, testId) => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={[`/settings?tab=${tab}`]}>
         <Routes>
@@ -243,7 +245,7 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId("daemon-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByTestId(testId, {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it.each(["language", "links", "agentCli"])("opens appearance for an old %s link", async (tab) => {
@@ -421,7 +423,7 @@ describe("SettingsView", () => {
   it.each([
     ["links.targetLabel", /settings\.links\.title/, "settings-theme-option-light"],
     ["claudeOpenIn.description", /settings\.agents\.claudeOpenIn\.label/, "settings-theme-option-light"],
-    ["github.label", /settings\.cli\.title/, "cli-settings-panel"],
+    ["tools.yishan.description", /onboarding\.toolSetup\.tools\.yishan\.name/, "tools-settings-panel"],
   ])("finds %s on the page that now holds it", async (query, result, testId) => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>

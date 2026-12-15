@@ -18,6 +18,7 @@ import {
   LuUser,
   LuUsers,
   LuWebhook,
+  LuWrench,
 } from "react-icons/lu";
 import {
   COMPUTER_USE_SEARCH_ITEMS,
@@ -39,6 +40,7 @@ import {
   KEYBINDINGS_SEARCH_ITEMS,
   LOCAL_TAGS_SEARCH_ITEMS,
   NOTIFICATION_SEARCH_ITEMS,
+  TOOLS_SEARCH_ITEMS,
 } from "./settingsSearchCatalogSections";
 
 /** The settings pages, in sidebar order. */
@@ -59,6 +61,7 @@ export const SETTINGS_TABS = [
   "localTags",
   "eventSources",
   "daemon",
+  "tools",
   "account",
 ] as const;
 
@@ -121,6 +124,7 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
     titleKey: "settings.sections.system",
     items: [
       { tab: "daemon", labelKey: "settings.items.daemon", icon: LuCpu },
+      { tab: "tools", labelKey: "settings.items.tools", icon: LuWrench },
       { tab: "account", labelKey: "settings.items.account", icon: LuUser },
     ],
   },
@@ -138,7 +142,7 @@ const MERGED_TABS: Record<string, SettingsTab> = {
   language: "appearance",
   links: "appearance",
   agentCli: "appearance",
-  cli: "daemon",
+  cli: "tools",
   terminal: "daemon",
 };
 
@@ -183,5 +187,6 @@ export const SETTINGS_SEARCH_CATALOG: SettingsSearchCatalogItem[] = [
   ...LOCAL_TAGS_SEARCH_ITEMS,
   ...EVENT_SOURCES_SEARCH_ITEMS,
   ...DAEMON_SEARCH_ITEMS,
+  ...TOOLS_SEARCH_ITEMS,
   ...ACCOUNT_SEARCH_ITEMS,
 ];
