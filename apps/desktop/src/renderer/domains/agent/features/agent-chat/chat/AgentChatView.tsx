@@ -37,9 +37,6 @@ function AgentChatViewComponent({ sessionId: tabId, isActive = true }: AgentChat
     <AgentChatBody
       tabId={tabId}
       workspaceId={chat.workspaceId}
-      agent={chat.agent === "claude" ? "claude" : "ys"}
-      // Only the user's own chats have points; a sub-agent's is part of its parent's.
-      hasPoints={chat.view === "full"}
       cwd={chat.cwd}
       // A Yishan subagent's view takes input: it steers the run, or gives the subagent more work.
       // A scheduled job's run takes none.
@@ -54,8 +51,6 @@ function AgentChatViewComponent({ sessionId: tabId, isActive = true }: AgentChat
 type AgentChatBodyProps = {
   tabId: string;
   workspaceId: string;
-  agent: "ys" | "claude";
-  hasPoints: boolean;
   cwd: string;
   isReadOnly: boolean;
   isEnded: boolean;
@@ -67,8 +62,6 @@ type AgentChatBodyProps = {
 function AgentChatBody({
   tabId,
   workspaceId,
-  agent,
-  hasPoints,
   cwd,
   isReadOnly,
   isEnded,
@@ -220,9 +213,6 @@ function AgentChatBody({
   return (
     <SideQuestionLayout
       sessionId={tabId}
-      workspaceId={workspaceId}
-      agent={agent}
-      hasPoints={hasPoints}
       cwd={cwd}
       isActive={isActive}
       isReadOnly={isReadOnly}

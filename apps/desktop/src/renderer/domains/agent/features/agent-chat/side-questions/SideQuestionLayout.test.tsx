@@ -57,9 +57,6 @@ function renderChat({ isReadOnly = false, onKeyDown = vi.fn() } = {}) {
     <div onKeyDown={onKeyDown}>
       <SideQuestionLayout
         sessionId={CHAT}
-        workspaceId="ws"
-        agent="ys"
-        hasPoints={false}
         cwd="/repo"
         isActive
         isReadOnly={isReadOnly}

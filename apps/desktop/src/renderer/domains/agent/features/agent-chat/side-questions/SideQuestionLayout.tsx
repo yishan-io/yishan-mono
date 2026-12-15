@@ -16,10 +16,6 @@ import { hasNewsSince, useCanAskSideQuestions } from "./sideQuestions";
 
 type Props = {
   sessionId: string;
-  workspaceId: string;
-  agent: "ys" | "claude";
-  /** Whether the chat keeps a list of its points: only the user's own chats do. */
-  hasPoints: boolean;
   cwd: string;
   isActive: boolean;
   /** A view that only shows a run: it has no side questions and no points. */
@@ -33,9 +29,6 @@ const NO_ITEMS: never[] = [];
 /** Places the side panel beside a chat, with its points and side questions, and the ways to open it on top of the chat. */
 export function SideQuestionLayout({
   sessionId,
-  workspaceId,
-  agent,
-  hasPoints,
   cwd,
   isActive,
   isReadOnly,
@@ -44,13 +37,7 @@ export function SideQuestionLayout({
   const scope = useQueryScope();
   const canAsk = useCanAskSideQuestions(sessionId);
   const isAvailable = canAsk && !isReadOnly;
-  const points = useChatPoints({
-    sessionId,
-    workspaceId,
-    agent,
-    isActive,
-    isReadOnly: isReadOnly || !hasPoints,
-  });
+  const points = useChatPoints({ sessionId, isActive, isReadOnly });
   const hasPanel = isAvailable || points.hasList;
   const { data: items = NO_ITEMS } = useQuery({
     ...sideQuestionQueries.list(scope, sessionId),
