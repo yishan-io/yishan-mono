@@ -32,6 +32,8 @@ export function createProjectLookupsMock(
     getVisibleProjectIds: visibleIds,
     getVisibleProjects: visibleProjects,
     useVisibleProjects: visibleProjects,
+    useSelectableProjects: (selectedId?: string | null) =>
+      projects().filter((item) => visibleIds().includes(item.id) || item.id === selectedId),
     useIsProjectsLoaded: () => true,
     isGitProject: (candidate: Pick<ProjectWithWorkspaces, "sourceType"> | undefined) =>
       candidate?.sourceType !== "folder",

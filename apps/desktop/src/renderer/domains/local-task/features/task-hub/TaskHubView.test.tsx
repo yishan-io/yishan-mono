@@ -145,6 +145,19 @@ describe("getTaskHubProjectFilterOptions", () => {
       { id: "project-renderer", name: "Renderer Project" },
     ]);
   });
+
+  it("leaves out hidden projects, also those tasks belong to, unless one is the selected filter", () => {
+    const projects = [
+      buildProject({ id: "project-visible", name: "Visible", icon: "" }),
+      buildProject({ id: "project-hidden", name: "Hidden", icon: "", hidden: true }),
+    ];
+    const displays = { "project-hidden": { id: "project-hidden", name: "Hidden" } };
+    expect(getTaskHubProjectFilterOptions(projects, displays)).toEqual([{ id: "project-visible", name: "Visible" }]);
+    expect(getTaskHubProjectFilterOptions(projects, displays, "project-hidden")).toEqual([
+      { id: "project-hidden", name: "Hidden" },
+      { id: "project-visible", name: "Visible" },
+    ]);
+  });
 });
 describe("TaskHubView", () => {
   beforeEach(() => {

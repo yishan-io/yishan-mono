@@ -1,6 +1,6 @@
 import { Alert, Box, Stack, TextField } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
-import { useProjects } from "@renderer/domains/workspace";
+import { useSelectableProjects } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
@@ -31,9 +31,9 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   const { mutateAsync: linkWorkspace } = useLocalTaskMutation(linkLocalTaskWorkspace);
   const { mutateAsync: createAndLinkTask } = useLocalTaskMutation(createAndLinkLocalTask);
   const { t } = useTranslation();
-  const projectOptions = useProjects();
   const { isMutationLoading } = useLocalTaskMutationState();
   const [projectId, setProjectId] = useState<string | null>(null);
+  const projectOptions = useSelectableProjects(projectId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Task["priority"]>("medium");

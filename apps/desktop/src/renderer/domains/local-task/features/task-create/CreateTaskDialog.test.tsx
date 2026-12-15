@@ -59,7 +59,7 @@ vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
 }));
 vi.mock("@renderer/domains/workspace", () => ({
-  useProjects: () => [
+  useSelectableProjects: () => [
     {
       id: "project-1",
       name: "Renderer Project",

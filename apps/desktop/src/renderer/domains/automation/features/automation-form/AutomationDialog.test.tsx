@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 
 import { workspaceStore } from "@renderer/domains/workspace";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import {
+  resetSeededProjects,
+  seedProjects,
+  seedWorkspaces,
+} from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Automation } from "@yishan-io/core/daemon/generated";
@@ -72,6 +76,7 @@ function renderDialog(automation?: Automation) {
 
 describe("AutomationDialog", () => {
   afterEach(() => {
+    resetSeededProjects();
     sessionStore.setState(initialSessionState, true);
     cleanup();
     vi.clearAllMocks();
@@ -154,6 +159,38 @@ describe("AutomationDialog", () => {
         }),
       );
     });
+  });
+
+  it("defaults a new automation to a visible project when the selected one is hidden", async () => {
+    sessionStore.setState({ daemonId: "node-daemon" });
+    seedProjects([
+      { id: "project-hidden", name: "Hidden Project", hidden: true },
+      { id: "project-visible", name: "Visible Project" },
+    ]);
+    workspaceStore.setState({ activeProjectId: "project-hidden" });
+    mocked.createAutomation.mockResolvedValue(makeAutomation({ id: "a-new" }));
+    renderDialog();
+
+    const project = screen.getByRole("combobox", { name: "automation.form.project" }) as HTMLInputElement;
+    expect(project.value).toBe("Visible Project");
+
+    fireEvent.change(screen.getByPlaceholderText("automation.form.namePlaceholder"), { target: { value: "Digest" } });
+    fireEvent.change(screen.getByPlaceholderText("automation.form.promptPlaceholder"), { target: { value: "Sum up" } });
+    fireEvent.click(screen.getByRole("button", { name: "automation.form.submit" }));
+    await waitFor(() =>
+      expect(mocked.createAutomation).toHaveBeenCalledWith(expect.objectContaining({ projectId: "project-visible" })),
+    );
+  });
+
+  it("still shows the hidden project of an automation being edited", () => {
+    seedProjects([
+      { id: "project-1", name: "Hidden Project", hidden: true },
+      { id: "project-visible", name: "Visible Project" },
+    ]);
+    renderDialog(baseAutomation);
+
+    const project = screen.getByRole("combobox", { name: "automation.form.project" }) as HTMLInputElement;
+    expect(project.value).toBe("Hidden Project");
   });
 
   it("saves only the name of an automation whose trigger and action did not change", async () => {
