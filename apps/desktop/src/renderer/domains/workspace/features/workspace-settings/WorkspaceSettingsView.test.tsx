@@ -24,11 +24,11 @@ describe("WorkspaceSettingsView", () => {
     renderWithQueryClient(<WorkspaceSettingsView />);
     const toggle = screen.getByRole("switch", { name: "settings.workspace.defaultContext.label" }) as HTMLInputElement;
     expect(toggle.disabled).toBe(true);
-    expect(await screen.findByText("settings.workspace.defaultContext.status.enabled")).toBeTruthy();
+    await waitFor(() => expect(toggle.checked).toBe(true));
 
     fireEvent.click(toggle);
 
-    expect(await screen.findByText("settings.workspace.defaultContext.status.disabled")).toBeTruthy();
+    await waitFor(() => expect(toggle.checked).toBe(false));
     await waitFor(() =>
       expect(mocked.set).toHaveBeenCalledWith({
         scope: "user",

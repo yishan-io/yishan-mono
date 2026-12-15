@@ -231,11 +231,7 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     icon: LuGitBranch,
     labelKey: "settings.workspace.defaultContext.label",
     sectionLabelKey: "settings.items.workspace",
-    keywordKeys: [
-      "settings.workspace.defaultContext.description",
-      "settings.workspace.defaultContext.status.enabled",
-      "settings.workspace.defaultContext.status.disabled",
-    ],
+    keywordKeys: ["settings.workspace.defaultContext.description"],
   },
   {
     id: "workspace-auto-fix",

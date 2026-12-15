@@ -50,10 +50,6 @@ vi.mock("../daemon/DaemonSettingsView", () => ({
   DaemonSettingsView: () => <div data-testid="daemon-settings-panel" />,
 }));
 
-vi.mock("../workspace/GitWorkspaceSettingsView", () => ({
-  GitWorkspaceSettingsView: () => <div data-testid="git-workspace-settings-panel" />,
-}));
-
 vi.mock("../keybindings/KeybindingsSettingsView", () => ({
   KeybindingsSettingsView: () => <div data-testid="keybindings-settings-panel" />,
 }));
@@ -337,7 +333,7 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId("git-workspace-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByTestId("workspace-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders current user profile details on account tab", async () => {

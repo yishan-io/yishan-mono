@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspacePreference } from "../../queries/workspacePreference";
 import { workspaceStore } from "../../state/workspaceStore";
-import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
+import { BranchPrefixRow } from "./BranchPrefixRow";
 
 const mocked = vi.hoisted(() => ({
   getGitAuthorName: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-describe("GitWorkspaceSettingsView", () => {
+describe("BranchPrefixRow", () => {
   beforeEach(() => {
     seedPreference(workspacePreference);
     seedWorkspaces([
@@ -59,13 +59,13 @@ describe("GitWorkspaceSettingsView", () => {
   });
 
   it("keeps default prefix settings when no edits are made", () => {
-    renderWithQueryClient(<GitWorkspaceSettingsView />);
+    renderWithQueryClient(<BranchPrefixRow />);
     expect(cachedPreference(workspacePreference)?.prefixMode).toBe("none");
     expect(cachedPreference(workspacePreference)?.customPrefix).toBe("");
   });
 
   it("updates prefix mode when selection changes", async () => {
-    renderWithQueryClient(<GitWorkspaceSettingsView />);
+    renderWithQueryClient(<BranchPrefixRow />);
 
     fireEvent.mouseDown(screen.getByLabelText("settings.git.workspace.prefixModeLabel"));
     fireEvent.click(await screen.findByRole("option", { name: "settings.git.workspace.prefix.user" }));
@@ -74,7 +74,7 @@ describe("GitWorkspaceSettingsView", () => {
   });
 
   it("updates custom prefix when input changes", async () => {
-    renderWithQueryClient(<GitWorkspaceSettingsView />);
+    renderWithQueryClient(<BranchPrefixRow />);
 
     fireEvent.mouseDown(screen.getByLabelText("settings.git.workspace.prefixModeLabel"));
     fireEvent.click(await screen.findByRole("option", { name: "settings.git.workspace.prefix.custom" }));
@@ -86,7 +86,7 @@ describe("GitWorkspaceSettingsView", () => {
   });
 
   it("shows custom prefix input only when prefix mode is custom", async () => {
-    renderWithQueryClient(<GitWorkspaceSettingsView />);
+    renderWithQueryClient(<BranchPrefixRow />);
 
     expect(screen.queryByLabelText("settings.git.workspace.customPrefixLabel")).toBeNull();
 
@@ -97,7 +97,7 @@ describe("GitWorkspaceSettingsView", () => {
   });
 
   it("renders preview for default prefix settings", async () => {
-    renderWithQueryClient(<GitWorkspaceSettingsView />);
+    renderWithQueryClient(<BranchPrefixRow />);
 
     await waitFor(() => {
       expect(screen.getByText("dev-123-settings-polish")).toBeTruthy();
@@ -105,7 +105,7 @@ describe("GitWorkspaceSettingsView", () => {
   });
 
   it("renders preview with git author when user prefix is selected", async () => {
-    renderWithQueryClient(<GitWorkspaceSettingsView />);
+    renderWithQueryClient(<BranchPrefixRow />);
 
     fireEvent.mouseDown(screen.getByLabelText("settings.git.workspace.prefixModeLabel"));
     fireEvent.click(await screen.findByRole("option", { name: "settings.git.workspace.prefix.user" }));
@@ -116,7 +116,7 @@ describe("GitWorkspaceSettingsView", () => {
   });
 
   it("does not render type prefix option", async () => {
-    renderWithQueryClient(<GitWorkspaceSettingsView />);
+    renderWithQueryClient(<BranchPrefixRow />);
 
     fireEvent.mouseDown(screen.getByLabelText("settings.git.workspace.prefixModeLabel"));
 
