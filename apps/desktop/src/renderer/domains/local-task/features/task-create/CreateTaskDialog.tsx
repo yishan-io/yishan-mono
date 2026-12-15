@@ -16,10 +16,8 @@ import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { createAndLinkLocalTask, createLocalTask, linkLocalTaskWorkspace } from "../../mutations/taskMutations";
 import { localTaskQueries } from "../../queries/localTaskQueries";
-import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { TagsEditor } from "../tags/TagsEditor";
 import { DescriptionEditor } from "./DescriptionEditor";
-import { TemplatePicker } from "./TemplatePicker";
 
 type Props = {
   open: boolean;
@@ -61,12 +59,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
           return { agentDefaultId: "", templates: [] };
         });
       if (isCancelled) return;
-      const { selectedTemplateId } = localTaskTemplateStore.getState();
-      // A template picked earlier may have been deleted in settings since.
-      const template =
-        templates?.find((candidate) => candidate.id === selectedTemplateId) ??
-        templates?.find((candidate) => candidate.id === agentDefaultId);
-      setDescription(template?.content ?? "");
+      setDescription(templates?.find((candidate) => candidate.id === agentDefaultId)?.content ?? "");
     };
     void loadTemplateDescription();
     return () => {
@@ -207,7 +200,6 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
         )}
       </FormField>
       <FormField label={t("localTask.fields.description")}>
-        <TemplatePicker onDescriptionChange={setDescription} disabled={isMutationLoading || Boolean(createdTask)} />
         <DescriptionEditor
           value={description}
           onChange={setDescription}

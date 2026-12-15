@@ -10,14 +10,11 @@ export { LanguageSettingsView } from "../language/LanguageSettingsView";
 export { LinkSettingsView } from "@renderer/domains/browser";
 export { TitleBarSettingsView } from "../title-bar/TitleBarSettingsView";
 export { TaskTagsSettingsView } from "@renderer/domains/local-task";
-export { TaskTemplatesSettingsView } from "@renderer/domains/local-task";
 export { MarkdownSettingsView } from "@renderer/domains/files";
 export { NotificationSettingsView } from "@renderer/domains/notification";
-export { TerminalSettingsView } from "@renderer/domains/terminal";
 export { WorkspaceSettingsView } from "@renderer/domains/workspace";
 
 export { AgentProviderSettingsView } from "@renderer/domains/agent";
-export { AgentCliSettingsView } from "../cli/AgentCliSettingsView";
 export { CLISettingsView } from "../cli/CLISettingsView";
 export { SkillsSettingsView } from "@renderer/domains/agent";
 export { AgentsSettingsView as SubagentsSettingsView } from "@renderer/domains/agent";

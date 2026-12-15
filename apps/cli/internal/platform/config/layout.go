@@ -6,7 +6,7 @@ import "path/filepath"
 // to: local data never depends on the cloud account.
 const (
 	// DataDirName holds the local data worth backing up: the database,
-	// memory, task templates and browser history.
+	// memory and browser history.
 	DataDirName = "data"
 	// CloudDirName holds the optional cloud account: credential.yaml only.
 	// Removing it signs out and leaves local data as it is.

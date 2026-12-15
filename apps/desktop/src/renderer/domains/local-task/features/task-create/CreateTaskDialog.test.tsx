@@ -4,17 +4,12 @@ import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  resetMockLocalTaskCatalogs,
-  setMockTagCatalog,
-  setMockTemplates,
-} from "../../hooks/localTaskCatalogHooks.testUtils";
+import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import { resetMockLocalTaskDetails } from "../../hooks/localTaskDetailHooks.testUtils";
 import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
-import { DEFAULT_LOCAL_TASK_TEMPLATE, localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { CreateTaskDialog } from "./CreateTaskDialog";
 
 const commands = vi.hoisted(() => ({
@@ -154,14 +149,10 @@ describe("CreateTaskDialog", () => {
     commands.linkLocalTaskWorkspace.mockResolvedValue(undefined);
     setMockTagCatalog([]);
     localTaskStore.setState({ ...initialState });
-    const templates = {
-      templates: [DEFAULT_LOCAL_TASK_TEMPLATE, { id: "bug", name: "Bug", content: "## Reproduction\n\nSteps" }],
+    rendererQueryClient.setQueryData(localTaskKeys.templates(getQueryScope()), {
+      templates: [{ id: "default", name: "Standard task", content: "## Goal\n\n## Context\n" }],
       agentDefaultId: "default",
-    };
-    // The dialog reads templates with fetchQuery; the template controls use the hooks.
-    rendererQueryClient.setQueryData(localTaskKeys.templates(getQueryScope()), templates);
-    setMockTemplates(templates);
-    localTaskTemplateStore.getState().setSelectedTemplateId("");
+    });
   });
 
   afterEach(() => {
@@ -172,7 +163,6 @@ describe("CreateTaskDialog", () => {
     rendererQueryClient.clear();
     cleanup();
     localTaskStore.setState(initialState, true);
-    localTaskTemplateStore.setState({ selectedTemplateId: "" });
     window.localStorage.clear();
   });
 
@@ -207,17 +197,6 @@ describe("CreateTaskDialog", () => {
 
     await waitFor(() =>
       expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toContain("## Goal"),
-    );
-  });
-
-  it("prefills the editable Markdown description from an explicitly selected template", async () => {
-    localTaskTemplateStore.getState().setSelectedTemplateId("bug");
-    renderDialog();
-
-    await waitFor(() =>
-      expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toBe(
-        "## Reproduction\n\nSteps",
-      ),
     );
   });
 
@@ -288,46 +267,6 @@ describe("CreateTaskDialog", () => {
         expect.objectContaining({ title: "Linked task", externalUrl: "https://linear.app/acme/issue/ENG-1" }),
       ),
     );
-  });
-
-  it("offers only a template picker, which replaces the description", async () => {
-    renderDialog();
-    await waitFor(() =>
-      expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toContain("## Goal"),
-    );
-
-    expect(screen.queryByRole("textbox", { name: "localTask.templates.name" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "localTask.templates.save" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "localTask.templates.delete" })).toBeNull();
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "localTask.templates.select" }));
-    fireEvent.click(screen.getByRole("option", { name: "Bug" }));
-
-    expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toBe(
-      "## Reproduction\n\nSteps",
-    );
-    expect(localTaskTemplateStore.getState().selectedTemplateId).toBe("bug");
-  });
-
-  it("falls back to the agent-default template when the selected one was deleted", async () => {
-    localTaskTemplateStore.getState().setSelectedTemplateId("deleted");
-    renderDialog();
-
-    await waitFor(() =>
-      expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toContain("## Goal"),
-    );
-  });
-
-  it("manages templates in a dialog over the form without losing the draft", async () => {
-    const onClose = vi.fn();
-    render(<CreateTaskDialog open onClose={onClose} />);
-    fireEvent.change(getTitleInput(), { target: { value: "Keep me" } });
-
-    fireEvent.click(screen.getByRole("button", { name: "localTask.templates.manage" }));
-
-    expect(screen.getByRole("list", { name: "localTask.templates.settings.list" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "common.actions.close" }));
-    expect(onClose).not.toHaveBeenCalled();
-    await waitFor(() => expect((getTitleInput() as HTMLInputElement).value).toBe("Keep me"));
   });
 
   it("disables every mutable control while a mutation is loading", () => {

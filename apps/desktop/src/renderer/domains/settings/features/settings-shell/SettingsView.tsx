@@ -1,4 +1,4 @@
-import { Stack } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 import { isNotificationSettingId } from "@renderer/domains/notification";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, useCallback } from "react";
@@ -12,7 +12,6 @@ import { ThemePreferencePicker } from "./ThemePreferencePicker";
 import {
   AccountSettingsView,
   AgentChatWidthSettingsView,
-  AgentCliSettingsView,
   AgentProviderSettingsView,
   CLISettingsView,
   ClaudeOpenInSettingsView,
@@ -33,8 +32,6 @@ import {
   SkillsSettingsView,
   SubagentsSettingsView,
   TaskTagsSettingsView,
-  TaskTemplatesSettingsView,
-  TerminalSettingsView,
   TitleBarSettingsView,
   WorkspaceSettingsView,
 } from "./settingsPages";
@@ -69,12 +66,13 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
       return (
         <Stack spacing={2}>
           <ThemePreferencePicker />
+          <LanguageSettingsView />
           <AgentChatWidthSettingsView />
+          <ClaudeOpenInSettingsView />
           <TitleBarSettingsView />
+          <LinkSettingsView />
         </Stack>
       );
-    case "language":
-      return <LanguageSettingsView />;
     case "editor":
       return (
         <Stack spacing={2}>
@@ -86,8 +84,6 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
       return <NotificationSettingsView focusItemId={isNotificationSettingId(focus) ? focus : undefined} />;
     case "keybindings":
       return <KeybindingsSettingsView />;
-    case "links":
-      return <LinkSettingsView />;
     case "providers":
       return (
         <SettingsErrorBoundary sectionLabel={t("settings.providers.title")}>
@@ -113,31 +109,23 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
           <PointSettingsView />
         </Stack>
       );
-    case "agentCli":
-      return (
-        <Stack spacing={2}>
-          <ClaudeOpenInSettingsView />
-          <AgentCliSettingsView />
-        </Stack>
-      );
     case "workspace":
       return <WorkspaceSettingsView />;
     case "localTags":
       return <TaskTagsSettingsView />;
-    case "taskTemplates":
-      return <TaskTemplatesSettingsView />;
     case "eventSources":
       return <EventSourcesSettingsView />;
     case "daemon":
-      return <DaemonSettingsView />;
-    case "cli":
       return (
-        <SettingsErrorBoundary sectionLabel={t("settings.cli.title")}>
-          <CLISettingsView />
-        </SettingsErrorBoundary>
+        <>
+          <DaemonSettingsView />
+          <Box sx={{ mt: 3 }}>
+            <SettingsErrorBoundary sectionLabel={t("settings.cli.title")}>
+              <CLISettingsView />
+            </SettingsErrorBoundary>
+          </Box>
+        </>
       );
-    case "terminal":
-      return <TerminalSettingsView />;
     case "account":
       return <AccountSettingsView />;
   }

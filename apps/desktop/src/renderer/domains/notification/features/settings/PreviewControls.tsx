@@ -7,15 +7,14 @@ import { EVENTS } from "./settingsCatalog";
 
 type Props = {
   status: "inProgress" | "success" | "failed" | null;
-  disabled: boolean;
   onPreview: (eventType: NotificationEventType) => void;
 };
 
 /** Picks an event type, previews its notification and shows how that went. */
-export function PreviewControls({ status, disabled, onPreview }: Props) {
+export function PreviewControls({ status, onPreview }: Props) {
   const { t } = useTranslation();
   const [eventType, setEventType] = useState<NotificationEventType>("run-finished");
-  const isDisabled = disabled || status === "inProgress";
+  const isDisabled = status === "inProgress";
 
   return (
     <Stack

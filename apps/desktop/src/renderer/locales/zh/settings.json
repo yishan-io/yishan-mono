@@ -14,11 +14,9 @@
     },
     "items": {
       "appearance": "外观",
-      "language": "语言",
       "editor": "编辑器",
       "notifications": "通知",
       "keybindings": "键盘快捷键",
-      "links": "链接",
       "providers": "模型提供商",
       "skills": "技能",
       "subagents": "子代理",
@@ -27,13 +25,9 @@
       "networkLimits": "网络限制",
       "mcp": "MCP 服务器",
       "memory": "记忆",
-      "agentCli": "智能体 CLI",
       "workspace": "工作区",
       "localTags": "任务标签",
-      "taskTemplates": "任务模板",
       "daemon": "守护进程",
-      "cli": "命令行工具",
-      "terminal": "终端会话",
       "account": "云账号",
       "eventSources": "事件来源"
     },
@@ -109,19 +103,6 @@
       }
     },
     "agents": {
-      "description": "管理哪些智能体显示在新建标签菜单，并检查本地 CLI 检测状态。",
-      "loadError": "加载智能体检测状态失败。",
-      "inUse": "使用中",
-      "noneDetected": "未检测到其他智能体。",
-      "status": {
-        "checking": "检测中...",
-        "detected": "已检测",
-        "versionPrefix": "版本：",
-        "versionUnknown": "版本：未知",
-        "detectedVersion": "检测到版本：{{version}}",
-        "detectedVersionUnknown": "检测到版本：未知",
-        "notDetected": "未检测到"
-      },
       "items": {
         "opencode": "OpenCode",
         "codex": "Codex",
@@ -167,8 +148,7 @@
         "connectedAs": "已连接为 {{username}}",
         "notInstalled": "CLI 未安装",
         "notLoggedIn": "未登录"
-      },
-      "agentsTitle": "其他智能体"
+      }
     },
     "skills": {
       "title": "技能",
@@ -410,31 +390,6 @@
           "off": "已关闭",
           "disabled": "不可用"
         }
-      }
-    },
-    "terminal": {
-      "title": "终端会话",
-      "description": "在一个位置查看所有运行中的终端并停止会话。",
-      "loadError": "加载终端会话失败。",
-      "empty": "未找到终端会话。",
-      "noRunningSessions": "当前没有运行中的会话。",
-      "columns": {
-        "session": "会话",
-        "workspace": "工作区",
-        "repo": "项目",
-        "pid": "PID",
-        "status": "状态",
-        "actions": "操作"
-      },
-      "unknownWorkspace": "未知工作区",
-      "unknownRepo": "未知项目",
-      "status": {
-        "running": "运行中",
-        "exited": "已退出"
-      },
-      "actions": {
-        "kill": "结束",
-        "killing": "结束中..."
       }
     },
     "memory": {
@@ -832,13 +787,7 @@
       "keywords": {
         "tags": "标签",
         "colors": "颜色",
-        "aliases": "别名",
-        "templates": "模板",
-        "agentDefault": "智能体默认"
-      },
-      "templates": {
-        "title": "任务模板",
-        "description": "创建和编辑新建本地任务时使用的 Markdown 模板，并选择智能体使用的模板。"
+        "aliases": "别名"
       }
     },
     "sandbox": {

@@ -26,27 +26,8 @@
       "title": "组织设置",
       "notifications": {
         "title": "通知",
-        "subtitle": "管理通知与应用内声音行为。",
+        "subtitle": "选择是否通知你，以及哪些事件会通知。每条通知会在系统中显示并播放一段提示音。",
         "enabled": "启用通知",
-        "osEnabled": "启用系统通知",
-        "general": {
-          "title": "通用",
-          "hint": "管理通知预览与点击聚焦行为。"
-        },
-        "sound": {
-          "title": "声音",
-          "hint": "配置声音播放与按事件的声音选择。"
-        },
-        "soundEnabled": "播放通知声音",
-        "soundSelection": "声音",
-        "sounds": {
-          "chime": "叮咚",
-          "ping": "三音",
-          "pop": "钢琴",
-          "zip": "Zip",
-          "alert": "下降提示音"
-        },
-        "volume": "通知音量",
         "events": {
           "title": "触发事件",
           "hint": "选择哪些事件会触发通知。",
@@ -56,12 +37,10 @@
           "pullRequest": "PR 状态变化"
         },
         "errors": {
-          "previewFailed": "通知预览失败。",
-          "previewSoundFailed": "声音预览失败。"
+          "previewFailed": "通知预览失败。"
         },
         "preview": {
           "button": "播放",
-          "soundButton": "预览声音",
           "status": {
             "inProgress": "正在发送通知示例",
             "success": "通知示例已发送",
@@ -76,16 +55,9 @@
         },
         "searchKeywords": {
           "enabled": "通知 关闭通知 静音 notifications mute",
-          "osEnabled": "系统通知 os 通知中心 横幅 notification center banner",
-          "soundEnabled": "声音 播放声音 静音 sound mute",
-          "volume": "音量 通知音量 声音大小 volume",
-          "soundRunFinished": "完成声音 成功声音 run finished success sound",
-          "soundRunFailed": "失败声音 错误声音 run failed failure sound",
-          "soundPendingQuestion": "待处理问题声音 输入 审批 确认 pending question approval",
           "eventRunFinished": "触发事件 完成事件 run finished",
           "eventRunFailed": "触发事件 失败事件 run failed",
           "eventPendingQuestion": "触发事件 待处理问题 输入 审批 确认 pending question",
-          "soundPullRequest": "声音 pull request PR 检查 审查 合并",
           "eventPullRequest": "触发事件 pull request PR 检查 审查 合并"
         },
         "saved": "通知设置已保存。"

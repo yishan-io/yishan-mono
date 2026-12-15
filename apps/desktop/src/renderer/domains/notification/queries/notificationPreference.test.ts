@@ -3,11 +3,7 @@ import { notificationPreference } from "./notificationPreference";
 
 const defaults = {
   enabled: true,
-  osEnabled: true,
-  soundEnabled: true,
-  volume: 1,
   enabledEventTypes: ["run-finished", "run-failed", "pending-question", "pull-request"],
-  eventSounds: { "run-finished": "chime", "run-failed": "alert", "pending-question": "ping", "pull-request": "pop" },
 };
 
 describe("notificationPreference", () => {
@@ -15,20 +11,17 @@ describe("notificationPreference", () => {
     expect(notificationPreference.parse(undefined)).toEqual(defaults);
   });
 
-  it("keeps stored values, events that are all off included, and replaces invalid ones", () => {
+  it("keeps stored values, events that are all off included, and drops the removed options", () => {
     expect(
       notificationPreference.parse({
         enabled: false,
-        volume: 4,
+        osEnabled: false,
+        soundEnabled: false,
+        volume: 0.2,
         enabledEventTypes: [],
-        eventSounds: { "run-failed": "zip", "run-finished": "gone", "pull-request": "pop" },
+        eventSounds: { "run-failed": "zip", "pull-request": "pop" },
       }),
-    ).toEqual({
-      ...defaults,
-      enabled: false,
-      enabledEventTypes: [],
-      eventSounds: { ...defaults.eventSounds, "run-failed": "zip" },
-    });
+    ).toEqual({ enabled: false, enabledEventTypes: [] });
   });
 
   it("turns on event types added since the settings were saved", () => {

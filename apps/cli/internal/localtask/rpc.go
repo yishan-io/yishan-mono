@@ -14,12 +14,6 @@ type TemplatesResult struct {
 	AgentDefaultID string     `json:"agentDefaultId"`
 }
 
-// SetTemplatesParams replaces the full custom template collection.
-type SetTemplatesParams struct {
-	Templates      []Template `json:"templates"`
-	AgentDefaultID string     `json:"agentDefaultId"`
-}
-
 // CreateParams contains Local Task creation metadata.
 type CreateParams struct {
 	// ID is a caller-generated idempotency key and the stable local task ID.
@@ -243,7 +237,6 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodLocalTaskGetDetails, s.GetDetails, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodLocalTaskGetContextDetails, s.GetContextDetails)
 	rpc.Register(router, rpc.MethodLocalTaskGetTemplates, s.GetTaskTemplates)
-	rpc.Register(router, rpc.MethodLocalTaskSetTemplates, s.SetTaskTemplates)
 	rpc.Register(router, rpc.MethodLocalTaskList, s.List, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodLocalTaskListProjection, s.ListProjection, rpc.AllowRemote)
 	rpc.Register(router, rpc.MethodLocalTaskListTags, func(ctx context.Context, _ struct{}) ([]string, error) {

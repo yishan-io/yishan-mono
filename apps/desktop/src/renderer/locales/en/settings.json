@@ -14,11 +14,9 @@
     },
     "items": {
       "appearance": "Appearance",
-      "language": "Language",
       "editor": "Editor",
       "notifications": "Notifications",
       "keybindings": "Keyboard Shortcuts",
-      "links": "Links",
       "providers": "Model Providers",
       "skills": "Skills",
       "subagents": "Subagents",
@@ -27,13 +25,9 @@
       "networkLimits": "Network Limits",
       "mcp": "MCP Servers",
       "memory": "Memory",
-      "agentCli": "Agent CLIs",
       "workspace": "Workspace",
       "localTags": "Task Tags",
-      "taskTemplates": "Task Templates",
       "daemon": "Daemon",
-      "cli": "Command Line Tools",
-      "terminal": "Terminal Sessions",
       "account": "Cloud Account",
       "eventSources": "Event Sources"
     },
@@ -109,19 +103,6 @@
       }
     },
     "agents": {
-      "description": "Manage which agents are available in tab creation and verify local CLI detection.",
-      "loadError": "Failed to load agent detection statuses.",
-      "inUse": "In use",
-      "noneDetected": "No other agents detected.",
-      "status": {
-        "checking": "Checking...",
-        "detected": "Detected",
-        "versionPrefix": "Version:",
-        "versionUnknown": "Version: unknown",
-        "detectedVersion": "Detected version: {{version}}",
-        "detectedVersionUnknown": "Detected version: unknown",
-        "notDetected": "Not detected"
-      },
       "items": {
         "opencode": "OpenCode",
         "codex": "Codex",
@@ -150,7 +131,7 @@
       }
     },
     "cli": {
-      "title": "CLI",
+      "title": "Command line tools",
       "description": "Install and manage the CLI tools used by agents, terminals, and integrations.",
       "loadError": "Failed to load CLI tool statuses.",
       "actions": {
@@ -167,8 +148,7 @@
         "connectedAs": "Connected as {{username}}",
         "notInstalled": "CLI not installed",
         "notLoggedIn": "Not logged in"
-      },
-      "agentsTitle": "Other agents"
+      }
     },
     "skills": {
       "title": "Skills",
@@ -410,31 +390,6 @@
           "action": "Uninstall",
           "inProgress": "Uninstalling..."
         }
-      }
-    },
-    "terminal": {
-      "title": "Terminal sessions",
-      "description": "Review all running terminals and stop sessions from one place.",
-      "loadError": "Failed to load terminal sessions.",
-      "empty": "No terminal sessions found.",
-      "noRunningSessions": "No running sessions right now.",
-      "columns": {
-        "session": "Session",
-        "workspace": "Workspace",
-        "repo": "Project",
-        "pid": "PID",
-        "status": "Status",
-        "actions": "Actions"
-      },
-      "unknownWorkspace": "Unknown workspace",
-      "unknownRepo": "Unknown project",
-      "status": {
-        "running": "Running",
-        "exited": "Exited"
-      },
-      "actions": {
-        "kill": "KILL",
-        "killing": "KILLING..."
       }
     },
     "memory": {
@@ -832,13 +787,7 @@
       "keywords": {
         "tags": "tags",
         "colors": "colors",
-        "aliases": "aliases",
-        "templates": "templates",
-        "agentDefault": "agent default"
-      },
-      "templates": {
-        "title": "Task Templates",
-        "description": "Create and edit the Markdown templates new Local Tasks start from, and pick the one agents use."
+        "aliases": "aliases"
       }
     },
     "sandbox": {

@@ -1,11 +1,11 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import type { NotificationEventType, NotificationSoundId } from "@shared/notifications/notificationTypes";
-import { useEffect, useRef, useState } from "react";
+import type { NotificationEventType } from "@shared/notifications/notificationTypes";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EVENT_SOUNDS } from "../../queries/notificationPreference";
 
 const STATUS_SHOWN_MS = 2500;
 
-type SoundPreview = { eventType: NotificationEventType; soundId: NotificationSoundId; volume: number };
 type PreviewStatus = "inProgress" | "success" | "failed" | null;
 
 const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
@@ -15,14 +15,11 @@ const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
   "pull-request": "org.settings.notifications.preview.pullRequest",
 };
 
-/** Previews of a notification and of the sounds, at the given volume. */
-export function usePreviews(volume: number) {
+/** A preview of one event's notification and its sound. */
+export function usePreviews() {
   const { t } = useTranslation();
-  const [errorKey, setErrorKey] = useState<"previewFailed" | "previewSoundFailed" | null>(null);
+  const [errorKey, setErrorKey] = useState<"previewFailed" | null>(null);
   const [previewStatus, setPreviewStatus] = useState<PreviewStatus>(null);
-  const [soundPreview, setSoundPreview] = useState<SoundPreview | null>(null);
-  const isPlayingRef = useRef(false);
-  const nextSoundRef = useRef<SoundPreview | null>(null);
 
   useEffect(() => {
     if (!previewStatus || previewStatus === "inProgress") return;
@@ -34,11 +31,13 @@ export function usePreviews(volume: number) {
     setPreviewStatus("inProgress");
     setErrorKey(null);
     try {
-      const { sent } = await getDesktopHostBridge().notifications.show({
+      const { notifications } = getDesktopHostBridge();
+      const { sent } = await notifications.show({
         title: t(PREVIEW_TITLE_KEYS[eventType]),
         body: t("org.settings.notifications.preview.body"),
         silent: true,
       });
+      await notifications.playSound({ soundId: EVENT_SOUNDS[eventType], volume: 1 });
       setPreviewStatus(sent ? "success" : "failed");
     } catch (error) {
       console.error("Failed to preview notification", error);
@@ -47,31 +46,5 @@ export function usePreviews(volume: number) {
     }
   };
 
-  /** Plays one sound at a time; while one plays, only the latest request waits. */
-  const previewSound = async (eventType: NotificationEventType, soundId: NotificationSoundId) => {
-    nextSoundRef.current = { eventType, soundId, volume };
-    if (isPlayingRef.current) return;
-    isPlayingRef.current = true;
-    while (nextSoundRef.current) {
-      const preview: SoundPreview = nextSoundRef.current;
-      nextSoundRef.current = null;
-      setPreviewStatus(null);
-      setErrorKey(null);
-      setSoundPreview(preview);
-      try {
-        const { played } = await getDesktopHostBridge().notifications.playSound({
-          soundId: preview.soundId,
-          volume: preview.volume,
-        });
-        if (!played) setErrorKey("previewSoundFailed");
-      } catch (error) {
-        console.error("Failed to preview notification sound", error);
-        setErrorKey("previewSoundFailed");
-      }
-    }
-    isPlayingRef.current = false;
-    setSoundPreview(null);
-  };
-
-  return { errorKey, previewStatus, previewNotification, soundPreview, previewSound };
+  return { errorKey, previewStatus, previewNotification };
 }

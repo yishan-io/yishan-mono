@@ -22,14 +22,12 @@ vi.mock("react-i18next", () => ({
 }));
 
 const settings = () => cachedPreference(notificationPreference);
-const soundSelect = (event: string) => screen.getByRole("combobox", { name: `events.${event} soundSelection` });
-const previewButton = (sound: string) => screen.findByRole("button", { name: `sounds.${sound} preview.soundButton` });
 
 beforeEach(() => {
   mocks.show.mockResolvedValue({ sent: true });
   mocks.playSound.mockResolvedValue({ played: true });
   mocks.setPreference.mockImplementation(async ({ value }) => ({ found: true, value }));
-  seedPreference(notificationPreference, { volume: 0.5 });
+  seedPreference(notificationPreference, {});
   render(<NotificationSettingsView />);
 });
 
@@ -41,15 +39,16 @@ afterEach(() => {
 });
 
 describe("NotificationSettingsView", () => {
-  it("saves a change and hides the settings that no longer apply", async () => {
-    fireEvent.click(screen.getByRole("switch", { name: "soundEnabled" }));
-    await waitFor(() => expect(screen.queryByText("volume")).toBeNull());
-    expect(settings()).toMatchObject({ soundEnabled: false, volume: 0.5 });
+  it("shows only the switch and the event choices, and hides the events when off", async () => {
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+    expect(screen.queryByText("soundEnabled")).toBeNull();
+    expect(screen.queryByText("osEnabled")).toBeNull();
 
     fireEvent.click(screen.getByRole("switch", { name: "enabled" }));
     await waitFor(() => expect(screen.queryByText("events.title")).toBeNull());
     expect(settings()?.enabled).toBe(false);
-    await waitFor(() => expect(mocks.setPreference).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mocks.setPreference).toHaveBeenCalledOnce());
   });
 
   it("turns event types off and on", async () => {
@@ -63,52 +62,13 @@ describe("NotificationSettingsView", () => {
     await waitFor(() => expect(checkbox().checked).toBe(true));
   });
 
-  it("saves and plays a newly selected sound", async () => {
-    fireEvent.mouseDown(soundSelect("pendingQuestion"));
-    fireEvent.click(await screen.findByRole("option", { name: "sounds.zip" }));
-
-    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledWith({ soundId: "zip", volume: 0.5 }));
-    expect(settings()?.eventSounds["pending-question"]).toBe("zip");
-  });
-
-  it("plays one sound at a time and only the latest one asked for meanwhile", async () => {
-    let finishFirst = () => {};
-    mocks.playSound.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishFirst = () => resolve({ played: true });
-        }),
-    );
-    fireEvent.mouseDown(soundSelect("runFailed"));
-    const alert = await previewButton("alert");
-
-    fireEvent.click(alert);
-    await waitFor(() => expect(alert.getAttribute("aria-busy")).toBe("true"));
-    fireEvent.click(await previewButton("pop"));
-    fireEvent.click(await previewButton("chime"));
-    expect(mocks.playSound).toHaveBeenCalledTimes(1);
-
-    finishFirst();
-    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledTimes(2));
-    expect(mocks.playSound).toHaveBeenLastCalledWith({ soundId: "chime", volume: 0.5 });
-    await waitFor(() => expect(alert.getAttribute("aria-busy")).toBe("false"));
-    expect(settings()?.eventSounds["run-failed"]).toBe("alert");
-  });
-
-  it("tells that a sound did not play", async () => {
-    mocks.playSound.mockResolvedValue({ played: false });
-    fireEvent.mouseDown(soundSelect("runFailed"));
-    fireEvent.click(await previewButton("alert"));
-
-    expect(await screen.findByText("errors.previewSoundFailed")).toBeTruthy();
-  });
-
   it("previews a notification and hides its result after a while", async () => {
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: "preview.button" }));
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     expect(mocks.show).toHaveBeenCalledWith({ title: "preview.runFinished", body: "preview.body", silent: true });
+    expect(mocks.playSound).toHaveBeenCalledWith({ soundId: "chime", volume: 1 });
     expect(screen.getByLabelText("preview.status.success")).toBeTruthy();
 
     await act(() => vi.advanceTimersByTimeAsync(3000));

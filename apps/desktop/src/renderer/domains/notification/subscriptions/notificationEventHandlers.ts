@@ -7,7 +7,7 @@ import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/trans
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type { NotificationEventType } from "@shared/notifications/notificationTypes";
 import type { DaemonEventPayload } from "@yishan-io/core/daemon";
-import { notificationPreference } from "../queries/notificationPreference";
+import { EVENT_SOUNDS, notificationPreference } from "../queries/notificationPreference";
 
 const DEDUPE_WINDOW_MS = 1_500;
 
@@ -56,7 +56,7 @@ async function notifyRun(event: AgentRunChanged, state: NotifiedState): Promise<
   });
 }
 
-/** Shows the OS notification and plays the sound the user's preferences ask for this kind of event. */
+/** Shows the OS notification and plays its event's sound, when the user's preferences ask for this kind of event. */
 export async function showNotification({
   eventType,
   title,
@@ -70,14 +70,9 @@ export async function showNotification({
   if (!preferences.enabled || !preferences.enabledEventTypes.includes(eventType)) return;
 
   const { notifications } = getDesktopHostBridge();
-  if (preferences.osEnabled) {
-    // The sound is played below, so the OS notification itself is silent.
-    await notifications.show({ title, body, silent: true });
-  }
-
-  if (preferences.soundEnabled && preferences.volume > 0) {
-    await notifications.playSound({ soundId: preferences.eventSounds[eventType], volume: preferences.volume });
-  }
+  // The sound is played below, so the OS notification itself is silent.
+  await notifications.show({ title, body, silent: true });
+  await notifications.playSound({ soundId: EVENT_SOUNDS[eventType], volume: 1 });
 }
 
 /** Whether the user is looking at the terminal or agent chat the event came from. */

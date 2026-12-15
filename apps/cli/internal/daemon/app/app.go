@@ -31,8 +31,7 @@ type Config struct {
 	// CacheDir holds files that are downloaded again when missing, such as
 	// the token-usage pricing catalog.
 	CacheDir string
-	// DataDir is the local data dir: memory, task templates and the local
-	// database live here.
+	// DataDir is the local data dir: memory and the local database live here.
 	DataDir string
 	// RunDir is the run directory, where the claude wrapper's status line
 	// command leaves Claude Code's rate limits. Empty leaves that feed off.
