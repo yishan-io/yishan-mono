@@ -124,6 +124,8 @@ func TestFixtures_coverScenarios(t *testing.T) {
 		}},
 		{"subagent", map[string]int{"recv system/task_started": 1, "recv system/task_notification": 1}},
 		{"compact", map[string]int{"recv system/compact_boundary": 1}},
+		{"background_bash", map[string]int{"recv system/task_started": 3, "recv system/task_notification": 3}},
+		{"background_bash_late", map[string]int{"recv result/success": 2, "recv system/task_notification": 1}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

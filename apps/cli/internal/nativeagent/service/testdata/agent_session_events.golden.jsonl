@@ -25,4 +25,5 @@
 {"sessionId":"s1","tabId":"t1","workspaceId":"w1","seq":25,"event":{"type":"agent_settled"}}
 {"sessionId":"s1","tabId":"t1","workspaceId":"w1","seq":26,"event":{"type":"subagent_started","runId":"run-1","childSessionId":"child-1","role":"explore","background":true,"status":"running","prompt":"find the config","toolCallId":"call-2"}}
 {"sessionId":"s1","tabId":"t1","workspaceId":"w1","seq":27,"event":{"type":"subagent_finished","runId":"run-1","childSessionId":"child-1","role":"explore","status":"cancelled","cause":"user"}}
-{"sessionId":"s1","tabId":"t1","workspaceId":"w1","seq":28,"event":{"type":"session_end","reason":"stopped"}}
+{"sessionId":"s1","tabId":"t1","workspaceId":"w1","seq":28,"event":{"type":"background_command","taskId":"bs8pv1yrs","toolCallId":"call-3","description":"Sleep then echo","status":"failed","summary":"Background command \"Sleep then echo\" failed with exit code 3"}}
+{"sessionId":"s1","tabId":"t1","workspaceId":"w1","seq":29,"event":{"type":"session_end","reason":"stopped"}}

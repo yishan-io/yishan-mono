@@ -83,27 +83,35 @@ type (
 		RunID, ChildSessionID, Role, Status, Summary string
 		TotalTokens                                  int
 	}
+	// EventBackgroundCommand reports a shell command the agent runs in the
+	// background, such as a Claude Code Bash call with run_in_background: its
+	// start, and again its end. Status is "running", "completed", "failed" or
+	// "stopped".
+	EventBackgroundCommand struct {
+		TaskID, ToolCallID, Description, Status, Summary string
+	}
 )
 
-func (EventAgentStart) isEvent()       {}
-func (EventAgentEnd) isEvent()         {}
-func (EventAgentSettled) isEvent()     {}
-func (EventTurnStart) isEvent()        {}
-func (EventTurnEnd) isEvent()          {}
-func (EventMessageStart) isEvent()     {}
-func (EventMessageDelta) isEvent()     {}
-func (EventMessageEnd) isEvent()       {}
-func (EventToolStart) isEvent()        {}
-func (EventToolUpdate) isEvent()       {}
-func (EventToolEnd) isEvent()          {}
-func (EventQueue) isEvent()            {}
-func (EventCompactionStart) isEvent()  {}
-func (EventCompactionEnd) isEvent()    {}
-func (EventThinkingLevel) isEvent()    {}
-func (EventSessionInfo) isEvent()      {}
-func (EventPermissionMode) isEvent()   {}
-func (EventSubagentStarted) isEvent()  {}
-func (EventSubagentFinished) isEvent() {}
+func (EventAgentStart) isEvent()        {}
+func (EventAgentEnd) isEvent()          {}
+func (EventAgentSettled) isEvent()      {}
+func (EventTurnStart) isEvent()         {}
+func (EventTurnEnd) isEvent()           {}
+func (EventMessageStart) isEvent()      {}
+func (EventMessageDelta) isEvent()      {}
+func (EventMessageEnd) isEvent()        {}
+func (EventToolStart) isEvent()         {}
+func (EventToolUpdate) isEvent()        {}
+func (EventToolEnd) isEvent()           {}
+func (EventQueue) isEvent()             {}
+func (EventCompactionStart) isEvent()   {}
+func (EventCompactionEnd) isEvent()     {}
+func (EventThinkingLevel) isEvent()     {}
+func (EventSessionInfo) isEvent()       {}
+func (EventPermissionMode) isEvent()    {}
+func (EventSubagentStarted) isEvent()   {}
+func (EventSubagentFinished) isEvent()  {}
+func (EventBackgroundCommand) isEvent() {}
 
 // persistGrace is how long a MessageEnd waits for the SDK's next event before
 // it is delivered on its own. The SDK persists a message right after its

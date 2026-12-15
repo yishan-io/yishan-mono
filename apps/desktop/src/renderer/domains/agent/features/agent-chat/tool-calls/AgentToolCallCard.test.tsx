@@ -130,6 +130,32 @@ describe("AgentToolCallCard", () => {
     expect(screen.getByText("echo hi")).toBeTruthy();
   });
 
+  it("shows how a background command is doing, and how it ended", () => {
+    const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
+      type: "toolCall",
+      id: "tool-background",
+      name: "Bash",
+      arguments: { command: "sleep 2; exit 3", run_in_background: true },
+    };
+    const result = { id: "r", role: "toolResult", content: "Command running in background with ID: b1." };
+    const view = renderWithAppTheme(
+      <AgentToolCallCard toolCall={toolCall} result={result as AgentMessage} background={{ status: "running" }} />,
+    );
+    expect(screen.getByText("agentChat.toolCard.background.running")).toBeTruthy();
+
+    const summary = 'Background command "Sleep" failed with exit code 3';
+    view.rerender(
+      <AgentToolCallCard
+        toolCall={toolCall}
+        result={result as AgentMessage}
+        background={{ status: "failed", summary }}
+      />,
+    );
+    expect(screen.getByText("agentChat.toolCard.background.failed")).toBeTruthy();
+    fireEvent.click(screen.getByText("sleep 2; exit 3"));
+    expect(screen.getByText(summary)).toBeTruthy();
+  });
+
   it("shows a skill marker when reading a SKILL.md file", () => {
     const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
       type: "toolCall",

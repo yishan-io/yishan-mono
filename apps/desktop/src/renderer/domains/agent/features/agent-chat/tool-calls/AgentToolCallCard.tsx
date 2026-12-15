@@ -52,7 +52,9 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
 
   switch (renderer.kind) {
     case "bash":
-      return <BashToolCard command={renderer.command} {...outcome} action={action} />;
+      return (
+        <BashToolCard command={renderer.command} {...outcome} action={action} background={props.backgroundCommand} />
+      );
     case "read": {
       const { pathLabel, lineRange } = buildReadSummary(renderer.path, args.offset, args.limit, workspacePath);
       return (

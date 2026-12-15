@@ -4,7 +4,7 @@ import { isNonBlank } from "../payload";
 import { projectSubagentCompletion } from "../subagentCompletion";
 import type { SubagentRun, SubagentRuns } from "../subagentRun";
 import { type ToolFacts, buildTurn } from "./turn";
-import type { ToolExecutionState, TranscriptRow } from "./types";
+import type { BackgroundCommandState, ToolExecutionState, TranscriptRow } from "./types";
 
 export type TranscriptInput = {
   messages: readonly AgentMessage[];
@@ -15,6 +15,8 @@ export type TranscriptInput = {
   /** What tool execution events reported, by call id. */
   executions?: Readonly<Record<string, ToolExecutionState>>;
   subagentRuns?: SubagentRuns;
+  /** Shell commands that went to the background, by the call that started them. */
+  backgroundCommands?: Readonly<Record<string, BackgroundCommandState>>;
   /** The rows built before; those with nothing new are used again. */
   previousRows?: readonly TranscriptRow[];
 };
@@ -62,7 +64,12 @@ export function buildTranscriptRows(input: TranscriptInput): TranscriptRow[] {
     const { messages: turnMessages } = entry;
     const toolFacts = turnMessages
       .flatMap(getCallIds)
-      .flatMap((id) => [facts.resultsByCallId.get(id), facts.executions[id], ...(facts.runsByCallId.get(id) ?? [])]);
+      .flatMap((id) => [
+        facts.resultsByCallId.get(id),
+        facts.executions[id],
+        facts.backgroundCommands[id],
+        ...(facts.runsByCallId.get(id) ?? []),
+      ]);
     return reuse(
       turnMessages[0]?.id ?? "",
       [isWorking, startedAtMs, workedDurationMs, isStreaming, ...turnMessages, ...toolFacts],
@@ -84,7 +91,12 @@ function collectToolFacts(messages: readonly AgentMessage[], input: TranscriptIn
   for (const run of Object.values(input.subagentRuns ?? {})) {
     if (run.parentCallId) runsByCallId.set(run.parentCallId, [...(runsByCallId.get(run.parentCallId) ?? []), run]);
   }
-  return { resultsByCallId, runsByCallId, executions: input.executions ?? {} };
+  return {
+    resultsByCallId,
+    runsByCallId,
+    executions: input.executions ?? {},
+    backgroundCommands: input.backgroundCommands ?? {},
+  };
 }
 
 function splitEntries(messages: readonly AgentMessage[]): Entry[] {

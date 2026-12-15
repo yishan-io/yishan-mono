@@ -173,6 +173,7 @@ export type AgentSessionGetMessagesResult = {
   messages: unknown[];
   hasMore: boolean;
   subagents?: SubagentRun[];
+  backgroundCommands?: BackgroundCommand[];
 };
 
 export type AgentSessionListActiveResult = {
@@ -656,6 +657,14 @@ export type AutomationUpdateParams = {
 export type AutomationVariable = {
   name: string;
   description: string;
+};
+
+export type BackgroundCommand = {
+  taskId: string;
+  toolCallId: string;
+  description?: string;
+  status: string;
+  summary?: string;
 };
 
 export type BrowserAttachHostResult = {

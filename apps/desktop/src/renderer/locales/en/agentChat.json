@@ -199,6 +199,7 @@
       "error": "(error)",
       "failed": "Failed",
       "labels": {
+        "backgroundEnd": "background",
         "output": "output",
         "arguments": "arguments",
         "response": "response",
@@ -221,6 +222,12 @@
       "promptTab": "Prompt",
       "argumentsTab": "Arguments",
       "openAgent": "Open sub-agent detail",
+      "background": {
+        "running": "running in background",
+        "completed": "completed",
+        "failed": "failed",
+        "stopped": "stopped"
+      },
       "resultCount_one": "{{count}} result",
       "resultCount_other": "{{count}} results",
       "pageCount_one": "{{count}} page",

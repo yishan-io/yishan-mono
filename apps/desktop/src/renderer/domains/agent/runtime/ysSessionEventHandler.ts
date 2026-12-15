@@ -126,6 +126,11 @@ function applyStateEvent(tabId: string, event: AgentSessionEvent, effects: YsSes
         effects.subagentRunning(event.childSessionId);
       return;
     }
+    case "background_command": {
+      const { type: _type, ...command } = event;
+      store.putBackgroundCommand(tabId, command);
+      return;
+    }
     default:
       return;
   }

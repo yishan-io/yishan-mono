@@ -88,6 +88,11 @@ func toWireLifecycleEvent(event conversation.Event) SessionEvent {
 			out.Usage = &Usage{TotalTokens: e.TotalTokens}
 		}
 		return out
+	case conversation.EventBackgroundCommand:
+		return BackgroundCommandEvent{BackgroundCommand{
+			TaskID: e.TaskID, ToolCallID: e.ToolCallID, Description: e.Description,
+			Status: e.Status, Summary: e.Summary,
+		}}
 	default:
 		return nil
 	}

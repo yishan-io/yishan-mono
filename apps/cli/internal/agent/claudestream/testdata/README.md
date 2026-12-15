@@ -28,6 +28,9 @@ session starts with an `initialize` control request.
 | `side_question.jsonl` | `side_question` twice while a `Bash` call runs, the second with `history`; then a turn that shows the conversation does not know (see below) |
 | `compact.jsonl` | `/compact` sent as a user message |
 | `auto_mode.jsonl` | `--permission-mode auto` (see below): `git status` runs unasked, `git log` asks via `can_use_tool`, answered `deny` |
+| `background_bash.jsonl` | three `Bash` calls with `run_in_background` (see below): one fails, one completes, one is stopped with `TaskStop`, all inside the turn |
+| `background_bash_late.jsonl` | a `run_in_background` `Bash` call that ends after the turn; the CLI starts a turn of its own to report it |
+| `transcript/background-bash.jsonl` | the transcript records of the `background_bash` session (user, assistant and `queue-operation` only) |
 
 `auto_mode.jsonl` was recorded later, with Claude Code 2.1.345 on 2026-12-11,
 adding `--permission-mode auto`. The repo's `.claude/settings.json` held an ask
@@ -43,6 +46,15 @@ a side question with the error code `side_question_cancelled`; an unknown subtyp
 answers `unsupported_request`; two side questions run at once; one works right
 after `--resume`, before any turn, and after `/compact`, where it still knew
 the first messages.
+
+`background_bash.jsonl` and `background_bash_late.jsonl` were recorded with
+Claude Code 2.1.346 on 2026-12-15, with `--allowedTools Bash TaskStop TaskOutput`.
+Their initialize reply and init lines are those of `plain_turn` (with their own
+session ids), and rate-limit lines are left out. Their ids use the fake range
+from 1001 up; task ids (such as `bs8pv1yrs`) are the CLI's own. A task's output
+file sits under `/tmp/claude/-work-repo/`. In the transcript, every end is a
+`queue-operation` `enqueue` record holding a `<task-notification>`, except the
+`TaskStop` kill, which only the `TaskStop` result tells of.
 
 Scrubbing: the account block, organization uuid, home and scratch paths,
 email, user name, pid, socket path and rate-limit numbers are replaced with
