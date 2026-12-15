@@ -23,6 +23,7 @@ export { startAgentChatAdoption } from "./subscriptions/agentChatAdoption";
 export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions";
 export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSessionSync";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
+export { startPointSync } from "./subscriptions/pointSync";
 export { startSideQuestionSync } from "./subscriptions/sideQuestionSync";
 export { startSandboxSync } from "./subscriptions/sandboxSync";
 export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";
@@ -36,3 +37,4 @@ export { NetworkLimitsSettingsView } from "./features/sandbox/NetworkLimitsSetti
 export { McpSettingsView } from "./features/customize/McpSettingsView";
 export { SkillsSettingsView } from "./features/customize/SkillsSettingsView";
 export { MemorySettingsView } from "./features/agent-memory/MemorySettingsView";
+export { PointSettingsView } from "./features/agent-points/PointSettingsView";

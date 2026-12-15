@@ -1,9 +1,13 @@
-import { Box } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useState } from "react";
 import { sideQuestionQueries } from "../../../queries/sideQuestionQueries";
 import { selectSideQuestionPanel, sideQuestionPanelStore } from "../../../state/sideQuestionPanelStore";
+import { PointsSection } from "../points/PointsSection";
+import { PointsToggle } from "../points/PointsToggle";
+import { groupPoints } from "../points/points";
+import { useChatPoints } from "../points/useChatPoints";
 import { PanelToggle } from "./PanelToggle";
 import { SelectionAskButton } from "./SelectionAskButton";
 import { SidePanel } from "./SidePanel";
@@ -14,7 +18,7 @@ type Props = {
   sessionId: string;
   cwd: string;
   isActive: boolean;
-  /** A view that only shows a run: it has no side questions. */
+  /** A view that only shows a run: it has no side questions and no points. */
   isReadOnly: boolean;
   /** The chat. */
   children: ReactNode;
@@ -22,11 +26,19 @@ type Props = {
 
 const NO_ITEMS: never[] = [];
 
-/** Places the side question panel beside a chat, and the ways to open it on top of the chat. */
-export function SideQuestionLayout({ sessionId, cwd, isActive, isReadOnly, children }: Props) {
+/** Places the side panel beside a chat, with its points and side questions, and the ways to open it on top of the chat. */
+export function SideQuestionLayout({
+  sessionId,
+  cwd,
+  isActive,
+  isReadOnly,
+  children,
+}: Props) {
   const scope = useQueryScope();
   const canAsk = useCanAskSideQuestions(sessionId);
   const isAvailable = canAsk && !isReadOnly;
+  const points = useChatPoints({ sessionId, isActive, isReadOnly });
+  const hasPanel = isAvailable || points.hasList;
   const { data: items = NO_ITEMS } = useQuery({
     ...sideQuestionQueries.list(scope, sessionId),
     enabled: isAvailable,
@@ -34,6 +46,7 @@ export function SideQuestionLayout({ sessionId, cwd, isActive, isReadOnly, child
   const { isOpen, closedAt } = sideQuestionPanelStore((state) => selectSideQuestionPanel(state, sessionId));
   const [chat, setChat] = useState<HTMLElement | null>(null);
   const handleClose = useCallback(() => sideQuestionPanelStore.getState().close(sessionId), [sessionId]);
+  const handleOpen = useCallback(() => sideQuestionPanelStore.getState().open(sessionId), [sessionId]);
 
   return (
     // The panel stands beside the chat or covers it by the width of this container.
@@ -41,17 +54,23 @@ export function SideQuestionLayout({ sessionId, cwd, isActive, isReadOnly, child
       <Box ref={setChat} sx={{ flex: 1, minWidth: 0, height: "100%", position: "relative" }}>
         {children}
         {isAvailable && isActive && chat ? <SelectionAskButton sessionId={sessionId} container={chat} /> : null}
-        {isAvailable && !isOpen && items.length > 0 ? (
-          <PanelToggle
-            count={items.length}
-            hasNews={hasNewsSince(items, closedAt)}
-            onOpen={() => sideQuestionPanelStore.getState().open(sessionId)}
-          />
+        {hasPanel && !isOpen && (points.hasList || items.length > 0) ? (
+          <Stack direction="row" spacing={1} sx={{ position: "absolute", top: 8, right: 20, zIndex: 1 }}>
+            {points.hasList ? (
+              <PointsToggle waiting={groupPoints(points.points).waiting.length} onOpen={handleOpen} />
+            ) : null}
+            {isAvailable && items.length > 0 ? (
+              <PanelToggle count={items.length} hasNews={hasNewsSince(items, closedAt)} onOpen={handleOpen} />
+            ) : null}
+          </Stack>
         ) : null}
       </Box>
-      {isAvailable && isOpen ? (
+      {hasPanel && isOpen ? (
         <SidePanel onClose={handleClose}>
-          <SideQuestionSection sessionId={sessionId} items={items} cwd={cwd} />
+          {points.hasList ? (
+            <PointsSection sessionId={sessionId} points={points.points} isUpdating={points.isUpdating} />
+          ) : null}
+          {isAvailable ? <SideQuestionSection sessionId={sessionId} items={items} cwd={cwd} /> : null}
         </SidePanel>
       ) : null}
     </Box>

@@ -37,6 +37,26 @@
       "subagents": "Subagents",
       "selectModel": "Select model"
     },
+    "points": {
+      "title": "Points",
+      "updating": "Updating the points",
+      "waiting": "Waiting for you",
+      "open": "Still open",
+      "settled": "Settled ({{count}})",
+      "dismissedGroup": "Dismissed ({{count}})",
+      "more_one": "{{count}} more",
+      "more_other": "{{count}} more",
+      "notDiscussed": "Not discussed",
+      "parked": "Left for later",
+      "fact": "{{label}} · {{status}}",
+      "dismiss": "Not needed",
+      "dismissed": "Dismissed “{{title}}”",
+      "undo": "Undo",
+      "restore": "Show again",
+      "notFound": "The message is too far back in the chat to show.",
+      "openPanel_one": "Points of this chat, {{count}} waiting for you",
+      "openPanel_other": "Points of this chat, {{count}} waiting for you"
+    },
     "sideQuestions": {
       "title": "Side questions",
       "command": "Ask a side question; the chat does not see it",

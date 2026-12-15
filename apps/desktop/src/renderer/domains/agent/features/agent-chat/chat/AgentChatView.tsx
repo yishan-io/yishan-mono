@@ -59,7 +59,15 @@ type AgentChatBodyProps = {
   isActive: boolean;
 };
 
-function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, isActive }: AgentChatBodyProps) {
+function AgentChatBody({
+  tabId,
+  workspaceId,
+  cwd,
+  isReadOnly,
+  isEnded,
+  isFresh,
+  isActive,
+}: AgentChatBodyProps) {
   const { t } = useTranslation();
   const [startedFresh] = useState(isFresh);
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
@@ -203,7 +211,12 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
   }
 
   return (
-    <SideQuestionLayout sessionId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly}>
+    <SideQuestionLayout
+      sessionId={tabId}
+      cwd={cwd}
+      isActive={isActive}
+      isReadOnly={isReadOnly}
+    >
       <ContentLayout>
         <MemoizedTranscriptPane tabId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly} />
         {turnError ? (

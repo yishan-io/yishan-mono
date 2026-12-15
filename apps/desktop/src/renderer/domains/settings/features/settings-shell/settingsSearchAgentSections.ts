@@ -161,4 +161,12 @@ export const MEMORY_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.memory.history.open",
     ],
   },
+  {
+    id: "conversation-points",
+    tab: "memory",
+    icon: LuBrain,
+    labelKey: "settings.points.title",
+    sectionLabelKey: "settings.items.memory",
+    keywordKeys: ["settings.points.description", "settings.points.enabled.label", "settings.points.model.label"],
+  },
 ];

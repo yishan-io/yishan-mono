@@ -107,3 +107,19 @@ func TestPullRequests_UpsertRecordsAnAgentsOrigin(t *testing.T) {
 		t.Fatalf("the agent's source and origin are recorded: %#v", row)
 	}
 }
+
+func TestPullRequests_StateInProjectReadsTheLatestByNumber(t *testing.T) {
+	ctx := context.Background()
+	store := openTestPullRequests(t)
+	pr := &workspace.PullRequest{Number: 714, NameWithOwner: "acme/app", Status: "merged"}
+	if err := store.UpsertPR(ctx, "workspace-1", pr); err != nil {
+		t.Fatal(err)
+	}
+	state, found, err := store.StateInProject(ctx, "project-1", 714)
+	if err != nil || !found || state != "merged" {
+		t.Fatalf("state = %q, %v, %v; want merged", state, found, err)
+	}
+	if _, found, _ := store.StateInProject(ctx, "project-2", 714); found {
+		t.Fatal("a pull request of another project was found")
+	}
+}

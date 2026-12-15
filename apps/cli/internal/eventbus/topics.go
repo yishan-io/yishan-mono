@@ -15,6 +15,8 @@ const (
 	TopicSideQuestionChanged = "sideQuestion.changed"
 	// TopicSideQuestionProgress carries a sidequestion.Progress.
 	TopicSideQuestionProgress = "sideQuestion.progress"
+	// TopicPointsChanged carries a points.Changed.
+	TopicPointsChanged = "points.changed"
 	// TopicSandboxDomainsBlocked carries a sandbox.DomainsBlocked: an agent was
 	// refused a domain.
 	TopicSandboxDomainsBlocked = "sandbox.domains.blocked"

@@ -26,3 +26,4 @@ export { SandboxSettingsView } from "@renderer/domains/agent";
 export { NetworkLimitsSettingsView } from "@renderer/domains/agent";
 export { McpSettingsView } from "@renderer/domains/agent";
 export { MemorySettingsView } from "@renderer/domains/agent";
+export { PointSettingsView } from "@renderer/domains/agent";

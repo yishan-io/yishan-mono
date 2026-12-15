@@ -52,4 +52,5 @@ func registerMethods(
 	svc.Sandbox.Register(router)
 	svc.nativeAgentRPC().Register(router)
 	svc.SideQuestions.Register(router)
+	svc.Points.Register(router)
 }

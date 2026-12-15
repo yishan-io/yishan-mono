@@ -93,6 +93,16 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/agent/sidequestion.AskParams":    "SideQuestionAskParams",
 	"yishan/apps/cli/internal/agent/sidequestion.RefParams":    "SideQuestionRefParams",
 	"yishan/apps/cli/internal/agent/sidequestion.ActionResult": "SideQuestionActionResult",
+	// points: the points of an agent chat and where each one stands.
+	"yishan/apps/cli/internal/agent/points.Point":              "ConversationPoint",
+	"yishan/apps/cli/internal/agent/points.Fact":               "ConversationPointFact",
+	"yishan/apps/cli/internal/agent/points.ListParams":         "ConversationPointListParams",
+	"yishan/apps/cli/internal/agent/points.ListResult":         "ConversationPointListResult",
+	"yishan/apps/cli/internal/agent/points.RefreshParams":      "ConversationPointRefreshParams",
+	"yishan/apps/cli/internal/agent/points.RefParams":          "ConversationPointRefParams",
+	"yishan/apps/cli/internal/agent/points.ActionResult":       "ConversationPointActionResult",
+	"yishan/apps/cli/internal/agent/points.Config":             "ConversationPointConfig",
+	"yishan/apps/cli/internal/agent/points.UpdateConfigParams": "ConversationPointUpdateConfigParams",
 	// localtask: params and results renamed to drop the LocalTask prefix.
 	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
 	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",
