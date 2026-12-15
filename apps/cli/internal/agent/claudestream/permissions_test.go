@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -143,6 +144,30 @@ func TestSession_permissionAskReachesTheUserAndDenies(t *testing.T) {
 	sent := sentAnswers(t, answers)
 	if len(sent) != 1 || !reflect.DeepEqual(sent[0], recorded.answer) {
 		t.Fatalf("sent %v, want the recorded %v", sent, recorded.answer)
+	}
+}
+
+func TestSession_readOnlyOffersReadingToolsAndDeniesAsksUnasked(t *testing.T) {
+	answers := filepath.Join(t.TempDir(), "answers")
+	port := &scriptedPort{answers: []ui.Answer{{Selections: []string{optionAllow}}}}
+	session, rec, argsFile := openFake(t, fakeSetup{
+		fixture: "permission_denied", ui: port, answers: answers, readOnly: true,
+	})
+	args, _ := os.ReadFile(argsFile)
+	want := "--tools Read,Grep,Glob,WebFetch,WebSearch,AskUserQuestion --strict-mcp-config"
+	if !strings.Contains(string(args), want) {
+		t.Fatalf("args = %s", args)
+	}
+	if _, err := session.Prompt(context.Background(), "write out.txt", nil); err != nil {
+		t.Fatal(err)
+	}
+	rec.waitSettled(t, 1)
+	if asked := port.asked(); len(asked) != 0 {
+		t.Fatalf("asked the user %+v", asked)
+	}
+	sent := sentAnswers(t, answers)
+	if len(sent) != 1 || !strings.Contains(fmt.Sprint(sent[0]), readOnlyMessage) {
+		t.Fatalf("sent %v, want a read-only denial", sent)
 	}
 }
 

@@ -11,6 +11,8 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/nativeagent/ext/ask"
 )
 
 // sideTools are the tools a side question may run: they read or search and
@@ -24,6 +26,12 @@ var sideTools = []string{
 	"task_list", "task_read", "task_search",
 	"web_fetch",
 	"workspace_find", "workspace_list",
+}
+
+// ReadOnlyTools are the tools of a session that may only read: those of a
+// side question, and asking the user.
+func ReadOnlyTools() []string {
+	return append(slices.Clone(sideTools), ask.ToolName)
 }
 
 // refuseUnlessSideTool ends the call of a tool that is not on the list before

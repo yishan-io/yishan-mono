@@ -151,6 +151,14 @@ describe("ysSessionRuntime", () => {
     expect(chat()?.fresh).toBeUndefined();
   });
 
+  it("starts a read-only chat as read-only", async () => {
+    addChat({ fresh: true, readOnly: true, agent: "claude" });
+    mocks.start.mockResolvedValue(snapshot(0));
+    await startYsChatSession(ID);
+
+    expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ agent: "claude", readOnly: true }));
+  });
+
   it("resumes a stored session with its transcript and name, attaching when it is already open", async () => {
     addChat();
     mocks.start.mockRejectedValue(rpcError("SESSION_EXISTS"));

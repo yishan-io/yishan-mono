@@ -82,6 +82,9 @@ func (s *Session) startArgsLocked() ([]string, error) {
 		args = append(args, "--session-id", s.opts.SessionID)
 	}
 	args = append(args, s.controlArgsLocked()...)
+	if s.opts.ReadOnly {
+		args = append(args, readOnlyArgs()...)
+	}
 	return append(args, s.opts.ExtraArgs...), nil
 }
 

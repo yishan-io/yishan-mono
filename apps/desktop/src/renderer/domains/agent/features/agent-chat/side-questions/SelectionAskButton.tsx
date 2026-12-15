@@ -1,8 +1,5 @@
-import { Button, Popper } from "@mui/material";
-import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
+import { AskButton } from "@renderer/ui/common/AskButton";
 import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { LuMessageCircleQuestion } from "react-icons/lu";
 import { sideQuestionPanelStore } from "../../../state/sideQuestionPanelStore";
 import { type SelectionQuote, readSelectionQuote } from "./selectionQuote";
 
@@ -14,7 +11,6 @@ type Props = {
 
 /** A small "Ask" button at the text selected in one message; it opens the panel with the text quoted. */
 export function SelectionAskButton({ sessionId, container }: Props) {
-  const { t } = useTranslation();
   const selected = useSelectionQuote(container);
   const anchorEl = useMemo(
     () =>
@@ -28,22 +24,13 @@ export function SelectionAskButton({ sessionId, container }: Props) {
   if (!selected) return null;
 
   return (
-    <Popper open anchorEl={anchorEl} placement="top" sx={{ zIndex: "tooltip" }}>
-      <FloatingSurface sx={{ mb: 0.5 }}>
-        <Button
-          size="small"
-          startIcon={<LuMessageCircleQuestion size={14} />}
-          // Pressing the button must not clear the selection it is about.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            sideQuestionPanelStore.getState().startQuestion(sessionId, selected.quote);
-            window.getSelection()?.removeAllRanges();
-          }}
-        >
-          {t("agentChat.sideQuestions.ask")}
-        </Button>
-      </FloatingSurface>
-    </Popper>
+    <AskButton
+      anchorEl={anchorEl}
+      onAsk={() => {
+        sideQuestionPanelStore.getState().startQuestion(sessionId, selected.quote);
+        window.getSelection()?.removeAllRanges();
+      }}
+    />
   );
 }
 

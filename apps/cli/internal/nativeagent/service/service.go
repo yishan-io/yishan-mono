@@ -81,6 +81,8 @@ type openSession struct {
 	child *childInfo
 	// scheduled is set for a scheduled job's session, which takes no prompt.
 	scheduled scheduledUse
+	// readOnly is set for a session started with only reading tools.
+	readOnly bool
 }
 
 // scheduledUse is who holds a scheduled job's session open.
@@ -99,6 +101,7 @@ const (
 func (o *openSession) snapshot(id string, lastSeq uint64) SessionSnapshot {
 	snapshot := o.runtime().snapshot(id)
 	snapshot.Seq = lastSeq
+	snapshot.ReadOnly = o.readOnly
 	if o.ui != nil {
 		snapshot.PendingUIRequest = o.ui.oldestPending()
 	}

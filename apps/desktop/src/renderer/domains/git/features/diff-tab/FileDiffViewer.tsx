@@ -7,6 +7,7 @@ import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
+import type { SideQuestionQuote } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,6 +20,7 @@ import {
   LuWrapText,
 } from "react-icons/lu";
 import { isBinaryPath } from "./binaryExtensions";
+import { quoteDiffLines } from "./diffLineQuote";
 import { findDiffMatches } from "./diffSearch";
 import { useResponsiveDiffViewMode } from "./useResponsiveDiffViewMode";
 
@@ -27,9 +29,11 @@ type FileDiffViewerProps = {
   oldContent: string;
   newContent: string;
   onOpenFile?: (filePath: string) => void;
+  /** Lines were selected (null: none are); without it lines cannot be selected. */
+  onSelectLines?: (quote: SideQuestionQuote | null) => void;
 };
 
-export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }: FileDiffViewerProps) {
+export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile, onSelectLines }: FileDiffViewerProps) {
   const { t } = useTranslation();
   const { palette, themeName, mode } = useCodeTheme();
   const { fontSize: editorFontSize, wordWrap } = useDisplayPreference(editorPreference);
@@ -42,6 +46,8 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
   const [searchActive, setSearchActive] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
+  // The diff's selection is controlled: it shows the lines the user selected, else the search match.
+  const [pickedLines, setPickedLines] = useState<SelectedLineRange | null>(null);
 
   const handleToggleChangesOnly = useCallback(() => {
     setChangesOnly((prev) => !prev);
@@ -61,7 +67,7 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
     [searchFiles, searchQuery, isSplitView],
   );
 
-  const selectedLines: SelectedLineRange | null = useMemo(() => {
+  const matchedLines: SelectedLineRange | null = useMemo(() => {
     const match = searchMatches[currentMatchIndex];
     if (!match) return null;
     return {
@@ -107,14 +113,17 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
   }, []);
 
   const handleSearchPrevious = useCallback(() => {
+    setPickedLines(null);
     setCurrentMatchIndex((prev) => (prev <= 0 ? searchMatches.length - 1 : prev - 1));
   }, [searchMatches.length]);
 
   const handleSearchNext = useCallback(() => {
+    setPickedLines(null);
     setCurrentMatchIndex((prev) => (prev >= searchMatches.length - 1 ? 0 : prev + 1));
   }, [searchMatches.length]);
 
   const handleSearchQueryChange = useCallback((value: string) => {
+    setPickedLines(null);
     setSearchQuery(value);
     setCurrentMatchIndex(0);
   }, []);
@@ -206,7 +215,7 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
       <Box ref={scrollContainerRef} sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
         <FileDiff
           fileDiff={fileDiff}
-          selectedLines={selectedLines}
+          selectedLines={pickedLines ?? matchedLines}
           style={
             {
               minHeight: "100%",
@@ -222,6 +231,11 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
             expandUnchanged: !changesOnly,
             overflow: wordWrap ? "wrap" : "scroll",
             disableFileHeader: false,
+            enableLineSelection: Boolean(onSelectLines),
+            onLineSelectionEnd: (range) => {
+              setPickedLines(range);
+              onSelectLines?.(range ? quoteDiffLines(fileDiff, range) : null);
+            },
           }}
         />
       </Box>

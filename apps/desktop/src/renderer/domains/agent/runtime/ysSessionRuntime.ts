@@ -274,6 +274,7 @@ async function startOrAttach(chat: AgentSession): Promise<SessionSnapshot> {
     workspaceId: chat.workspaceId,
     cwd: chat.cwd,
     ...(chat.agent === "claude" ? { agent: "claude" } : {}),
+    ...(chat.readOnly ? { readOnly: true } : {}),
   };
   try {
     // A new session starts with the default model: the daemon applies it.

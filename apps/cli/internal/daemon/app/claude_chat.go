@@ -45,7 +45,7 @@ func claudeChatLauncher(
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: sessionID, CWD: cwd, Binary: binary, Env: env, ExtraArgs: contextsDirArgs(),
 			Transcript: func() (string, error) { return transcript.ClaudeSessionPath(cwd, sessionID) },
-			UI:         launch.UI, TurnEnded: turnEnded, Prepare: sandboxed.prepare,
+			UI:         launch.UI, TurnEnded: turnEnded, Prepare: sandboxed.prepare, ReadOnly: launch.ReadOnly,
 		})
 	}
 }

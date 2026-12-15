@@ -11,6 +11,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
 )
 
 // Start opens (or resumes) a session and binds it to the calling connection.
@@ -41,15 +42,7 @@ func (s *Service) Start(
 		events.observe(newRunWatcher(s.deps.Activity, "").observe)
 	}
 	port := newUIPort(events)
-	opts := session.OpenOptions{
-		SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port,
-		Scope:          scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID, WorkspacePath: ws.Path},
-		SelfExtensions: s.runner.Extensions,
-	}
-	if req.Model != nil {
-		opts.Model = session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}
-	}
-	session, err := s.deps.Agent.Open(ctx, opts)
+	session, err := s.deps.Agent.Open(ctx, s.openOptions(req, ws, port))
 	if err != nil {
 		events.close()
 		return SessionSnapshot{}, toRPCError(err)
@@ -64,6 +57,7 @@ func (s *Service) Start(
 		events:      events,
 		ui:          port,
 		unsubscribe: unsubscribe,
+		readOnly:    req.ReadOnly,
 	}
 	if !s.trackUnlessClosing(req.SessionID, open) {
 		session.Stop()
@@ -74,7 +68,26 @@ func (s *Service) Start(
 			"workspace is closing: "+req.WorkspaceID,
 		)
 	}
-	return toSnapshot(req.SessionID, session.State()), nil
+	snapshot := toSnapshot(req.SessionID, session.State())
+	snapshot.ReadOnly = req.ReadOnly
+	return snapshot, nil
+}
+
+// openOptions open a ys session for req in ws; a read-only one gets only the
+// tools that read and search.
+func (s *Service) openOptions(req AgentSessionStartParams, ws workspace.Workspace, port *uiPort) session.OpenOptions {
+	opts := session.OpenOptions{
+		SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port,
+		Scope:          scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID, WorkspacePath: ws.Path},
+		SelfExtensions: s.runner.Extensions,
+	}
+	if req.ReadOnly {
+		opts.Tools = session.ReadOnlyTools()
+	}
+	if req.Model != nil {
+		opts.Model = session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}
+	}
+	return opts
 }
 
 func checkProtocol(protocol int) error {

@@ -39,7 +39,6 @@
     },
     "sideQuestions": {
       "title": "Side questions",
-      "ask": "Ask",
       "command": "Ask a side question; the chat does not see it",
       "new": "New side question",
       "open_one": "{{count}} side question",
@@ -389,6 +388,22 @@
         "plan": "Claude explores and proposes a plan without changing anything",
         "auto": "A classifier approves safe actions; risky ones still ask"
       }
+    },
+    "diffQuestions": {
+      "title": "Questions about the diff",
+      "askedChat": "Asked chat",
+      "notAReview": "It explains the change it made; it is not an independent review.",
+      "ysChat": "{{title}} · Yishan",
+      "claudeChat": "{{title}} · Claude Code",
+      "askPlaceholder": "Ask why it changed, or press Enter for an explanation…",
+      "deeperPlaceholder": "Ask how it works, then press Enter to look deeper…",
+      "cannotAsk": "This chat cannot answer side questions. Look deeper opens a new chat that reads the code.",
+      "noChat": "This workspace has no chat to ask. Look deeper opens a chat that reads the code.",
+      "lookDeeper": "Look deeper",
+      "empty": "Select lines in the diff to ask about them here."
+    },
+    "readOnly": {
+      "notice": "This chat can only read and search: it changes no files."
     }
   }
 }

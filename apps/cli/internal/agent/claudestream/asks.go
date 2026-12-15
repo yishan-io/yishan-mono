@@ -25,12 +25,21 @@ func (s *Session) startAsk(proc *process, requestID string, req canUseTool) {
 	s.mu.Unlock()
 	go func() {
 		defer s.forgetAsk(requestID, cancel)
-		reply := answerToolUse(ctx, s.opts.UI, req)
+		reply := s.answerToolUse(ctx, req)
 		if reply == nil {
 			return // withdrawn: the CLI waits for no answer
 		}
 		logRefusal(s.opts.SessionID, proc.respond(requestID, reply))
 	}()
+}
+
+// answerToolUse denies, in a read-only session, every call but a question
+// for the user; see the package function otherwise.
+func (s *Session) answerToolUse(ctx context.Context, req canUseTool) map[string]any {
+	if s.opts.ReadOnly && !req.isQuestion() {
+		return denial(readOnlyMessage)
+	}
+	return answerToolUse(ctx, s.opts.UI, req)
 }
 
 // withdrawAsk ends an ask the CLI cancelled with control_cancel_request.

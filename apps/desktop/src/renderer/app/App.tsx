@@ -1,6 +1,6 @@
 import { CssBaseline } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
-import { attachToAgentChat, handOffToAgent } from "@renderer/domains/agent";
+import { attachToAgentChat, diffQuestions, handOffToAgent } from "@renderer/domains/agent";
 import { ScriptOutputDialog } from "@renderer/domains/workspace";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
@@ -12,6 +12,7 @@ import { createAppTheme } from "../ui/theme";
 import { AppRoutes } from "./AppRoutes";
 import { AgentChatComposerContext } from "./contracts/agentChat";
 import { DialogRegistrationContext } from "./contracts/dialogs";
+import { DiffQuestionsContext } from "./contracts/diffQuestions";
 import { startEvents } from "./events";
 import { Toaster } from "./features/notices/Toaster";
 import { UpdateNotice } from "./features/notices/UpdateNotice";
@@ -64,10 +65,12 @@ function AppRoot() {
         <CssBaseline />
         <DialogRegistrationContext.Provider value={dialogRegistration}>
           <AgentChatComposerContext.Provider value={agentChatComposer}>
-            <AppRoutes />
-            <UpdateNotice />
-            <ScriptOutputDialog />
-            <Toaster />
+            <DiffQuestionsContext.Provider value={diffQuestions}>
+              <AppRoutes />
+              <UpdateNotice />
+              <ScriptOutputDialog />
+              <Toaster />
+            </DiffQuestionsContext.Provider>
           </AgentChatComposerContext.Provider>
         </DialogRegistrationContext.Provider>
       </ThemeProvider>

@@ -1,11 +1,12 @@
 import { Box } from "@mui/material";
-import type { CodeViewDiffItem } from "@pierre/diffs";
+import type { CodeViewDiffItem, CodeViewItem, SelectedLineRange } from "@pierre/diffs";
 import { CodeView } from "@pierre/diffs/react";
 import type { CodeViewHandle } from "@pierre/diffs/react";
 import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
+import type { SideQuestionQuote } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,6 +22,7 @@ import {
 import type { FileDiffEntry } from "../../state/diffSessionStore";
 import { DiffFileHeader } from "./DiffFileHeader";
 import { DiffToolbar, DiffToolbarButton } from "./DiffToolbar";
+import { quoteDiffLines } from "./diffLineQuote";
 import {
   createCodeViewItems,
   createFileMetaByPath,
@@ -33,6 +35,8 @@ import { useResponsiveDiffViewMode } from "./useResponsiveDiffViewMode";
 type MultiFileDiffViewerProps = {
   files: FileDiffEntry[];
   onOpenFile?: (filePath: string) => void;
+  /** Lines were selected (null: none are); without it lines cannot be selected. */
+  onSelectLines?: (quote: SideQuestionQuote | null) => void;
 };
 
 export type { FileDiffEntry };
@@ -43,7 +47,7 @@ type CustomHeaderItem = {
   file?: { name: string };
 };
 
-export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerProps) {
+export function MultiFileDiffViewer({ files, onOpenFile, onSelectLines }: MultiFileDiffViewerProps) {
   const { t } = useTranslation();
   const { palette, themeName, mode } = useCodeTheme();
   const { fontSize: editorFontSize, wordWrap } = useDisplayPreference(editorPreference);
@@ -60,6 +64,9 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
 
   const onOpenFileRef = useRef(onOpenFile);
   onOpenFileRef.current = onOpenFile;
+  const onSelectLinesRef = useRef(onSelectLines);
+  onSelectLinesRef.current = onSelectLines;
+  const canSelectLines = Boolean(onSelectLines);
 
   const allExpanded = collapsedKeys.size === 0;
   const allCollapsed = collapsedKeys.size === files.length;
@@ -73,8 +80,13 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
       diffStyle: (isSplitView ? "split" : "unified") as "split" | "unified",
       expandUnchanged: !changesOnly,
       overflow: (wordWrap ? "wrap" : "scroll") as "wrap" | "scroll",
+      enableLineSelection: canSelectLines,
+      onLineSelectionEnd: (range: SelectedLineRange | null, context: { item: CodeViewItem }) =>
+        onSelectLinesRef.current?.(
+          range && context.item.type === "diff" ? quoteDiffLines(context.item.fileDiff, range) : null,
+        ),
     }),
-    [themeName, isSplitView, changesOnly, wordWrap],
+    [themeName, isSplitView, changesOnly, wordWrap, canSelectLines],
   );
 
   const initialItems: CodeViewDiffItem[] = useMemo(() => createCodeViewItems(files), [files]);

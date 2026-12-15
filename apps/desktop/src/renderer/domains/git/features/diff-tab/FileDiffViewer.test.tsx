@@ -9,6 +9,9 @@ import { FileDiffViewer } from "./FileDiffViewer";
 
 /** Captured options from the last FileDiff render. */
 let lastFileDiffOptions: Record<string, unknown> | undefined;
+
+/** The lines the last FileDiff render was told to show selected. */
+let lastSelectedLines: unknown;
 let rootWidth = 0;
 
 class MockResizeObserver {
@@ -27,8 +30,9 @@ class MockResizeObserver {
 }
 
 vi.mock("@pierre/diffs/react", () => ({
-  FileDiff: ({ options }: { options?: Record<string, unknown> }) => {
+  FileDiff: ({ options, selectedLines }: { options?: Record<string, unknown>; selectedLines?: unknown }) => {
     lastFileDiffOptions = options;
+    lastSelectedLines = selectedLines;
     return <div data-testid="mock-file-diff" />;
   },
 }));
@@ -77,5 +81,22 @@ describe("FileDiffViewer", () => {
       MockResizeObserver.instances[0]?.trigger();
     });
     expect(lastFileDiffOptions?.diffStyle).toBe("split");
+  });
+
+  it("keeps the lines the user selected, which the diff only shows when it is told to", () => {
+    const onSelectLines = vi.fn();
+    renderWithAppTheme(
+      <FileDiffViewer filePath="src/a.ts" oldContent={"a\nb\n"} newContent={"a\nB\n"} onSelectLines={onSelectLines} />,
+    );
+    expect(lastFileDiffOptions?.enableLineSelection).toBe(true);
+    const range = { start: 2, side: "additions", end: 2 };
+
+    act(() => (lastFileDiffOptions?.onLineSelectionEnd as (range: unknown) => void)(range));
+
+    expect(lastSelectedLines).toEqual(range);
+    expect(onSelectLines).toHaveBeenCalledWith(expect.objectContaining({ text: "+B" }));
+    act(() => (lastFileDiffOptions?.onLineSelectionEnd as (range: unknown) => void)(null));
+    expect(lastSelectedLines).toBeNull();
+    expect(onSelectLines).toHaveBeenLastCalledWith(null);
   });
 });

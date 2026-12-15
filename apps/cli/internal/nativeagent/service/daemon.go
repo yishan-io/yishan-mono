@@ -47,6 +47,7 @@ func (s *Service) ListActive(context.Context) (AgentSessionListActiveResult, err
 		active := AgentSessionActive{
 			SessionID: id, Agent: entry.agent(), TabID: entry.tabID, WorkspaceID: entry.workspaceID, CWD: entry.cwd,
 			Name: snapshot.Name, Status: activeStatusOf(snapshot), Scheduled: entry.scheduled != notScheduled,
+			ReadOnly: entry.readOnly,
 		}
 		if child := entry.child; child != nil {
 			active.ParentSessionID, active.RunID, active.Role = child.parentID, child.runID, child.role

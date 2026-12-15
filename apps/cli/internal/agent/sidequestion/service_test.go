@@ -155,6 +155,22 @@ func TestService_AnswersAndFollowsUpWithTheItemsOwnHistory(t *testing.T) {
 	}
 }
 
+func codeQuote(file sidequestion.QuoteFile) sidequestion.AskParams {
+	return sidequestion.AskParams{SessionID: "s1", Quote: &sidequestion.Quote{Text: "+x := 1", File: &file}}
+}
+
+func TestService_AsksAboutLinesOfADiffWithTheirFileAndLines(t *testing.T) {
+	f := newFixture(t)
+	file := sidequestion.QuoteFile{Path: "src/a.go", Side: sidequestion.SideNew, StartLine: 12, EndLine: 14}
+	_, asked := f.ask(t, codeQuote(file))
+	for _, want := range []string{"lines 12-14 of src/a.go, as they are after the change", "<diff>\n+x := 1\n</diff>"} {
+		if !strings.Contains(asked.question, want) {
+			t.Fatalf("prompt = %q, want it to hold %q", asked.question, want)
+		}
+	}
+	asked.reply <- nil
+}
+
 func TestService_FailuresAreKeptAndCanBeAskedAgain(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -264,6 +280,14 @@ func TestService_AskRefusesBadInput(t *testing.T) {
 			SessionID: "s1", SideQuestionID: "x", Question: "why?", Quote: quote,
 		}},
 		{"too long", sidequestion.AskParams{SessionID: "s1", Question: strings.Repeat("a", 64<<10+1)}},
+		{"file without a path", codeQuote(sidequestion.QuoteFile{
+			Side: sidequestion.SideNew, StartLine: 1, EndLine: 1,
+		})},
+		{"file on no side", codeQuote(sidequestion.QuoteFile{Path: "a.go", StartLine: 1, EndLine: 1})},
+		{"lines backwards", codeQuote(sidequestion.QuoteFile{
+			Path: "a.go", Side: sidequestion.SideOld, StartLine: 3, EndLine: 2,
+		})},
+		{"line zero", codeQuote(sidequestion.QuoteFile{Path: "a.go", Side: sidequestion.SideNew, EndLine: 2})},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
