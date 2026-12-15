@@ -1,6 +1,6 @@
 package codegraph
 
-import "github.com/MichaelKinsy/PiG/coding/extension"
+import "github.com/Pi-in-Go/PiG/coding/extension"
 
 // tools is pi-codegraph's eight-tool contract, in its order.
 var tools = []tool{

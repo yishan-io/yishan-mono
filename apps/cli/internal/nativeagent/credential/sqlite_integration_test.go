@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/MichaelKinsy/PiG/coding"
+	"github.com/Pi-in-Go/PiG/coding"
 
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	"yishan/apps/cli/internal/platform/sqlite"

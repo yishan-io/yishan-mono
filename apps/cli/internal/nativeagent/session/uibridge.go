@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	"yishan/apps/cli/internal/nativeagent/ui"

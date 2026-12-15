@@ -3,8 +3,8 @@ package service
 import (
 	"sync"
 
-	"github.com/MichaelKinsy/PiG/coding"
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/automationtool"
 	"yishan/apps/cli/internal/nativeagent/ext/browser"

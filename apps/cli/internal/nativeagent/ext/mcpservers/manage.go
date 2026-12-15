@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/MichaelKinsy/PiG/coding/mcpext"
+	"github.com/Pi-in-Go/PiG/coding/mcpext"
 
 	"yishan/apps/cli/internal/nativeagent/mcpclient"
 	"yishan/apps/cli/internal/platform/version"

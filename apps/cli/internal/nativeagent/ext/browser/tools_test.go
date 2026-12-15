@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/Pi-in-Go/PiG/ai"
 
 	browsersvc "yishan/apps/cli/internal/browser"
 	"yishan/apps/cli/internal/nativeagent/canceltest"

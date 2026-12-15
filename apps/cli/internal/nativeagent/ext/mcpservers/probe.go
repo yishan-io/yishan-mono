@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/MichaelKinsy/PiG/coding/mcpext"
-	pigmcp "github.com/MichaelKinsy/PiG/mcp"
+	"github.com/Pi-in-Go/PiG/coding/mcpext"
+	pigmcp "github.com/Pi-in-Go/PiG/mcp"
 
 	"yishan/apps/cli/internal/platform/version"
 )

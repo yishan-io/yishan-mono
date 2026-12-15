@@ -309,7 +309,7 @@ linters:
         pig-sdk:
           files: ['!**/internal/nativeagent/**']
           deny:
-            - pkg: github.com/MichaelKinsy/PiG
+            - pkg: github.com/Pi-in-Go/PiG
               desc: Keep PiG imports in nativeagent.
     lll:
       # Go lines are at most 120 columns, counting a tab as 4.

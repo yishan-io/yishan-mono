@@ -6,12 +6,12 @@ github.com/JohannesKaufmann/dom v0.3.1 h1:J16l9JAHWgkFPR3VIPbQ1gvS0cWab6laK1q7PF
 github.com/JohannesKaufmann/dom v0.3.1/go.mod h1:BZPkf8ZeYrBgABjwJn9iiKt8aiCtkxpHkevms+Yp2DE=
 github.com/JohannesKaufmann/html-to-markdown/v2 v2.5.2 h1:XFJZFWESIWlUEHHjzBuv8RvrtCWnSGlimEX17ysSDb8=
 github.com/JohannesKaufmann/html-to-markdown/v2 v2.5.2/go.mod h1:BHWO8lJzttJLqwuV8Rb1B3OG2OSzLbssZDI1FRg2eAA=
-github.com/MichaelKinsy/PiG v0.8.0 h1:IuCSRYg4Xns9RbF1xnr2Zx8jWPRv4fxOXpjKTQrGI7g=
-github.com/MichaelKinsy/PiG v0.8.0/go.mod h1:KVUMlTl7dMsIaf629x3SVT5yTF6c69/HcNbEhhACM20=
-github.com/MichaelKinsy/PiG/extensions/sdk v0.8.0 h1:PW4zHHH0TBNvvhYxaBThbZpDU2fj86M1bdtVCTNCQe4=
-github.com/MichaelKinsy/PiG/extensions/sdk v0.8.0/go.mod h1:4j0XhCW0EPOBWvqYE7XKjTvIAahI7K1VyyW3KpjTKj8=
 github.com/Microsoft/go-winio v0.6.4 h1:kJF2pamtYCWXf0xAT8sAkwKC0pMl2HYBrRPHAqyUc+g=
 github.com/Microsoft/go-winio v0.6.4/go.mod h1:1xl5JXG4ze/m74GH6Dc4Mwxfc3VL5siRVQjIAlHH07U=
+github.com/Pi-in-Go/PiG v0.9.5 h1:PNQ+7MEhW3+Tx5Txwvip086KIQJMfl4Fc4IFYnbKzAI=
+github.com/Pi-in-Go/PiG v0.9.5/go.mod h1:DrSxDO2R67e2EoEPuSxlVFIHfjPxqxSt6FVeXlsJMiY=
+github.com/Pi-in-Go/PiG/extensions/sdk v0.9.5 h1:cj0Qp2As5+u1HZLC/mDF6+ib3h2ZOAD1rUrTeyaRfPg=
+github.com/Pi-in-Go/PiG/extensions/sdk v0.9.5/go.mod h1:0aelEaPCwYIfgn6c8ao3V0rwTc0CddYg08OaQtBSKKE=
 github.com/alessio/shellescape v1.4.1 h1:V7yhSDDn8LP4lc4jS8pFkt0zCnzVJlG5JXy9BVKJUX0=
 github.com/alessio/shellescape v1.4.1/go.mod h1:PZAiSCk0LJaZkiCSkPv8qIobYglO3FPpyFjDCtHLS30=
 github.com/aws/aws-sdk-go-v2 v1.47.1 h1:uOIZnp4PK3ZhKI0dNrJrhTEsLxbpXHTAJlwoS1pvAtw=

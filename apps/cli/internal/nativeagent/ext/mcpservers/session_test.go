@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/Pi-in-Go/PiG/ai"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"yishan/apps/cli/internal/nativeagent"

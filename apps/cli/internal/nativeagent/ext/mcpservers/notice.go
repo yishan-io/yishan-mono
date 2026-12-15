@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/MichaelKinsy/PiG/coding/extension"
+	"github.com/Pi-in-Go/PiG/coding/extension"
 )
 
 // settingsHint is where Yishan fixes MCP servers and signs in to them.
