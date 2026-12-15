@@ -252,6 +252,12 @@ type AgentSessionGetMessagesResult struct {
 	BackgroundCommands []BackgroundCommand `json:"backgroundCommands,omitempty"`
 }
 
+// AgentSessionStopBackgroundCommandParams names a background command of a session.
+type AgentSessionStopBackgroundCommandParams struct {
+	SessionID string `json:"sessionId"`
+	TaskID    string `json:"taskId"`
+}
+
 // BackgroundCommand is a shell command the agent runs in the background,
 // such as a Claude Code Bash call with run_in_background. ToolCallID is the
 // call that started it. Status is "running", "completed", "failed" or

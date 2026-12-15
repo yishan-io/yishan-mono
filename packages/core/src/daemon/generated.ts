@@ -409,6 +409,11 @@ export type AgentSessionStartSubagentResult = {
   childSessionId: string;
 };
 
+export type AgentSessionStopBackgroundCommandParams = {
+  sessionId: string;
+  taskId: string;
+};
+
 export type AgentSessionStopResult = {
   forced: boolean;
 };
@@ -2474,6 +2479,7 @@ export type DaemonMethods = {
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };
   "agentSession.startSubagent": { params: AgentSessionStartSubagentParams; result: AgentSessionStartSubagentResult };
   "agentSession.stop": { params: AgentSessionRef; result: AgentSessionStopResult };
+  "agentSession.stopBackgroundCommand": { params: AgentSessionStopBackgroundCommandParams; result: AgentSessionEmptyResult };
   "agentSession.stopSubagent": { params: AgentSessionStopSubagentParams; result: AgentSessionStopSubagentResult };
   "app.checkAuthStatus": { params: undefined; result: AuthStatusResult };
   "app.finishLogin": { params: undefined; result: OKResult };

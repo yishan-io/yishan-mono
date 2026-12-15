@@ -30,6 +30,7 @@ session starts with an `initialize` control request.
 | `auto_mode.jsonl` | `--permission-mode auto` (see below): `git status` runs unasked, `git log` asks via `can_use_tool`, answered `deny` |
 | `background_bash.jsonl` | three `Bash` calls with `run_in_background` (see below): one fails, one completes, one is stopped with `TaskStop`, all inside the turn |
 | `background_bash_late.jsonl` | a `run_in_background` `Bash` call that ends after the turn; the CLI starts a turn of its own to report it |
+| `stop_background_bash.jsonl` | a `run_in_background` `Bash` call (`sleep 300`) that the host stops after the turn with a `stop_task` control request (`task_id`): `task_updated` `killed`, `task_notification` `stopped`, then an empty success reply |
 | `transcript/background-bash.jsonl` | the transcript records of the `background_bash` session (user, assistant and `queue-operation` only) |
 
 `auto_mode.jsonl` was recorded later, with Claude Code 2.1.345 on 2026-12-11,
@@ -51,7 +52,8 @@ the first messages.
 Claude Code 2.1.346 on 2026-12-15, with `--allowedTools Bash TaskStop TaskOutput`.
 Their initialize reply and init lines are those of `plain_turn` (with their own
 session ids), and rate-limit lines are left out. Their ids use the fake range
-from 1001 up; task ids (such as `bs8pv1yrs`) are the CLI's own. A task's output
+from 1001 up (`stop_background_bash.jsonl`, recorded the same day with
+`--allowedTools Bash`: from 1201 up); task ids (such as `bs8pv1yrs`) are the CLI's own. A task's output
 file sits under `/tmp/claude/-work-repo/`. In the transcript, every end is a
 `queue-operation` `enqueue` record holding a `<task-notification>`, except the
 `TaskStop` kill, which only the `TaskStop` result tells of.

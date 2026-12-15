@@ -353,7 +353,10 @@
     "backgroundCommands": {
       "title": "后台命令",
       "running": "后台运行中",
-      "untitled": "后台命令"
+      "untitled": "后台命令",
+      "stop": "停止",
+      "stopNamed": "停止 {{name}}",
+      "stopFailed": "无法停止命令：{{error}}"
     },
     "subagent": {
       "title": "子代理",

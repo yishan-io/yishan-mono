@@ -1,6 +1,8 @@
 package claudestream
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -144,5 +146,31 @@ func TestSession_backgroundCommandsMergeTheTranscriptAndThisProcess(t *testing.T
 	}
 	if statuses["bs8pv1yrs"] != "stopped" || statuses["bfrwn19ut"] != "running" || statuses["btlfyk2ie"] != "stopped" {
 		t.Fatalf("statuses = %v", statuses)
+	}
+}
+
+func TestSession_stopsABackgroundCommand(t *testing.T) {
+	session, rec, _ := openFake(t, fakeSetup{fixture: "stop_background_bash"})
+	if _, err := session.Prompt(context.Background(), "sleep in the background", nil); err != nil {
+		t.Fatal(err)
+	}
+	rec.waitFor(t, func(event conversation.Event) bool {
+		_, ok := event.(conversation.EventAgentSettled)
+		return ok
+	})
+	err := session.StopBackgroundCommand(context.Background(), "nope")
+	if !errors.Is(err, ErrBackgroundCommandNotFound) {
+		t.Fatalf("stop of an unknown command = %v", err)
+	}
+	if err := session.StopBackgroundCommand(context.Background(), "bnbwvcuei"); err != nil {
+		t.Fatalf("stop = %v", err)
+	}
+	rec.waitFor(t, func(event conversation.Event) bool {
+		c, ok := event.(conversation.EventBackgroundCommand)
+		return ok && c.TaskID == "bnbwvcuei" && c.Status == "stopped"
+	})
+	err = session.StopBackgroundCommand(context.Background(), "bnbwvcuei")
+	if !errors.Is(err, ErrBackgroundCommandNotFound) {
+		t.Fatalf("second stop = %v", err)
 	}
 }

@@ -38,6 +38,7 @@ function toState(command: BackgroundCommand): BackgroundCommandState {
       : "failed";
   return {
     status,
+    taskId: command.taskId,
     ...(command.description ? { description: command.description } : {}),
     ...(command.summary ? { summary: command.summary } : {}),
   };

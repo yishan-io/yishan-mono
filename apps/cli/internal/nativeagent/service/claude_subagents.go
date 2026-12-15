@@ -43,21 +43,6 @@ func toClaudeSubagentRun(run claudestream.Subagent) SubagentRun {
 	return wire
 }
 
-// claudeBackgroundCommands lists a Claude session's background commands.
-func claudeBackgroundCommands(claude *claudestream.Session) ([]BackgroundCommand, error) {
-	commands, err := claude.BackgroundCommands()
-	if err != nil {
-		return nil, claudeRPCError(err)
-	}
-	out := make([]BackgroundCommand, 0, len(commands))
-	for _, c := range commands {
-		out = append(out, BackgroundCommand{
-			TaskID: c.ID, ToolCallID: c.ToolCallID, Description: c.Description, Status: c.Status, Summary: c.Summary,
-		})
-	}
-	return out, nil
-}
-
 // openClaudeSubagent shows a Claude sub-agent read-only: its transcript, and
 // its stream while it runs. The view lasts until it or its parent stops.
 func (s *Service) openClaudeSubagent(

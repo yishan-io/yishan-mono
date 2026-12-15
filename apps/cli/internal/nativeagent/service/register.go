@@ -35,14 +35,16 @@ const (
 	MethodAgentSessionDiscoverModels    = "agentSession.discoverEndpointModels"
 	MethodAgentSessionStartSubagent     = "agentSession.startSubagent"
 	MethodAgentSessionStopSubagent      = "agentSession.stopSubagent"
-	MethodAgentSessionListRoles         = "agentSession.listRoles"
-	MethodAgentSessionOpenSubagent      = "agentSession.openSubagent"
-	MethodAgentSessionOpenScheduled     = "agentSession.openScheduled"
-	MethodAgentSessionContinueSubagent  = "agentSession.continueSubagent"
-	MethodAgentSessionListTools         = "agentSession.listTools"
-	MethodAgentSessionRoleDetail        = "agentSession.roleDetail"
-	MethodAgentSessionSaveRole          = "agentSession.saveRole"
-	MethodAgentSessionRemoveRole        = "agentSession.removeRole"
+	// MethodAgentSessionStopBackgroundCommand stops a Claude Code background shell command.
+	MethodAgentSessionStopBackgroundCommand = "agentSession.stopBackgroundCommand"
+	MethodAgentSessionListRoles             = "agentSession.listRoles"
+	MethodAgentSessionOpenSubagent          = "agentSession.openSubagent"
+	MethodAgentSessionOpenScheduled         = "agentSession.openScheduled"
+	MethodAgentSessionContinueSubagent      = "agentSession.continueSubagent"
+	MethodAgentSessionListTools             = "agentSession.listTools"
+	MethodAgentSessionRoleDetail            = "agentSession.roleDetail"
+	MethodAgentSessionSaveRole              = "agentSession.saveRole"
+	MethodAgentSessionRemoveRole            = "agentSession.removeRole"
 )
 
 // Register binds the agentSession.* methods. Start, Attach and Login are
@@ -90,6 +92,7 @@ func (s *Service) registerSession(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionSaveRole, with(s, (*Service).SaveRole))
 	rpc.Register(router, MethodAgentSessionRemoveRole, with(s, (*Service).RemoveRole))
 	rpc.Register(router, MethodAgentSessionStopSubagent, with(s, (*Service).StopSubagent))
+	rpc.Register(router, MethodAgentSessionStopBackgroundCommand, with(s, (*Service).StopBackgroundCommand))
 	rpc.RegisterConn(router, MethodAgentSessionOpenSubagent, withConn(s, (*Service).OpenSubagent))
 	rpc.RegisterConn(router, MethodAgentSessionOpenScheduled, withConn(s, (*Service).OpenScheduled))
 }

@@ -360,7 +360,10 @@
     "backgroundCommands": {
       "title": "Background commands",
       "running": "Running in background",
-      "untitled": "Background command"
+      "untitled": "Background command",
+      "stop": "Stop",
+      "stopNamed": "Stop {{name}}",
+      "stopFailed": "Could not stop the command: {{error}}"
     },
     "subagent": {
       "title": "Sub-agents",

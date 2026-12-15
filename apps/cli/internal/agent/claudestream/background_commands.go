@@ -3,6 +3,7 @@ package claudestream
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,6 +32,30 @@ type BackgroundCommand struct {
 }
 
 const commandRunning = "running"
+
+// ErrBackgroundCommandNotFound reports a background command the session does not run.
+var ErrBackgroundCommandNotFound = errors.New("claude session runs no such background command")
+
+// StopBackgroundCommand asks the CLI to stop a background command, as its
+// TaskStop tool does. The end comes as the command's event.
+func (s *Session) StopBackgroundCommand(ctx context.Context, id string) error {
+	s.mu.Lock()
+	if s.stopped {
+		s.mu.Unlock()
+		return ErrSessionClosed
+	}
+	command, ok := s.translator.commands[id]
+	running := ok && command.Status == commandRunning
+	proc := s.proc
+	s.mu.Unlock()
+	if !running || proc == nil {
+		return fmt.Errorf("%w: %s", ErrBackgroundCommandNotFound, id)
+	}
+	if _, err := proc.request(ctx, map[string]any{"subtype": "stop_task", "task_id": id}); err != nil {
+		return fmt.Errorf("stop claude background command: %w", err)
+	}
+	return nil
+}
 
 // commandStatus maps a background task's final status to a command's.
 func commandStatus(status string) string {
