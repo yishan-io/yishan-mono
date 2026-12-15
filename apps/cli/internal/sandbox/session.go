@@ -239,9 +239,7 @@ func (s *Session) add(ctx context.Context, tool, path string, blocked bool) {
 	source := tracked{owner: s.launch.Owner}
 	write := event{program: tool, path: path, blocked: blocked, count: 1}.toWrite(source)
 	write.LastAt = time.Now().UTC()
-	if err := s.service.deps.Store.Add(context.WithoutCancel(ctx), []Write{write}); err != nil {
-		log.Warn().Err(err).Msg("sandbox: save a file tool's write")
-	}
+	s.service.recorder.save(context.WithoutCancel(ctx), []Write{write})
 }
 
 // Close removes the session's shell, and ends its recording and its network

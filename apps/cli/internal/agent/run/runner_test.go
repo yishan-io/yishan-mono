@@ -12,6 +12,7 @@ import (
 	"time"
 
 	agentcmd "yishan/apps/cli/internal/agent/command"
+	"yishan/apps/cli/internal/sandbox"
 )
 
 func TestBuildAgentFailureDetail(t *testing.T) {
@@ -220,6 +221,25 @@ func TestRunnerOutputAndHookContext(t *testing.T) {
 				t.Fatalf("output = %q, error = %v; want %q", got, err, test.want)
 			}
 		})
+	}
+}
+
+func TestScheduledRunListsTheFoldersItWasRefused(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script test is unix-only")
+	}
+	cmd := agentcmd.Resolved{ResolvedBinary: "/bin/sh", Spec: agentcmd.Spec{Args: []string{"-c", "printf done"}}}
+	runner := Runner{Scheduled: true, Timeout: time.Minute, Prepare: func(
+		context.Context, agentcmd.Resolved, string,
+	) (sandbox.Command, error) {
+		return sandbox.Command{
+			Binary: cmd.ResolvedBinary, Args: cmd.Args,
+			Blocked: func(context.Context) string { return "blocked:\n- /x (claude)" },
+		}, nil
+	}}
+	got, err := runner.runResolved(t.Context(), cmd, t.TempDir())
+	if want := "done\n\nblocked:\n- /x (claude)"; err != nil || got != want {
+		t.Fatalf("output = %q, %v; want %q", got, err, want)
 	}
 }
 

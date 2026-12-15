@@ -78,6 +78,10 @@ func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir 
 		if command.Notice != "" {
 			stderr.WriteString("\n" + command.Notice)
 		}
+		// Nobody can allow a folder while a job runs, so it lists them.
+		if blocked := command.BlockedWrites(ctx); blocked != "" {
+			stderr.WriteString("\n" + blocked)
+		}
 		return scheduledResult(ctx, r.Timeout, stdout.String(), stderr.String(), err)
 	}
 	if err != nil {

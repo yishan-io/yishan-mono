@@ -45,7 +45,8 @@ type writeKey struct {
 // processes run. The kernel drops events when many programs report at once,
 // so the record is not complete; blocking does not depend on it.
 type recorder struct {
-	store Store
+	store     Store
+	onBlocked func(WritesBlocked)
 
 	mu      sync.Mutex
 	closed  bool
@@ -64,8 +65,8 @@ type logReader struct {
 	done   chan struct{}
 }
 
-func newRecorder(store Store) *recorder {
-	return &recorder{store: store, tags: map[string]tracked{}, pending: map[writeKey]Write{}}
+func newRecorder(store Store, onBlocked func(WritesBlocked)) *recorder {
+	return &recorder{store: store, onBlocked: onBlocked, tags: map[string]tracked{}, pending: map[writeKey]Write{}}
 }
 
 // track records the writes reported with tag as the launch's, until the
@@ -232,7 +233,23 @@ func (r *recorder) flush(ctx context.Context) {
 	if len(writes) == 0 {
 		return
 	}
+	r.save(ctx, writes)
+}
+
+// save stores writes, then tells about the sessions with blocked ones.
+func (r *recorder) save(ctx context.Context, writes []Write) {
 	if err := r.store.Add(ctx, writes); err != nil {
 		log.Warn().Err(err).Int("writes", len(writes)).Msg("sandbox: save recorded writes")
+		return
+	}
+	if r.onBlocked == nil {
+		return
+	}
+	told := map[string]bool{}
+	for _, write := range writes {
+		if write.Blocked && !told[write.SessionID] {
+			told[write.SessionID] = true
+			r.onBlocked(WritesBlocked{SessionID: write.SessionID})
+		}
 	}
 }

@@ -59,13 +59,15 @@ func (l *listedWrites) Add(_ context.Context, writes []sandbox.Write) error {
 	return nil
 }
 
-func (l *listedWrites) List(context.Context, string) ([]sandbox.Write, error) {
+func (l *listedWrites) List(context.Context, sandbox.ListWritesParams) ([]sandbox.Write, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return append([]sandbox.Write{}, l.writes...), nil
 }
 
 func (l *listedWrites) Clear(context.Context, string) error { return nil }
+
+func (l *listedWrites) Dismiss(context.Context, string, string) error { return nil }
 
 // limited is an agent whose writes are limited to its workspaces. No shared
 // folder is allowed, as test folders are in the temporary folder.
@@ -194,7 +196,7 @@ func TestWriteLimits_FileTools(t *testing.T) {
 
 func (l limited) checkListed(t *testing.T, mode string, want int) {
 	t.Helper()
-	writes, _ := l.listed.List(t.Context(), "")
+	writes, _ := l.listed.List(t.Context(), sandbox.ListWritesParams{})
 	if mode == "off" {
 		want = 0
 	}

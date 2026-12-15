@@ -26,8 +26,10 @@ const probeTimeout = 10 * time.Second
 type Store interface {
 	// Add merges writes into the ones of the same chat or run, folder and program.
 	Add(ctx context.Context, writes []Write) error
-	List(ctx context.Context, projectID string) ([]Write, error)
+	List(ctx context.Context, params ListWritesParams) ([]Write, error)
 	Clear(ctx context.Context, projectID string) error
+	// Dismiss marks the blocked writes of a session into folder as seen.
+	Dismiss(ctx context.Context, sessionID, folder string) error
 }
 
 // Deps are what the service needs.
@@ -37,6 +39,9 @@ type Deps struct {
 	DomainStore DomainStore
 	// OnBlocked is told after a chat or run was refused domains; may be nil.
 	OnBlocked func(DomainsBlocked)
+	// OnWritesBlocked is told after blocked writes of a chat or run were
+	// saved; may be nil.
+	OnWritesBlocked func(WritesBlocked)
 	// HooksDir returns the folder Git runs a checkout's hooks from.
 	HooksDir func(ctx context.Context, root string) (string, error)
 	// ContextLinkName is the link to the project's context folder in a workspace.
@@ -76,7 +81,7 @@ func NewService(deps Deps) *Service {
 		}
 	}
 	return &Service{
-		deps: deps, recorder: newRecorder(deps.Store), proxy: netproxy.New(os.Getenv),
+		deps: deps, recorder: newRecorder(deps.Store, deps.OnWritesBlocked), proxy: netproxy.New(os.Getenv),
 		domains: newDomainRecorder(deps.DomainStore, deps.OnBlocked),
 	}
 }
@@ -111,7 +116,7 @@ func (s *Service) ListWrites(ctx context.Context, params ListWritesParams) (List
 		return ListWritesResult{}, errUnavailable
 	}
 	s.recorder.flush(ctx)
-	writes, err := s.deps.Store.List(ctx, params.ProjectID)
+	writes, err := s.deps.Store.List(ctx, params)
 	if err != nil {
 		return ListWritesResult{}, err
 	}
@@ -128,6 +133,15 @@ func (s *Service) ClearWrites(ctx context.Context, params ListWritesParams) erro
 	}
 	s.recorder.flush(ctx)
 	return s.deps.Store.Clear(ctx, params.ProjectID)
+}
+
+// DismissWrite notes that the user has seen a blocked folder in a chat.
+func (s *Service) DismissWrite(ctx context.Context, params DismissWriteParams) error {
+	if s == nil || s.deps.Store == nil {
+		return errUnavailable
+	}
+	s.recorder.flush(ctx)
+	return s.deps.Store.Dismiss(ctx, params.SessionID, params.Folder)
 }
 
 // canAllow keeps one click from opening the whole home folder, and from

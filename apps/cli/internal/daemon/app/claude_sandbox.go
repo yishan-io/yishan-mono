@@ -24,6 +24,9 @@ func newSandbox(cfg Config, in infra, st stores, lc *lifecycle) *sandbox.Service
 		OnBlocked: func(event sandbox.DomainsBlocked) {
 			in.Events.Publish(eventbus.Event{Topic: eventbus.TopicSandboxDomainsBlocked, Payload: event})
 		},
+		OnWritesBlocked: func(event sandbox.WritesBlocked) {
+			in.Events.Publish(eventbus.Event{Topic: eventbus.TopicSandboxWritesBlocked, Payload: event})
+		},
 	}
 	if self, err := os.Executable(); err != nil {
 		log.Warn().Err(err).Msg("sandbox: Git over SSH will not use the network proxy")

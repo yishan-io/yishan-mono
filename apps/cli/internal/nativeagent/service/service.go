@@ -4,6 +4,7 @@
 package service
 
 import (
+	"context"
 	"sync"
 	"time"
 
@@ -32,6 +33,10 @@ type Deps struct {
 	Activity Activity
 	// Claude opens Claude Code sessions; nil leaves them unavailable.
 	Claude ClaudeLauncher
+	// BlockedWrites says which folders a finished session was refused by
+	// the write limits; nil or empty for none. A scheduled run adds it to
+	// its reply, as nobody could allow them during the run.
+	BlockedWrites func(ctx context.Context, sessionID string) string
 }
 
 // Service serves the agentSession.* methods (Register).

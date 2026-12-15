@@ -53,7 +53,7 @@ func (s *Session) ensureProcessLocked(ctx context.Context) error {
 			s.handleExit(proc, err, stderr)
 		},
 	})
-	s.proc = proc
+	s.proc, s.command = proc, command
 	s.translator.ProcessRestarted()
 	if err := s.handshakeLocked(ctx, proc); err != nil {
 		s.proc = nil
@@ -270,6 +270,37 @@ func crashResult(message string) []byte {
 func lastLines(text string, n int) string {
 	lines := strings.Split(text, "\n")
 	return strings.Join(lines[max(0, len(lines)-n):], "\n")
+}
+
+// limitsRestartNotice tells the user why the process started again.
+const limitsRestartNotice = "Claude Code started again with the changed write and network limits."
+
+// restartForLimits ends an idle process whose sandbox no longer matches the
+// user's limits: macOS keeps the rules a process started with. The next start
+// resumes the conversation under the new ones. A running turn or a waiting
+// side question keeps the process, so the next prompt after them restarts
+// it. It runs before Prompt takes its locks, as the process's exit takes them.
+func (s *Session) restartForLimits(ctx context.Context) {
+	s.mu.Lock()
+	proc, command := s.proc, s.command
+	idle := proc != nil && !s.stopped && !s.translator.Busy() && s.sideQuestions == 0
+	s.mu.Unlock()
+	if !idle || !command.LimitsChanged(ctx) {
+		return
+	}
+	s.mu.Lock()
+	if s.proc != proc || s.stopped || s.translator.Busy() || s.sideQuestions > 0 {
+		s.mu.Unlock()
+		return
+	}
+	s.proc = nil
+	s.stopIdleLocked()
+	s.mu.Unlock()
+	proc.close(stopGrace)
+	log.Info().Str("sessionId", s.opts.SessionID).Msg("claude session: restart for changed limits")
+	if s.opts.UI != nil {
+		s.opts.UI.Notify(limitsRestartNotice, ui.LevelInfo)
+	}
 }
 
 func (s *Session) startIdleLocked() {

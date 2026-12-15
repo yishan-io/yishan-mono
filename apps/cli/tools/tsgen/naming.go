@@ -76,6 +76,7 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/sandbox.ListDomainsResult":   "SandboxListDomainsResult",
 	"yishan/apps/cli/internal/sandbox.ClearDomainsParams":  "SandboxClearDomainsParams",
 	"yishan/apps/cli/internal/sandbox.DismissDomainParams": "SandboxDismissDomainParams",
+	"yishan/apps/cli/internal/sandbox.DismissWriteParams":  "SandboxDismissWriteParams",
 	// subscriptionusage: Claude and Codex subscription limits, DeepSeek balance.
 	"yishan/apps/cli/internal/subscriptionusage.Snapshot":        "SubscriptionUsageSnapshot",
 	"yishan/apps/cli/internal/subscriptionusage.Window":          "SubscriptionUsageWindow",

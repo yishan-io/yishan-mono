@@ -18,6 +18,9 @@ const (
 	// TopicSandboxDomainsBlocked carries a sandbox.DomainsBlocked: an agent was
 	// refused a domain.
 	TopicSandboxDomainsBlocked = "sandbox.domains.blocked"
+	// TopicSandboxWritesBlocked carries a sandbox.WritesBlocked: an agent was
+	// refused writes.
+	TopicSandboxWritesBlocked = "sandbox.writes.blocked"
 	// TopicBrowserAgentRequest is sent only to the browser host connection
 	// (browser.attachHost), not through the bus.
 	TopicBrowserAgentRequest         = "browser.agent.request"

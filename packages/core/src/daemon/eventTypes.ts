@@ -186,6 +186,9 @@ export type DaemonEvents = {
   /** The network limits refused a domain to an agent chat or run. */
   "sandbox.domains.blocked": { sessionId: string };
 
+  /** The write limits refused an agent chat or run a write. */
+  "sandbox.writes.blocked": { sessionId: string };
+
   /** A subscription's usage snapshot changed: new windows, or the outcome of a check. */
   "subscriptionUsage.snapshot.changed": SubscriptionUsageSnapshot;
 

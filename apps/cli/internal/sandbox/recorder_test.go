@@ -64,13 +64,23 @@ func (m *memoryStore) Add(_ context.Context, writes []Write) error {
 	return nil
 }
 
-func (m *memoryStore) List(context.Context, string) ([]Write, error) { return m.writes, nil }
+func (m *memoryStore) List(_ context.Context, params ListWritesParams) ([]Write, error) {
+	var writes []Write
+	for _, write := range m.writes {
+		if params.SessionID == "" || write.SessionID == params.SessionID {
+			writes = append(writes, write)
+		}
+	}
+	return writes, nil
+}
 
 func (m *memoryStore) Clear(context.Context, string) error { m.writes = nil; return nil }
 
+func (*memoryStore) Dismiss(context.Context, string, string) error { return nil }
+
 func TestRecorder_GroupsEventsPerOwnerFolderAndProgram(t *testing.T) {
 	store := &memoryStore{}
-	r := newRecorder(store)
+	r := newRecorder(store, nil)
 	r.tags[testTag] = tracked{
 		owner:    Owner{Kind: OwnerRun, SessionID: "s", ProjectID: "p", Title: "Nightly"},
 		fileName: "2.1.346", programName: "claude",
@@ -94,6 +104,25 @@ func TestRecorder_GroupsEventsPerOwnerFolderAndProgram(t *testing.T) {
 		if write.Program == "claude" && (write.Count != 3 || write.Path != "/x/b") {
 			t.Errorf("got %+v, want 3 writes, the last to /x/b", write)
 		}
+	}
+}
+
+func TestRecorder_TellsOncePerSessionWithBlockedWrites(t *testing.T) {
+	var told []string
+	r := newRecorder(&memoryStore{}, func(event WritesBlocked) { told = append(told, event.SessionID) })
+	r.tags[testTag] = tracked{owner: Owner{Kind: OwnerChat, SessionID: "s"}}
+	for _, message := range []string{
+		"Sandbox: sh(2) deny(1) file-write-create /x/a\n" + testTag,
+		"Sandbox: sh(2) deny(1) file-write-create /y/a\n" + testTag,
+	} {
+		r.handle(logLine(t, message))
+	}
+	r.flush(t.Context())
+	r.tags[testTag] = tracked{owner: Owner{Kind: OwnerChat, SessionID: "recorded"}}
+	r.handle(logLine(t, "Sandbox: sh(2) allow file-write-create /x/a\n"+testTag))
+	r.flush(t.Context())
+	if len(told) != 1 || told[0] != "s" {
+		t.Fatalf("told %v, want only the session with blocked writes, once", told)
 	}
 }
 

@@ -30,7 +30,7 @@ func NewWrites(database *sql.DB) *Writes {
 }
 
 // Add merges writes into the ones of the same chat or run, folder and
-// program, then drops the old ones.
+// program, then drops the old ones. A dismissed write stays dismissed.
 func (store *Writes) Add(ctx context.Context, writes []sandbox.Write) error {
 	tx, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
@@ -59,12 +59,14 @@ func (store *Writes) Add(ctx context.Context, writes []sandbox.Write) error {
 	return nil
 }
 
-// List returns the writes of a project, or all without one, latest first.
-func (store *Writes) List(ctx context.Context, projectID string) ([]sandbox.Write, error) {
-	rows, err := store.database.QueryContext(ctx, `SELECT session_id, folder, program, blocked, owner_kind,
-		workspace_id, project_id, title, path, count, last_at FROM sandbox_writes
-		WHERE (? = '' OR project_id = ?) AND last_at >= ? ORDER BY last_at DESC, folder, program LIMIT ?`,
-		projectID, projectID, time.Now().Add(-maxAge).UnixMilli(), maxListed)
+// List returns the writes of a project, of a session or all, latest first.
+func (store *Writes) List(ctx context.Context, params sandbox.ListWritesParams) ([]sandbox.Write, error) {
+	rows, err := store.database.QueryContext(ctx, `SELECT session_id, folder, program, blocked, dismissed,
+		owner_kind, workspace_id, project_id, title, path, count, last_at FROM sandbox_writes
+		WHERE (? = '' OR project_id = ?) AND (? = '' OR session_id = ?) AND last_at >= ?
+		ORDER BY last_at DESC, folder, program LIMIT ?`,
+		params.ProjectID, params.ProjectID, params.SessionID, params.SessionID,
+		time.Now().Add(-maxAge).UnixMilli(), maxListed)
 	if err != nil {
 		return nil, fmt.Errorf("list sandbox writes: %w", err)
 	}
@@ -73,8 +75,9 @@ func (store *Writes) List(ctx context.Context, projectID string) ([]sandbox.Writ
 	for rows.Next() {
 		var write sandbox.Write
 		var lastAt int64
-		if err := rows.Scan(&write.SessionID, &write.Folder, &write.Program, &write.Blocked, &write.OwnerKind,
-			&write.WorkspaceID, &write.ProjectID, &write.Title, &write.Path, &write.Count, &lastAt); err != nil {
+		if err := rows.Scan(&write.SessionID, &write.Folder, &write.Program, &write.Blocked, &write.Dismissed,
+			&write.OwnerKind, &write.WorkspaceID, &write.ProjectID, &write.Title, &write.Path, &write.Count,
+			&lastAt); err != nil {
 			return nil, fmt.Errorf("scan sandbox write: %w", err)
 		}
 		write.LastAt = time.UnixMilli(lastAt).UTC()
@@ -91,6 +94,16 @@ func (store *Writes) Clear(ctx context.Context, projectID string) error {
 	if _, err := store.database.ExecContext(ctx,
 		`DELETE FROM sandbox_writes WHERE ? = '' OR project_id = ?`, projectID, projectID); err != nil {
 		return fmt.Errorf("clear sandbox writes: %w", err)
+	}
+	return nil
+}
+
+// Dismiss marks the blocked writes of a session into folder as seen.
+func (store *Writes) Dismiss(ctx context.Context, sessionID, folder string) error {
+	if _, err := store.database.ExecContext(ctx,
+		`UPDATE sandbox_writes SET dismissed = 1 WHERE session_id = ? AND folder = ? AND blocked = 1`,
+		sessionID, folder); err != nil {
+		return fmt.Errorf("dismiss sandbox write: %w", err)
 	}
 	return nil
 }
