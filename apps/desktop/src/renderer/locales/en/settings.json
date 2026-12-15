@@ -760,9 +760,9 @@
         "edit": "Edit",
         "unknown": "Unknown project"
       },
-      "log": {
-        "title": "Log",
-        "description": "What agents wrote or connected to outside the limits, in chats and automations, by project. Kept for 30 days."
+      "outside": {
+        "title": "Outside the limits",
+        "description": "What agents wrote or connected to outside the limits in chats and automations, by project. Allow a folder or domain here for its project. Kept for 30 days."
       },
       "project": {
         "description": "Each choice says whether it follows the project default or is changed for this project. Changes are saved at once.",
@@ -808,7 +808,7 @@
         "empty": "No extra folders."
       },
       "writes": {
-        "title": "Blocked and recorded writes",
+        "title": "Writes",
         "description": "macOS does not report every write, so the list can miss some, mostly blocked ones. Blocking itself does not depend on the list.",
         "empty": "No writes outside the allowed folders.",
         "clear": "Clear",
@@ -850,7 +850,7 @@
         "empty": "No domains."
       },
       "reached": {
-        "title": "Blocked and reached domains",
+        "title": "Domains",
         "description": "One entry per chat or run and domain.",
         "empty": "No domains yet.",
         "reached": "Reached",

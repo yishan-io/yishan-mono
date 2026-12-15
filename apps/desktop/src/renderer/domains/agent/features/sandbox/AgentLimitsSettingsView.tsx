@@ -55,8 +55,8 @@ export function AgentLimitsSettingsView() {
       <ProjectOverrides settings={settings} onEdit={editProject} onSetUp={() => setIsSettingUp(true)} />
       <Stack spacing={2}>
         <SettingsSectionHeader
-          title={t("settings.agentLimits.log.title")}
-          description={t("settings.agentLimits.log.description")}
+          title={t("settings.agentLimits.outside.title")}
+          description={t("settings.agentLimits.outside.description")}
         />
         <SandboxWriteList projectId={null} />
         <SandboxDomainList projectId={null} />
