@@ -213,6 +213,22 @@ func validateAsk(req AskParams) error {
 		return invalidParams("question is required without a quote")
 	case len(req.Question) > maxTextBytes, req.Quote != nil && len(req.Quote.Text) > maxTextBytes:
 		return invalidParams(fmt.Sprintf("a question and a quote take at most %d bytes each", maxTextBytes))
+	case req.Quote != nil && req.Quote.File != nil:
+		return validateQuoteFile(*req.Quote.File)
+	}
+	return nil
+}
+
+func validateQuoteFile(file QuoteFile) error {
+	switch {
+	case strings.TrimSpace(file.Path) == "":
+		return invalidParams("the quoted file has no path")
+	case len(file.Path) > maxTextBytes:
+		return invalidParams(fmt.Sprintf("the quoted file's path takes at most %d bytes", maxTextBytes))
+	case file.Side != SideOld && file.Side != SideNew:
+		return invalidParams(`the quoted lines' side is "old" or "new"`)
+	case file.StartLine < 1 || file.EndLine < file.StartLine:
+		return invalidParams("the quoted lines run from line 1 or later, the first before the last")
 	}
 	return nil
 }

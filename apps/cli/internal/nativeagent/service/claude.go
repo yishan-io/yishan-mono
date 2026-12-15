@@ -24,6 +24,8 @@ type ClaudeLaunch struct {
 	PaneID        string
 	// UI asks the user to approve Claude's tool calls and answer its questions.
 	UI ui.Port
+	// ReadOnly offers Claude only tools that read and search.
+	ReadOnly bool
 }
 
 // ClaudeLauncher opens a Claude Code session: it finds the claude binary and
@@ -57,7 +59,7 @@ func (s *Service) startClaude(
 	port := newUIPort(events)
 	claude, err := s.deps.Claude(ctx, ClaudeLaunch{
 		SessionID: req.SessionID, CWD: req.CWD, WorkspaceID: ws.ID, WorkspacePath: ws.Path, ProjectID: ws.ProjectID,
-		TabID: req.TabID, PaneID: req.PaneID, UI: port,
+		TabID: req.TabID, PaneID: req.PaneID, UI: port, ReadOnly: req.ReadOnly,
 	})
 	if err != nil {
 		events.close()
@@ -66,7 +68,7 @@ func (s *Service) startClaude(
 	unsubscribe := claude.Subscribe(func(event conversation.Event) { events.append(toWireEvent(event)) })
 	open := &openSession{
 		claude: claude, tabID: req.TabID, paneID: req.PaneID, workspaceID: req.WorkspaceID, cwd: req.CWD,
-		events: events, ui: port, unsubscribe: unsubscribe,
+		events: events, ui: port, unsubscribe: unsubscribe, readOnly: req.ReadOnly,
 	}
 	if !s.trackUnlessClosing(req.SessionID, open) {
 		claude.Stop()

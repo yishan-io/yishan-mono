@@ -53,7 +53,7 @@ function revealChat(chat: AgentSession, onScreen: boolean): string {
 }
 
 /** Whether a session is a full chat that still runs. */
-function isLiveChat(session: AgentSession): boolean {
+export function isLiveChat(session: AgentSession): boolean {
   return session.view === "full" && session.status === "live";
 }
 

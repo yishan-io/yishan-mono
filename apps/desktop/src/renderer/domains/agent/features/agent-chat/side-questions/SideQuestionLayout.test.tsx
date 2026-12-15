@@ -124,7 +124,7 @@ describe("SideQuestionLayout", () => {
   it("asks about text selected in one message; an empty question is allowed", async () => {
     renderChat();
     select(screen.getByText("The cache is warm."));
-    fireEvent.click(screen.getByRole("button", { name: "agentChat.sideQuestions.ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.ask" }));
 
     const field = within(panel()).getByRole("textbox", { name: "agentChat.sideQuestions.askAboutQuote" });
     fireEvent.keyDown(field, { key: "Enter" });
@@ -145,7 +145,7 @@ describe("SideQuestionLayout", () => {
     renderChat();
     select(screen.getByText("The cache is warm."), screen.getByText("Another message."));
 
-    expect(screen.queryByRole("button", { name: "agentChat.sideQuestions.ask" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "common.actions.ask" })).toBeNull();
   });
 
   it("keeps the typed question when it could not be asked", async () => {

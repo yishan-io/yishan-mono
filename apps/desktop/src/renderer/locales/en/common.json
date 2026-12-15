@@ -11,7 +11,8 @@
       "retry": "Retry",
       "deleting": "Deleting...",
       "creating": "Creating...",
-      "more": "More actions"
+      "more": "More actions",
+      "ask": "Ask"
     },
     "modelPicker": {
       "default": "Default",

@@ -1,4 +1,4 @@
-import type { SideQuestion, SideQuestionExchange } from "@yishan-io/core/daemon/generated";
+import type { SideQuestion, SideQuestionExchange, SideQuestionQuote } from "@yishan-io/core/daemon/generated";
 import { agentChatStore } from "../../../state/agentChatStore";
 
 /** Whether the chat's agent answers side questions; false until the chat has told what it supports. */
@@ -34,4 +34,11 @@ export function toComposerText(item: SideQuestion, exchange: SideQuestionExchang
     .map((line) => `> ${line}`.trimEnd())
     .join("\n");
   return `${quoted}\n\n${exchange.answer.trim()}`;
+}
+
+/** Where the lines of a quote from a diff are, as "path:12-14"; null for a quote of the chat. */
+export function quotedLines({ file }: SideQuestionQuote): string | null {
+  if (!file) return null;
+  const lines = file.startLine === file.endLine ? `${file.startLine}` : `${file.startLine}-${file.endLine}`;
+  return `${file.path}:${lines}`;
 }

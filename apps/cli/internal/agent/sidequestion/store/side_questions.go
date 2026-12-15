@@ -15,7 +15,8 @@ type SideQuestions struct{ database *sql.DB }
 // NewSideQuestions creates the store over a migrated database.
 func NewSideQuestions(database *sql.DB) *SideQuestions { return &SideQuestions{database: database} }
 
-const selectItems = `SELECT q.id, q.session_id, q.quote_text, q.quote_message_id, q.created_at,
+const selectItems = `SELECT q.id, q.session_id, q.quote_text, q.quote_message_id, q.quote_file_path,
+	q.quote_file_side, q.quote_start_line, q.quote_end_line, q.created_at,
 	e.id, e.question, e.answer, e.state, e.failure, e.error_message, e.asked_at, e.finished_at
 	FROM side_questions q JOIN side_question_exchanges e ON e.side_question_id = q.id `
 
@@ -47,15 +48,14 @@ func (store *SideQuestions) query(ctx context.Context, query, argument string) (
 	for rows.Next() {
 		var item sidequestion.Item
 		var exchange sidequestion.Exchange
-		var quoteText, quoteMessageID sql.NullString
-		if err := rows.Scan(&item.ID, &item.SessionID, &quoteText, &quoteMessageID, &item.CreatedAt,
+		var quote quoteColumns
+		if err := rows.Scan(&item.ID, &item.SessionID, &quote.text, &quote.messageID, &quote.filePath,
+			&quote.fileSide, &quote.startLine, &quote.endLine, &item.CreatedAt,
 			&exchange.ID, &exchange.Question, &exchange.Answer, &exchange.State, &exchange.Failure,
 			&exchange.ErrorMessage, &exchange.AskedAt, &exchange.FinishedAt); err != nil {
 			return nil, fmt.Errorf("scan side question: %w", err)
 		}
-		if quoteText.Valid {
-			item.Quote = &sidequestion.Quote{Text: quoteText.String, MessageID: quoteMessageID.String}
-		}
+		item.Quote = quote.toQuote()
 		if len(items) == 0 || items[len(items)-1].ID != item.ID {
 			items = append(items, item)
 		}
@@ -75,14 +75,12 @@ func (store *SideQuestions) Create(ctx context.Context, item sidequestion.Item, 
 		return fmt.Errorf("begin side question: %w", err)
 	}
 	defer tx.Rollback()
-	var quoteText, quoteMessageID sql.NullString
-	if item.Quote != nil {
-		quoteText = sql.NullString{String: item.Quote.Text, Valid: true}
-		quoteMessageID = sql.NullString{String: item.Quote.MessageID, Valid: item.Quote.MessageID != ""}
-	}
+	quote := toQuoteColumns(item.Quote)
 	if _, err := tx.ExecContext(ctx, `INSERT INTO side_questions (id, session_id, workspace_id, quote_text,
-		quote_message_id, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		item.ID, item.SessionID, workspaceID, quoteText, quoteMessageID, item.CreatedAt); err != nil {
+		quote_message_id, quote_file_path, quote_file_side, quote_start_line, quote_end_line, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		item.ID, item.SessionID, workspaceID, quote.text, quote.messageID, quote.filePath, quote.fileSide,
+		quote.startLine, quote.endLine, item.CreatedAt); err != nil {
 		return fmt.Errorf("insert side question: %w", err)
 	}
 	for _, exchange := range item.Exchanges {

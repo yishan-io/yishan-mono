@@ -53,6 +53,9 @@ type Options struct {
 	UI ui.Port
 	// TurnEnded is told after each turn the process ends; it must not block.
 	TurnEnded func(*Session)
+	// ReadOnly offers Claude only tools that read and search, and denies
+	// every call that asks for approval.
+	ReadOnly bool
 }
 
 // State is a session's current state.

@@ -50,11 +50,33 @@ const (
 	FailureError Failure = "error"
 )
 
-// Quote is the text of the chat a side question is about.
+// Quote is the text a side question is about: a part of the chat, or lines
+// of a diff when File is set.
 type Quote struct {
 	Text string `json:"text"`
 	// MessageID is the message the text was selected in.
 	MessageID string `json:"messageId,omitempty"`
+	// File names the lines of a diff the text holds.
+	File *QuoteFile `json:"file,omitempty"`
+}
+
+// Side is the version of a file that a diff's line numbers count in.
+type Side string
+
+const (
+	// SideOld counts in the file before the change: removed lines.
+	SideOld Side = "old"
+	// SideNew counts in the file after the change: added and kept lines.
+	SideNew Side = "new"
+)
+
+// QuoteFile is where the quoted lines of a diff are: a path relative to the
+// workspace, and the first and last line, counted from 1 on Side.
+type QuoteFile struct {
+	Path      string `json:"path"`
+	Side      Side   `json:"side"`
+	StartLine int    `json:"startLine"`
+	EndLine   int    `json:"endLine"`
 }
 
 // Exchange is one question and its answer.

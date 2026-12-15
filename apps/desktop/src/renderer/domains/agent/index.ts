@@ -8,6 +8,7 @@ export {
 export { formatAgentSessionTitle } from "@yishan-io/core/agentChat";
 export { agentChatStore } from "./state/agentChatStore";
 export { attachToAgentChat } from "./attachToAgentChat";
+export { diffQuestions } from "./features/diff-questions/diffQuestions";
 export { handOffToAgent } from "./handOffToAgent";
 export { openClaudeChatInTerminal, openClaudeCode } from "./openClaudeCode";
 export { claudePreference } from "./queries/claudePreference";

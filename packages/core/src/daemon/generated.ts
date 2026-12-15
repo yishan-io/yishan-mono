@@ -112,6 +112,7 @@ export type AgentSessionActive = {
   name?: string;
   status: string;
   scheduled?: boolean;
+  readOnly?: boolean;
 };
 
 export type AgentSessionAttachParams = {
@@ -393,6 +394,7 @@ export type AgentSessionStartParams = {
   model?: ModelRef;
   thinkingLevel?: string;
   agent?: string;
+  readOnly?: boolean;
 };
 
 export type AgentSessionStartSubagentParams = {
@@ -1667,6 +1669,13 @@ export type PullRequestReview = {
   submittedAt?: string;
 };
 
+export type QuoteFile = {
+  path: string;
+  side: string;
+  startLine: number;
+  endLine: number;
+};
+
 export type RecentSession = {
   agentKind: string;
   sessionId: string;
@@ -1843,6 +1852,7 @@ export type SessionSnapshot = {
   unsupported?: string[];
   commands?: SessionCommand[];
   subagents?: SessionSubagent[];
+  readOnly?: boolean;
 };
 
 export type SessionStats = {
@@ -1928,6 +1938,7 @@ export type SideQuestionListResult = {
 export type SideQuestionQuote = {
   text: string;
   messageId?: string;
+  file?: QuoteFile;
 };
 
 export type SideQuestionRefParams = {

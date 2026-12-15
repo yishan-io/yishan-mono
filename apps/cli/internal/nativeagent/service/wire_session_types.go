@@ -114,6 +114,8 @@ type SessionSnapshot struct {
 	// Subagents are the subagents a Claude Code session offers, run by
 	// "@agent-<name>" in a prompt.
 	Subagents []SessionSubagent `json:"subagents,omitempty"`
+	// ReadOnly says the session was started to read only.
+	ReadOnly bool `json:"readOnly,omitempty"`
 }
 
 // SessionCommand is a slash command a session's agent offers.
@@ -174,6 +176,9 @@ type AgentSessionStartParams struct {
 	// Agent is "ys" (default) or "claude". A Claude session id is Claude
 	// Code's own: a known one resumes.
 	Agent string `json:"agent,omitempty"`
+	// ReadOnly gives the agent only tools that read and search: it can change
+	// no file. A client starts the session with it again after a restart.
+	ReadOnly bool `json:"readOnly,omitempty"`
 }
 
 type AgentSessionAttachParams struct {
@@ -326,6 +331,8 @@ type AgentSessionActive struct {
 	// Scheduled marks a scheduled job run's session: it is shown from the
 	// run, never restored as a chat.
 	Scheduled bool `json:"scheduled,omitempty"`
+	// ReadOnly says the session was started to read only.
+	ReadOnly bool `json:"readOnly,omitempty"`
 }
 
 // ActiveSessionStatus is where an open session's run is.

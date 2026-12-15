@@ -73,6 +73,18 @@ func TestSideQuestions_ListsAChatsItemsNewestFirstWithTheirExchangesInOrder(t *t
 	}
 }
 
+func TestSideQuestions_KeepsTheFileOfADiffQuote(t *testing.T) {
+	store := openStore(t)
+	quoted := item("q1", "s1", 1, sidequestion.Exchange{ID: "e1", State: sidequestion.StateRunning})
+	quoted.Quote = &sidequestion.Quote{Text: "-old line", File: &sidequestion.QuoteFile{
+		Path: "src/a.go", Side: sidequestion.SideOld, StartLine: 4, EndLine: 4,
+	}}
+	create(t, store, "w1", quoted)
+	if got := list(t, store, "s1"); !reflect.DeepEqual(got, []sidequestion.Item{quoted}) {
+		t.Fatalf("items:\n got %+v\nwant %+v", got, quoted)
+	}
+}
+
 func TestSideQuestions_DeleteTakesTheExchanges(t *testing.T) {
 	store := openStore(t)
 	exchange := sidequestion.Exchange{ID: "e1", State: sidequestion.StateRunning}

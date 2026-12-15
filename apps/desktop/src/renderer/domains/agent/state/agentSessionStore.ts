@@ -35,6 +35,10 @@ export type AgentSession = {
   userRenamed?: boolean;
   /** Select the tab when it appears (a chat the user just opened, or one started elsewhere). */
   shouldSelect?: boolean;
+  /** The chat's agent has only tools that read and search: it changes no file. Set when it opens. */
+  readOnly?: boolean;
+  /** Sent as the chat's first prompt once its session has started; cleared when sent. */
+  initialPrompt?: string;
 };
 
 export const DEFAULT_AGENT_CHAT_TITLE = "Agent Chat";
@@ -49,6 +53,10 @@ export type OpenAgentSessionInput = {
   parentSessionId?: string;
   /** The agent of a new chat; omitted for the Yishan agent. */
   agent?: AgentSessionAgent;
+  /** A new chat that may only read. */
+  readOnly?: boolean;
+  /** A new chat's first prompt, sent once its session has started. */
+  initialPrompt?: string;
 };
 
 export type AgentSessionState = {
@@ -88,6 +96,8 @@ export const agentSessionStore = create<AgentSessionState>()(
           cwd: input.cwd,
           title: input.title?.trim() || DEFAULT_AGENT_CHAT_TITLE,
           ...(input.agent === "claude" ? { agent: "claude" as const } : {}),
+          ...(input.readOnly ? { readOnly: true } : {}),
+          ...(input.initialPrompt ? { initialPrompt: input.initialPrompt } : {}),
           view: input.view ?? "full",
           parentSessionId: input.parentSessionId,
           status: "live",

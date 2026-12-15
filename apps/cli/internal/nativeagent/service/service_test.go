@@ -5,10 +5,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"yishan/apps/cli/internal/nativeagent"
+	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/nativeagent/ui"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -111,6 +113,32 @@ func TestStartReturnsASnapshotAndTracksTheSession(t *testing.T) {
 	}
 	state, err := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "s1"})
 	if err != nil || state.SessionID != "s1" {
+		t.Fatalf("state = %+v, %v", state, err)
+	}
+}
+
+func TestStartReadOnlyGivesOnlyReadingToolsAndSaysSo(t *testing.T) {
+	f := newFixture(t)
+	snapshot, err := f.service.Start(t.Context(), nil, AgentSessionStartParams{
+		Protocol: AgentSessionProtocol, SessionID: "s1", TabID: "tab-s1", WorkspaceID: "w1", CWD: f.cwd,
+		ReadOnly: true,
+	})
+	if err != nil || !snapshot.ReadOnly {
+		t.Fatalf("snapshot = %+v, %v", snapshot, err)
+	}
+	open, err := f.service.lookup("s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools := open.session.Scope().Tools
+	if !slices.Equal(tools, session.ReadOnlyTools()) || slices.Contains(tools, "bash") {
+		t.Fatalf("tools = %v", tools)
+	}
+	active, err := f.service.ListActive(t.Context())
+	if err != nil || len(active.Sessions) != 1 || !active.Sessions[0].ReadOnly {
+		t.Fatalf("active = %+v, %v", active, err)
+	}
+	if state, err := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "s1"}); err != nil || !state.ReadOnly {
 		t.Fatalf("state = %+v, %v", state, err)
 	}
 }

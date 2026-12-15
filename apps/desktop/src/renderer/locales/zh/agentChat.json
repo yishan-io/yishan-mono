@@ -39,7 +39,6 @@
     },
     "sideQuestions": {
       "title": "顺带提问",
-      "ask": "提问",
       "command": "顺带问一个问题，主对话不会看到",
       "new": "新的顺带提问",
       "open_one": "{{count}} 个顺带提问",
@@ -382,6 +381,22 @@
         "plan": "Claude 只探索并提出计划，不做任何修改",
         "auto": "分类器自动批准安全操作，有风险的仍会询问"
       }
+    },
+    "diffQuestions": {
+      "title": "关于这个 diff 的提问",
+      "askedChat": "提问的对话",
+      "notAReview": "它解释自己做的改动，不是独立的代码审查。",
+      "ysChat": "{{title}} · Yishan",
+      "claudeChat": "{{title}} · Claude Code",
+      "askPlaceholder": "问它为什么这样改，或直接按 Enter 让它解释…",
+      "deeperPlaceholder": "问它怎么工作，按 Enter 深入查看…",
+      "cannotAsk": "这个对话不能回答顺带提问。“深入查看”会打开一个读代码的新对话。",
+      "noChat": "这个工作区没有可以提问的对话。“深入查看”会打开一个读代码的新对话。",
+      "lookDeeper": "深入查看",
+      "empty": "在 diff 里选中几行，就可以在这里提问。"
+    },
+    "readOnly": {
+      "notice": "这个对话只能阅读和搜索，不会改动文件。"
     }
   }
 }

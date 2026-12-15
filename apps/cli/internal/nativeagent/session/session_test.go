@@ -88,6 +88,8 @@ func TestOpenToolsAllowlistRegistersOnlyTheListedTools(t *testing.T) {
 		// grep and ls are built-ins that are off by default: listing turns them on.
 		{"allowlist", []string{"read", "grep", "ls", "ext_a"}, []string{"read", "grep", "ls", "ext_a"}},
 		{"empty allowlist", []string{}, []string{}},
+		// Names the session lacks, such as codegraph or memory tools, are left out.
+		{"read only", ReadOnlyTools(), []string{"read", "grep", "find", "ls"}},
 	}
 	for i, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -14,7 +14,9 @@ import { ComposerPane } from "./ComposerPane";
 import { ContentLayout } from "./ContentLayout";
 import { EndedNotice } from "./EndedNotice";
 import { QuestionSetPrompt } from "./QuestionSetPrompt";
+import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { MemoizedTranscriptPane } from "./TranscriptPane";
+import { useInitialPrompt } from "./useInitialPrompt";
 import { useMarkViewed } from "./useMarkViewed";
 import { useSessionLifecycle } from "./useSessionLifecycle";
 
@@ -78,6 +80,7 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
 
   useSessionLifecycle(tabId);
   useMarkViewed(tabId, isActive);
+  useInitialPrompt(tabId);
 
   useEffect(() => {
     setAgentChatStreamTabVisible(tabId, isActive);
@@ -209,6 +212,7 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
           </Box>
         ) : null}
         <ChatBlockedEntries sessionId={tabId} />
+        <ReadOnlyNotice sessionId={tabId} />
         {isEnded ? (
           <EndedNotice sessionId={tabId} />
         ) : !isReadOnly ? (

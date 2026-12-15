@@ -24,7 +24,7 @@ export function NewQuestion({ sessionId, quote }: Props) {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
-      {quote ? <QuoteBlock text={quote.text} /> : null}
+      {quote ? <QuoteBlock quote={quote} /> : null}
       <QuestionField
         autoFocus
         allowEmpty={quote !== null}

@@ -74,7 +74,7 @@ export function SideQuestionItem({ item, isExpanded, cwd }: Props) {
       </Box>
       {isExpanded ? (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 1, pl: 2.25 }}>
-          {item.quote ? <QuoteBlock text={item.quote.text} /> : null}
+          {item.quote ? <QuoteBlock quote={item.quote} /> : null}
           {item.exchanges.map((exchange, index) => (
             <ExchangeView
               key={exchange.id}
