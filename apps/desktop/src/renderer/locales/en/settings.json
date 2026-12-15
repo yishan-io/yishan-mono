@@ -748,25 +748,26 @@
       "keywords": "sandbox write folder network domain proxy protect block record project default override Claude Code Yishan agent",
       "unsupported": "Agent limits need macOS.",
       "default": {
-        "title": "All projects",
-        "description": "The default. Every project follows it unless it is set up below."
+        "title": "Project Default",
+        "description": "What every project uses, unless it is set up under Projects. Changes are saved at once."
       },
       "projects": {
         "title": "Projects",
-        "description": "Projects that differ from the default. What a project does not change follows the default, and the default's folders and domains are allowed in it too.",
-        "empty": "All projects follow the default.",
+        "description": "Projects that differ from the project default. What a project does not change follows the default, and the default's folders and domains are allowed in it too.",
+        "empty": "All projects use the project default.",
         "setUp": "Set up a project",
-        "submit": "Set up",
         "field": "Project",
-        "help": "The project's limits open below. Until you change something there, it follows the default.",
         "edit": "Edit",
-        "shown": "Shown below",
         "unknown": "Unknown project"
       },
+      "log": {
+        "title": "Log",
+        "description": "What agents wrote or connected to outside the limits, in chats and automations, by project. Kept for 30 days."
+      },
       "project": {
-        "description": "Each choice says whether it follows the default or is changed for this project.",
+        "description": "Each choice says whether it follows the project default or is changed for this project. Changes are saved at once.",
         "reset": "Reset to default",
-        "close": "Close"
+        "done": "Done"
       },
       "summary": {
         "write": "Writes: {{mode}}",
@@ -808,8 +809,8 @@
         "empty": "No extra folders."
       },
       "writes": {
-        "title": "Writes outside",
-        "description": "Kept for 30 days. macOS does not report every write, so the list can miss some, mostly blocked ones. Blocking itself does not depend on the list.",
+        "title": "Blocked and recorded writes",
+        "description": "macOS does not report every write, so the list can miss some, mostly blocked ones. Blocking itself does not depend on the list.",
         "empty": "No writes outside the allowed folders.",
         "clear": "Clear",
         "blocked": "Blocked",
@@ -850,8 +851,8 @@
         "empty": "No domains."
       },
       "reached": {
-        "title": "Reached and blocked domains",
-        "description": "Listed per chat or run, and kept for 30 days.",
+        "title": "Blocked and reached domains",
+        "description": "One entry per chat or run and domain.",
         "empty": "No domains yet.",
         "reached": "Reached",
         "allow": "Allow domain",

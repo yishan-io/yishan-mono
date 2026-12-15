@@ -1,17 +1,25 @@
-import { useWorkspaces } from "@renderer/domains/workspace";
+import { useVisibleProjects, useWorkspaces } from "@renderer/domains/workspace";
 import type { SandboxDomain } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 
-/** Names the chat that did something by its workspace, and a run by its automation. */
+/**
+ * Names who did something: the project, then the chat by its workspace or the run by its automation, such as
+ * "Core · Chat in Login fix".
+ */
 export function useOwnerName({
   ownerKind,
   title,
   workspaceId,
-}: Pick<SandboxDomain, "ownerKind" | "title" | "workspaceId">): string {
+  projectId,
+}: Pick<SandboxDomain, "ownerKind" | "title" | "workspaceId" | "projectId">): string {
   const { t } = useTranslation();
   const workspace = useWorkspaces().find(({ id }) => id === workspaceId);
-  if (ownerKind === "run") return t("settings.sandbox.writes.run", { name: title });
-  return workspace
-    ? t("settings.sandbox.writes.chat", { workspace: workspace.name })
-    : t("settings.sandbox.writes.closedChat");
+  const project = useVisibleProjects().find(({ id }) => id === projectId);
+  const owner =
+    ownerKind === "run"
+      ? t("settings.sandbox.writes.run", { name: title })
+      : workspace
+        ? t("settings.sandbox.writes.chat", { workspace: workspace.name })
+        : t("settings.sandbox.writes.closedChat");
+  return project ? `${project.name} · ${owner}` : owner;
 }

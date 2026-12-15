@@ -5,13 +5,13 @@ import { useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { sandboxPreference } from "../../queries/sandboxPreference";
 import { sandboxQueries } from "../../queries/sandboxQueries";
-import { DefaultLimits } from "./DefaultLimits";
-import { ProjectLimitsDetail } from "./ProjectLimitsDetail";
+import { DefaultLimitsCard, DefaultLimitsDialog } from "./DefaultLimits";
+import { ProjectLimitsDialog } from "./ProjectLimitsDialog";
 import { ProjectOverrides } from "./ProjectOverrides";
 import { SandboxDomainList } from "./SandboxDomainList";
 import { SandboxWriteList } from "./SandboxWriteList";
@@ -26,15 +26,11 @@ export function AgentLimitsSettingsView() {
   const projectId = searchParams.get(AGENT_LIMITS_PROJECT_PARAM) || null;
   const settings = usePreference(sandboxPreference);
   const status = useQuery(sandboxQueries.status(useQueryScope()), rendererQueryClient).data;
-  const detailRef = useRef<HTMLDivElement>(null);
+  const [isSettingUp, setIsSettingUp] = useState(false);
+  const [isEditingDefault, setIsEditingDefault] = useState(false);
 
-  // A link from a chat or a project opens on that project, below the default. Not smooth: the lists below reload for
-  // the project, and the page's height change would stop a smooth scroll short.
-  useEffect(() => {
-    if (projectId) detailRef.current?.scrollIntoView?.({ block: "start" });
-  }, [projectId]);
-
-  const selectProject = (next: string | null) =>
+  // The project being edited is in the link, so a chat or a project's settings can open its dialog.
+  const editProject = (next: string | null) =>
     setSearchParams(
       (current) => {
         const params = new URLSearchParams(current);
@@ -55,20 +51,34 @@ export function AgentLimitsSettingsView() {
         />
         {status.supported ? null : <Alert severity="info">{t("settings.agentLimits.unsupported")}</Alert>}
       </Stack>
-      <DefaultLimits settings={settings} supported={status.supported} />
-      <ProjectOverrides settings={settings} selectedId={projectId} onSelect={selectProject} />
-      {projectId ? (
-        <div ref={detailRef}>
-          <ProjectLimitsDetail
-            projectId={projectId}
-            settings={settings}
-            supported={status.supported}
-            onClose={() => selectProject(null)}
-          />
-        </div>
+      <DefaultLimitsCard settings={settings} onEdit={() => setIsEditingDefault(true)} />
+      <ProjectOverrides settings={settings} onEdit={editProject} onSetUp={() => setIsSettingUp(true)} />
+      <Stack spacing={2}>
+        <SettingsSectionHeader
+          title={t("settings.agentLimits.log.title")}
+          description={t("settings.agentLimits.log.description")}
+        />
+        <SandboxWriteList projectId={null} />
+        <SandboxDomainList projectId={null} />
+      </Stack>
+      {isEditingDefault ? (
+        <DefaultLimitsDialog
+          settings={settings}
+          supported={status.supported}
+          onClose={() => setIsEditingDefault(false)}
+        />
       ) : null}
-      <SandboxWriteList projectId={projectId} />
-      <SandboxDomainList projectId={projectId} />
+      {projectId || isSettingUp ? (
+        <ProjectLimitsDialog
+          projectId={projectId}
+          settings={settings}
+          supported={status.supported}
+          onClose={() => {
+            setIsSettingUp(false);
+            editProject(null);
+          }}
+        />
+      ) : null}
     </Stack>
   );
 }

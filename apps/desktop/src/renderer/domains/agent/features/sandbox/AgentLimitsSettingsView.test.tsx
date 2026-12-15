@@ -94,7 +94,15 @@ function renderPage(search = "?tab=agentLimits") {
 }
 
 const defaults = () => within(screen.getByTestId("agent-limits-default"));
+
+/** Opens the project default's dialog from its card. */
+async function openDefault() {
+  fireEvent.click(within(await screen.findByTestId("agent-limits-default-card")).getByRole("button"));
+  await screen.findByTestId("agent-limits-default");
+}
+
 const project = () => within(screen.getByTestId("agent-limits-project"));
+const dialog = () => within(screen.getByRole("dialog"));
 
 async function pickMode(scope: ReturnType<typeof within>, label: string, option: string) {
   fireEvent.mouseDown(scope.getByRole("combobox", { name: label }));
@@ -107,14 +115,12 @@ async function pickMode(scope: ReturnType<typeof within>, label: string, option:
  */
 async function setUpProject() {
   fireEvent.click(await screen.findByRole("button", { name: `${K}.projects.setUp` }));
-  const dialog = within(await screen.findByRole("dialog"));
-  const submit = dialog.getByRole<HTMLButtonElement>("button", { name: `${K}.projects.submit` });
-  expect(submit.disabled).toBe(true);
-  const field = dialog.getByRole("combobox", { name: `${K}.projects.field` });
+  await screen.findByRole("dialog");
+  expect(screen.queryByTestId("agent-limits-project")).toBeNull();
+  const field = dialog().getByRole("combobox", { name: `${K}.projects.field` });
   fireEvent.change(field, { target: { value: "Project" } });
   fireEvent.keyDown(field, { key: "ArrowDown" });
   fireEvent.keyDown(field, { key: "Enter" });
-  fireEvent.click(submit);
 }
 
 describe("AgentLimitsSettingsView", () => {
@@ -131,9 +137,10 @@ describe("AgentLimitsSettingsView", () => {
     vi.clearAllMocks();
   });
 
-  it("edits the default's write and network modes separately, each with its notes", async () => {
+  it("edits the default's write and network modes separately in its dialog, each with its notes", async () => {
     renderPage();
-    await screen.findByTestId("agent-limits-default");
+    expect(await screen.findByText(`${K}.summary.write · ${K}.summary.network`)).toBeTruthy();
+    await openDefault();
     expect(defaults().getByRole("combobox", { name: `${W}.mode.label` }).textContent).toBe(`${MODES}.off`);
     expect(screen.queryByText(`${W}.nestedWarning`)).toBeNull();
 
@@ -150,6 +157,9 @@ describe("AgentLimitsSettingsView", () => {
       }),
     );
     expect(screen.getByText(`${N}.notes.record`)).toBeTruthy();
+
+    fireEvent.click(dialog().getByRole("button", { name: `${K}.project.done` }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("lists only the projects that differ, with what each changes", async () => {
@@ -163,21 +173,30 @@ describe("AgentLimitsSettingsView", () => {
     expect(screen.queryByText(`${K}.projects.unknown`)).toBeNull(); // q sets nothing of its own
     expect(screen.queryByTestId("agent-limits-project")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: `${K}.projects.edit` }));
-    expect(await screen.findByTestId("agent-limits-project")).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByTestId("agent-limits-projects")).getByRole("button", { name: `${K}.projects.edit` }),
+    );
+    expect(await dialog().findByTestId("agent-limits-project")).toBeTruthy();
+    expect(dialog().queryByRole("combobox", { name: `${K}.projects.field` })).toBeNull();
     expect(screen.getByTestId("location").textContent).toBe("?tab=agentLimits&project=p");
   });
 
-  it("says when no project differs, and sets one up in a dialog", async () => {
+  it("says when no project differs, and sets one up in the dialog", async () => {
     renderPage();
     expect(await screen.findByText(`${K}.projects.empty`)).toBeTruthy();
     await setUpProject();
+    expect(await dialog().findByTestId("agent-limits-project")).toBeTruthy();
 
-    expect(await screen.findByTestId("agent-limits-project")).toBeTruthy();
+    await pickMode(project(), `${N}.mode.label`, `${MODES}.enforce`);
+    await waitFor(() =>
+      expect(mocked.stored.value).toMatchObject({ projects: { p: { network: { mode: "enforce" } } } }),
+    );
+    // Set up, the project no longer offers itself to be picked.
+    expect(dialog().queryByRole("combobox", { name: `${K}.projects.field` })).toBeNull();
+
+    fireEvent.click(dialog().getByRole("button", { name: `${K}.project.done` }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByTestId("location").textContent).toBe("?tab=agentLimits&project=p");
-    expect(mocked.writes).toHaveBeenLastCalledWith({ projectId: "p" });
-    expect(mocked.domains).toHaveBeenLastCalledWith({ projectId: "p" });
+    expect(screen.getByText(`${K}.summary.network`)).toBeTruthy();
   });
 
   it("shows what a project follows, overrides one mode, and goes back to the default", async () => {
@@ -203,12 +222,12 @@ describe("AgentLimitsSettingsView", () => {
 
     await pickMode(project(), `${N}.mode.label`, `${MODES}.enforce`);
     expect(await screen.findByText(`${N}.notes.enforce`)).toBeTruthy();
-    fireEvent.click(project().getByRole("button", { name: `${K}.project.reset` }));
+    fireEvent.click(dialog().getByRole("button", { name: `${K}.project.reset` }));
     await waitFor(() => expect((mocked.stored.value as { projects: object }).projects).toEqual({}));
     expect(screen.queryByText(`${N}.notes.enforce`)).toBeNull();
   });
 
-  it("marks the project's own folders, and closes the project", async () => {
+  it("marks the project's own folders, and closes the dialog", async () => {
     mocked.stored.value = { write: { folders: ["/shared"] }, projects: { p: { write: { folders: ["/own"] } } } };
     renderPage("?tab=agentLimits&project=p");
     await screen.findByTestId("agent-limits-project");
@@ -218,14 +237,14 @@ describe("AgentLimitsSettingsView", () => {
     fireEvent.click(project().getByRole("button", { name: `${W}.folders.remove` }));
     await waitFor(() => expect(mocked.stored.value).toMatchObject({ projects: { p: { write: { folders: [] } } } }));
 
-    fireEvent.click(project().getByRole("button", { name: `${K}.project.close` }));
-    await waitFor(() => expect(screen.queryByTestId("agent-limits-project")).toBeNull());
+    fireEvent.click(dialog().getByRole("button", { name: `${K}.project.done` }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByTestId("location").textContent).toBe("?tab=agentLimits");
   });
 
   it("adds a default domain from a pasted link, and removes it", async () => {
     renderPage();
-    await screen.findByTestId("agent-limits-default");
+    await openDefault();
     fireEvent.click(defaults().getByRole("button", { name: `${N}.domains.add` }));
     const submit = screen.getByRole<HTMLButtonElement>("button", { name: `${N}.domains.submit` });
     expect(submit.disabled).toBe(true);
@@ -233,7 +252,7 @@ describe("AgentLimitsSettingsView", () => {
     fireEvent.click(submit);
 
     expect(await defaults().findByText("example.com")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1)); // the default's stays open
     expect(mocked.stored.value).toMatchObject({ network: { domains: ["example.com"] } });
 
     fireEvent.click(defaults().getByRole("button", { name: `${N}.domains.remove` }));
@@ -246,6 +265,9 @@ describe("AgentLimitsSettingsView", () => {
     mocked.domains.mockReturnValue([REACHED]);
     renderPage();
     expect(await screen.findByText("/Users/me/.z")).toBeTruthy();
+    // Each entry says which project, and which chat in it, wrote or connected.
+    expect(screen.getAllByText(/^Project P · settings\.sandbox\.writes\.chat · zsh/)).toHaveLength(2);
+    expect(screen.getByText(/^Project P · settings\.sandbox\.writes\.chat · settings\.networkLimits/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: `${W}.writes.allow` })); // only the first write offers it
     await waitFor(() =>
@@ -266,6 +288,7 @@ describe("AgentLimitsSettingsView", () => {
     mocked.supported.value = false;
     renderPage();
     expect(await screen.findByText(`${K}.unsupported`)).toBeTruthy();
+    await openDefault();
     for (const mode of defaults().getAllByRole("combobox")) expect(mode.getAttribute("aria-disabled")).toBe("true");
   });
 });

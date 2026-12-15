@@ -7,32 +7,28 @@ import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import type { TFunction } from "i18next";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type ProjectLimits, type SandboxSettings, overridingProjectIds } from "../../queries/sandboxPreference";
-import { SetUpProjectDialog } from "./SetUpProjectDialog";
+import { type SandboxSettings, overridingProjectIds } from "../../queries/sandboxPreference";
+import { summarizeLimits } from "./limitsSummary";
 
 type Props = {
   settings: SandboxSettings;
-  /** The project shown below the list, if any. */
-  selectedId: string | null;
-  onSelect: (projectId: string) => void;
+  onEdit: (projectId: string) => void;
+  onSetUp: () => void;
 };
 
 /** The projects that differ from the default, each with what it changes, and a way to set up another one. */
-export function ProjectOverrides({ settings, selectedId, onSelect }: Props) {
+export function ProjectOverrides({ settings, onEdit, onSetUp }: Props) {
   const { t } = useTranslation();
   const projects = useVisibleProjects();
   const ids = overridingProjectIds(settings);
-  const [isSettingUp, setIsSettingUp] = useState(false);
 
   return (
-    <Box>
+    <Box data-testid="agent-limits-projects">
       <SettingsSectionHeader
         title={t("settings.agentLimits.projects.title")}
         description={t("settings.agentLimits.projects.description")}
-        action={<AddButton label={t("settings.agentLimits.projects.setUp")} onClick={() => setIsSettingUp(true)} />}
+        action={<AddButton label={t("settings.agentLimits.projects.setUp")} onClick={onSetUp} />}
       />
       <SettingsCard>
         {ids.length === 0 ? (
@@ -51,14 +47,10 @@ export function ProjectOverrides({ settings, selectedId, onSelect }: Props) {
                       t("settings.agentLimits.projects.unknown")
                     )
                   }
-                  description={summarize(settings.projects[id], t)}
+                  description={summarizeLimits(settings.projects[id], t)}
                   control={
-                    <Button size="small" disabled={id === selectedId} onClick={() => onSelect(id)}>
-                      {t(
-                        id === selectedId
-                          ? "settings.agentLimits.projects.shown"
-                          : "settings.agentLimits.projects.edit",
-                      )}
+                    <Button size="small" onClick={() => onEdit(id)}>
+                      {t("settings.agentLimits.projects.edit")}
                     </Button>
                   }
                 />
@@ -67,36 +59,6 @@ export function ProjectOverrides({ settings, selectedId, onSelect }: Props) {
           </SettingsRows>
         )}
       </SettingsCard>
-      {isSettingUp ? (
-        <SetUpProjectDialog
-          options={projects.filter(({ id }) => !ids.includes(id))}
-          onSubmit={(projectId) => {
-            setIsSettingUp(false);
-            onSelect(projectId);
-          }}
-          onClose={() => setIsSettingUp(false)}
-        />
-      ) : null}
     </Box>
   );
-}
-
-/** One line of what a project changes, such as "Writes: Block · 2 more folders". */
-function summarize(project: ProjectLimits | undefined, t: TFunction): string {
-  if (!project) return "";
-  const modeName = (mode: string) => t(`settings.sandbox.mode.options.${mode}`);
-  const parts: string[] = [];
-  if (project.write.mode) parts.push(t("settings.agentLimits.summary.write", { mode: modeName(project.write.mode) }));
-  if (project.write.folders.length > 0) {
-    parts.push(t("settings.agentLimits.summary.folders", { count: project.write.folders.length }));
-  }
-
-  if (project.network.mode) {
-    parts.push(t("settings.agentLimits.summary.network", { mode: modeName(project.network.mode) }));
-  }
-
-  if (project.network.domains.length > 0) {
-    parts.push(t("settings.agentLimits.summary.domains", { count: project.network.domains.length }));
-  }
-  return parts.join(" · ");
 }
