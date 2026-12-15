@@ -49,7 +49,7 @@ func readHistory(path string, sidechain bool) ([]conversation.Message, error) {
 		return nil, fmt.Errorf("open claude transcript: %w", err)
 	}
 	defer handle.Close()
-	h := &historyBuilder{toolNames: map[string]string{}, sidechain: sidechain}
+	h := &historyBuilder{toolNames: map[string]string{}, assistantIDs: map[string]bool{}, sidechain: sidechain}
 	reader := bufio.NewReaderSize(handle, 256<<10)
 	for {
 		raw, readErr := reader.ReadBytes('\n')
@@ -91,10 +91,14 @@ func Page(messages []conversation.Message, beforeEntryID string, limit int) (con
 type historyBuilder struct {
 	messages  []conversation.Message
 	toolNames map[string]string
-	// assistantID is the API message id of the last record when it was an
-	// assistant's; its next block joins messages[assistant].
+	// assistantID is the API message id of the open assistant message; its
+	// next block joins messages[assistant]. Tool results do not close it:
+	// Claude Code runs some tools while the message still streams, so a block
+	// of the same message can follow their results.
 	assistant   int
 	assistantID string
+	// assistantIDs are the API message ids already used, to keep ids unique.
+	assistantIDs map[string]bool
 	// sidechain reads a sub-agent's records instead of the main thread's.
 	sidechain bool
 }
@@ -112,7 +116,9 @@ func (h *historyBuilder) add(raw []byte) {
 	case "assistant":
 		h.addAssistant(r)
 	case "user":
-		h.assistantID = ""
+		if !r.IsMeta && !onlyToolResults(r.Message.Content) {
+			h.assistantID = ""
+		}
 		h.addUser(r)
 	}
 }
@@ -136,11 +142,27 @@ func (h *historyBuilder) addAssistant(r record) {
 		return
 	}
 	h.assistantID, h.assistant = r.Message.ID, len(h.messages)
+	id := r.Message.ID
+	if h.assistantIDs[id] { // the API message id came back after a prompt
+		id = r.UUID
+	}
+	h.assistantIDs[id] = true
 	h.messages = append(h.messages, conversation.Message{
-		Role: conversation.RoleAssistant, MessageID: r.Message.ID, EntryID: r.UUID,
+		Role: conversation.RoleAssistant, MessageID: id, EntryID: r.UUID,
 		Timestamp: parseTimestamp(r.Timestamp), Provider: Provider, Model: r.Message.Model,
 		Usage: toUsage(r.Message.Usage), Content: mapped, StopReason: stopReasonOf(mapped),
 	})
+}
+
+// onlyToolResults says a user record carries tool results and nothing else.
+func onlyToolResults(raw json.RawMessage) bool {
+	content := blocks(raw)
+	for _, block := range content {
+		if block.Type != "tool_result" {
+			return false
+		}
+	}
+	return len(content) > 0
 }
 
 func stopReasonOf(content []conversation.Block) string {

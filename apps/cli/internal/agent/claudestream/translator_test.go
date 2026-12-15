@@ -252,3 +252,29 @@ func TestTranslator_failedCompactionEndsWithItsError(t *testing.T) {
 		t.Fatal("translator still busy after the compaction's result")
 	}
 }
+
+func TestTranslator_blockAfterEarlyToolResultJoinsItsMessage(t *testing.T) {
+	tr := NewTranslator()
+	var out []conversation.Event
+	for _, raw := range []string{
+		`{"type":"stream_event","event":{"type":"message_start","message":{"id":"msg_1","role":"assistant"}}}`,
+		`{"type":"assistant","message":{"id":"msg_1","role":"assistant",` +
+			`"content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{}}]}}`,
+		`{"type":"user","uuid":"t1","message":{"role":"user",` +
+			`"content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"ok"}]}}`,
+		`{"type":"assistant","message":{"id":"msg_1","role":"assistant",` +
+			`"content":[{"type":"tool_use","id":"toolu_2","name":"Bash","input":{}}]}}`,
+		`{"type":"stream_event","event":{"type":"message_stop"}}`,
+	} {
+		out = append(out, tr.Handle([]byte(raw))...)
+	}
+	var ends []string
+	for _, event := range out {
+		if e, ok := event.(conversation.EventMessageEnd); ok {
+			ends = append(ends, fmt.Sprintf("%s %s %d", e.Message.Role, e.Message.MessageID, len(e.Message.Content)))
+		}
+	}
+	if want := []string{"assistant msg_1 2", "toolResult t1 1"}; !slices.Equal(ends, want) {
+		t.Fatalf("message ends = %q, want %q", ends, want)
+	}
+}
