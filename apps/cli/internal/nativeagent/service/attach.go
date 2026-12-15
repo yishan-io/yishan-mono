@@ -71,6 +71,9 @@ func (s *Service) GetMessages(
 		if result.Subagents, err = claudeSubagentRuns(open.claude); err != nil {
 			return AgentSessionGetMessagesResult{}, err
 		}
+		if result.BackgroundCommands, err = claudeBackgroundCommands(open.claude); err != nil {
+			return AgentSessionGetMessagesResult{}, err
+		}
 	default:
 		if result.Subagents, err = s.subagentRuns(ctx, open); err != nil {
 			return AgentSessionGetMessagesResult{}, toRPCError(err)

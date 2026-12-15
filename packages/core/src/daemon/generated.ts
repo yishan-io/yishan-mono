@@ -173,6 +173,7 @@ export type AgentSessionGetMessagesResult = {
   messages: unknown[];
   hasMore: boolean;
   subagents?: SubagentRun[];
+  backgroundCommands?: BackgroundCommand[];
 };
 
 export type AgentSessionListActiveResult = {
@@ -406,6 +407,11 @@ export type AgentSessionStartSubagentParams = {
 export type AgentSessionStartSubagentResult = {
   runId: string;
   childSessionId: string;
+};
+
+export type AgentSessionStopBackgroundCommandParams = {
+  sessionId: string;
+  taskId: string;
 };
 
 export type AgentSessionStopResult = {
@@ -656,6 +662,14 @@ export type AutomationUpdateParams = {
 export type AutomationVariable = {
   name: string;
   description: string;
+};
+
+export type BackgroundCommand = {
+  taskId: string;
+  toolCallId: string;
+  description?: string;
+  status: string;
+  summary?: string;
 };
 
 export type BrowserAttachHostResult = {
@@ -2465,6 +2479,7 @@ export type DaemonMethods = {
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };
   "agentSession.startSubagent": { params: AgentSessionStartSubagentParams; result: AgentSessionStartSubagentResult };
   "agentSession.stop": { params: AgentSessionRef; result: AgentSessionStopResult };
+  "agentSession.stopBackgroundCommand": { params: AgentSessionStopBackgroundCommandParams; result: AgentSessionEmptyResult };
   "agentSession.stopSubagent": { params: AgentSessionStopSubagentParams; result: AgentSessionStopSubagentResult };
   "app.checkAuthStatus": { params: undefined; result: AuthStatusResult };
   "app.finishLogin": { params: undefined; result: OKResult };

@@ -1,4 +1,11 @@
-import type { AgentSessionModelInfo, CompactionResult, PromptQueue, UIRequest, Usage } from "./generated";
+import type {
+  AgentSessionModelInfo,
+  BackgroundCommand,
+  CompactionResult,
+  PromptQueue,
+  UIRequest,
+  Usage,
+} from "./generated";
 
 /**
  * The parts of the Yishan agent's session protocol that the generated daemon
@@ -142,7 +149,9 @@ export type AgentSessionEvent =
       cause?: string;
       usage?: Usage;
       summary?: string;
-    };
+    }
+  /** A shell command the agent runs in the background started or ended; status is "running" while it runs. */
+  | ({ type: "background_command" } & BackgroundCommand);
 
 /** Payload of an agent.session.event notification; seq starts at 1 per session. */
 export type AgentSessionEventEnvelope = {

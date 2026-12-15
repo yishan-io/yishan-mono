@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { chatPreference } from "../../../queries/chatPreference";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { BackgroundCommandList } from "./BackgroundCommandList";
 import { ComposerFooter } from "./ComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 import { SubagentList } from "./SubagentList";
@@ -117,6 +118,7 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
       }}
     >
       <SubagentList tabId={tabId} />
+      <BackgroundCommandList tabId={tabId} />
       <RichComposer
         ref={composerRef}
         placeholder={t("agentChat.composer.placeholder")}

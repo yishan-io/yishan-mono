@@ -91,6 +91,9 @@ func (t *Translator) handleChild(raw []byte, l line) {
 }
 
 func (t *Translator) taskStarted(l line) []conversation.Event {
+	if l.TaskType == "local_bash" {
+		return t.commandStarted(l)
+	}
 	if l.TaskType != "local_agent" || l.TaskID == "" {
 		return nil
 	}
@@ -108,8 +111,12 @@ func (t *Translator) taskStarted(l line) []conversation.Event {
 	}}
 }
 
-// taskNotification ends a sub-agent, and settles its child stream.
+// taskNotification ends a background command or a sub-agent, and settles
+// the sub-agent's child stream.
 func (t *Translator) taskNotification(l line) []conversation.Event {
+	if out, ok := t.commandEnded(l); ok {
+		return out
+	}
 	run, ok := t.subs.runs[l.TaskID]
 	if !ok {
 		return nil

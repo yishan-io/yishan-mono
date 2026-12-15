@@ -137,6 +137,10 @@ func sampleStateEvents() []SessionEvent {
 			Status:         "cancelled",
 			Cause:          "user",
 		},
+		BackgroundCommandEvent{BackgroundCommand{
+			TaskID: "bs8pv1yrs", ToolCallID: "call-3", Description: "Sleep then echo", Status: "failed",
+			Summary: `Background command "Sleep then echo" failed with exit code 3`,
+		}},
 		SessionEndEvent{Reason: "stopped"},
 	}
 }

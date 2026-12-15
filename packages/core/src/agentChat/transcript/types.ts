@@ -2,6 +2,17 @@ import type { SubagentCompletion } from "../subagentCompletion";
 
 export type ToolExecutionState = "unknown" | "pending" | "running" | "succeeded" | "failed" | "interrupted";
 
+/** A shell command the agent runs in the background, such as a Claude Code `Bash` call with `run_in_background`. */
+export type BackgroundCommandState = {
+  readonly status: "running" | "completed" | "failed" | "stopped";
+  /** The agent's id of the command, which stops it. */
+  readonly taskId?: string;
+  /** What the command does, in the agent's words. */
+  readonly description?: string;
+  /** The agent's line about the end, such as the exit code. */
+  readonly summary?: string;
+};
+
 /** A call to one of Claude Code's own tools that share a one-line card. */
 export type ClaudeToolRenderer = {
   readonly kind: "claudeTool";
@@ -63,6 +74,8 @@ export type ToolCardModel = {
   readonly agentStatusLabel?: string;
   readonly agentLabel?: string;
   readonly navigationTarget?: { readonly childSessionId: string; readonly agentId?: string; readonly title: string };
+  /** Only for a shell command that went to the background. */
+  readonly backgroundCommand?: BackgroundCommandState;
 };
 
 export type ThinkingDisplay = {

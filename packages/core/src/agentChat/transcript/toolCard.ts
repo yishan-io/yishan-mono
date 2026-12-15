@@ -6,7 +6,7 @@ import { describeClaudeTool, isClaudeToolName } from "./claudeToolCard";
 import { normalizeClaudeToolCall } from "./claudeTools";
 import { isComputerUseTool, parseMcpToolName } from "./mcpToolName";
 import { parseToolSearchQuery } from "./toolSearch";
-import type { ResultDisplay, ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
+import type { BackgroundCommandState, ResultDisplay, ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
 
 type ToolCall = Extract<AgentContentBlock, { type: "toolCall" }>;
 
@@ -17,14 +17,24 @@ export type ToolCardInput = {
   reported: ToolExecutionState | undefined;
   /** Sub-agents the call started. */
   runs: readonly SubagentRun[];
+  /** The shell command the call sent to the background. */
+  background?: BackgroundCommandState;
   isTurnWorking: boolean;
 };
 
-export function buildToolCard({ call: rawCall, result, reported, runs, isTurnWorking }: ToolCardInput): ToolCardModel {
+export function buildToolCard({
+  call: rawCall,
+  result,
+  reported,
+  runs,
+  background,
+  isTurnWorking,
+}: ToolCardInput): ToolCardModel {
   const call = normalizeClaudeToolCall(rawCall);
   const executionState = result ? (result.isError ? "failed" : "succeeded") : (reported ?? "unknown");
   const isAgent = call.name === "Agent";
-  // An Agent call's result may only say that the sub-agent was accepted.
+  // An Agent call's result may only say that the sub-agent was accepted. A background command's call is done once
+  // it started: the command runs on without holding up the chat, and its badge tells how it is doing.
   const state = isAgent ? getAgentState(executionState, result, runs) : executionState;
   const isError = result?.isError === true || state === "failed";
   const text = result ? getMessageText(result.content) : "";
@@ -44,6 +54,7 @@ export function buildToolCard({ call: rawCall, result, reported, runs, isTurnWor
       (state === "unknown" && !result && !(isAgent && runs.some((run) => run.isComplete))),
     isLive: state === "running",
     ...(isAgent ? getAgentFields(call, state, runs, isTurnWorking && !result && runs.length === 0) : {}),
+    ...(background ? { backgroundCommand: background } : {}),
   };
 }
 

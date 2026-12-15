@@ -257,6 +257,7 @@ func (s *Session) handleExit(proc *process, err error, stderr string) {
 		wake = s.afterEventsLocked(events)
 		s.stopIdleLocked() // no process to reap
 	}
+	events = append(events, s.translator.ProcessEnded()...)
 	listeners := s.listenersLocked()
 	s.mu.Unlock()
 	deliver(listeners, events...)

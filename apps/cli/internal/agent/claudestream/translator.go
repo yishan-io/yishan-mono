@@ -29,6 +29,8 @@ type Translator struct {
 	held    []conversation.Event
 	compact compaction
 	subs    subagents
+	// commands are the shell commands the CLI ran in the background, by task id.
+	commands map[string]*BackgroundCommand
 	// isChild marks a sub-agent's translator, which takes its own lines.
 	isChild bool
 
@@ -69,7 +71,10 @@ type pendingMessage struct {
 
 // NewTranslator creates a translator for one session.
 func NewTranslator() *Translator {
-	return &Translator{toolNames: map[string]string{}, ContextWindows: map[string]int{}, subs: newSubagents()}
+	return &Translator{
+		toolNames: map[string]string{}, ContextWindows: map[string]int{}, subs: newSubagents(),
+		commands: map[string]*BackgroundCommand{},
+	}
 }
 
 // Running says a turn is in progress.

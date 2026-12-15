@@ -34,6 +34,7 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
       isWorking: state === "running" && snapshot.isTurnActive,
       executions: snapshot.toolExecutions,
       subagentRuns,
+      backgroundCommands: snapshot.backgroundCommands,
       previousRows: snapshot.rows,
     }),
   );

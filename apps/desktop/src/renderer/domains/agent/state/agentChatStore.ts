@@ -1,4 +1,4 @@
-import type { SubagentRun as WireSubagentRun } from "@yishan-io/core/daemon/generated";
+import type { BackgroundCommand, SubagentRun as WireSubagentRun } from "@yishan-io/core/daemon/generated";
 import { castDraft } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
@@ -14,6 +14,7 @@ import type {
   AgentSessionStats,
   AgentSubagentCancelState,
 } from "../chat/types";
+import { createBackgroundCommandActions } from "./agentChatStoreBackgroundCommands";
 import { applySessionToolExecution, settleSessionToolExecutions } from "./agentChatStoreExecution";
 import {
   type HistoryResponseOptions,
@@ -85,6 +86,10 @@ export type AgentChatStoreState = QuestionActions & {
   replaceYsSubagentRuns: (tabId: string, runs: readonly WireSubagentRun[]) => void;
   /** Adds or replaces one Yishan agent subagent run. */
   putYsSubagentRun: (tabId: string, run: WireSubagentRun) => void;
+  /** Replaces a chat's background commands with the daemon's list. */
+  replaceBackgroundCommands: (tabId: string, commands: readonly BackgroundCommand[]) => void;
+  /** Adds or replaces one background command. */
+  putBackgroundCommand: (tabId: string, command: BackgroundCommand) => void;
   clearPendingUiAutoResponse: (tabId: string) => void;
   markStateLoaded: (tabId: string) => void;
   removeSession: (tabId: string) => void;
@@ -99,6 +104,7 @@ export const agentChatStore = create<AgentChatStoreState>()(
     ...createSessionRemovalActions(set),
     ...createQuestionActions(set),
     ...createYsSubagentActions(set),
+    ...createBackgroundCommandActions(set),
 
     applyToolExecution: (tabId, observation) => {
       set((state) => {

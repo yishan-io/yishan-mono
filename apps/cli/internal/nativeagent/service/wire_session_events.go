@@ -138,6 +138,11 @@ type (
 		Usage          *Usage `json:"usage,omitempty"`
 		Summary        string `json:"summary,omitempty"`
 	}
+	// BackgroundCommandEvent reports a background command's start, and again
+	// its end.
+	BackgroundCommandEvent struct {
+		BackgroundCommand
+	}
 )
 
 func (AgentStartEvent) SessionEventType() string           { return "agent_start" }
@@ -166,6 +171,9 @@ func (PermissionModeChangedEvent) SessionEventType() string {
 func (SessionEndEvent) SessionEventType() string       { return "session_end" }
 func (SubagentStartedEvent) SessionEventType() string  { return "subagent_started" }
 func (SubagentFinishedEvent) SessionEventType() string { return "subagent_finished" }
+func (BackgroundCommandEvent) SessionEventType() string {
+	return "background_command"
+}
 
 // MarshalJSON writes the event with its "type" first.
 func (e SessionEventEnvelope) MarshalJSON() ([]byte, error) {

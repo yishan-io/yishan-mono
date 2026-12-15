@@ -243,11 +243,31 @@ type AgentSessionGetMessagesParams struct {
 }
 
 // AgentSessionGetMessagesResult is a page of messages. The first page (no
-// BeforeEntryID) also lists the session's subagent runs.
+// BeforeEntryID) also lists the session's subagent runs, and a Claude Code
+// session's background commands.
 type AgentSessionGetMessagesResult struct {
-	Messages  []SessionMessage `json:"messages"`
-	HasMore   bool             `json:"hasMore"`
-	Subagents []SubagentRun    `json:"subagents,omitempty"`
+	Messages           []SessionMessage    `json:"messages"`
+	HasMore            bool                `json:"hasMore"`
+	Subagents          []SubagentRun       `json:"subagents,omitempty"`
+	BackgroundCommands []BackgroundCommand `json:"backgroundCommands,omitempty"`
+}
+
+// AgentSessionStopBackgroundCommandParams names a background command of a session.
+type AgentSessionStopBackgroundCommandParams struct {
+	SessionID string `json:"sessionId"`
+	TaskID    string `json:"taskId"`
+}
+
+// BackgroundCommand is a shell command the agent runs in the background,
+// such as a Claude Code Bash call with run_in_background. ToolCallID is the
+// call that started it. Status is "running", "completed", "failed" or
+// "stopped"; Summary is the agent's line about the end, such as the exit code.
+type BackgroundCommand struct {
+	TaskID      string `json:"taskId"`
+	ToolCallID  string `json:"toolCallId"`
+	Description string `json:"description,omitempty"`
+	Status      string `json:"status"`
+	Summary     string `json:"summary,omitempty"`
 }
 
 type AgentSessionSetModelParams struct {

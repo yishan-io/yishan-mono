@@ -1,5 +1,5 @@
 import { buildToolCard } from "@yishan-io/core/agentChat";
-import type { ToolCardModel } from "@yishan-io/core/agentChat";
+import type { BackgroundCommandState, ToolCardModel } from "@yishan-io/core/agentChat";
 
 // Test-only fixtures. Do not import from production code or export from an index.
 import type { AgentContentBlock, AgentMessage } from "@renderer/domains/agent/chat/types";
@@ -13,10 +13,16 @@ type ToolCardFixtureInput = {
   toolCall: Extract<AgentContentBlock, { type: "toolCall" }>;
   result?: AgentMessage;
   isTurnWorking?: boolean;
+  background?: BackgroundCommandState;
 };
 
 /** Builds the card of a call from its messages; an Agent result that names its run reports that run. */
-function buildToolCardFixture({ toolCall, result, isTurnWorking = false }: ToolCardFixtureInput): ToolCardModel {
+function buildToolCardFixture({
+  toolCall,
+  result,
+  isTurnWorking = false,
+  background,
+}: ToolCardFixtureInput): ToolCardModel {
   const resultOfCall = result && { ...result, content: result.content ?? "", toolCallId: toolCall.id };
   const details = resultOfCall?.details;
   const runs =
@@ -36,7 +42,7 @@ function buildToolCardFixture({ toolCall, result, isTurnWorking = false }: ToolC
           }),
         )
       : [];
-  return buildToolCard({ call: toolCall, result: resultOfCall, reported: undefined, runs, isTurnWorking });
+  return buildToolCard({ call: toolCall, result: resultOfCall, reported: undefined, runs, background, isTurnWorking });
 }
 
 /** Builds the card of a call that has no result yet. */

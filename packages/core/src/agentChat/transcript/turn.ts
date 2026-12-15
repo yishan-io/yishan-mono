@@ -3,7 +3,15 @@ import type { SubagentRun } from "../subagentRun";
 import { getMcpServerLabel, parseMcpToolName } from "./mcpToolName";
 import { buildThinking } from "./thinking";
 import { buildToolCard } from "./toolCard";
-import type { GroupSummaryItem, ThinkingDisplay, ToolCardModel, ToolExecutionState, ToolGroup, TurnRow } from "./types";
+import type {
+  BackgroundCommandState,
+  GroupSummaryItem,
+  ThinkingDisplay,
+  ToolCardModel,
+  ToolExecutionState,
+  ToolGroup,
+  TurnRow,
+} from "./types";
 
 type GroupMember = ThinkingDisplay | ToolCardModel;
 
@@ -12,6 +20,7 @@ export type ToolFacts = {
   resultsByCallId: ReadonlyMap<string, AgentMessage>;
   executions: Readonly<Record<string, ToolExecutionState>>;
   runsByCallId: ReadonlyMap<string, readonly SubagentRun[]>;
+  backgroundCommands: Readonly<Record<string, BackgroundCommandState>>;
 };
 
 export type TurnInput = {
@@ -54,6 +63,7 @@ export function buildTurn({ messages, streamingMessage, isWorking, ...timing }: 
             result: facts.resultsByCallId.get(block.id),
             reported: facts.executions[block.id],
             runs: facts.runsByCallId.get(block.id) ?? [],
+            background: facts.backgroundCommands[block.id],
             isTurnWorking: isWorking,
           }),
         );

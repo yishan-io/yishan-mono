@@ -412,3 +412,22 @@ func waitDelivered(t *testing.T, sink *recordingSink, n int) []string {
 		time.Sleep(5 * time.Millisecond)
 	}
 }
+
+func TestStopBackgroundCommand(t *testing.T) {
+	f := newClaudeFixture(t)
+	f.startClaude(t, "c1")
+	_, err := f.service.StopBackgroundCommand(t.Context(), AgentSessionStopBackgroundCommandParams{
+		SessionID: "c1", TaskID: "nope",
+	})
+	if reasonOf(t, err) != ReasonInvalidParams {
+		t.Fatalf("unknown command err = %v", err)
+	}
+	ys := newFixture(t)
+	ys.start(t, "s1")
+	_, err = ys.service.StopBackgroundCommand(t.Context(), AgentSessionStopBackgroundCommandParams{
+		SessionID: "s1", TaskID: "b1",
+	})
+	if reasonOf(t, err) != ReasonUnsupported {
+		t.Fatalf("ys err = %v", err)
+	}
+}

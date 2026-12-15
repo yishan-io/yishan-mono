@@ -199,6 +199,7 @@
       "error": "(error)",
       "failed": "Failed",
       "labels": {
+        "backgroundEnd": "background",
         "output": "output",
         "arguments": "arguments",
         "response": "response",
@@ -221,6 +222,12 @@
       "promptTab": "Prompt",
       "argumentsTab": "Arguments",
       "openAgent": "Open sub-agent detail",
+      "background": {
+        "running": "running in background",
+        "completed": "completed",
+        "failed": "failed",
+        "stopped": "stopped"
+      },
       "resultCount_one": "{{count}} result",
       "resultCount_other": "{{count}} results",
       "pageCount_one": "{{count}} page",
@@ -349,6 +356,14 @@
       "context": "Context: {{value}}",
       "thinking": "Thinking: {{value}}",
       "renameFailed": "Failed to rename agent chat"
+    },
+    "backgroundCommands": {
+      "title": "Background commands",
+      "running": "Running in background",
+      "untitled": "Background command",
+      "stop": "Stop",
+      "stopNamed": "Stop {{name}}",
+      "stopFailed": "Could not stop the command: {{error}}"
     },
     "subagent": {
       "title": "Sub-agents",

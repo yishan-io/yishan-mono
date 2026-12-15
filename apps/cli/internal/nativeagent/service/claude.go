@@ -144,7 +144,8 @@ func claudeRPCError(err error) error {
 		return NewAgentSessionError(rpc.CodeSessionInactive, ReasonSessionStopping, err.Error())
 	case errors.Is(err, claudestream.ErrAbortTimeout):
 		return NewAgentSessionError(rpc.CodeServerError, ReasonAbortTimeout, err.Error())
-	case errors.Is(err, claudestream.ErrEntryNotFound), errors.Is(err, claudestream.ErrUnknownPermissionMode):
+	case errors.Is(err, claudestream.ErrEntryNotFound), errors.Is(err, claudestream.ErrUnknownPermissionMode),
+		errors.Is(err, claudestream.ErrBackgroundCommandNotFound):
 		return invalidParams(err.Error())
 	case isSubagentNotFound(err):
 		return NewAgentSessionError(rpc.CodeNotFound, ReasonSubagentNotFound, err.Error())

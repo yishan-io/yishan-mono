@@ -176,12 +176,14 @@ describe("unchanged rows", () => {
     expect(keptIds(before, [...messages.slice(0, -1), answer("b", "hi there")])).toEqual(["u", "a", "v"]);
   });
 
-  it("are built again when a call's result, execution or sub-agent arrives, or the turn ends", () => {
+  it("are built again when a call's result, execution, sub-agent or background command arrives, or the turn ends", () => {
     const before = build(messages, { isWorking: true });
     const run = { childSessionId: "s", parentCallId: "c", isComplete: false, state: "running" } as const;
     expect(keptIds(before, [...messages, result("c")], { isWorking: true })).toEqual(["u", "v", "b"]);
     expect(keptIds(before, messages, { isWorking: true, executions: { c: "running" } })).toEqual(["u", "v", "b"]);
     expect(keptIds(before, messages, { isWorking: true, subagentRuns: { s: run } })).toEqual(["u", "v", "b"]);
+    const command = { status: "running" } as const;
+    expect(keptIds(before, messages, { isWorking: true, backgroundCommands: { c: command } })).toEqual(["u", "v", "b"]);
     expect(keptIds(before, messages)).toEqual(["u", "a", "v"]);
   });
 });

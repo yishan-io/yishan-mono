@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { generateId } from "@shared/ids/generateId";
 import type { AgentSessionMessage } from "@yishan-io/core/daemon";
-import type { SessionSnapshot, SubagentRun } from "@yishan-io/core/daemon/generated";
+import type { BackgroundCommand, SessionSnapshot, SubagentRun } from "@yishan-io/core/daemon/generated";
 import { cloneAgentMessage } from "../chat/streamMessages";
 import { agentChatStore } from "../state/agentChatStore";
 import { DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";
@@ -67,25 +67,27 @@ export async function loadYsMessages(sessionId: string): Promise<void> {
   if (!store.recordHistoryRequest(sessionId, sessionId, requestId)) return;
   const response = { requestId, sessionId };
   try {
-    const { messages: wire, subagents } = await fetchNewestMessages(sessionId);
+    const { messages: wire, subagents, backgroundCommands } = await fetchNewestMessages(sessionId);
     const messages = wire.flatMap((message) => {
       const mapped = toAgentMessage(message);
       return mapped ? [cloneAgentMessage(mapped)] : [];
     });
     agentChatStore.getState().replaceMessages(sessionId, messages, response);
     agentChatStore.getState().replaceYsSubagentRuns(sessionId, subagents);
+    agentChatStore.getState().replaceBackgroundCommands(sessionId, backgroundCommands);
   } catch (error) {
     agentChatStore.getState().clearHistoryRequest(sessionId, response);
     throw error;
   }
 }
 
-/** The newest messages, and the session's subagent runs, which come with the first page. */
+/** The newest messages, and the session's subagent runs and background commands, which come with the first page. */
 async function fetchNewestMessages(
   sessionId: string,
-): Promise<{ messages: AgentSessionMessage[]; subagents: SubagentRun[] }> {
+): Promise<{ messages: AgentSessionMessage[]; subagents: SubagentRun[]; backgroundCommands: BackgroundCommand[] }> {
   let messages: AgentSessionMessage[] = [];
   let subagents: SubagentRun[] = [];
+  let backgroundCommands: BackgroundCommand[] = [];
   let beforeEntryId: string | undefined;
   for (let page = 0; page < MAX_MESSAGE_PAGES; page++) {
     const result = await daemonClient.call("agentSession.getMessages", {
@@ -94,12 +96,15 @@ async function fetchNewestMessages(
       limit: MESSAGE_PAGE_SIZE,
     });
     const pageMessages = result.messages as AgentSessionMessage[];
-    if (page === 0) subagents = result.subagents ?? [];
+    if (page === 0) {
+      subagents = result.subagents ?? [];
+      backgroundCommands = result.backgroundCommands ?? [];
+    }
     messages = [...pageMessages, ...messages];
     beforeEntryId = pageMessages[0]?.entryId;
     if (!result.hasMore || !beforeEntryId) break;
   }
-  return { messages, subagents };
+  return { messages, subagents, backgroundCommands };
 }
 
 /**

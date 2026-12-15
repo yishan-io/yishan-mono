@@ -1,4 +1,4 @@
-import type { ToolExecutionState, TranscriptRow } from "@yishan-io/core/agentChat";
+import type { BackgroundCommandState, ToolExecutionState, TranscriptRow } from "@yishan-io/core/agentChat";
 import type { SessionCommand, SessionSubagent } from "@yishan-io/core/daemon/generated";
 import type { Draft } from "immer";
 import type { RunningSubagent, SubagentRuns } from "../chat/subagentRuns";
@@ -41,6 +41,8 @@ export type AgentChatSessionData = {
   subagentRuns: SubagentRuns;
   /** The Yishan agent's runs, as the daemon reports them; merged into `subagentRuns`. */
   ysSubagentRuns: YsSubagentRuns;
+  /** Shell commands that went to the background, by the call that started them. */
+  backgroundCommands: Record<string, BackgroundCommandState>;
   messages: AgentMessage[];
   /** The oldest message loaded on purpose (to show it), which trimming keeps; null otherwise. */
   keepFromMessageId: string | null;
@@ -86,6 +88,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     toolExecutions: {},
     subagentRuns: {},
     ysSubagentRuns: {},
+    backgroundCommands: {},
     messages: [],
     keepFromMessageId: null,
     streamingMessage: null,
