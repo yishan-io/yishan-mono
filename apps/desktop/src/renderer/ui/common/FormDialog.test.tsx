@@ -34,6 +34,25 @@ describe("FormDialog", () => {
     expect(save?.classList).toContain("MuiButton-contained");
   });
 
+  it("puts cancel first and the other actions before submit", () => {
+    render(
+      <FormDialog
+        open
+        title="Edit"
+        submitLabel="Save"
+        secondaryAction={<button type="button">Delete</button>}
+        extraActions={<button type="button">Sign in</button>}
+        onSubmit={vi.fn()}
+        onClose={vi.fn()}
+      >
+        Content
+      </FormDialog>,
+    );
+
+    const labels = screen.getAllByRole("button").map((button) => button.textContent);
+    expect(labels).toEqual(["common.actions.cancel", "Delete", "Sign in", "Save"]);
+  });
+
   it("does not submit or close while busy", () => {
     const onSubmit = vi.fn();
     const onClose = vi.fn();
