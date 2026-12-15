@@ -254,7 +254,7 @@
         }
       },
       "titleBar": {
-        "title": "Title bar",
+        "title": "Title bar widgets",
         "description": "Choose which widgets the title bar shows. A widget that is off also stops its background checks.",
         "usageMonitor": {
           "label": "Subscription usage",

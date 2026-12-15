@@ -254,7 +254,7 @@
         }
       },
       "titleBar": {
-        "title": "标题栏",
+        "title": "标题栏组件",
         "description": "选择标题栏显示哪些组件。关闭的组件也会停止其后台检查。",
         "usageMonitor": {
           "label": "订阅用量",
