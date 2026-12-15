@@ -148,9 +148,13 @@ type PermissionsRowProps = {
   onOpen: () => void;
 };
 
-/** open-computer-use's own macOS grants, and the button that opens its permission onboarding. */
+/**
+ * open-computer-use's own macOS grants, and the button that opens its permission onboarding while one is missing.
+ * With both granted the onboarding has nothing to ask and quits at once, so the button would do nothing.
+ */
 function PermissionsRow({ permissions, error, busy, onOpen }: PermissionsRowProps) {
   const { t } = useTranslation();
+  const allGranted = permissions?.accessibility === "granted" && permissions.screenRecording === "granted";
   return (
     <SettingsControlRow
       title={
@@ -168,9 +172,13 @@ function PermissionsRow({ permissions, error, busy, onOpen }: PermissionsRowProp
         </Box>
       }
       control={
-        <Button size="small" disabled={busy} onClick={onOpen}>
-          {t(`${KEY}.actions.openPermissions`)}
-        </Button>
+        allGranted ? (
+          <Box component="span" />
+        ) : (
+          <Button size="small" disabled={busy} onClick={onOpen}>
+            {t(`${KEY}.actions.openPermissions`)}
+          </Button>
+        )
       }
     />
   );

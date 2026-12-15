@@ -88,6 +88,14 @@ describe("ComputerUseCard", () => {
     await waitFor(() => expect(mocked.openPermissions).toHaveBeenCalled());
   });
 
+  it("offers no permission setup once both grants are there, since it would have nothing to ask", async () => {
+    mocked.status.mockResolvedValue({ ...ON, permissions: { accessibility: "granted", screenRecording: "granted" } });
+    renderWithQueryClient(<ComputerUseCard />);
+
+    expect(await screen.findAllByTestId("computer-use-permission-granted")).toHaveLength(2);
+    expect(screen.queryByText(`${K}.actions.openPermissions`)).toBeNull();
+  });
+
   it("uninstalls after confirmation", async () => {
     mocked.status.mockResolvedValue(ON);
     renderWithQueryClient(<ComputerUseCard />);
