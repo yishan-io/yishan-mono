@@ -33,9 +33,9 @@ type Props = {
   submitKey?: "enter" | "mod-enter";
   /** Label for Cmd/Ctrl+Enter on this platform, shown on the submit button when `submitKey` is "mod-enter". */
   submitShortcutLabel?: string;
-  /** A button at the far left of the actions, such as a delete. */
+  /** A button on the right before `extraActions` and submit, such as a delete. */
   secondaryAction?: ReactNode;
-  /** Buttons between cancel and submit. */
+  /** Buttons just before submit. */
   extraActions?: ReactNode;
   cancelLabel?: string;
   /** True to drop the content's padding and gap, for content that draws its own layout. */
@@ -44,7 +44,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** A dialog with a title, stacked content, an error line, and cancel and submit buttons. */
+/** A dialog with a title, stacked content, an error line, and actions: cancel at the left, submit at the right. */
 export function FormDialog({
   open,
   title,
@@ -118,10 +118,11 @@ export function FormDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        {secondaryAction ? <Box sx={{ mr: "auto", display: "flex" }}>{secondaryAction}</Box> : null}
-        <Button color="inherit" onClick={onClose} disabled={busy}>
+        {/* Cancel stands alone at the left; every way forward sits at the right. */}
+        <Button color="inherit" onClick={onClose} disabled={busy} sx={{ mr: "auto" }}>
           {cancelLabel ?? t("common.actions.cancel")}
         </Button>
+        {secondaryAction}
         {extraActions}
         {submitLabel ? (
           <Button
