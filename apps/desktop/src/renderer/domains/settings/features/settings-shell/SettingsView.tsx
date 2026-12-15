@@ -28,6 +28,7 @@ import {
   MemorySettingsView,
   NetworkLimitsSettingsView,
   NotificationSettingsView,
+  PointSettingsView,
   SandboxSettingsView,
   SkillsSettingsView,
   SubagentsSettingsView,
@@ -106,7 +107,12 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
     case "mcp":
       return <McpSettingsView />;
     case "memory":
-      return <MemorySettingsView />;
+      return (
+        <Stack spacing={2}>
+          <MemorySettingsView />
+          <PointSettingsView />
+        </Stack>
+      );
     case "agentCli":
       return (
         <Stack spacing={2}>

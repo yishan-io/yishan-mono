@@ -1,6 +1,8 @@
-import type { Draft } from "immer";
+import { type Draft, castDraft } from "immer";
+import type { AgentMessage } from "../chat/types";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
+import { refreshSessionTranscript } from "./agentChatStoreTranscript";
 
 /** Echoed transport identity for a history response. */
 export type HistoryResponseOptions = { requestId: string; sessionId: string };
@@ -44,6 +46,26 @@ export function createHistoryRequestActions(set: (recipe: (state: Draft<AgentCha
       set((state) => {
         const session = state.sessionsByTabId[tabId];
         if (session && matchesHistoryRequest(session, response)) session.pendingHistoryRequest = null;
+      });
+    },
+  };
+}
+
+/** Adds older history before the messages a chat has, and keeps it until the chat is loaded again. */
+export function createOlderHistoryActions(set: (recipe: (state: Draft<AgentChatStoreState>) => void) => void): {
+  prependOlderMessages: (tabId: string, older: AgentMessage[]) => void;
+} {
+  return {
+    prependOlderMessages: (tabId, older) => {
+      set((state) => {
+        const session = state.sessionsByTabId[tabId];
+        const first = older[0];
+        if (!session || !first) return;
+        const known = new Set(session.messages.flatMap((message) => [message.id, message.entryId ?? message.id]));
+        const added = older.filter((message) => !known.has(message.id));
+        session.messages = castDraft([...added, ...session.messages]);
+        session.keepFromMessageId = added[0]?.id ?? session.keepFromMessageId;
+        refreshSessionTranscript(session);
       });
     },
   };

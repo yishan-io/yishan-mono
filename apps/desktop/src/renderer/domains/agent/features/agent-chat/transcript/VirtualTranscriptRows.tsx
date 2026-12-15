@@ -13,6 +13,8 @@ type VirtualTranscriptRowsProps = {
   virtualMessages: VirtualItem[];
   totalSize: number;
   measureElement: (element: HTMLDivElement | null) => void;
+  /** A row shown by a jump, marked for a moment. */
+  highlightedRowId?: string | null;
   workspacePath?: string;
   onOpenCompletedSubagent?: (target: CompletedSubagentOpenTarget) => void | Promise<void>;
 };
@@ -23,6 +25,7 @@ export function VirtualTranscriptRows({
   virtualMessages,
   totalSize,
   measureElement,
+  highlightedRowId,
   workspacePath,
   onOpenCompletedSubagent,
 }: VirtualTranscriptRowsProps) {
@@ -36,7 +39,13 @@ export function VirtualTranscriptRows({
             key={virtualMessage.key}
             data-index={virtualMessage.index}
             data-message-id={row.id}
+            data-highlighted={row.id === highlightedRowId || undefined}
             ref={measureElement}
+            sx={{
+              borderRadius: 1,
+              transition: "background-color 600ms ease-out",
+              "&[data-highlighted]": { bgcolor: "action.selected" },
+            }}
             style={{
               position: "absolute",
               top: 0,

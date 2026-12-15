@@ -42,6 +42,8 @@ export type AgentChatSessionData = {
   /** The Yishan agent's runs, as the daemon reports them; merged into `subagentRuns`. */
   ysSubagentRuns: YsSubagentRuns;
   messages: AgentMessage[];
+  /** The oldest message loaded on purpose (to show it), which trimming keeps; null otherwise. */
+  keepFromMessageId: string | null;
   streamingMessage: AgentMessage | null;
   availableModels: AgentModel[];
   /** The agentSession methods the session's agent does not serve; their controls are hidden. */
@@ -85,6 +87,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     subagentRuns: {},
     ysSubagentRuns: {},
     messages: [],
+    keepFromMessageId: null,
     streamingMessage: null,
     availableModels: [],
     unsupportedMethods: [],

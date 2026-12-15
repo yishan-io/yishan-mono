@@ -501,6 +501,18 @@
         }
       }
     },
+    "points": {
+      "title": "Conversation Points",
+      "description": "A short list beside each chat with several points: what waits for your answer, what is still open, what is settled. A model reads a chat's new messages once it has been quiet for a few minutes; the list is never sent to the agent.",
+      "enabled": {
+        "label": "Keep a list of points",
+        "description": "Off: chats are not read, and their lists are hidden."
+      },
+      "model": {
+        "label": "Model",
+        "description": "The Yishan Agent model that reads the chats. A capable model gets the states right more often. Leave empty to use the agent's default model."
+      }
+    },
     "providers": {
       "title": "Agent Providers",
       "description": "Model providers the agent can use. API keys are stored on this device; keys found in environment variables are used automatically.",

@@ -10,8 +10,11 @@ import type { AgentMessage } from "./types";
 /** Maximum messages retained per chat tab transcript. */
 export const MAX_MESSAGES_PER_TAB = 1000;
 
-/** Keeps the newest messages that fit the count and byte limits, and at least the last one. */
-export function trimSessionMessages(messages: AgentMessage[]): AgentMessage[] {
+/**
+ * Keeps the newest messages that fit the count and byte limits, and at least the last one. Older
+ * messages loaded on purpose are kept from `keepFromId` on.
+ */
+export function trimSessionMessages(messages: AgentMessage[], keepFromId?: string | null): AgentMessage[] {
   let start = Math.max(0, messages.length - MAX_MESSAGES_PER_TAB);
   let bytes = 0;
   for (let index = messages.length - 1; index >= start; index--) {
@@ -19,7 +22,8 @@ export function trimSessionMessages(messages: AgentMessage[]): AgentMessage[] {
     if (message) bytes += countMessageUtf8Bytes(message);
     if (bytes > MAX_PER_TAB_AGGREGATE_UTF8_BYTES && index < messages.length - 1) start = index + 1;
   }
-  return cutMessages(messages, start);
+  const keepFrom = keepFromId ? messages.findIndex((message) => message.id === keepFromId) : -1;
+  return cutMessages(messages, keepFrom >= 0 ? Math.min(start, keepFrom) : start);
 }
 
 /** Removes the messages before `start`, and the results that lost their calls with them. */
