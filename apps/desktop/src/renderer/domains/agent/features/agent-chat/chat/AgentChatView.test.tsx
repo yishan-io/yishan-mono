@@ -201,6 +201,7 @@ vi.mock("./skillPromptTransform", () => ({
 vi.mock("./slashCommands", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./slashCommands")>()),
   useSlashCommands: () => [],
+  useMentionSubagents: () => [],
 }));
 
 function seedSession(input?: {

@@ -10,31 +10,6 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// StartSubagent runs a subagent the user asked for (/agent) in the
-// background; its result comes back to the parent like any background run.
-func (s *Service) StartSubagent(
-	_ context.Context, req AgentSessionStartSubagentParams,
-) (AgentSessionStartSubagentResult, error) {
-	if strings.TrimSpace(req.Role) == "" || strings.TrimSpace(req.Prompt) == "" {
-		return AgentSessionStartSubagentResult{}, invalidParams("role and prompt are required")
-	}
-	parent, err := s.lookup(req.SessionID)
-	if err != nil {
-		return AgentSessionStartSubagentResult{}, err
-	}
-	if parent.child != nil {
-		return AgentSessionStartSubagentResult{}, invalidParams("a subagent does not start subagents")
-	}
-	if err := requireYs(parent, MethodAgentSessionStartSubagent); err != nil {
-		return AgentSessionStartSubagentResult{}, err
-	}
-	handle, err := s.runner.StartBackground(parent.session, req.Role, req.Prompt)
-	if err != nil {
-		return AgentSessionStartSubagentResult{}, toSubagentError(err)
-	}
-	return AgentSessionStartSubagentResult{RunID: handle.RunID(), ChildSessionID: handle.ChildSessionID()}, nil
-}
-
 // ContinueSubagent gives the subagent of one of the parent's finished runs a
 // follow-up task (the desktop's "add a task"), as a new run in the
 // background.

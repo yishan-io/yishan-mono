@@ -3,15 +3,13 @@ import { toClaudeCommands, toSlashCommands, toSubagentMentions } from "@yishan-i
 import { useMemo } from "react";
 
 import type { ComposerCommands } from "@/agentChat/composerSuggestions";
-import { sessionSkillsQueryOptions } from "@/agentChat/skillQueries";
+import { sessionSkillsQueryOptions, subagentRolesQueryOptions } from "@/agentChat/skillQueries";
 import type { Transcript } from "@/agentChat/transcript";
 import { useConnectionStore } from "@/state/connectionStore";
 
-const NO_COMMANDS: ComposerCommands = { slashCommands: [], mentions: [] };
-
 /**
- * A Claude Code chat's own commands and subagents, else the skills of the ys chat's folder. A computer that does not
- * let the phone list its skills (Yishan 0.32 or older) suggests none.
+ * A Claude Code chat's own commands and subagents, else the skills of the ys chat's folder and the ys agent's enabled
+ * subagent roles as mentions. A computer that does not let the phone list them (an older Yishan) suggests none.
  */
 export function useComposerCommands(transcript: Transcript | null): ComposerCommands {
   const nodeId = useConnectionStore((state) => state.selectedNodeId);
@@ -24,10 +22,17 @@ export function useComposerCommands(transcript: Transcript | null): ComposerComm
     ...sessionSkillsQueryOptions(nodeId ?? "", cwd),
     enabled: isConnected && !!nodeId && !isClaude && cwd !== "",
   });
+  const { data: roles } = useQuery({
+    ...subagentRolesQueryOptions(nodeId ?? ""),
+    enabled: isConnected && !!nodeId && !isClaude,
+  });
   return useMemo(() => {
     if (isClaude) {
       return { slashCommands: toClaudeCommands(commands ?? []), mentions: toSubagentMentions(subagents ?? []) };
     }
-    return skills ? { slashCommands: toSlashCommands("skill", skills), mentions: [] } : NO_COMMANDS;
-  }, [isClaude, commands, subagents, skills]);
+    return {
+      slashCommands: toSlashCommands("skill", skills ?? []),
+      mentions: toSubagentMentions((roles ?? []).filter((role) => !role.disabled)),
+    };
+  }, [isClaude, commands, subagents, skills, roles]);
 }

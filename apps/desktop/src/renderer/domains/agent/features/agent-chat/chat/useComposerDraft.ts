@@ -8,7 +8,6 @@ import { agentSessionStore } from "../../../state/agentSessionStore";
 import { composerInboxStore } from "../../../state/composerInboxStore";
 import { useSideQuestionCommand } from "../side-questions/sideQuestionCommand";
 import { useAttachments } from "./useAttachments";
-import { useSubagentCommand } from "./useSubagentCommand";
 
 type Input = {
   tabId: string;
@@ -22,7 +21,6 @@ export function useComposerDraft(input: Input) {
   const [draft, setDraft] = useState("");
   const { attachments, remove, ...attach } = useAttachments(tabId);
   const [isManualCompactPending, setIsManualCompactPending] = useState(false);
-  const runSubagentCommand = useSubagentCommand(tabId);
   const runSideQuestionCommand = useSideQuestionCommand(tabId);
 
   // Text sent here from elsewhere (a side answer) goes after what is typed.
@@ -49,10 +47,8 @@ export function useComposerDraft(input: Input) {
       if (attachments.some((a) => a.kind === "image" && !a.data)) return false;
       const sideQuestionResult = await runSideQuestionCommand(prompt);
       if (sideQuestionResult !== null) return sideQuestionResult;
-      // Claude Code runs its own commands and mentions, so a Claude chat sends the prompt as typed.
+      // Claude Code runs its own commands, so a Claude chat sends the prompt as typed.
       const isClaude = agentSessionStore.getState().sessions[tabId]?.agent === "claude";
-      const commandResult = isClaude ? null : await runSubagentCommand(prompt);
-      if (commandResult !== null) return commandResult;
 
       if (prompt && session.messages.length === 0 && !session.streamingMessage) {
         // The first prompt titles the chat unless the user already named it.
@@ -83,7 +79,7 @@ export function useComposerDraft(input: Input) {
       for (const sent of attachments) remove(sent.id);
       return true;
     },
-    [attachments, remove, runSideQuestionCommand, runSubagentCommand, slashCommands, tabId],
+    [attachments, remove, runSideQuestionCommand, slashCommands, tabId],
   );
 
   const handleCompact = useCallback(async () => {

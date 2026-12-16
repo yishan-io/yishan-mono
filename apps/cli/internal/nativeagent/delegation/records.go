@@ -52,7 +52,7 @@ type Start struct {
 	Role           string
 	Prompt         string
 	Background     bool
-	// ToolCallID is the parent's Agent tool call; empty for a slash command.
+	// ToolCallID is the parent's Agent tool call; empty for a follow-up task the user gave.
 	ToolCallID  string
 	CWD         string
 	WorkspaceID string

@@ -17,8 +17,8 @@ const SLASH_COMMANDS: SlashCommand[] = [
     description: "Explore ideas before implementation.",
   },
   {
-    id: "agent:builder",
-    category: "agent",
+    id: "command:builder",
+    category: "command",
     title: "/builder",
     description: "Build code changes.",
   },

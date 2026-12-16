@@ -4,6 +4,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { cleanup, screen } from "@testing-library/react";
+import type { AgentRoleInfo } from "@yishan-io/core/daemon/generated";
 import { afterEach, expect, it, vi } from "vitest";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
@@ -12,17 +13,21 @@ import { useMentionSubagents, useSlashCommands } from "./slashCommands";
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "agentSession.listSkills": async ({ cwd }) => ({ skills: [{ name: `review-${cwd}` }] }),
+    "agentSession.listRoles": async () => ({
+      roles: [role("explore", "Reads the code"), { ...role("plan", "Plans"), disabled: true }],
+      problems: [],
+    }),
   })),
 );
 
+function role(name: string, description: string): AgentRoleInfo {
+  return { name, description, access: "read", source: "builtin" };
+}
+
 function Commands({ sessionId }: { sessionId: string }) {
-  return (
-    <p>
-      {useSlashCommands(sessionId)
-        .map((command) => `${command.category} ${command.title}`)
-        .join(", ")}
-    </p>
-  );
+  const commands = useSlashCommands(sessionId);
+  const mentions = useMentionSubagents(sessionId);
+  return <p>{[...commands, ...mentions].map((item) => `${item.category} ${item.title}`).join(", ")}</p>;
 }
 
 const initialState = agentSessionStore.getState();
@@ -33,10 +38,10 @@ afterEach(() => {
   agentSessionStore.setState(initialState, true);
 });
 
-it("offers the subagent commands and the skills of the chat's folder", async () => {
+it("offers the skills of the chat's folder and its enabled subagent roles as mentions", async () => {
   renderWithQueryClient(<Commands sessionId={open()} />);
 
-  expect(await screen.findByText("agent /agent, agent /agents, skill /review-repo")).toBeTruthy();
+  expect(await screen.findByText("skill /review-repo, subagent @agent-explore")).toBeTruthy();
 });
 
 it("offers a Claude chat's own commands, custom ones first, and its subagents as mentions", async () => {
@@ -50,13 +55,8 @@ it("offers a Claude chat's own commands, custom ones first, and its subagents as
     ],
     subagents: [{ name: "pirate", description: "Talks like a pirate" }],
   });
-  function Mentions() {
-    const commands = useSlashCommands(sessionId);
-    const mentions = useMentionSubagents(sessionId);
-    return <p>{[...commands, ...mentions].map((item) => `${item.category} ${item.title}`).join(", ")}</p>;
-  }
 
-  renderWithQueryClient(<Mentions />);
+  renderWithQueryClient(<Commands sessionId={sessionId} />);
 
   expect(
     await screen.findByText("skill /shout, command /compact, command /context, subagent @agent-pirate"),

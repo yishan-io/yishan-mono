@@ -208,11 +208,11 @@ func TestClaudeSession_startsAgainAfterAFailedStart(t *testing.T) {
 func TestClaudeSession_refusesYsOnlyCalls(t *testing.T) {
 	f := newClaudeFixture(t)
 	f.startClaude(t, "c1")
-	_, err := f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{
-		SessionID: "c1", Role: "r", Prompt: "p",
+	_, err := f.service.ContinueSubagent(t.Context(), AgentSessionContinueSubagentParams{
+		SessionID: "c1", RunID: "r", Prompt: "p",
 	})
 	if reasonOf(t, err) != ReasonUnsupported {
-		t.Fatalf("startSubagent err = %v", err)
+		t.Fatalf("continueSubagent err = %v", err)
 	}
 }
 

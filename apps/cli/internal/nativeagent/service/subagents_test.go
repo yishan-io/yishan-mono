@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/Pi-in-Go/PiG/ai"
+
+	"yishan/apps/cli/internal/nativeagent/delegation"
 )
 
 // startParent starts a session on a scripted model whose replies are steps.
@@ -50,6 +52,25 @@ func (f *fixture) startParentOn(
 	}
 	open.events.bind(sink, 0)
 	return sink
+}
+
+// startRun starts a background run of roleName under the parent, as a
+// background Agent call does.
+func (f *fixture) startRun(t *testing.T, parentID, roleName, prompt string) *delegation.Handle {
+	t.Helper()
+	open, err := f.service.lookup(parentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc := open.session.Scope()
+	handle, err := f.service.runner.Start(delegation.Request{
+		Parent: open.session, CWD: sc.CWD, WorkspaceID: sc.WorkspaceID, Scope: sc,
+		Role: roleName, Prompt: prompt, Background: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return handle
 }
 
 func replyStep(text string) ai.FauxResponseStep {
@@ -143,23 +164,18 @@ func TestAgentToolRunsASubagentAndReportsIt(t *testing.T) {
 func TestASubagentIsListedUntilItsRunIsStopped(t *testing.T) {
 	f := newFixture(t)
 	asked := f.startSlowParent(t, "p")
-	started, err := f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{
-		SessionID: "p", Role: "explore", Prompt: "look around",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	started := f.startRun(t, "p", "explore", "look around")
 	<-asked
 	waitUntil(t, "the child", func() bool {
 		child := f.childOf(t, "p")
-		return child != nil && child.RunID == started.RunID
+		return child != nil && child.RunID == started.RunID()
 	})
 	child := f.childOf(t, "p")
-	if child.SessionID != started.ChildSessionID || child.Role != "explore" || child.WorkspaceID != "w1" {
+	if child.SessionID != started.ChildSessionID() || child.Role != "explore" || child.WorkspaceID != "w1" {
 		t.Fatalf("child = %+v", child)
 	}
 	state, err := f.service.GetState(t.Context(), AgentSessionRef{SessionID: child.SessionID})
-	if err != nil || state.ParentSessionID != "p" || state.RunID != started.RunID || state.Role != "explore" {
+	if err != nil || state.ParentSessionID != "p" || state.RunID != started.RunID() || state.Role != "explore" {
 		t.Fatalf("child state = %+v, %v", state, err)
 	}
 
@@ -172,7 +188,7 @@ func TestASubagentIsListedUntilItsRunIsStopped(t *testing.T) {
 	if runs := f.runs(t, "p"); len(runs) != 1 || runs[0].Status != "cancelled" {
 		t.Fatalf("runs = %+v", runs)
 	}
-	_, err = f.service.StopSubagent(t.Context(), AgentSessionStopSubagentParams{RunID: started.RunID})
+	_, err = f.service.StopSubagent(t.Context(), AgentSessionStopSubagentParams{RunID: started.RunID()})
 	if reasonOf(t, err) != ReasonSubagentNotFound {
 		t.Fatalf("stopping it again = %v", err)
 	}
@@ -181,11 +197,7 @@ func TestASubagentIsListedUntilItsRunIsStopped(t *testing.T) {
 func TestStoppingTheParentStopsItsSubagents(t *testing.T) {
 	f := newFixture(t)
 	asked := f.startSlowParent(t, "p")
-	if _, err := f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{
-		SessionID: "p", Role: "explore", Prompt: "look around",
-	}); err != nil {
-		t.Fatal(err)
-	}
+	f.startRun(t, "p", "explore", "look around")
 	<-asked
 	waitUntil(t, "the child", func() bool { return f.childOf(t, "p") != nil })
 	if _, err := f.service.Stop(t.Context(), AgentSessionRef{SessionID: "p"}); err != nil {
@@ -200,19 +212,14 @@ func TestASubagentsQuestionIsAnsweredInItsParent(t *testing.T) {
 	f := newFixture(t)
 	ask := toolStep("ask_user", map[string]any{"question": "Which file?"})
 	f.startParent(t, "p", ask, replyStep("read a.toml"), replyStep("noted"))
-	started, err := f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{
-		SessionID: "p", Role: "explore", Prompt: "look around",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	started := f.startRun(t, "p", "explore", "look around")
 	var pending *UIRequest
 	waitUntil(t, "the question", func() bool {
 		state, err := f.service.GetState(t.Context(), AgentSessionRef{SessionID: "p"})
 		pending = state.PendingUIRequest
 		return err == nil && pending != nil
 	})
-	if pending.Origin == nil || pending.Origin.RunID != started.RunID || pending.Origin.Role != "explore" {
+	if pending.Origin == nil || pending.Origin.RunID != started.RunID() || pending.Origin.Role != "explore" {
 		t.Fatalf("question = %+v", pending)
 	}
 	if _, err := f.service.RespondUI(t.Context(), AgentSessionRespondUIParams{
@@ -226,19 +233,8 @@ func TestASubagentsQuestionIsAnsweredInItsParent(t *testing.T) {
 	})
 }
 
-func TestSubagentCommandsRefuseWhatTheyCannotDo(t *testing.T) {
+func TestListRolesListsTheBuiltInRoles(t *testing.T) {
 	f := newFixture(t)
-	f.startParent(t, "p")
-	_, err := f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{
-		SessionID: "p", Role: "nobody", Prompt: "x",
-	})
-	if reasonOf(t, err) != ReasonInvalidParams {
-		t.Fatalf("unknown role = %v", err)
-	}
-	_, err = f.service.StartSubagent(t.Context(), AgentSessionStartSubagentParams{SessionID: "p", Role: "explore"})
-	if reasonOf(t, err) != ReasonInvalidParams {
-		t.Fatalf("no prompt = %v", err)
-	}
 	roles, err := f.service.ListRoles(t.Context())
 	if err != nil {
 		t.Fatal(err)

@@ -35,8 +35,8 @@ const SLASH_COMMANDS: SlashCommand[] = [
     description: "Explore ideas before implementation.",
   },
   {
-    id: "agent:claude",
-    category: "agent",
+    id: "command:claude",
+    category: "command",
     title: "/claude",
     description: "Agent · Claude",
   },
@@ -647,18 +647,15 @@ describe("RichComposer", () => {
     expect(onChange).toHaveBeenLastCalledWith("/claude ");
   });
 
-  it.each([
-    { typed: "/br", command: "/brainstorm", tokenClass: ".composer-slash-skill" },
-    { typed: "/cl", command: "/claude", tokenClass: ".composer-slash-agent" },
-  ])("renders an inserted $command with its category token class", ({ typed, command, tokenClass }) => {
+  it("renders an inserted skill with the skill token class", () => {
     render(<RichComposer placeholder="Type a message…" slashCommands={SLASH_COMMANDS} />);
 
     const textbox = screen.getByRole("textbox", { name: "Type a message…" });
-    textbox.innerText = typed;
+    textbox.innerText = "/br";
     fireEvent.input(textbox);
-    fireEvent.click(screen.getByRole("button", { name: command }));
+    fireEvent.click(screen.getByRole("button", { name: "/brainstorm" }));
 
-    expect(textbox.querySelector(tokenClass)?.textContent).toBe(command);
+    expect(textbox.querySelector(".composer-slash-skill")?.textContent).toBe("/brainstorm");
   });
 
   it("calls onFilesDrop and suppresses native insertion when a file-tree file is dropped", async () => {

@@ -33,7 +33,6 @@ const (
 	MethodAgentSessionSaveEndpoint      = "agentSession.saveEndpoint"
 	MethodAgentSessionRemoveEndpoint    = "agentSession.removeEndpoint"
 	MethodAgentSessionDiscoverModels    = "agentSession.discoverEndpointModels"
-	MethodAgentSessionStartSubagent     = "agentSession.startSubagent"
 	MethodAgentSessionStopSubagent      = "agentSession.stopSubagent"
 	// MethodAgentSessionStopBackgroundCommand stops a Claude Code background shell command.
 	MethodAgentSessionStopBackgroundCommand = "agentSession.stopBackgroundCommand"
@@ -85,7 +84,6 @@ func (s *Service) registerSession(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionGetStats, with(s, (*Service).GetStats))
 	rpc.Register(router, MethodAgentSessionRespondUI, with(s, (*Service).RespondUI), rpc.AllowRemote)
 	rpc.Register(router, MethodAgentSessionRename, with(s, (*Service).Rename))
-	rpc.Register(router, MethodAgentSessionStartSubagent, with(s, (*Service).StartSubagent))
 	rpc.Register(router, MethodAgentSessionContinueSubagent, with(s, (*Service).ContinueSubagent))
 	rpc.RegisterNoParams(router, MethodAgentSessionListTools, withoutParams(s, (*Service).ListTools))
 	rpc.Register(router, MethodAgentSessionRoleDetail, with(s, (*Service).RoleDetail))
@@ -111,7 +109,7 @@ func (s *Service) registerDaemon(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionSaveEndpoint, with(s, (*Service).SaveEndpoint))
 	rpc.Register(router, MethodAgentSessionRemoveEndpoint, with(s, (*Service).RemoveEndpoint))
 	rpc.Register(router, MethodAgentSessionDiscoverModels, with(s, (*Service).DiscoverEndpointModels))
-	rpc.RegisterNoParams(router, MethodAgentSessionListRoles, withoutParams(s, (*Service).ListRoles))
+	rpc.RegisterNoParams(router, MethodAgentSessionListRoles, withoutParams(s, (*Service).ListRoles), rpc.AllowRemote)
 }
 
 // unavailable is the error of every call while the agent is off: a nil

@@ -217,9 +217,6 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
             "& .composer-slash-skill": {
               color: "warning.main",
             },
-            "& .composer-slash-agent": {
-              color: "#8b5cf6",
-            },
             "& .composer-mention": {
               color: "success.main",
             },
