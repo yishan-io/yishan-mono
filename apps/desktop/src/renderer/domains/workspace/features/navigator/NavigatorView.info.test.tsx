@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
+import { mocked, renderNavigatorView, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
+
+// The setup above registers the module mocks, so it must load before these imports.
+
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { act, fireEvent, screen } from "@testing-library/react";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it, vi } from "vitest";
 import { branchQueries } from "../../../git/queries/branchQueries";
 import { pullRequestQueries } from "../../../git/queries/pullRequestQueries";
-import { mocked, renderNavigatorView, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
 describe("NavigatorView workspace info", () => {
   setupNavigatorTests();
