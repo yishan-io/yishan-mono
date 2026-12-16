@@ -29,12 +29,6 @@ let parentSessionId = "";
 let sessionSequence = 0;
 const store = () => agentChatStore.getState();
 
-function getSession(tabId = PARENT_TAB) {
-  const session = store().sessionsByTabId[tabId];
-  if (!session) throw new Error(`Missing test session: ${tabId}`);
-  return session;
-}
-
 function renderPane(tabId = PARENT_TAB, isDetail = false) {
   return renderWithAppTheme(
     <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: navigation.open }}>

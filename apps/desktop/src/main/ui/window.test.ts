@@ -38,13 +38,6 @@ vi.mock("electron", () => ({
   nativeTheme: { shouldUseDarkColors: false },
 }));
 
-class BrowserWindowMock {
-  constructor() {
-    windowMocks.constructorMock();
-    Object.assign(this, windowMocks.instance);
-  }
-}
-
 import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
 
 // The electron mock above provides a constructable BrowserWindow; use the real

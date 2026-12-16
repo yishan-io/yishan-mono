@@ -16,10 +16,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-const { updatePreference, openExternalUrl, logout } = vi.hoisted(() => ({
+const { updatePreference } = vi.hoisted(() => ({
   updatePreference: vi.fn(),
-  openExternalUrl: vi.fn(async () => undefined),
-  logout: vi.fn(async () => undefined),
 }));
 
 vi.mock("@renderer/domains/preferences/updatePreference", () => ({ updatePreference }));

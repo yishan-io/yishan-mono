@@ -20,11 +20,6 @@ vi.mock("@mui/material", async (importOriginal) => {
   };
 });
 
-const mocked = vi.hoisted(() => ({
-  pauseAutomation: vi.fn(),
-  resumeAutomation: vi.fn(),
-}));
-
 vi.mock("react-i18next", () => ({
   initReactI18next: {
     type: "3rdParty",

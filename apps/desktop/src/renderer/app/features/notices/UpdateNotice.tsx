@@ -6,10 +6,6 @@ import type { DesktopUpdateEventPayload } from "@shared/contracts/hostEvents";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-function isUpdatePayload(value: unknown): value is DesktopUpdateEventPayload {
-  return Boolean(value && typeof value === "object" && "status" in value);
-}
-
 function SlideTransition(props: SlideProps) {
   return <Slide {...props} direction="up" />;
 }

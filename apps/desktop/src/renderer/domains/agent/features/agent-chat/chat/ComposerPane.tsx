@@ -24,7 +24,7 @@ type Props = {
   isReadyForAutoFocus: boolean;
 };
 
-function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAutoFocus }: Props) {
+function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFocus }: Props) {
   const { t } = useTranslation();
   const slashCommands = useSlashCommands(tabId);
   const mentionSubagents = useMentionSubagents(tabId);

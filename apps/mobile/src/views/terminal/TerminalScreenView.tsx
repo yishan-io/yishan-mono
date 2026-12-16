@@ -48,7 +48,7 @@ export default function TerminalScreenView({ lines, onSize }: Props) {
       <FlatList
         inverted
         data={reversed}
-        keyExtractor={(line, index) => `${reversed.length - index}`}
+        keyExtractor={(_line, index) => `${reversed.length - index}`}
         renderItem={({ item }) => <LineView line={item} />}
         contentContainerStyle={styles.content}
         initialNumToRender={60}

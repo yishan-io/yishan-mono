@@ -27,7 +27,7 @@ type OverviewViewProps = {
 /** Every overview card: flat and outlined, like the settings cards, never a raised paper. */
 const panelSx = { borderRadius: 2, p: 2, minWidth: 0 } as const;
 
-export function OverviewView({ onClose }: OverviewViewProps = {}) {
+export function OverviewView(_props: OverviewViewProps = {}) {
   const { t } = useTranslation();
 
   const queryClient = useQueryClient();

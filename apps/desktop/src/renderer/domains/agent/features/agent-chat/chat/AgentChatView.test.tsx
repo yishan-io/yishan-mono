@@ -511,8 +511,6 @@ describe("AgentChatView", () => {
     seedSession();
     mocked.backend.sendPrompt.mockRejectedValue(new Error("session not found: session-1"));
 
-    const { fireEvent } = await import("@testing-library/react");
-
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
     // Drive the composer draft + submit through the captured RichComposer props.

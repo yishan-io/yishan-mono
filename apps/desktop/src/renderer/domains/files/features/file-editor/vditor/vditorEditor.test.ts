@@ -16,7 +16,6 @@ const {
   mockDisabled,
   mockEnable,
   mockDestroy,
-  mockGetValue,
   mockSetValue,
   capturedConstructorOptions,
   capturedAfterCallback,

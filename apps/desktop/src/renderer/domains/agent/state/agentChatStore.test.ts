@@ -12,7 +12,6 @@ afterEach(() => {
 });
 
 const MAX_MESSAGES = 1000;
-const MAX_SUBAGENT_CHILDREN = 20;
 const MAX_PER_TAB_AGGREGATE_UTF8_BYTES = 8 * 1024 * 1024; // 8 MiB
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

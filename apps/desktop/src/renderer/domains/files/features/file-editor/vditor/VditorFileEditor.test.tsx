@@ -32,12 +32,6 @@ function createFakeHandle() {
 // Module mock
 // ---------------------------------------------------------------------------
 
-let capturedCreationOptions: {
-  defaultValue: string;
-  isDark: boolean;
-  onMarkdownChange: (markdown: string) => void;
-} | null = null;
-
 let onMarkdownChangeFromFactory: ((markdown: string) => void) | null = null;
 
 vi.mock("./vditorEditor", () => ({
@@ -51,7 +45,6 @@ vi.mock("./vditorEditor", () => ({
         onMarkdownChange: (markdown: string) => void;
       },
     ) => {
-      capturedCreationOptions = options;
       onMarkdownChangeFromFactory = options.onMarkdownChange;
       return Promise.resolve(createFakeHandle());
     },
@@ -93,7 +86,6 @@ describe("VditorFileEditor", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    capturedCreationOptions = null;
     onMarkdownChangeFromFactory = null;
     mockGetValue.mockReturnValue("# test");
     styleEl = addEditorStyles();
