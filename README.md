@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/desktop/src/assets/images/yishan-transparent.png" alt="Yishan logo" width="100" height="100" />
+  <img src="apps/desktop/src/assets/images/yishan-transparent.png" alt="Yishan logo" width="129" height="100" />
 </p>
 
 <h1 align="center">Yishan</h1>
@@ -15,43 +15,29 @@
   <a href="https://github.com/yishan-io/yishan-mono/stargazers"><img src="https://img.shields.io/github/stars/yishan-io/yishan-mono?style=social" alt="GitHub stars" /></a>
 </p>
 
-**Yishan helps agents know your projects better.**
+**Save yourself for the decisions that matter**
 
-Spend less time explaining. More time deciding.
+Yishan is a local-first coding agent for professional engineers. It does the work; the decisions stay with you.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/yishan-io/yishan-mono/main/apps/landing/public/app.png" alt="Yishan — from zero to multiple parallel workstreams" width="100%" />
-</p>
+<!-- TODO: add a 0.28 screenshot of a workspace (agent chat, files and terminals). -->
 
-## Why Yishan?
+## What we believe
 
-Every time you start a new agent session, you repeat the same context — project structure, conventions, decisions already made. The burden of explanation falls on you, every time.
+- **Nothing happens out of sight.** Yishan runs on your machine, in your real repo. Its changes are in git, its memory is in plain files, and your prompts go only to the model provider you choose. No cloud sandbox, no account.
+- **Your repo is real. Your agent should act like it.** Each workspace is its own git worktree, away from your main branch. Project MCP servers run only after you approve them. The agent works under written rules: agree on the goal and scope first, and ask before leaving it.
+- **Never explain the same thing twice.** Decisions and lessons are remembered as plain Markdown files, and every new session starts already knowing them.
+- **Built for engineering, nothing else.** One workspace holds your chat, files and terminals. No setup, no ceremony.
 
-Yishan gives agents persistent project memory, shared context, and repeatable workflows. They find what they need on their own. You stop repeating yourself.
+## Also
 
-## Core Features
-
-- **Isolated workspaces** — each task gets its own branch, terminal, and file state. Switch between tasks without losing anything.
-- **Memory that grows with your project** — `.my-context` and built-in memory accumulate decisions, notes, and session summaries automatically. Agents find context on their own.
-- **Skills that remove the ceremony** — define how you work once — review patterns, test rules, handoff steps. Every agent follows the same playbook, every time.
-
-## More
-
-- **Scheduled Jobs** — schedule recurring agent jobs on a cadence — code reviews, health checks, weekly summaries — running automatically while you focus elsewhere.
-- **PR visibility** — see pull request state, checks, and review status without leaving Yishan.
-- **Works with your tools** — open files in VS Code, Cursor, JetBrains, Sublime, Xcode, and more. Yishan bridges to your tools instead of replacing them.
-- **Bring your own agent** — works with OpenCode, Claude, Codex, Gemini, Cursor, and Pi. Use the agents you already know.
-
-## Roadmap
-
-- Remote host workspaces — run workstreams on a remote machine *(in progress)*
-- CLI + agent workflow integration — spawn multiple workspaces from chat or CLI *(in progress)*
-- Development lifecycle management — issue to workspace to PR in one flow *(planned)*
-- Mobile remote control — monitor and steer workspaces from your phone *(planned)*
+- Runs Claude Code as well as the built-in Yishan agent
+- Scheduled jobs for routine work
+- MCP servers from your project's `.mcp.json`, after you approve them
+- Open workspaces in VS Code, Cursor, JetBrains, Xcode and more
 
 ## Getting Started
 
-**Download for macOS** at [yishan.io](https://yishan.io).
+Download for macOS or Linux from [yishan.io](https://yishan.io) or the [releases page](https://github.com/yishan-io/yishan-mono/releases/latest).
 
 To build from source and contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 

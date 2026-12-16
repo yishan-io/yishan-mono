@@ -6,18 +6,21 @@
 apps/
   desktop/       Electron + Vite desktop client (TypeScript, React, MUI, Zustand)
   cli/           Go CLI and local daemon with WebSocket JSON-RPC APIs
+  relay/         Go WebSocket relay server
   api-service/   Hono API service (Cloudflare Workers compatible)
-  landing/       Marketing page (Next.js)
+  landing/       Marketing site (Next.js, static export)
+  mobile/, web/  Placeholders, not started
 packages/
   design-tokens/ Shared MUI + React Native theme tokens
   core/          Shared cross-app types
-  runtime/       Shared cross-app runtime utilities
+  relay-protocol-go/  Relay protocol shared by the Go apps
+  pi-*/          Agent extension packages (ask, codegraph, lsp, task, workspace, ...)
 ```
 
 ## Requirements
 
 - Bun `1.3.3` (see root `package.json` `packageManager` field)
-- Go `1.24.x`
+- Go `1.27.x` (see the `go.mod` of each Go app)
 - Node-compatible tooling for Electron/Vite builds
 
 Install workspace dependencies:

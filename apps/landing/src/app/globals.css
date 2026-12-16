@@ -1,25 +1,439 @@
 @import "tailwindcss";
 
+/* The landing palette: shanshui. Dark is ink at night; the light palette below, rice paper by day,
+   replaces it when <html data-theme="light">, which the head script sets from the visitor's
+   choice or, without one, their system setting. Accent is mineral green (石绿); the seal red
+   appears once or twice on a page, never as a UI color. */
+@theme {
+  --color-canvas: #121513;
+  --color-panel: #161a18;
+  --color-raised: #1b201d;
+  --color-hover: #222824;
+  --color-line: #2c332f;
+  --color-fg: #ebe6da;
+  --color-muted: #aba597;
+  --color-faint: #817b6f;
+  --color-leaf: #8fc4ae;
+  --color-leaf-hover: #a7d5c1;
+  --color-leaf-edge: #6fae96;
+  --color-logo-far: #4f7f6e;
+  --color-logo-near: #8fc4ae;
+  --color-gold: #c9a866;
+  --color-seal: #c4513b;
+  --color-mist: #1e2421;
+  --color-cloud: #36403b;
+  --color-sky: #181d1a;
+  --color-ridge-far: #26302c;
+  --color-ridge-near: #1a201d;
+  --color-shadow: #000000;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  /* Headings and the manifesto: a classic serif for Latin, Fangsong (Zhuque Fangsong, self-hosted) for Chinese. */
+  --font-serif: var(--font-garamond), "EB Garamond", Georgia, "Zhuque Fangsong (technical preview)", "STFangsong",
+    "FangSong", serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+/* Rice paper by day: warm white, ink text, a deeper mineral green so text and buttons keep their contrast. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #f5f1e8;
+  --color-panel: #efeadf;
+  --color-raised: #faf8f2;
+  --color-hover: #e9e3d6;
+  --color-line: #ddd5c4;
+  --color-fg: #23211c;
+  --color-muted: #5b564c;
+  --color-faint: #7d776a;
+  --color-leaf: #2f6b5a;
+  --color-leaf-hover: #24594a;
+  --color-leaf-edge: #3d806c;
+  --color-logo-far: #8cbea6;
+  --color-logo-near: #38725f;
+  --color-gold: #8f6a1e;
+  --color-seal: #b03a27;
+  --color-mist: #ece6d9;
+  --color-cloud: #ffffff;
+  --color-sky: #e9e3d6;
+  --color-ridge-far: #dcd8cb;
+  --color-ridge-near: #c9cbbd;
+  --color-shadow: #3a3226;
+}
+
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
   }
 
   body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
 }
 
-@keyframes marquee {
-  0% {
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.375rem;
+    padding: 0 1.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition:
+      transform 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background-color: var(--color-fg);
+    color: var(--color-canvas);
+  }
+
+  .btn-primary:hover {
+    background-color: color-mix(in srgb, var(--color-fg) 86%, var(--color-canvas));
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--color-line);
+    background-color: transparent;
+    color: var(--color-fg);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-hover);
+  }
+
+  .link {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    transition:
+      background-size 200ms ease,
+      color 150ms ease;
+  }
+
+  .link:hover {
+    background-size: 100% 1px;
+    color: var(--color-fg);
+  }
+}
+
+/* Rendered Markdown in /docs. */
+@layer components {
+  .doc-prose {
+    color: var(--color-muted);
+    line-height: 1.75;
+  }
+
+  .doc-prose h1 {
+    color: var(--color-fg);
+    font-size: 2.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .doc-prose h2 {
+    margin-top: 3rem;
+    color: var(--color-fg);
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .doc-prose h3 {
+    margin-top: 2rem;
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+
+  .doc-prose p,
+  .doc-prose ul,
+  .doc-prose ol,
+  .doc-prose pre,
+  .doc-prose table,
+  .doc-prose blockquote {
+    margin-top: 1rem;
+  }
+
+  .doc-prose > div > p:first-child {
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+  }
+
+  .doc-prose ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+
+  .doc-prose ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+
+  .doc-prose li + li {
+    margin-top: 0.375rem;
+  }
+
+  .doc-prose strong {
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+
+  .doc-prose a {
+    color: var(--color-leaf);
+    text-underline-offset: 4px;
+  }
+
+  .doc-prose a:hover {
+    text-decoration: underline;
+  }
+
+  .doc-prose code {
+    border-radius: 0.375rem;
+    background-color: var(--color-raised);
+    padding: 0.125rem 0.375rem;
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+
+  .doc-prose pre {
+    overflow-x: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background-color: var(--color-panel);
+    padding: 1rem 1.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  .doc-prose pre code {
+    background: none;
+    padding: 0;
+    color: var(--color-muted);
+  }
+
+  .doc-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  .doc-prose th,
+  .doc-prose td {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.625rem 0.75rem 0.625rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .doc-prose th {
+    color: var(--color-fg);
+    font-weight: 500;
+  }
+
+  .doc-prose blockquote {
+    border-left: 2px solid var(--color-leaf);
+    padding-left: 1rem;
+  }
+}
+
+/* The hero enters once on load. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.enter {
+  animation: enter 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.enter-delay-1 {
+  animation-delay: 80ms;
+}
+
+.enter-delay-2 {
+  animation-delay: 160ms;
+}
+
+.enter-delay-3 {
+  animation-delay: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .enter {
+    animation: none;
+  }
+
+  .btn,
+  .btn:hover,
+  .btn:active {
+    transform: none;
+  }
+}
+
+/* The theme button shows the theme it switches to: a sun on dark, a moon on light. */
+@layer components {
+  .theme-icon-moon {
+    display: none;
+  }
+
+  :root[data-theme="light"] .theme-icon-sun {
+    display: none;
+  }
+
+  :root[data-theme="light"] .theme-icon-moon {
+    display: block;
+  }
+
+  /* The logo: two peaks cut from the brand mark, coloured by the theme. */
+  .logo-peak {
+    position: absolute;
+    inset: 0;
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+  }
+
+  .logo-peak-far {
+    mask-image: url("/logo-far.png");
+    background: var(--color-logo-far);
+  }
+
+  .logo-peak-near {
+    mask-image: url("/logo-near.png");
+    background: var(--color-logo-near);
+  }
+}
+
+/* Clouds flow through the hero, carried one way by a steady wind: each layer slides left by one tile (half its
+   width) and starts over, the near ones faster than the far ones, breathing in and out as they go. Only
+   transform and opacity change, so the browser keeps the work on the GPU. */
+@keyframes cloud-flow {
+  from {
     transform: translateX(0);
   }
-  100% {
+  to {
     transform: translateX(-50%);
   }
 }
 
-.animate-marquee {
-  animation: marquee 24s linear infinite;
+@keyframes cloud-breathe {
+  from {
+    opacity: var(--cloud-low);
+  }
+  to {
+    opacity: var(--cloud-high);
+  }
+}
+
+.cloud {
+  will-change: transform, opacity;
+  animation:
+    cloud-flow var(--cloud-flow) linear infinite,
+    cloud-breathe var(--cloud-breathe) ease-in-out infinite alternate;
+}
+
+.cloud-sky-high {
+  --cloud-flow: 260s;
+  --cloud-breathe: 19s;
+  --cloud-low: 0.5;
+  --cloud-high: 0.9;
+}
+
+.cloud-sky-low {
+  --cloud-flow: 190s;
+  --cloud-breathe: 14s;
+  --cloud-low: 0.45;
+  --cloud-high: 0.8;
+}
+
+.cloud-wisps {
+  --cloud-flow: 95s;
+  --cloud-breathe: 9s;
+  --cloud-low: 0.3;
+  --cloud-high: 0.7;
+}
+
+.cloud-high {
+  --cloud-flow: 220s;
+  --cloud-breathe: 23s;
+  --cloud-low: 0.45;
+  --cloud-high: 0.85;
+}
+
+.cloud-far {
+  --cloud-flow: 160s;
+  --cloud-breathe: 17s;
+  --cloud-low: 0.75;
+  --cloud-high: 1;
+}
+
+.cloud-mid {
+  --cloud-flow: 115s;
+  --cloud-breathe: 13s;
+  --cloud-low: 0.7;
+  --cloud-high: 1;
+}
+
+.cloud-near {
+  --cloud-flow: 80s;
+  --cloud-breathe: 11s;
+  --cloud-low: 0.55;
+  --cloud-high: 0.9;
+}
+
+/* The Chinese manifesto reads top to bottom, right to left, on wide screens. */
+@media (min-width: 768px) {
+  .vertical-zh {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    /* Air between the characters of a column, as in a handwritten letter. */
+    letter-spacing: 0.22em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud {
+    animation: none;
+    opacity: 0.7;
+  }
 }

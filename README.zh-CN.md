@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/desktop/src/assets/images/yishan-transparent.png" alt="Yishan logo" width="100" height="100" />
+  <img src="apps/desktop/src/assets/images/yishan-transparent.png" alt="Yishan logo" width="129" height="100" />
 </p>
 
 <h1 align="center">移山</h1>
@@ -15,43 +15,29 @@
   <a href="https://github.com/yishan-io/yishan-mono/stargazers"><img src="https://img.shields.io/github/stars/yishan-io/yishan-mono?style=social" alt="GitHub stars" /></a>
 </p>
 
-**移山让 Agent 更了解你的项目。**
+**把精力留给真正重要的决定**
 
-少解释，多决策。
+移山是为专业工程师打造的本地优先 coding agent。活它来干，决定留给你。
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/yishan-io/yishan-mono/main/apps/landing/public/app.png" alt="移山：从零到多任务并行" width="100%" />
-</p>
+<!-- TODO: 补一张 0.28 的 workspace 截图（agent 对话、文件和终端）。 -->
 
-## 为什么需要移山？
+## 我们的理念
 
-每次启动新的 Agent 会话，你都要重复解释项目结构、约定和已有决策——解释的负担全压在你身上。
+- **没有看不见的地方。** 移山在你的机器上、你真实的仓库里运行。改了什么在 git 里，记了什么在普通文件里，请求只发给你选择的模型服务商。不用云端沙盒，也不用注册账号。
+- **你的仓库是真的，agent 也该当真对待。** 每个 workspace 都是独立的 git worktree，碰不到主分支。项目里的 MCP server 要你批准才会运行。agent 遵守成文的规则：先对齐目标和范围，越界前先问。
+- **同样的事，不用说第二遍。** 决定和经验以普通 Markdown 文件的形式记下来，每个新会话一开始就已经知道。
+- **只为工程而做。** 一个 workspace 里就有对话、文件和终端。不用配置，不走繁琐流程。
 
-移山为 Agent 提供持久的项目记忆、共享上下文和可复用的工作流程。Agent 自己找到所需信息，你不再需要反复解释。
+## 其他
 
-## 核心功能
-
-- **独立工作区**：一个任务，一个工作区。每个 Agent 拥有独立的分支、终端和文件状态。任务切换，什么都不会丢。
-- **随项目成长的记忆**：`.my-context` 和内置记忆自动积累决策、笔记和会话摘要。Agent 自己找上下文。
-- **消除繁琐仪式的技能**：把你的工作方式定义一次——审查模式、测试规则、交接步骤。每个 Agent 每次都按同一套流程来。
-
-## 更多
-
-- **定时任务**：按计划触发定时 Agent 任务——代码审查、健康检查、周报汇总——在你专注其他事情时自动运行。
-- **PR 状态**：不离开移山，直接查看 Pull Request 状态、CI 检查结果和 Review 进度。
-- **兼容你的工具**：在 VS Code、Cursor、JetBrains、Sublime、Xcode 等编辑器中打开文件。移山是桥梁，不是替代。
-- **带上你的 Agent**：兼容 OpenCode、Claude、Codex、Gemini、Cursor、Pi 等。用你已经熟悉的 Agent。
-
-## 路线图
-
-- 远程主机工作空间：在远程机器上启动工作流 *(开发中)*
-- CLI + AI 工作流整合：从聊天或命令行创建多个工作空间 *(开发中)*
-- 开发生命周期管理：从 Issue 到工作空间再到 PR 的完整流程 *(规划中)*
-- 移动端远程控制：通过手机监控和操控工作空间 *(规划中)*
+- 自带移山 agent，也能直接跑 Claude Code
+- 用定时任务处理例行工作
+- 读取项目 `.mcp.json` 里的 MCP server，经你批准后使用
+- 一键在 VS Code、Cursor、JetBrains、Xcode 等编辑器里打开 workspace
 
 ## 快速开始
 
-**下载 macOS 版**请访问 [yishan.io](https://yishan.io)。
+在 [yishan.io](https://yishan.io) 或 [版本发布页](https://github.com/yishan-io/yishan-mono/releases/latest) 下载 macOS 或 Linux 版。
 
 如需从源码构建和参与贡献，请查看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
