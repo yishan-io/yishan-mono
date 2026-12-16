@@ -14,28 +14,28 @@
 /* ---- Base custom properties (light default) ---------------------------- */
 
 .vditor-app-editor {
-  --vditor-app-bg: #ffffff;
-  --vditor-app-surface: #ffffff;
-  --vditor-app-foreground: #1f2430;
-  --vditor-app-text-primary: #19211f;
-  --vditor-app-text-secondary: #566761;
-  --vditor-app-border: #dfe3e8;
-  --vditor-app-selection: #ced7ec;
-  --vditor-app-line-highlight: #f1f3f7;
-  --vditor-app-cursor: #2a2a31;
-  --vditor-app-code-bg: rgba(0, 0, 0, 0.06);
-  --vditor-app-code-text: #1f2430;
-  --vditor-app-blockquote-bg: #f6f8f3;
-  --vditor-app-blockquote-border: #afc1bb;
-  --vditor-app-blockquote-text: #566761;
-  --vditor-app-table-border: #c8d8d2;
-  --vditor-app-table-header-bg: #edf3ef;
-  --vditor-app-table-stripe-bg: #f6f8f3;
-  --vditor-app-link-color: #0060b8;
-  --vditor-app-hr-color: #c8d8d2;
-  --vditor-app-diagram-loading-color: #8ca6a0;
-  --vditor-app-diagram-error-color: #f85149;
-  --vditor-app-task-checkbox-border: #afc1bb;
+  --vditor-app-bg: #fbf9f4;
+  --vditor-app-surface: #fbf9f4;
+  --vditor-app-foreground: #23211c;
+  --vditor-app-text-primary: #23211c;
+  --vditor-app-text-secondary: #5b564c;
+  --vditor-app-border: #e5dfd2;
+  --vditor-app-selection: #d3e3da;
+  --vditor-app-line-highlight: #f2eee4;
+  --vditor-app-cursor: #23211c;
+  --vditor-app-code-bg: rgba(35, 33, 28, 0.06);
+  --vditor-app-code-text: #23211c;
+  --vditor-app-blockquote-bg: #f5f1e8;
+  --vditor-app-blockquote-border: #ddd5c4;
+  --vditor-app-blockquote-text: #5b564c;
+  --vditor-app-table-border: #ddd5c4;
+  --vditor-app-table-header-bg: #f0ebe0;
+  --vditor-app-table-stripe-bg: #f5f1e8;
+  --vditor-app-link-color: #2f6b5a;
+  --vditor-app-hr-color: #ddd5c4;
+  --vditor-app-diagram-loading-color: #6e695c;
+  --vditor-app-diagram-error-color: #b03a27;
+  --vditor-app-task-checkbox-border: #c9c0ad;
   /* Base editor font size; scaled by the settings view's markdown preview
    * font-size setting via [data-font-size] (matches the preview's 14/16/18). */
   --vditor-app-font-size: 14px;
@@ -64,21 +64,21 @@
   --vditor-app-text-primary: #e7ebf0;
   --vditor-app-text-secondary: #cfd5dd;
   --vditor-app-border: #4a5160;
-  --vditor-app-selection: rgba(221, 226, 233, 0.12);
+  --vditor-app-selection: rgba(84, 196, 147, 0.25);
   --vditor-app-line-highlight: #363c46;
   --vditor-app-cursor: #d7deef;
   --vditor-app-code-bg: rgba(255, 255, 255, 0.08);
   --vditor-app-code-text: #d4dbe8;
   --vditor-app-blockquote-bg: #2e333c;
-  --vditor-app-blockquote-border: #4f7d73;
+  --vditor-app-blockquote-border: #4f6b62;
   --vditor-app-blockquote-text: #cfd5dd;
   --vditor-app-table-border: #414754;
   --vditor-app-table-header-bg: #2e333c;
-  --vditor-app-table-stripe-bg: #313840;
-  --vditor-app-link-color: #79c4ff;
+  --vditor-app-table-stripe-bg: #2c3139;
+  --vditor-app-link-color: #54c493;
   --vditor-app-hr-color: #414754;
-  --vditor-app-diagram-loading-color: #8e97ab;
-  --vditor-app-diagram-error-color: #f85149;
+  --vditor-app-diagram-loading-color: #9ea7ba;
+  --vditor-app-diagram-error-color: #ee8c76;
   --vditor-app-task-checkbox-border: #525964;
   --vditor-app-hover: rgba(255, 255, 255, 0.08);
 }

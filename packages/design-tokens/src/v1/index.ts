@@ -22,233 +22,232 @@ export const TYPOGRAPHY_TOKENS = {
 } as const;
 
 /**
- * Shared shape token values reused by platform adapters.
+ * Shared shape token values reused by platform adapters. Small radii: quiet surfaces, not pills.
  */
 export const SHAPE_TOKENS = {
-  borderRadiusSm: 4,
-  borderRadiusMd: 8,
+  borderRadiusSm: 3,
+  borderRadiusMd: 6,
 } as const;
 
 /**
- * Shared elevation token values reused by platform adapters.
+ * Shared elevation token values reused by platform adapters. Shadows are faint: hierarchy comes from
+ * spacing and weight, and a floating surface is set apart by a hairline border more than by its shadow.
  */
 export const ELEVATION_TOKENS = {
   light: {
-    button: "0 1px 2px rgba(19, 35, 34, 0.12)",
-    buttonHover: "0 1px 3px rgba(19, 35, 34, 0.18)",
+    button: "0 1px 1px rgba(35, 33, 28, 0.08)",
+    buttonHover: "0 1px 2px rgba(35, 33, 28, 0.12)",
+    floating: "0 4px 16px rgba(35, 33, 28, 0.08)",
+    dialog: "0 12px 32px rgba(35, 33, 28, 0.12)",
   },
   dark: {
-    button: "0 1px 2px rgba(0, 0, 0, 0.24)",
-    buttonHover: "0 1px 3px rgba(0, 0, 0, 0.3)",
+    button: "0 1px 1px rgba(0, 0, 0, 0.2)",
+    buttonHover: "0 1px 2px rgba(0, 0, 0, 0.28)",
+    floating: "0 4px 16px rgba(0, 0, 0, 0.32)",
+    dialog: "0 12px 32px rgba(0, 0, 0, 0.4)",
   },
 } as const;
 
 /**
- * Framework-agnostic primitive color values.
+ * Framework-agnostic primitive color values: rice paper and ink, mineral green (石绿) as the one accent,
+ * cinnabar (朱砂) for errors and the rare important notice.
  */
 export const COLOR_PRIMITIVES = {
   brand: {
-    amber700: "#b66c08",
-    amber600: "#9f5f06",
-    amber500: "#f0a229",
-    amber300: "#f7bc59",
-    amber200: "#ffd99a",
-    // Backward-compatible v1 aliases preserved for existing consumers.
-    sand500: "#f0a229",
-    sand300: "#f7bc59",
+    leaf700: "#24594a",
+    leaf600: "#2f6b5a",
+    leaf500: "#38725f",
+    leaf400: "#54c493",
+    leaf300: "#8fc4ae",
+    leaf200: "#a7d5c1",
+    seal600: "#b03a27",
+    seal400: "#ee8c76",
   },
-  neutral: {
-    pine950: "#0f1d1c",
-    pine900: "#132322",
-    pine850: "#17302d",
-    pine800: "#1d3a36",
-    pine700: "#224641",
-    pine650: "#27514a",
-    pine600: "#35655e",
-    pine500: "#4f7d73",
-    sage500: "#6f8d84",
-    sage400: "#8ca6a0",
-    sage300: "#afc1bb",
-    sage200: "#c8d8d2",
-    sage150: "#dbe7e1",
-    sage100: "#edf3ef",
-    sage050: "#f6f8f3",
-    mist300: "#d5dfda",
-    mist200: "#c4d0ca",
-    mist100: "#e7eeea",
-    white000: "#ffffff",
-    ink900: "#19211f",
-    ink700: "#41504b",
-    ink600: "#566761",
-    ink300: "#7b8c87",
-    gray950: "#1f2329",
-    gray800: "#3a404a",
-    gray700: "#525964",
-    gray500: "#8d96a3",
-    gray300: "#cfd5dd",
-    gray200: "#dde2e9",
-    gray100: "#e7ebf0",
-    // Backward-compatible v1 aliases preserved for existing consumers.
-    slate950: "#0f1d1c",
-    slate900: "#132322",
-    slate850: "#151d1b",
-    slate800: "#1a2321",
-    slate700: "#22302d",
-    slate650: "#293936",
-    slate600: "#35504b",
-    slate500: "#4f7d73",
-    slate400: "#8ca6a0",
-    slate300: "#afc1bb",
-    slate200: "#c8d8d2",
-    slate100: "#edf3ef",
-    silver300: "#d5dfda",
-    silver200: "#c4d0ca",
-    white200: "#f6f8f3",
-    white150: "#edf3ef",
-    white100: "#e7eeea",
-    white050: "#dbe7e1",
-    ink200: "#d5dfda",
+  paper: {
+    raised: "#fbf9f4",
+    canvas: "#f5f1e8",
+    panel: "#f0ebe0",
+    hover: "#ebe5d8",
+    selected: "#e4dccc",
+    line: "#ddd5c4",
   },
+  ink: {
+    900: "#23211c",
+    700: "#3d3a33",
+    600: "#5b564c",
+    500: "#7a7466",
+  },
+  slate: {
+    canvas: "#2b3038",
+    panel: "#292e36",
+    raised: "#31363f",
+    gutter: "#2e333c",
+    activeLine: "#363c46",
+    line: "#414754",
+    fg: "#e7ebf0",
+    muted: "#cfd5dd",
+    faint: "#9ea7ba",
+  },
+} as const;
+
+const LIGHT_SEMANTIC_COLORS = {
+  text: {
+    primary: COLOR_PRIMITIVES.ink[900],
+    secondary: COLOR_PRIMITIVES.ink[600],
+    contrastOnPrimary: COLOR_PRIMITIVES.paper.raised,
+    accent: COLOR_PRIMITIVES.ink[700],
+  },
+  background: {
+    app: COLOR_PRIMITIVES.paper.canvas,
+    surface: COLOR_PRIMITIVES.paper.raised,
+    editor: COLOR_PRIMITIVES.paper.raised,
+    gutter: "#f6f3ec",
+    activeLine: "#f2eee4",
+  },
+  border: {
+    default: COLOR_PRIMITIVES.paper.line,
+    editor: "#e5dfd2",
+  },
+  editor: {
+    foreground: COLOR_PRIMITIVES.ink[900],
+    lineHighlight: "#f2eee4",
+    selection: "#d3e3da",
+    lineNumber: "#6e695c",
+    gutter: "#f6f3ec",
+    cursor: COLOR_PRIMITIVES.ink[900],
+  },
+  syntax: {
+    comment: "#6b665a",
+    keyword: "#7b3f8c",
+    string: "#3c6b24",
+    number: "#a1481c",
+    constant: "#87631a",
+    function: "#2a5d86",
+    type: "#1d6870",
+    tag: "#a83b26",
+    attribute: "#5d5d1a",
+    operator: "#4a463e",
+    delimiter: "#4a463e",
+    variable: COLOR_PRIMITIVES.ink[900],
+  },
+  action: {
+    active: COLOR_PRIMITIVES.ink[600],
+    hover: COLOR_PRIMITIVES.paper.hover,
+    selected: COLOR_PRIMITIVES.paper.selected,
+  },
+  primary: COLOR_PRIMITIVES.brand.leaf600,
+  secondary: COLOR_PRIMITIVES.paper.hover,
+  status: {
+    error: COLOR_PRIMITIVES.brand.seal600,
+    warning: "#8a5f12",
+    success: "#2f6b45",
+    info: "#2a5d86",
+  },
+  tag: {
+    amber: "#87631a",
+    blue: "#2a5d86",
+    green: "#2f6b45",
+    purple: "#6d4a8f",
+    red: COLOR_PRIMITIVES.brand.seal600,
+    teal: "#1d6870",
+  },
+  gitDiff: {
+    added: "#3f8a50",
+    modified: "#3a72a8",
+    deleted: "#c4513b",
+    inline: {
+      added: { foreground: "#1f5a2c", background: "#dcecd9" },
+      deleted: { foreground: "#8a2716", background: "#f5ddd5" },
+    },
+    pierreFallback: { added: "#0dbe4e", deleted: "#ff2e3f" },
+  },
+  skill: "#6d4a8f",
+} as const;
+
+/**
+ * Dark: the slate of the earlier dark theme, mid-dark with bright secondary text, which reads more comfortably
+ * than a near-black or a flat grey. Accents are clear, not pastel: on a mid-dark ground a pale colour reads grey.
+ */
+const DARK_SEMANTIC_COLORS = {
+  text: {
+    primary: COLOR_PRIMITIVES.slate.fg,
+    secondary: COLOR_PRIMITIVES.slate.muted,
+    contrastOnPrimary: "#0f1d1c",
+    accent: "#dde2e9",
+  },
+  background: {
+    app: COLOR_PRIMITIVES.slate.canvas,
+    surface: COLOR_PRIMITIVES.slate.raised,
+    editor: COLOR_PRIMITIVES.slate.panel,
+    gutter: COLOR_PRIMITIVES.slate.gutter,
+    activeLine: COLOR_PRIMITIVES.slate.activeLine,
+  },
+  border: {
+    default: COLOR_PRIMITIVES.slate.line,
+    editor: "#4a5160",
+  },
+  editor: {
+    foreground: "#d4dbe8",
+    lineHighlight: COLOR_PRIMITIVES.slate.activeLine,
+    selection: "#54c49340",
+    lineNumber: COLOR_PRIMITIVES.slate.faint,
+    gutter: COLOR_PRIMITIVES.slate.gutter,
+    cursor: "#d7deef",
+  },
+  syntax: {
+    comment: COLOR_PRIMITIVES.slate.faint,
+    keyword: "#cc98e3",
+    string: "#a8d47f",
+    number: "#e8a173",
+    constant: "#e0c070",
+    function: "#7fbfe8",
+    type: "#6fd3c2",
+    tag: "#ec9178",
+    attribute: "#d9c97a",
+    operator: "#c0c8d8",
+    delimiter: "#c0c8d8",
+    variable: "#d4dbe8",
+  },
+  action: {
+    active: COLOR_PRIMITIVES.slate.muted,
+    hover: "rgba(221, 226, 233, 0.12)",
+    selected: "rgba(221, 226, 233, 0.08)",
+  },
+  primary: COLOR_PRIMITIVES.brand.leaf400,
+  secondary: "#3f5750",
+  status: {
+    error: COLOR_PRIMITIVES.brand.seal400,
+    warning: "#e2b55f",
+    success: "#86d98f",
+    info: "#64b1ec",
+  },
+  tag: {
+    amber: "#e2b55f",
+    blue: "#7fbfe8",
+    green: "#86d98f",
+    purple: "#cc98e3",
+    red: "#ec9178",
+    teal: "#6fd3c2",
+  },
+  gitDiff: {
+    added: "#4fbf63",
+    modified: "#58a8e8",
+    deleted: "#e5604a",
+    inline: {
+      added: { foreground: "#97e09b", background: "rgba(79, 191, 99, 0.18)" },
+      deleted: { foreground: "#f4a291", background: "rgba(229, 96, 74, 0.18)" },
+    },
+    pierreFallback: { added: "#0dbe4e", deleted: "#ff2e3f" },
+  },
+  skill: "#cc98e3",
 } as const;
 
 /**
  * Framework-agnostic semantic color values for each mode.
  */
 export const SEMANTIC_COLOR_TOKENS = {
-  light: {
-    text: {
-      primary: COLOR_PRIMITIVES.neutral.ink900,
-      secondary: COLOR_PRIMITIVES.neutral.ink600,
-      contrastOnPrimary: COLOR_PRIMITIVES.neutral.sage050,
-      accent: COLOR_PRIMITIVES.neutral.ink700,
-    },
-    background: {
-      app: "#f7f8fa",
-      surface: COLOR_PRIMITIVES.neutral.white000,
-      editor: COLOR_PRIMITIVES.neutral.white000,
-      gutter: "#f5f6f8",
-      activeLine: "#f3f4f6",
-    },
-    border: {
-      default: "#d8dde4",
-      editor: "#dfe3e8",
-    },
-    editor: {
-      foreground: "#1f2430",
-      lineHighlight: "#f1f3f7",
-      selection: "#ced7ec",
-      lineNumber: "#7a8190",
-      gutter: "#f5f6f8",
-      cursor: "#2a2a31",
-    },
-    syntax: {
-      comment: "#7a8190",
-      keyword: "#8a3ffc",
-      string: "#2d7a00",
-      number: "#bd5500",
-      constant: "#9a6100",
-      function: "#0060b8",
-      type: "#006b99",
-      tag: "#b04900",
-      attribute: "#0b6ea8",
-      operator: "#3f4758",
-      delimiter: "#3f4758",
-      variable: "#1f2430",
-    },
-    action: {
-      active: COLOR_PRIMITIVES.neutral.ink600,
-      hover: "#f3f4f6",
-      selected: "#eceff3",
-    },
-    primary: COLOR_PRIMITIVES.brand.amber600,
-    secondary: "#eceff3",
-    tag: {
-      amber: "#9c5a00",
-      blue: "#0067a3",
-      green: "#167043",
-      purple: "#7042a8",
-      red: "#ad3333",
-      teal: "#00766f",
-    },
-    gitDiff: {
-      added: "#2ea043",
-      modified: "#1a7fd4",
-      deleted: "#f85149",
-      inline: {
-        added: { foreground: "#116329", background: "#dafbe1" },
-        deleted: { foreground: "#82071e", background: "#ffebe9" },
-      },
-      pierreFallback: { added: "#0dbe4e", deleted: "#ff2e3f" },
-    },
-    skill: "#7e22ce",
-  },
-  dark: {
-    text: {
-      primary: COLOR_PRIMITIVES.neutral.gray100,
-      secondary: COLOR_PRIMITIVES.neutral.gray300,
-      contrastOnPrimary: COLOR_PRIMITIVES.neutral.pine950,
-      accent: COLOR_PRIMITIVES.neutral.gray200,
-    },
-    background: {
-      app: "#2b3038",
-      surface: "#31363f",
-      editor: "#292e36",
-      gutter: "#2e333c",
-      activeLine: "#363c46",
-    },
-    border: {
-      default: "#414754",
-      editor: "#4a5160",
-    },
-    editor: {
-      foreground: "#d4dbe8",
-      lineHighlight: "#363c46",
-      selection: "#dde2e91f",
-      lineNumber: "#8e97ab",
-      gutter: "#2e333c",
-      cursor: "#d7deef",
-    },
-    syntax: {
-      comment: "#7f8796",
-      keyword: "#c49fff",
-      string: "#a7d56d",
-      number: "#ffa86f",
-      constant: "#ffd57a",
-      function: "#79c4ff",
-      type: "#8ad9ff",
-      tag: "#ffb86b",
-      attribute: "#86d0ff",
-      operator: "#c0c8d8",
-      delimiter: "#c0c8d8",
-      variable: "#d4dbe8",
-    },
-    action: {
-      active: COLOR_PRIMITIVES.neutral.gray300,
-      hover: "rgba(221, 226, 233, 0.12)",
-      selected: "rgba(221, 226, 233, 0.08)",
-    },
-    primary: "#9ddb72",
-    secondary: "#3f5750",
-    tag: {
-      amber: "#ffc166",
-      blue: "#74c6ff",
-      green: "#7de3a5",
-      purple: "#d3aeff",
-      red: "#ffaaa5",
-      teal: "#6de0d6",
-    },
-    gitDiff: {
-      added: "#3fb950",
-      modified: "#58a6ff",
-      deleted: "#f85149",
-      inline: {
-        added: { foreground: "#7ee787", background: "rgba(63, 185, 80, 0.15)" },
-        deleted: { foreground: "#ffa198", background: "rgba(248, 81, 73, 0.15)" },
-      },
-      pierreFallback: { added: "#0dbe4e", deleted: "#ff2e3f" },
-    },
-    skill: "#c084fc",
-  },
+  light: LIGHT_SEMANTIC_COLORS,
+  dark: DARK_SEMANTIC_COLORS,
 } as const;
 
 /**

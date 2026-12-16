@@ -2,7 +2,6 @@
 
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup } from "@testing-library/react";
-import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppTheme } from "../theme";
 import { ToolSummaryPanel } from "./ToolCardShell";
@@ -23,7 +22,7 @@ afterEach(cleanup);
 describe("ToolSummaryPanel", () => {
   it.each(["light", "dark"] as const)("uses the %s theme summary surface color", (mode) => {
     const theme = createAppTheme(mode);
-    const expectedPaletteColor = mode === "light" ? theme.palette.action.hover : COLOR_PRIMITIVES.neutral.gray950;
+    const expectedPaletteColor = theme.palette.action.hover;
     const { container } = renderWithAppTheme(<ToolSummaryPanel>Summary</ToolSummaryPanel>, { theme });
     const summaryPanel = container.firstElementChild;
 

@@ -2,6 +2,7 @@
 
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { seedPreference } from "../preference.testUtils";
 import { editorPreference } from "../queries/editorPreference";
@@ -47,39 +48,35 @@ describe("useDocumentTheme", () => {
     document.documentElement.removeAttribute("style");
   });
 
+  function expectModeVariables(mode: "light" | "dark") {
+    const tokens = SEMANTIC_COLOR_TOKENS[mode];
+    const root = document.documentElement;
+    expect(root.style.getPropertyValue("--yishan-color-background-app")).toBe(tokens.background.app);
+    expect(root.style.getPropertyValue("--yishan-color-action-selected")).toBe(tokens.action.selected);
+    expectGitThemeVariables({
+      added: tokens.gitDiff.added,
+      modified: tokens.gitDiff.modified,
+      deleted: tokens.gitDiff.deleted,
+      addedForeground: tokens.gitDiff.inline.added.foreground,
+      addedBackground: tokens.gitDiff.inline.added.background,
+      deletedForeground: tokens.gitDiff.inline.deleted.foreground,
+      deletedBackground: tokens.gitDiff.inline.deleted.background,
+    });
+  }
+
   it("gives the document the variables of the system theme, then of the picked one", async () => {
     const root = document.documentElement;
     renderHook(() => useDocumentTheme());
 
     expect(root.getAttribute("data-app-theme-mode")).toBe("light");
     expect(root.style.colorScheme).toBe("light");
-    expect(root.style.getPropertyValue("--yishan-color-background-app")).toBe("#f7f8fa");
-    expect(root.style.getPropertyValue("--yishan-color-action-selected")).toBe("#eceff3");
-    expectGitThemeVariables({
-      added: "#2ea043",
-      modified: "#1a7fd4",
-      deleted: "#f85149",
-      addedForeground: "#116329",
-      addedBackground: "#dafbe1",
-      deletedForeground: "#82071e",
-      deletedBackground: "#ffebe9",
-    });
+    expectModeVariables("light");
 
     seedPreference(themePreference, { theme: "dark" });
 
     await waitFor(() => expect(root.getAttribute("data-app-theme-mode")).toBe("dark"));
     expect(root.style.colorScheme).toBe("dark");
-    expect(root.style.getPropertyValue("--yishan-color-background-app")).toBe("#2b3038");
-    expect(root.style.getPropertyValue("--yishan-color-action-selected")).toBe("rgba(221, 226, 233, 0.08)");
-    expectGitThemeVariables({
-      added: "#3fb950",
-      modified: "#58a6ff",
-      deleted: "#f85149",
-      addedForeground: "#7ee787",
-      addedBackground: "rgba(63, 185, 80, 0.15)",
-      deletedForeground: "#ffa198",
-      deletedBackground: "rgba(248, 81, 73, 0.15)",
-    });
+    expectModeVariables("dark");
   });
 
   it("gives the document the editor font size", () => {

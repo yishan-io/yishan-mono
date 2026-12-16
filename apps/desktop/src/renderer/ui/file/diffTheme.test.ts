@@ -21,30 +21,18 @@ describe("diff theme git status colors", () => {
     expect(source).toContain("keyword: SEMANTIC_COLOR_TOKENS.dark.syntax.keyword");
   });
 
-  it("preserves exact git diff colors and derived alpha fills", () => {
-    expect(EDITOR_COLORS.light.addition).toBe("#2ea043");
-    expect(EDITOR_COLORS.light.modified).toBe("#1a7fd4");
-    expect(EDITOR_COLORS.light.deletion).toBe("#f85149");
-    expect(EDITOR_COLORS.dark.addition).toBe("#3fb950");
-    expect(EDITOR_COLORS.dark.modified).toBe("#58a6ff");
-    expect(EDITOR_COLORS.dark.deletion).toBe("#f85149");
-    expect(getDiffCssVariables("light")).toMatchObject({
-      "--diffs-addition-color-override": "#2ea043",
-      "--diffs-deletion-color-override": "#f85149",
-      "--diffs-modified-color-override": "#1a7fd4",
-      "--diffs-bg-addition-override": "#2ea04322",
-      "--diffs-bg-addition-emphasis-override": "#2ea04333",
-      "--diffs-bg-deletion-override": "#f8514922",
-      "--diffs-bg-deletion-emphasis-override": "#f8514933",
-    });
-    expect(getDiffCssVariables("dark")).toMatchObject({
-      "--diffs-addition-color-override": "#3fb950",
-      "--diffs-deletion-color-override": "#f85149",
-      "--diffs-modified-color-override": "#58a6ff",
-      "--diffs-bg-addition-override": "#3fb95022",
-      "--diffs-bg-addition-emphasis-override": "#3fb95033",
-      "--diffs-bg-deletion-override": "#f8514922",
-      "--diffs-bg-deletion-emphasis-override": "#f8514933",
+  it.each(["light", "dark"] as const)("uses the %s git diff tokens and derives alpha fills from them", (mode) => {
+    const { added, modified, deleted } = SEMANTIC_COLOR_TOKENS[mode].gitDiff;
+
+    expect(EDITOR_COLORS[mode]).toMatchObject({ addition: added, modified, deletion: deleted });
+    expect(getDiffCssVariables(mode)).toMatchObject({
+      "--diffs-addition-color-override": added,
+      "--diffs-deletion-color-override": deleted,
+      "--diffs-modified-color-override": modified,
+      "--diffs-bg-addition-override": `${added}22`,
+      "--diffs-bg-addition-emphasis-override": `${added}33`,
+      "--diffs-bg-deletion-override": `${deleted}22`,
+      "--diffs-bg-deletion-emphasis-override": `${deleted}33`,
     });
   });
 
