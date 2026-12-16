@@ -1,5 +1,5 @@
-import { Paper } from "@mui/material";
 import type { PaperProps, SxProps, Theme } from "@mui/material";
+import { Paper } from "@mui/material";
 
 const floatingSurfaceSx: SxProps<Theme> = {
   bgcolor: "background.default",

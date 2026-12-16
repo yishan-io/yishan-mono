@@ -3,7 +3,7 @@ import type { AgentSessionMessage } from "@yishan-io/core/daemon";
 import type { SessionSnapshot } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
 
-import { type Transcript, createTranscript, prependMessages } from "@/agentChat/transcript";
+import { createTranscript, prependMessages, type Transcript } from "@/agentChat/transcript";
 import { buildRows, lastTurnError, toAgentMessage } from "@/agentChat/transcriptRows";
 
 const user = (messageId: string, text: string, timestamp: number): AgentSessionMessage => ({

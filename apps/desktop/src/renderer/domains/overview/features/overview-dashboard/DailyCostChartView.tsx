@@ -7,11 +7,11 @@ import { useTranslation } from "react-i18next";
 import { useOverviewTokenUsage } from "../../hooks/useOverviewData";
 import { overviewStore } from "../../state/overviewStore";
 import {
+  dayAxis,
+  getRangeDateKeys,
   OVERVIEW_CHART_HEIGHT,
   OVERVIEW_CHART_MARGIN,
   OVERVIEW_CHART_SLOT_PROPS,
-  dayAxis,
-  getRangeDateKeys,
   toUtcDateKey,
   valueAxis,
 } from "./overviewChartAxis";

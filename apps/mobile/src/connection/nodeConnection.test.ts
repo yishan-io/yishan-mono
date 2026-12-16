@@ -4,7 +4,7 @@ import { SessionExpiredError } from "@/auth/errors";
 import type { ConnectionState } from "@/connection/connectionState";
 import { HEARTBEAT_INTERVAL_MS, HEARTBEAT_TIMEOUT_MS } from "@/connection/heartbeat";
 import { NodeConnection } from "@/connection/nodeConnection";
-import { type FakeSocket, createFakeSocketFactory, nodeStatusFrame } from "@/connection/testSupport";
+import { createFakeSocketFactory, type FakeSocket, nodeStatusFrame } from "@/connection/testSupport";
 
 /** Lets the client's open, reconnect and request promises settle. */
 async function settle(ms = 0): Promise<void> {

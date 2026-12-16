@@ -1,12 +1,11 @@
 import { Box, MenuItem, Stack, TextField } from "@mui/material";
 import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import { useBranchPrefix } from "../../hooks/useBranchPrefix";
-import { type GitBranchPrefixMode, workspacePreference } from "../../queries/workspacePreference";
-
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { useTranslation } from "react-i18next";
+import { useBranchPrefix } from "../../hooks/useBranchPrefix";
 import { useProjects } from "../../queries/projectLookups";
+import { type GitBranchPrefixMode, workspacePreference } from "../../queries/workspacePreference";
 import { workspaceStore } from "../../state/workspaceStore";
 
 const GIT_WORKSPACE_PREFIX_SELECT_WIDTH = 200;

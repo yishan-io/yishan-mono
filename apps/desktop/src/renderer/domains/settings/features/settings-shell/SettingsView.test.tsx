@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // Lazy settings tabs load real feature modules under full-suite load; the
 // default 5s per-test timeout is too tight for the first load.
 vi.setConfig({ testTimeout: 30000 });
+
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 import { SettingsView } from "./SettingsView";
 

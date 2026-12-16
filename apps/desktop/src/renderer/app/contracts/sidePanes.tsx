@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
 /** What a view placed in the workspace shell can read and do about the side panes; App provides it. */
 export type SidePanes = {

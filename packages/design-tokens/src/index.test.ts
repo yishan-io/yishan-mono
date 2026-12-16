@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   COLOR_PRIMITIVES,
+  createMuiThemeOptions,
+  createReactNativeThemeTokens,
   DESIGN_TOKEN_VERSION,
   ELEVATION_TOKENS,
   SEMANTIC_COLOR_TOKENS,
   TYPOGRAPHY_TOKENS,
-  createMuiThemeOptions,
-  createReactNativeThemeTokens,
 } from "./index";
 
 function keyShape(value: unknown): unknown {

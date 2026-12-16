@@ -5,7 +5,7 @@ import { terminalSessionStore } from "@renderer/domains/terminal";
 import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
-import { TAB_INDEX_HOTKEYS, appHotkeys } from "../../../shortcuts/appHotkeys";
+import { appHotkeys, TAB_INDEX_HOTKEYS } from "../../../shortcuts/appHotkeys";
 import { getHotkeyPlatform } from "../../../shortcuts/hotkeys";
 import { selectPaneTab } from "../paneActions";
 import { selectPaneTabs } from "../state/paneSelectors";

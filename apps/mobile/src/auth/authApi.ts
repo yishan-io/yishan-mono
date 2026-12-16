@@ -1,5 +1,5 @@
 import { AuthApiError, SessionExpiredError } from "@/auth/errors";
-import { type CurrentUser, type StoredTokens, parseCurrentUser, parseStoredTokens } from "@/auth/tokens";
+import { type CurrentUser, parseCurrentUser, parseStoredTokens, type StoredTokens } from "@/auth/tokens";
 
 const HTTP_UNAUTHORIZED = 401;
 

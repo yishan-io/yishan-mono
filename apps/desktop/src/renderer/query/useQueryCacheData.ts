@@ -1,4 +1,4 @@
-import { type QueryKey, hashKey, notifyManager } from "@tanstack/react-query";
+import { hashKey, notifyManager, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
 import { rendererQueryClient } from "./queryClient";
 

@@ -1,4 +1,4 @@
-import { type ThemeRegistrationResolved, registerCustomTheme } from "@pierre/diffs";
+import { registerCustomTheme, type ThemeRegistrationResolved } from "@pierre/diffs";
 import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import type { CSSProperties } from "react";
 

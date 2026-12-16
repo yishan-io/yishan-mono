@@ -1,13 +1,13 @@
-import { useCallback, useState } from "react";
 import type { DragEvent } from "react";
+import { useCallback, useState } from "react";
+import type { FileTreeDragEntry } from "./dataTransfer";
 import {
-  FILETREE_DRAG_MIME,
   extractInternalDragRelativePaths,
   extractSourcePathsFromDataTransferAsync,
+  FILETREE_DRAG_MIME,
   hasExternalFileDragIntent,
   hasInternalFileTreeDragIntent,
 } from "./dataTransfer";
-import type { FileTreeDragEntry } from "./dataTransfer";
 import { resolveDestinationDirectoryPath } from "./treeRows";
 import type { VisibleRow } from "./types";
 

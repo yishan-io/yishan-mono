@@ -1,5 +1,5 @@
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { type SlashCommand, expandSkillCommand, formatAgentSessionTitle } from "@yishan-io/core/agentChat";
+import { expandSkillCommand, formatAgentSessionTitle, type SlashCommand } from "@yishan-io/core/agentChat";
 import { useCallback, useEffect, useState } from "react";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { renameAgentSession } from "../../../runtime/agentSessions";

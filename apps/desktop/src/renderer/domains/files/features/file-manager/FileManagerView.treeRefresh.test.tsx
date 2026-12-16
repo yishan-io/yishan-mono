@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // The fixtures register the module mocks, so they load before everything else.
-import { asEntries, createDeferred, getFileTreeProps, mocks } from "./treeRefresh.testUtils";
+
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FileManagerView } from "./FileManagerView";
 import { emitFilesChanged } from "./daemonEvents.testUtils";
+import { FileManagerView } from "./FileManagerView";
+import { asEntries, createDeferred, getFileTreeProps, mocks } from "./treeRefresh.testUtils";
 
 describe("FileManagerView external file tree refresh", () => {
   beforeEach(() => {

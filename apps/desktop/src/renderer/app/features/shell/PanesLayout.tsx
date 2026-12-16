@@ -6,9 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { layoutStore } from "../../state/layoutStore";
 import { tabsApi } from "../../tabs/tabsApi";
-import { OverlayPanel } from "./OverlayPanel";
 import { LeftPane } from "./left-pane/LeftPane";
 import { MainPane } from "./main-pane/MainPane";
+import { OverlayPanel } from "./OverlayPanel";
 
 const LEFT_MIN_WIDTH = 240;
 const MAIN_MIN_WIDTH = 520;

@@ -1,11 +1,10 @@
-import { errorText } from "@/i18n/errorText";
 import type { GitCommit, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import type { DiffSource } from "@yishan-io/core/git";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-
 import type { ChangeEntry, ChangesView } from "@/changes/changeList";
 import { useChangeList } from "@/changes/useChangeList";
+import { errorText } from "@/i18n/errorText";
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ChangeRow from "@/views/sheets/ChangeRow";

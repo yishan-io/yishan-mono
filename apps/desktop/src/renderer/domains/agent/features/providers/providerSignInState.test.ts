@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_SIGN_IN_STATE, answerSignInPrompt, reduceSignIn } from "./providerSignInState";
+import { answerSignInPrompt, INITIAL_SIGN_IN_STATE, reduceSignIn } from "./providerSignInState";
 
 const started = { ...INITIAL_SIGN_IN_STATE, status: "starting" as const };
 

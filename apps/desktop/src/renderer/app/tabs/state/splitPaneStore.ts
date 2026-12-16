@@ -2,10 +2,6 @@ import { generateId } from "@shared/ids/generateId";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import {
-  type PaneLayout,
-  type PaneLeaf,
-  type SplitDirection,
-  type SplitPaneNode,
   activatePane,
   addTabToPane,
   collectLeaves,
@@ -14,8 +10,12 @@ import {
   findLeafByTabId,
   moveTabToPane,
   openBeside,
+  type PaneLayout,
+  type PaneLeaf,
   removeTabFromPane,
   reorderTabInPane,
+  type SplitDirection,
+  type SplitPaneNode,
   selectTabInPane,
   setSplitRatio,
   splitPaneWithTab,

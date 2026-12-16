@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { requestTabFocus, tabFocusApi } from "@renderer/app/tabs/tabFocus";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";

@@ -1,14 +1,13 @@
-import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
 import type { DiffSource } from "@yishan-io/core/git";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-
 import { type ChangeEntry, splitPath } from "@/changes/changeList";
 import { hasTextDiff } from "@/changes/fileDiff";
 import { fileDiffQueryOptions } from "@/changes/queries";
+import { errorText } from "@/i18n/errorText";
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";

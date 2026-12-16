@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { LuBox } from "react-icons/lu";
 import { SiGithub } from "react-icons/si";
 import { afterEach, describe, expect, it } from "vitest";
-import { LUCIDE_ICON_SELECTOR, createAppTheme } from "./theme";
+import { createAppTheme, LUCIDE_ICON_SELECTOR } from "./theme";
 
 afterEach(cleanup);
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { ThemeProvider, createTheme } from "@mui/material/styles";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProjectIcon } from "./ProjectIcon";

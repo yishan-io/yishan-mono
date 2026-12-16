@@ -1,7 +1,7 @@
 "use client";
 
-import type { Dictionary } from "@/i18n";
 import { useEffect, useId, useRef, useState } from "react";
+import type { Dictionary } from "@/i18n";
 
 const RELEASES_URL = "https://github.com/yishan-io/yishan-mono/releases/latest";
 const RELEASE_API_URL = "https://api.github.com/repos/yishan-io/yishan-mono/releases/latest";

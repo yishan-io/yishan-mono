@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { PushDeliveryFailedError } from "@/errors";
-import { type FetchFunction, PushService, notificationBody, notificationTitle } from "@/services/push-service";
+import { type FetchFunction, notificationBody, notificationTitle, PushService } from "@/services/push-service";
 import { createSqlStores } from "@/store";
 import { NodeSqliteDatabase } from "@/store/sql/node-sqlite-database";
 

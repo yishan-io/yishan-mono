@@ -5,8 +5,8 @@ import type { Tag } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TagHsvPicker } from "./TagHsvPicker";
-import { type HsvColor, getHexFromHsv, getHsvFromHex, isValidHexColor } from "./tagColorHsv";
-import { TASK_TAG_COLORS, type TaskTagColorName, isPresetHex } from "./taskTagColors";
+import { getHexFromHsv, getHsvFromHex, type HsvColor, isValidHexColor } from "./tagColorHsv";
+import { isPresetHex, TASK_TAG_COLORS, type TaskTagColorName } from "./taskTagColors";
 
 const PRESET_NAMES = Object.keys(TASK_TAG_COLORS) as TaskTagColorName[];
 const DEFAULT_CUSTOM_COLOR: HsvColor = { hue: 0, saturation: 100, value: 100 };

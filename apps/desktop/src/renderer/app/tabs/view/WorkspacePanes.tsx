@@ -5,8 +5,8 @@ import { selectLayout } from "../state/paneSelectors";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { tabStore } from "../state/tabStore";
 import { PaneTree } from "./PaneTree";
-import { TabSurfaces } from "./TabSurfaces";
 import { PaneContentProvider } from "./paneContent";
+import { TabSurfaces } from "./TabSurfaces";
 import { usePaneSync } from "./usePaneSync";
 import { usePlacements } from "./usePlacements";
 

@@ -1,11 +1,10 @@
-import { errorText } from "@/i18n/errorText";
 import type { UIAnswer, UIRequest } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-
 import { answerRequest } from "@/agentChat/chatActions";
 import { cancelAnswer, confirmAnswer, requestForm, selectionAnswer, textAnswer } from "@/agentChat/uiRequest";
+import { errorText } from "@/i18n/errorText";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import RequestAction from "@/views/chat/RequestAction";
 import RequestChoices from "@/views/chat/RequestChoices";

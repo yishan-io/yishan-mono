@@ -1,10 +1,9 @@
-import { buildToolCard } from "@yishan-io/core/agentChat";
-import type { BackgroundCommandState, ToolCardModel } from "@yishan-io/core/agentChat";
-
 // Test-only fixtures. Do not import from production code or export from an index.
 import type { AgentContentBlock, AgentMessage } from "@renderer/domains/agent/chat/types";
 import { toSubagentRuns } from "@renderer/domains/agent/chat/ysSubagentRuns";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { BackgroundCommandState, ToolCardModel } from "@yishan-io/core/agentChat";
+import { buildToolCard } from "@yishan-io/core/agentChat";
 import { useState } from "react";
 import { AgentToolCallCard } from "../AgentToolCallCard";
 import type { AgentToolCallCardProps } from "../toolCall";

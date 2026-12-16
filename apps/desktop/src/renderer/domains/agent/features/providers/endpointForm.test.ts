@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  type EndpointForm,
   buildEndpointInput,
   createEndpointForm,
+  type EndpointForm,
   mergeDiscoveredModels,
   parseHeaders,
 } from "./endpointForm";

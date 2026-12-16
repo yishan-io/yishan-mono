@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionExpiredError } from "@/auth/errors";
-import { RETRY_DELAYS_MS, SOCKET_OPEN_TIMEOUT_MS, createRelaySocketOpener } from "@/connection/openRelaySocket";
+import { createRelaySocketOpener, RETRY_DELAYS_MS, SOCKET_OPEN_TIMEOUT_MS } from "@/connection/openRelaySocket";
 import { createFakeSocketFactory } from "@/connection/testSupport";
 
 describe("createRelaySocketOpener", () => {

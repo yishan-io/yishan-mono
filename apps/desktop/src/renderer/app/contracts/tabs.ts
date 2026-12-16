@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, useContext, useSyncExternalStore } from "react";
 
 /**
  * Tabs follow Domain sessions. Each Domain defines one TabKind for

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   EXTERNAL_APP_MENU_ENTRIES,
-  JETBRAINS_EXTERNAL_APP_IDS,
   findExternalAppPreset,
   getExternalAppDetectionKeys,
   getExternalAppMenuEntries,
   isExternalAppPlatformSupported,
   isExternalAppPresetSupportedOnPlatform,
+  JETBRAINS_EXTERNAL_APP_IDS,
   normalizeExternalAppPlatform,
 } from "./externalApps";
 

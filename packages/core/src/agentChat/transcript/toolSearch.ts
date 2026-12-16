@@ -1,4 +1,4 @@
-import { YISHAN_MCP_SERVER, getMcpServerLabel, parseMcpToolName } from "./mcpToolName";
+import { getMcpServerLabel, parseMcpToolName, YISHAN_MCP_SERVER } from "./mcpToolName";
 
 /** The prefix of a ToolSearch query that loads tools by name: select:<name>[,<name>...]. */
 const SELECT_PREFIX = "select:";

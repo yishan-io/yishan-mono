@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { apiMocks, setupProjectDaemonTests } from "../queries/projectDaemon.testSetup";
 
 import { sessionStore } from "@renderer/domains/session";
 import { describe, expect, it } from "vitest";
+import { apiMocks, setupProjectDaemonTests } from "../queries/projectDaemon.testSetup";
 import { getProjects } from "../queries/projectLookups";
 import { seedProjects } from "../queries/workspaceData.testUtils";
 import { ensureProjectTaskPrefix } from "./projectMutations";

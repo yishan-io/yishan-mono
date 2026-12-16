@@ -1,5 +1,5 @@
-import { Box, FormControl, MenuItem, Select, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material";
+import { Box, FormControl, MenuItem, Select, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useOverviewProjectOptions } from "../../hooks/useOverviewData";

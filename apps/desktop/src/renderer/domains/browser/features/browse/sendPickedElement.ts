@@ -1,7 +1,7 @@
 import type { AgentChatAttachment, AgentChatComposer } from "@renderer/app/contracts/agentChat";
 import { getWorkspace } from "@renderer/domains/workspace";
 import { browserSessionStore } from "../../state/browserSessionStore";
-import { type PickedElement, describePickedElement, labelOf, visibleBoxOf } from "./pickedElement";
+import { describePickedElement, labelOf, type PickedElement, visibleBoxOf } from "./pickedElement";
 
 /** The widest element capture sent to the agent; wider ones are scaled down. */
 const MAX_CAPTURE_WIDTH = 1280;

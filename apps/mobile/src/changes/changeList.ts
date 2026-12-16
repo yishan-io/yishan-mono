@@ -1,9 +1,9 @@
 import type { GitCommitFile } from "@yishan-io/core/daemon/generated";
 import {
   type DiffSource,
+  dedupeGitChangeFiles,
   type GitChangeKind,
   type GitChangeSections,
-  dedupeGitChangeFiles,
   gitStatusToChangeKind,
   mergeUncommittedFiles,
 } from "@yishan-io/core/git";

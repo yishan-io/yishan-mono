@@ -1,7 +1,5 @@
 import { Box, Button, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
-import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
-
 import { WorkspaceChangeTotals, WorkspaceGitInfo, WorkspacePullRequestMark } from "@renderer/domains/git";
 import {
   CreateProjectDialog,
@@ -13,9 +11,10 @@ import {
 } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { showToast } from "@renderer/toast/toastStore";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
-import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";

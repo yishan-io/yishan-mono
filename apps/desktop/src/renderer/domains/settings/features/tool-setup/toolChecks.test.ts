@@ -1,6 +1,6 @@
 import type { Status } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
-import { type SetupToolId, type ToolCheck, areRequiredToolsReady, toToolChecks } from "./toolChecks";
+import { areRequiredToolsReady, type SetupToolId, type ToolCheck, toToolChecks } from "./toolChecks";
 
 function status(toolId: string, fields: Partial<Status> = {}): Status {
   return { toolId, category: "integration", label: toolId, installed: true, statusDetail: "", ...fields };

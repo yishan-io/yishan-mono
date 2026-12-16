@@ -1,8 +1,8 @@
 import { PREFERENCE_SCOPE } from "@renderer/domains/preferences";
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import type {
   Task as LocalTask,
   LocalTaskListParams,

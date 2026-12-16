@@ -6,13 +6,13 @@ import type { IconType } from "react-icons";
 import { LuCalendarClock, LuGithub, LuWebhook } from "react-icons/lu";
 import { useTriggerTypesQuery } from "../../hooks/useAutomations";
 import { useGitHubReposQuery } from "../../hooks/useGitHubHooks";
-import { SOURCE_LABEL_KEYS, TRIGGER_CHOICES, type TriggerSource, isKnownTrigger } from "../../triggers/triggerRules";
+import { isKnownTrigger, SOURCE_LABEL_KEYS, TRIGGER_CHOICES, type TriggerSource } from "../../triggers/triggerRules";
 import { repoOfProject } from "../github/repoState";
+import { type CatchUp, triggerChange } from "./automationDraft";
 import { GitHubFields } from "./GitHubFields";
 import { ScheduleFields } from "./ScheduleFields";
-import { WebhookFields } from "./WebhookFields";
-import { type CatchUp, triggerChange } from "./automationDraft";
 import type { AutomationForm } from "./useAutomationForm";
+import { WebhookFields } from "./WebhookFields";
 
 type Props = {
   form: AutomationForm;

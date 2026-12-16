@@ -1,5 +1,5 @@
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
-import { PROVIDER_CATALOG, getProvider, getProviderName } from "@renderer/domains/model";
+import { getProvider, getProviderName, PROVIDER_CATALOG } from "@renderer/domains/model";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";

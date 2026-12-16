@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { SidePanesProvider } from "@renderer/app/contracts/sidePanes";
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
-import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";

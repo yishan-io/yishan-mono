@@ -1,7 +1,7 @@
-import { DocsShell } from "@/components/docs/docs-shell";
-import { getDoc, listDocs } from "@/docs/load";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DocsShell } from "@/components/docs/docs-shell";
+import { getDoc, listDocs } from "@/docs/load";
 
 type Params = { slug: string };
 

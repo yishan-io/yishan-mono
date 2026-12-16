@@ -1,5 +1,5 @@
 import { getErrorMessage } from "@yishan-io/core";
-import { type DaemonClient, type SubscribeDaemonEvent, createDaemonEventSubscriber } from "@yishan-io/core/daemon";
+import { createDaemonEventSubscriber, type DaemonClient, type SubscribeDaemonEvent } from "@yishan-io/core/daemon";
 
 import { tokenManager } from "@/auth/authClient";
 import { startAutomationEventSync } from "@/automations/automationEventSync";

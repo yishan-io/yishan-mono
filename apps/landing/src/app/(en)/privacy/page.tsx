@@ -1,7 +1,7 @@
+import type { Metadata } from "next";
 import { DocPage } from "@/components/doc-page";
 import { privacyPage } from "@/content/privacy";
 import { getDictionary } from "@/i18n";
-import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: getDictionary("en").meta.privacyTitle,

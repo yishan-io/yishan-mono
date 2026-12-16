@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PROJECT_ICON_GROUPS } from "./projectIconPresets";
-import { PROJECT_ICON_OPTIONS, PROJECT_ICON_OPTION_GROUPS, findProjectIconOption } from "./projectIcons";
+import { findProjectIconOption, PROJECT_ICON_OPTION_GROUPS, PROJECT_ICON_OPTIONS } from "./projectIcons";
 
 // Ids stored on projects before the picker grew sections; renaming one would lose a saved icon.
 const STORED_IDS = [

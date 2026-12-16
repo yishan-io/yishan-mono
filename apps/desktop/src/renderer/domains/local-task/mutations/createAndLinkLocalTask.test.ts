@@ -2,6 +2,7 @@ import type { Task, WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
+
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { localTaskKeys } from "../queries/localTaskQueries";

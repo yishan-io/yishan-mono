@@ -1,4 +1,4 @@
-import { type ReactNativeThemeTokens, createReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
+import { createReactNativeThemeTokens, type ReactNativeThemeTokens } from "@yishan-io/design-tokens/react-native";
 import { useMemo } from "react";
 import { useColorScheme } from "react-native";
 

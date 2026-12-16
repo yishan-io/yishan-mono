@@ -2,8 +2,8 @@ import { Alert, Box, IconButton, Stack, Tooltip, Typography } from "@mui/materia
 import { openLink } from "@renderer/domains/browser";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { fetchLatestQuery } from "@renderer/query/queryClient";
-import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { BranchFlow } from "@renderer/ui/git/BranchFlow";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import { useMutation } from "@tanstack/react-query";

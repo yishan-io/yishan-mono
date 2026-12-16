@@ -3,7 +3,7 @@ import type { GitCommit, WorkspaceRecord } from "@yishan-io/core/daemon/generate
 import { createEmptyGitChangeSections, getWorkspaceTargetBranch, hasGit } from "@yishan-io/core/git";
 import { useMemo } from "react";
 
-import { type ChangeFilter, type ChangeList, buildChangeList, uncommittedFiles } from "@/changes/changeList";
+import { buildChangeList, type ChangeFilter, type ChangeList, uncommittedFiles } from "@/changes/changeList";
 import { commitsQueryOptions } from "@/changes/queries";
 import { useConnectionStore } from "@/state/connectionStore";
 import { changeListQueryOptions } from "@/workspaces/queries";

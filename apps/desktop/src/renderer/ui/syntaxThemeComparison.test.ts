@@ -35,18 +35,15 @@ if (!("ResizeObserver" in globalThis)) {
 }
 
 import pierreLight from "@pierre/theme/pierre-light";
+import { buildOverriddenRules } from "@renderer/ui/file/diffTheme";
 import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
 import goGrammar from "@shikijs/langs/go";
 import javascriptGrammar from "@shikijs/langs/javascript";
 import yamlGrammar from "@shikijs/langs/yaml";
-
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as goDef } from "monaco-editor/esm/vs/basic-languages/go/go.js";
-
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as javascriptDef } from "monaco-editor/esm/vs/basic-languages/javascript/javascript.js";
-
-import { buildOverriddenRules } from "@renderer/ui/file/diffTheme";
 
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as yamlDef } from "monaco-editor/esm/vs/basic-languages/yaml/yaml.js";

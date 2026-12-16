@@ -5,7 +5,7 @@ import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
-import { type MergeMethod, closePullRequest, mergePullRequest } from "../../mutations/pullRequestMutations";
+import { closePullRequest, type MergeMethod, mergePullRequest } from "../../mutations/pullRequestMutations";
 import { PULL_REQUEST_INSET } from "./PullRequestSection";
 import type { PullRequestTabDerivedState } from "./pullRequestTabState";
 

@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 
-import { rpcMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
 
 import { sessionStore } from "@renderer/domains/session";
 import { describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../state/workspaceStore";
 import { followWorkspaceListChanges } from "../subscriptions/workspaceListSync.testUtils";
-import { getVisibleProjectIds } from "./projectLookups";
-import { getProjects, isProjectsLoaded } from "./projectLookups";
+import { rpcMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
+import { getProjects, getVisibleProjectIds, isProjectsLoaded } from "./projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceCache";
 import { seedProjects, seedWorkspaces } from "./workspaceData.testUtils";
 import { getWorkspaces, isWorkspaceListLoaded } from "./workspaceLookups";

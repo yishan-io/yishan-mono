@@ -1,8 +1,8 @@
+import { getErrorMessage } from "@yishan-io/core";
 import type { AuthApi } from "@/auth/authApi";
 import { isUnauthorizedError } from "@/auth/authApi";
 import { SessionExpiredError } from "@/auth/errors";
 import type { StoredTokens } from "@/auth/tokens";
-import { getErrorMessage } from "@yishan-io/core";
 
 /** Where the tokens are kept: expo-secure-store in the app, memory in tests. */
 export type TokenStorage = {

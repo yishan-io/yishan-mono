@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { DaemonNotification } from "@renderer/transport/daemon";
-import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 type Client = typeof import("./sessionStream");
 

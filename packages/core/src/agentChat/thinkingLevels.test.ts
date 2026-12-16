@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  THINKING_LEVELS,
   clampThinkingLevel,
   findThinkingLevelOption,
   formatSupportedThinkingLevels,
   getSupportedThinkingLevels,
   getThinkingLevelOptions,
   isThinkingLevelSupported,
+  THINKING_LEVELS,
   thinkingLevelMapFromLevels,
 } from "./thinkingLevels";
 

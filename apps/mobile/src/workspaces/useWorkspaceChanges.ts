@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import {
-  type WorkspaceChangeTotals,
   combineWorkspaceChanges,
   getWorkspaceTargetBranch,
   hasGit,
+  type WorkspaceChangeTotals,
 } from "@yishan-io/core/git";
 
 import { useConnectionStore } from "@/state/connectionStore";

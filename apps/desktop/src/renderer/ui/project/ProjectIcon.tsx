@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { type Theme, lighten } from "@mui/material/styles";
+import { lighten, type Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import { renderProjectIcon } from "./projectIcons";
 

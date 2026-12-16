@@ -3,7 +3,7 @@ import { ModelSelect } from "@renderer/domains/model";
 import { AgentSelect } from "@renderer/ui/agent/AgentSelect";
 import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
-import { MAX_TIMEOUT_MINUTES, isAutomationAgent } from "../../schedule/scheduleRules";
+import { isAutomationAgent, MAX_TIMEOUT_MINUTES } from "../../schedule/scheduleRules";
 import { useAutomationAgents } from "./useAutomationAgents";
 import type { AutomationForm } from "./useAutomationForm";
 

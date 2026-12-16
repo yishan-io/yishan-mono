@@ -1,13 +1,12 @@
-import type { DragEvent } from "react";
-import { useRef, useState } from "react";
-
 import {
-  FILETREE_DRAG_MIME,
   extractSourcePathsFromDataTransfer,
+  FILETREE_DRAG_MIME,
   hasExternalFileDragIntent,
   parseFileTreeDragEntries,
   resolveInternalFileTreeDragPaths,
 } from "@renderer/domains/files";
+import type { DragEvent } from "react";
+import { useRef, useState } from "react";
 import { getTerminal } from "../../runtime/terminals";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { escapePathsForShell } from "./pathEscape";

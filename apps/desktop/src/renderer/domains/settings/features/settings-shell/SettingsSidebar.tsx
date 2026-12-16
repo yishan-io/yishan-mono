@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLogOut } from "react-icons/lu";
 import { useSearchParams } from "react-router-dom";
-import { type SettingsSearchResult, renderSidebarLabel } from "./settingsSearch";
+import { renderSidebarLabel, type SettingsSearchResult } from "./settingsSearch";
 import type { SettingsTab } from "./settingsSearchCatalog";
 import { SETTINGS_NAV_SECTIONS } from "./settingsSearchCatalog";
 import { useSettingsSearch } from "./useSettingsSearch";

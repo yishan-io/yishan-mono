@@ -106,5 +106,5 @@ function LaunchActions({ workspaceId, workspacePath, launchActions }: LaunchActi
   );
 }
 
-export { LaunchActions };
 export type { LaunchAction };
+export { LaunchActions };

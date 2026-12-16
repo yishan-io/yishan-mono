@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import { apiMocks, setupProjectDaemonTests } from "../../queries/projectDaemon.testSetup";
-import { workspacePreference } from "../../queries/workspacePreference";
-
 import { sessionStore } from "@renderer/domains/session";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiMocks, setupProjectDaemonTests } from "../../queries/projectDaemon.testSetup";
 import { getProjects } from "../../queries/projectLookups";
 import { seedProjects } from "../../queries/workspaceData.testUtils";
 import { getWorkspace } from "../../queries/workspaceLookups";
+import { workspacePreference } from "../../queries/workspacePreference";
 import { workspaceStore } from "../../state/workspaceStore";
 import { createAndSelectProject } from "./createAndSelectProject";
 

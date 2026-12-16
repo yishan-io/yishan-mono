@@ -10,10 +10,10 @@ import { saveEndpoint } from "../../mutations/endpointMutations";
 import { fetchEndpointModels } from "../../queries/endpointQueries";
 import { EndpointModelsField } from "./EndpointModelsField";
 import {
-  ENDPOINT_APIS,
-  type EndpointForm,
   buildEndpointInput,
   createEndpointForm,
+  ENDPOINT_APIS,
+  type EndpointForm,
   isEndpointApi,
   isHttpUrl,
   mergeDiscoveredModels,

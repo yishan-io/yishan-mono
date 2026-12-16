@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import {
   mocked,
   renderFolderProject,
@@ -7,9 +10,6 @@ import {
   renderRepoList,
   setupNavigatorTests,
 } from "./NavigatorView.testSetup";
-
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
 import { openCreateWorkspace } from "./popups/navigatorPopupStore";
 
 describe("NavigatorView rows", () => {

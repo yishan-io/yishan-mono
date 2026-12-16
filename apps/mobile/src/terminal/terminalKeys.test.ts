@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BACKSPACE, KEY_ROW, controlCharacter, fitCells, keyData } from "./terminalKeys";
+import { BACKSPACE, controlCharacter, fitCells, KEY_ROW, keyData } from "./terminalKeys";
 
 describe("controlCharacter", () => {
   it("turns letters and @[\\]^_ into control characters", () => {

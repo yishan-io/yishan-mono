@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type TabListState, closeAllTabsState, closeOtherTabsState, closeTabState, reorderTabState } from ".";
+import { closeAllTabsState, closeOtherTabsState, closeTabState, reorderTabState, type TabListState } from ".";
 
 function createBaseState(): TabListState {
   return {

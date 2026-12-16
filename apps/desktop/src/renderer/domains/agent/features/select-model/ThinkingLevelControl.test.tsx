@@ -3,7 +3,7 @@
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { THINKING_LEVELS, getThinkingLevelOptions, thinkingLevelMapFromLevels } from "@yishan-io/core/agentChat";
+import { getThinkingLevelOptions, THINKING_LEVELS, thinkingLevelMapFromLevels } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAppTheme } from "../../../../ui/theme";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";

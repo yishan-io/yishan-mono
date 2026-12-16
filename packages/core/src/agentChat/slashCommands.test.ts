@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  type SlashCommand,
   expandSkillCommand,
   findSuggestionToken,
   matchSlashCommands,
+  type SlashCommand,
   toClaudeCommands,
   toSlashCommands,
   toSubagentMentions,

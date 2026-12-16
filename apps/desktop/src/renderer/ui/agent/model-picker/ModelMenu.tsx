@@ -17,14 +17,14 @@ import { LuPlus } from "react-icons/lu";
 import { ProviderMark } from "../ProviderMark";
 import { ClearModelButton } from "./ClearModelButton";
 import { ModelRow } from "./ModelRow";
-import { ProviderColumn } from "./ProviderColumn";
 import {
   type DefaultModel,
+  groupModelPickerOptionsByProvider,
   type ModelPickerOption,
   type ModelPickerProviderGroup,
-  groupModelPickerOptionsByProvider,
 } from "./modelOptions";
 import { DROPDOWN_HEIGHT_PX, MODEL_ROW_HEIGHT_PX } from "./modelPickerLayout";
+import { ProviderColumn } from "./ProviderColumn";
 
 type ModelMenuProps = {
   anchorEl: HTMLElement | null;

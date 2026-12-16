@@ -1,7 +1,7 @@
 import { closeAllTabsState, closeOtherTabsState, closeTabState } from "./close";
 import { reorderTabState, toggleTabPinnedState } from "./layout";
 
-export { closeAllTabsState, closeOtherTabsState, closeTabState, reorderTabState, toggleTabPinnedState };
+export { pickSelectedTabId } from "./selection";
 
 export type { Tab, TabListState } from "./types";
-export { pickSelectedTabId } from "./selection";
+export { closeAllTabsState, closeOtherTabsState, closeTabState, reorderTabState, toggleTabPinnedState };

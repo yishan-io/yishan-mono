@@ -2,9 +2,9 @@
  * @vitest-environment jsdom
  */
 
-import { ThemeProvider, createTheme } from "@mui/material/styles";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { type ComponentProps, StrictMode, act } from "react";
+import { act, type ComponentProps, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DescriptionEditor } from "./DescriptionEditor";
 

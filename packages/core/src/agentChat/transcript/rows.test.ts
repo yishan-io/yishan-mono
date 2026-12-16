@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentContentBlock, AgentMessage } from "../messageTypes";
-import { type TranscriptInput, buildTranscriptRows, getContextTokens } from "./rows";
+import { buildTranscriptRows, getContextTokens, type TranscriptInput } from "./rows";
 import type { TranscriptRow, TurnBlock } from "./types";
 
 const user = (id: string, timestamp?: number): AgentMessage => ({ id, role: "user", content: id, timestamp });

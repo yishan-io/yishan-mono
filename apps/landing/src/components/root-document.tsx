@@ -1,6 +1,6 @@
-import { type Locale, getDictionary, htmlLang } from "@/i18n";
 import { EB_Garamond } from "next/font/google";
 import Script from "next/script";
+import { getDictionary, htmlLang, type Locale } from "@/i18n";
 // Fangsong for Chinese headings and the manifesto. Split by character, so a page loads only the slices it uses.
 import "@chinese-fonts/zqfs/dist/ZhuqueFangsong-Regular/result.css";
 import "../app/globals.css";

@@ -12,11 +12,11 @@ import { browserHistoryQuery } from "../../queries/browserHistory";
 import { browserSessionStore } from "../../state/browserSessionStore";
 import { AddressField } from "./AddressField";
 import { InspectButton } from "./InspectButton";
-import { ToolsMenu } from "./ToolsMenu";
-import { WebviewPane } from "./WebviewPane";
 import { normalizeUrl } from "./normalizeUrl";
+import { ToolsMenu } from "./ToolsMenu";
 import { useAddressFieldFocus } from "./useAddressFieldFocus";
 import { useWebviewEvents } from "./useWebviewEvents";
+import { WebviewPane } from "./WebviewPane";
 
 const NO_HISTORY: BrowserHistoryGroup[] = [];
 

@@ -25,7 +25,7 @@ import {
 } from "../../hooks/taskHubHooks.testUtils";
 import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
-import { TaskHubView, getTaskHubProjectFilterOptions } from "./TaskHubView";
+import { getTaskHubProjectFilterOptions, TaskHubView } from "./TaskHubView";
 
 const projectMocks = vi.hoisted(() => ({
   projects: Array.from({ length: 100 }, (_, index) => ({

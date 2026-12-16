@@ -6,7 +6,7 @@
  */
 
 import { Box, useTheme } from "@mui/material";
-import { type VditorEditorHandle, loadVditorEditor, resolveVditorLang } from "@renderer/domains/files";
+import { loadVditorEditor, resolveVditorLang, type VditorEditorHandle } from "@renderer/domains/files";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";

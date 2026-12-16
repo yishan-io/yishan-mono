@@ -1,5 +1,5 @@
 import { IconButton } from "@mui/material";
-import { SessionHistoryMenu, openRecentAgentChat } from "@renderer/domains/agent";
+import { openRecentAgentChat, SessionHistoryMenu } from "@renderer/domains/agent";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

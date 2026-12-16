@@ -1,10 +1,10 @@
 import { Box, Button, Menu, MenuItem } from "@mui/material";
 import { MenuCheck } from "@renderer/ui/common/MenuCheck";
 import {
+  findThinkingLevelOption,
   THINKING_LEVELS,
   type ThinkingLevel,
   type ThinkingLevelOption,
-  findThinkingLevelOption,
 } from "@yishan-io/core/agentChat";
 import type { TFunction } from "i18next";
 import { type MouseEvent, useState } from "react";

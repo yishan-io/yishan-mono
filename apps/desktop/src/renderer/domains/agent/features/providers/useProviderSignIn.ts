@@ -1,8 +1,8 @@
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { AgentLoginEvent } from "@yishan-io/core/daemon";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type ProviderSignIn, openSignInPage, startProviderSignIn } from "../../runtime/providerSignIn";
-import { INITIAL_SIGN_IN_STATE, type SignInState, answerSignInPrompt, reduceSignIn } from "./providerSignInState";
+import { openSignInPage, type ProviderSignIn, startProviderSignIn } from "../../runtime/providerSignIn";
+import { answerSignInPrompt, INITIAL_SIGN_IN_STATE, reduceSignIn, type SignInState } from "./providerSignInState";
 
 /** Starts a sign-in to a target and delivers its events. */
 export type BeginSignIn = (target: string, onEvent: (event: AgentLoginEvent) => void) => Promise<ProviderSignIn>;

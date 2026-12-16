@@ -1,5 +1,5 @@
-import { Box, Button, IconButton, LinearProgress, Paper, Slide, Snackbar, Stack, Typography } from "@mui/material";
 import type { SlideProps } from "@mui/material";
+import { Box, Button, IconButton, LinearProgress, Paper, Slide, Snackbar, Stack, Typography } from "@mui/material";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { subscribeHostEvent } from "@renderer/transport/host/events";
 import type { DesktopUpdateEventPayload } from "@shared/contracts/hostEvents";

@@ -1,4 +1,4 @@
-import { type TurnRow, formatTurnDuration } from "@yishan-io/core/agentChat";
+import { formatTurnDuration, type TurnRow } from "@yishan-io/core/agentChat";
 import type { TFunction } from "i18next";
 import { ChevronDown, ChevronRight } from "lucide-react-native";
 import { useEffect, useState } from "react";

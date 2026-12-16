@@ -3,9 +3,9 @@ import { SIDEBAR_INDENT, SIDEBAR_ITEM_HEIGHT, sidebarItemSx } from "@renderer/ui
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuTriangleAlert } from "react-icons/lu";
 import { workspaceStore } from "../../../state/workspaceStore";
+import { getRowHandlers } from "./getRowHandlers";
 import { ProjectRowActions, WorkspaceRowActions } from "./RowActions";
 import { ProjectRowIcon, WorkspaceRowIcon } from "./RowIcon";
-import { getRowHandlers } from "./getRowHandlers";
 import type { OnFold, RenderGitStatus, TreeRow } from "./types";
 import type { RowDragProps } from "./useRowDrag";
 

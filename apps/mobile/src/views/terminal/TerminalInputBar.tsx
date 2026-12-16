@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
-import { BACKSPACE, KEY_ROW, MODIFIER_LABELS, controlCharacter, keyData } from "@/terminal/terminalKeys";
+import { BACKSPACE, controlCharacter, KEY_ROW, keyData, MODIFIER_LABELS } from "@/terminal/terminalKeys";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 
 type Props = { isEnabled: boolean; onSend: (data: string) => void };

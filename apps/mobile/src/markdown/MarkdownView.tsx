@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { MarkdownInline } from "@/markdown/MarkdownInline";
-import { HEADING_SIZES, type MarkdownStyles, createMarkdownStyles } from "@/markdown/markdownStyles";
+import { createMarkdownStyles, HEADING_SIZES, type MarkdownStyles } from "@/markdown/markdownStyles";
 import { parseMarkdown } from "@/markdown/parseMarkdown";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 

@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { type DragEvent, type ReactNode, useState } from "react";
-import { type SplitDropRegion, dropTabOnPane } from "../paneActions";
+import { dropTabOnPane, type SplitDropRegion } from "../paneActions";
 import { dragStore, useIsDraggingTab } from "../state/dragStore";
 
 type Props = { workspaceId: string; paneId: string; children: ReactNode };

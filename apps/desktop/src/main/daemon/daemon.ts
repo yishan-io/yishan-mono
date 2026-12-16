@@ -6,7 +6,7 @@ import { type CliCommandResult, type CliCommandRunner, runCli } from "./cli";
 import { DevDaemon } from "./devProcess";
 import { type DaemonInfo, fetchInfo, waitUntilHealthy } from "./health";
 import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./settings";
-import { type HomeMarker, type LayoutCheck, type UpgradeHooks, readHomeMarker, upgradeTimeoutMs } from "./upgrade";
+import { type HomeMarker, type LayoutCheck, readHomeMarker, type UpgradeHooks, upgradeTimeoutMs } from "./upgrade";
 
 /** Health checks before starting: is a daemon already running? */
 const precheckRetryCount = 1;

@@ -2,10 +2,9 @@
 
 import { externalAppPreference } from "@renderer/domains/preferences";
 import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import { mocked, renderFolderProject, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
-
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { mocked, renderFolderProject, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
 describe("NavigatorView menus", () => {
   setupNavigatorTests();

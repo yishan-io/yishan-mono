@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { EmptyListText } from "@renderer/ui/common/EmptyListText";
-import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import type { SideQuestion } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuPanelRightClose, LuPlus } from "react-icons/lu";

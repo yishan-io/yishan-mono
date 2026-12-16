@@ -5,10 +5,10 @@ import { useTranslation } from "react-i18next";
 import { useGitHubReposQuery } from "../../hooks/useGitHubHooks";
 import {
   GITHUB_TRIGGER_TYPES,
+  githubFiltersOf,
   MAX_FILTER_VALUE_LENGTH,
   MAX_REF_LENGTH,
   TRIGGER_LABEL_KEYS,
-  githubFiltersOf,
 } from "../../triggers/triggerRules";
 import { isHookOn, repoOfProject } from "../github/repoState";
 import { ValuesInput } from "../values/ValuesInput";

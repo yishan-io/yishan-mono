@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { apiMocks, rpcMocks, setupProjectDaemonTests } from "../queries/projectDaemon.testSetup";
 
 import { describe, expect, it } from "vitest";
+import { apiMocks, rpcMocks, setupProjectDaemonTests } from "../queries/projectDaemon.testSetup";
 import { getProjects } from "../queries/projectLookups";
 import { seedProjects } from "../queries/workspaceData.testUtils";
 import { upgradeProjectToGit } from "./projectMutations";

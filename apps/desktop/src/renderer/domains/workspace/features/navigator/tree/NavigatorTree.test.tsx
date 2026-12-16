@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { moveProject } from "../../../mutations/projectMutations";
 import { reorderWorkspace } from "../../../mutations/workspaceMutations";
 import { workspaceStore } from "../../../state/workspaceStore";
-import { NavigatorTree } from "./NavigatorTree";
 import { buildTreeRows } from "./buildTreeRows";
+import { NavigatorTree } from "./NavigatorTree";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 vi.mock("@tanstack/react-virtual", () => ({

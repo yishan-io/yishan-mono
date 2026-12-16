@@ -10,8 +10,8 @@ import {
 } from "../../../chat/usageSummary";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { type AgentChatUsageLedger, getAgentChatUsageLedgerTotal } from "../../../state/agentChatUsageLedger";
-import { UsageDetails } from "./UsageDetails";
 import { formatTokenCount } from "./formatTokenCount";
+import { UsageDetails } from "./UsageDetails";
 
 const EMPTY_MESSAGES: AgentMessage[] = [];
 const CONTEXT_PROGRESS_SIZE_PX = 16;

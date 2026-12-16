@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import type { AppThemeMode } from "@renderer/ui/theme";
-import { THEME_CARD_LAYOUT, resolveThemePreviewPalette } from "./themePreviewPalette";
+import { resolveThemePreviewPalette, THEME_CARD_LAYOUT } from "./themePreviewPalette";
 
 /**
  * Renders one rounded text-line placeholder bar for the mini preview.

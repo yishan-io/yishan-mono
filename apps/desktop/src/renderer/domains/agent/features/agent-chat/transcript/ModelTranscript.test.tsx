@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

@@ -1,7 +1,7 @@
 import { AskButton } from "@renderer/ui/common/AskButton";
 import { useEffect, useMemo, useState } from "react";
 import { sideQuestionPanelStore } from "../../../state/sideQuestionPanelStore";
-import { type SelectionQuote, readSelectionQuote } from "./selectionQuote";
+import { readSelectionQuote, type SelectionQuote } from "./selectionQuote";
 
 type Props = {
   sessionId: string;

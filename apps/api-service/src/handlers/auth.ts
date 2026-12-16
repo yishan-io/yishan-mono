@@ -2,15 +2,15 @@ import { deleteCookie, getCookie, getSignedCookie, setCookie, setSignedCookie } 
 import { StatusCodes } from "http-status-codes";
 
 import {
+  cookieOptions,
   OAUTH_COOKIE_NAME,
   type OAuthCookiePayload,
-  SESSION_COOKIE_NAME,
-  cookieOptions,
   oauthCookiePayloadSchema,
+  SESSION_COOKIE_NAME,
 } from "@/auth/http";
 import {
-  PKCE_CHALLENGE_METHOD_S256,
   isS256CodeChallenge,
+  PKCE_CHALLENGE_METHOD_S256,
   parseCliRedirectUri,
   parseMobileRedirectUri,
 } from "@/auth/redirects";

@@ -2,10 +2,10 @@ import { Box, Typography, useTheme } from "@mui/material";
 import { type TabsApi, useTabs } from "@renderer/app/contracts/tabs";
 import { openBrowser, openLink } from "@renderer/domains/browser";
 import {
-  MermaidPortal,
   extractMermaidBlocks,
   fileTreeStore,
   isAbsoluteUrl,
+  MermaidPortal,
   parseMarkdownToHtml,
   resolveRelativePath,
   toWorkspaceRelativePath,

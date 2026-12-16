@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INSPECT_MESSAGE_TYPE } from "./inspectScripts";
-import { type PickedElement, describePickedElement, labelOf, parsePickedElement, visibleBoxOf } from "./pickedElement";
+import { describePickedElement, labelOf, type PickedElement, parsePickedElement, visibleBoxOf } from "./pickedElement";
 
 const element: PickedElement = {
   tag: "button",

@@ -1,6 +1,6 @@
 import {
-  type FileTreeDragEntry,
   extractSourcePathsFromDataTransfer,
+  type FileTreeDragEntry,
   hasExternalFileDragIntent,
   hasInternalFileTreeDragIntent,
   resolveInternalFileTreeDragEntries,

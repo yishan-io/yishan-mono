@@ -4,7 +4,7 @@ import { getServiceConfig } from "@/env";
 import { DatabaseBindingMissingError } from "@/errors";
 import type { AppContext } from "@/hono";
 import { createServices } from "@/services";
-import { D1SqlDatabase, createSqlStores } from "@/store";
+import { createSqlStores, D1SqlDatabase } from "@/store";
 
 export async function injectRequestContext(c: AppContext, next: Next) {
   const config = getServiceConfig(c);

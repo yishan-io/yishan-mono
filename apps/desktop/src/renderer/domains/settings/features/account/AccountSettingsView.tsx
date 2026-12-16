@@ -1,12 +1,11 @@
 import { Avatar, Box, Button, Stack, Typography } from "@mui/material";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-
-import { type SessionUser, loadSession, logout, sessionStore } from "@renderer/domains/session";
+import { loadSession, logout, type SessionUser, sessionStore } from "@renderer/domains/session";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CloudOrganizationSection } from "./CloudOrganizationSection";
 import { CloudSignInCard } from "./CloudSignInCard";
 

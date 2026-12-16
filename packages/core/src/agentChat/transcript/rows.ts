@@ -3,7 +3,7 @@ import type { AgentMessage } from "../messageTypes";
 import { isNonBlank } from "../payload";
 import { projectSubagentCompletion } from "../subagentCompletion";
 import type { SubagentRun, SubagentRuns } from "../subagentRun";
-import { type ToolFacts, buildTurn } from "./turn";
+import { buildTurn, type ToolFacts } from "./turn";
 import type { BackgroundCommandState, ToolExecutionState, TranscriptRow } from "./types";
 
 export type TranscriptInput = {

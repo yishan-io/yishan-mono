@@ -1,12 +1,11 @@
 import { Box, Button, IconButton, Tooltip } from "@mui/material";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import { PageHeader } from "@renderer/app/contracts/pageHeader";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import type { Automation } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPencil, LuPlay, LuTrash2 } from "react-icons/lu";
-
-import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { PageHeader } from "@renderer/app/contracts/pageHeader";
-import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useAutomationRunsQuery, useIsAutomationBusy } from "../../hooks/useAutomations";
 import { AutomationDialog } from "../automation-form/AutomationDialog";
 import { AutomationFields } from "./AutomationFields";

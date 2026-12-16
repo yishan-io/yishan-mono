@@ -2,7 +2,7 @@
 
 import "@/views/diff/diffPolicy";
 
-import { Virtualizer, getFiletypeFromFileName, parseDiffFromFile } from "@pierre/diffs";
+import { getFiletypeFromFileName, parseDiffFromFile, Virtualizer } from "@pierre/diffs";
 import { FileDiff, VirtualizerContext } from "@pierre/diffs/react";
 import type { DOMProps } from "expo/dom";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";

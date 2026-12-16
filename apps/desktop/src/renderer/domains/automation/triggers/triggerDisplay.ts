@@ -1,6 +1,6 @@
 import type { AutomationAction, AutomationTrigger } from "@yishan-io/core/daemon/generated";
 import type { TFunction } from "i18next";
-import { SOURCE_LABEL_KEYS, TRIGGER_LABEL_KEYS, isActionKind } from "./triggerRules";
+import { isActionKind, SOURCE_LABEL_KEYS, TRIGGER_LABEL_KEYS } from "./triggerRules";
 
 /** The name of a trigger (its event type, for GitHub after its source); a type this app does not know is shown as unsupported. */
 export function triggerTypeLabel(trigger: Pick<AutomationTrigger, "source" | "type">, t: TFunction): string {

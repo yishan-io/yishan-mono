@@ -1,7 +1,7 @@
 // Helpers for the Worker tests (src/*.test.ts). Not imported by the Worker.
 import { SELF } from "cloudflare:test";
 import { sign } from "hono/jwt";
-import { type Envelope, decodeEnvelope, encodeEnvelope } from "./protocol";
+import { decodeEnvelope, type Envelope, encodeEnvelope } from "./protocol";
 
 /** Secret, issuer and audience the tests sign with; match vitest.config.ts and wrangler.toml. */
 export const TEST_TOKEN_SETTINGS = {

@@ -8,8 +8,8 @@
  * this file only.
  */
 export { browserTabKind } from "./features/browse/browserTabKind";
-export { reloadWebview } from "./runtime/webviewRegistry";
-export { openBrowser, openLink } from "./openLink";
 export { LinkSettingsView } from "./features/link-settings/LinkSettingsView";
-export { startBrowserSessionSync } from "./subscriptions/browserSessionSync";
+export { openBrowser, openLink } from "./openLink";
+export { reloadWebview } from "./runtime/webviewRegistry";
 export { startBrowserAgentHost } from "./subscriptions/browserAgentHost";
+export { startBrowserSessionSync } from "./subscriptions/browserSessionSync";

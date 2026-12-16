@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import type { CodeViewDiffItem, CodeViewItem, SelectedLineRange } from "@pierre/diffs";
-import { CodeView } from "@pierre/diffs/react";
 import type { CodeViewHandle } from "@pierre/diffs/react";
+import { CodeView } from "@pierre/diffs/react";
 import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";

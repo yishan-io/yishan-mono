@@ -1,15 +1,14 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
 import { useProject } from "@renderer/domains/workspace";
+import { AutomationStatusIndicator } from "@renderer/ui/automation/AutomationStatusIndicator";
+import { RunStatusIcon } from "@renderer/ui/automation/RunStatusIcon";
 import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
+import type { Automation } from "@yishan-io/core/daemon/generated";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
 import { useAutomationActions, useIsAutomationBusy } from "../../hooks/useAutomations";
 import { describeAction, triggerTypeLabel } from "../../triggers/triggerDisplay";
-
-import { AutomationStatusIndicator } from "@renderer/ui/automation/AutomationStatusIndicator";
-import { RunStatusIcon } from "@renderer/ui/automation/RunStatusIcon";
-import type { Automation } from "@yishan-io/core/daemon/generated";
 
 type Props = {
   automation: Automation;

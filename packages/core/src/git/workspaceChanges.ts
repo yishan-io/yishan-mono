@@ -1,5 +1,5 @@
 import type { GitBranchDiffSummary, WorkspaceRecord } from "../daemon/generated";
-import { type GitChangeSections, countUniqueChangedPaths, sumGitChangeLines } from "./changeSections";
+import { countUniqueChangedPaths, type GitChangeSections, sumGitChangeLines } from "./changeSections";
 
 /** How much a workspace changed. */
 export type WorkspaceChangeTotals = { files: number; additions: number; deletions: number };

@@ -1,8 +1,7 @@
 import { Alert, Box, Button, Paper } from "@mui/material";
-import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
-
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useQueryScope } from "@renderer/domains/session";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";

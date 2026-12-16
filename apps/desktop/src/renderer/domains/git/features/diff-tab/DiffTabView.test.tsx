@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import {
-  type DiffQuestionTarget,
   type DiffQuestions,
   DiffQuestionsContext,
+  type DiffQuestionTarget,
 } from "@renderer/app/contracts/diffQuestions";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SideQuestionQuote } from "@yishan-io/core/daemon/generated";

@@ -1,6 +1,6 @@
 import { getErrorMessage } from "@yishan-io/core";
 
-import { type WorkspaceSheet, useWorkspaceStore } from "@/state/workspaceStore";
+import { useWorkspaceStore, type WorkspaceSheet } from "@/state/workspaceStore";
 import { type DrawerProject, pickStartWorkspace } from "@/workspaces/drawerSections";
 import { type StoredTabs, workspaceStorage } from "@/workspaces/workspaceStorage";
 

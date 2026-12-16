@@ -1,5 +1,5 @@
-import { getSingularPatch, parseDiffFromFile } from "@pierre/diffs";
 import type { FileDiffMetadata } from "@pierre/diffs";
+import { getSingularPatch, parseDiffFromFile } from "@pierre/diffs";
 
 /** Simple line-change counts derived from a unified diff patch. */
 type DiffStats = {

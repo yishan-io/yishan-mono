@@ -1,15 +1,14 @@
-import { Terminal } from "@/terminal/headlessTerminal";
 import { getErrorMessage } from "@yishan-io/core";
 import {
+  createTerminalStreams,
   type DaemonClient,
+  isSessionNotFoundError,
   type TerminalStreams,
   type TerminalSubscription,
-  createTerminalStreams,
-  isSessionNotFoundError,
 } from "@yishan-io/core/daemon";
-
 import { getDaemonClient, subscribeResync } from "@/connection/connectionActions";
-import { type ScreenLine, readScreen } from "@/terminal/screenLines";
+import { Terminal } from "@/terminal/headlessTerminal";
+import { readScreen, type ScreenLine } from "@/terminal/screenLines";
 
 const SCROLLBACK = 1000;
 /** Screen updates are published at most this often. */

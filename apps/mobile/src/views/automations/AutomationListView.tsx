@@ -7,9 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { automationListQueryOptions } from "@/automations/queries";
 import { errorText } from "@/i18n/errorText";
 import { useThemeTokens } from "@/theme/useThemeTokens";
+import AutomationRow from "@/views/automations/AutomationRow";
 import BackHeader from "@/views/BackHeader";
 import ProjectChips from "@/views/ProjectChips";
-import AutomationRow from "@/views/automations/AutomationRow";
 import { useProjectChoice } from "@/workspaces/useProjectChoice";
 
 const openAutomation = (id: string) => router.push({ pathname: "/automation/[id]", params: { id } });

@@ -1,5 +1,5 @@
-import { RootDocument } from "@/components/root-document";
 import type { Metadata, Viewport } from "next";
+import { RootDocument } from "@/components/root-document";
 
 export const viewport: Viewport = {
   themeColor: [

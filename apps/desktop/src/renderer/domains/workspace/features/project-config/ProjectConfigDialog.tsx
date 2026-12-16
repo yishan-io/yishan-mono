@@ -7,9 +7,9 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isGitProject } from "../../queries/projectLookups";
 import { CommandsSection } from "./CommandsSection";
+import { getSectionItems, type SectionId } from "./configSections";
 import { GeneralSection } from "./GeneralSection";
 import { ScriptsSection } from "./ScriptsSection";
-import { type SectionId, getSectionItems } from "./configSections";
 import { useConfigDraft } from "./useConfigDraft";
 import { useSaveConfig } from "./useSaveConfig";
 

@@ -4,9 +4,9 @@ import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
 import { MergeControls } from "./MergeControls";
 import { PullRequestHeader } from "./PullRequestHeader";
 import { PullRequestChecks, PullRequestDeployments } from "./PullRequestStatus";
+import { derivePullRequestTabState } from "./pullRequestTabState";
 import { ReviewThreads } from "./ReviewThreads";
 import { SendToAgentButton } from "./SendToAgentButton";
-import { derivePullRequestTabState } from "./pullRequestTabState";
 
 /** The branch's pull request in full: title, branches, checks, review threads, merge controls and deployments. */
 export function BranchPullRequest({

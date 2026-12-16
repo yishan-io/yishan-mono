@@ -1,9 +1,8 @@
-import { errorText } from "@/i18n/errorText";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-
 import { leaveNode } from "@/connection/connectionActions";
 import type { ConnectionState } from "@/connection/connectionState";
+import { errorText } from "@/i18n/errorText";
 import { shortNodeId } from "@/nodes/nodes";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";

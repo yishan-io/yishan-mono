@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "../../../packages/relay-protocol/v2-fixtures.json";
 import {
+  decodeEventAck,
+  decodeEventFrame,
   EVENT_ACK_PREFIX,
   type EventAck,
   type EventFrame,
-  decodeEventAck,
-  decodeEventFrame,
   encodeEventAck,
   encodeEventFrame,
 } from "./eventProtocol";

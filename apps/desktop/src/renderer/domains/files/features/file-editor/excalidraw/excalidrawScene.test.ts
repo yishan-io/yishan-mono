@@ -46,6 +46,7 @@ vi.mock("@excalidraw/excalidraw", () => {
   return { restore, serializeAsJSON };
 });
 
+import type { ParsedExcalidrawScene } from "./excalidrawScene";
 // Must import after the mock is declared.
 import {
   createEmptyScene,
@@ -54,7 +55,6 @@ import {
   pickSceneAppState,
   serializeExcalidrawScene,
 } from "./excalidrawScene";
-import type { ParsedExcalidrawScene } from "./excalidrawScene";
 
 /**
  * Minimal element shape accepted by the mocked restore/serializeAsJSON.

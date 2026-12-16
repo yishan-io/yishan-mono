@@ -113,7 +113,7 @@ export function attachMermaidZoomButtons(
   };
 }
 
-export { ZOOM_BUTTON_CLASS, ATTACHED_ATTR, getRenderedMermaidSvg, createZoomButton };
+export { ATTACHED_ATTR, createZoomButton, getRenderedMermaidSvg, ZOOM_BUTTON_CLASS };
 
 // ---------------------------------------------------------------------------
 // Theme re-render

@@ -5,15 +5,13 @@
  * (`subscribeDaemonEvent`) and reacts to the data it depends on; App only
  * starts and stops them.
  */
-import { resetAgentStatuses } from "@renderer/domains/agent";
-import {
+import { resetAgentStatuses, 
   startAgentChatAdoption,
   startAgentTaskRunSessions,
   startAgentTerminalSessionSync,
   startAgentWorkspaceSync,
   startSandboxSync,
-  startSideQuestionSync,
-} from "@renderer/domains/agent";
+  startSideQuestionSync,} from "@renderer/domains/agent";
 import { startAutomationEventHandlers } from "@renderer/domains/automation";
 import { startBrowserAgentHost, startBrowserSessionSync } from "@renderer/domains/browser";
 import { startFileSessionSync } from "@renderer/domains/files";

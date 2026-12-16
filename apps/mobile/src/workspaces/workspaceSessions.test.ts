@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  type WorkspaceSession,
   orderSessions,
   toTerminalSessions,
   toYsSessions,
+  type WorkspaceSession,
   workspaceStatus,
 } from "@/workspaces/workspaceSessions";
 

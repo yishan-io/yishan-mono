@@ -5,10 +5,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ATTACHED_ATTR,
-  ZOOM_BUTTON_CLASS,
   attachMermaidZoomButtons,
   getRenderedMermaidSvg,
   rethemeMermaidDiagrams,
+  ZOOM_BUTTON_CLASS,
 } from "./mermaidZoomButton";
 
 vi.mock("../../markdown-preview/mermaidIframeRenderer", () => ({

@@ -2,10 +2,10 @@ import type { Automation } from "@yishan-io/core/daemon/generated";
 import {
   DEFAULT_AUTOMATION_AGENT,
   DEFAULT_TIMEOUT_MINUTES,
-  type ScheduleType,
   inferScheduleFromCron,
+  type ScheduleType,
 } from "../../schedule/scheduleRules";
-import { DEFAULT_SOURCE_BRANCH, type TriggerChoice, actionKindsFor } from "../../triggers/triggerRules";
+import { actionKindsFor, DEFAULT_SOURCE_BRANCH, type TriggerChoice } from "../../triggers/triggerRules";
 
 /** What happens to a schedule's occurrences missed while the computer was off. */
 export type CatchUp = "none" | "latest";
