@@ -2,7 +2,6 @@ import { Box, Stack } from "@mui/material";
 
 import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { useTranslation } from "react-i18next";
-import { LuChartBar, LuClock3, LuListTodo } from "react-icons/lu";
 import { layoutStore } from "../../../state/layoutStore";
 import { NavItem } from "./NavItem";
 import { toggleTaskHub } from "./taskHub";
@@ -17,13 +16,11 @@ export function OverlayNav() {
   return (
     <Stack spacing={0.25} sx={{ px: 1, pt: 1, flexShrink: 0 }}>
       <NavItem
-        icon={LuChartBar}
         label={t("overview.title")}
         isSelected={overlayPanel === "overview"}
         onClick={() => toggleOverlayPanel("overview")}
       />
       <NavItem
-        icon={LuListTodo}
         label={t("localTask.title")}
         ariaLabel={t("localTask.progressingCount", { count: progressingTaskCount })}
         isSelected={overlayPanel === "tasks"}
@@ -50,7 +47,6 @@ export function OverlayNav() {
         }
       />
       <NavItem
-        icon={LuClock3}
         label={t("automation.title")}
         isSelected={overlayPanel === "automations"}
         onClick={() => toggleOverlayPanel("automations")}

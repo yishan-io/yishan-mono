@@ -26,6 +26,7 @@ export function buildTreeRows({ projects, workspaces, foldedProjectIds }: TreeRo
       hasChildren: children.length > 0,
       isExpanded,
       project,
+      workspaceCount: children.length,
     };
     return isExpanded ? [row, ...children.map((workspace) => toWorkspaceRow(workspace, row.id))] : [row];
   });

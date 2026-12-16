@@ -35,7 +35,8 @@ type RowBase = {
   isExpanded: boolean;
 };
 
-export type ProjectRow = RowBase & { kind: "project"; project: TreeProject };
+/** A project row knows how many workspaces it holds, to show the count while it is folded. */
+export type ProjectRow = RowBase & { kind: "project"; project: TreeProject; workspaceCount: number };
 export type WorkspaceRow = RowBase & { kind: "workspace"; workspace: TreeWorkspace };
 export type TreeRow = ProjectRow | WorkspaceRow;
 

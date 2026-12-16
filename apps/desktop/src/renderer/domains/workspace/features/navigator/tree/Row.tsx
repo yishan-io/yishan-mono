@@ -92,6 +92,15 @@ export function Row({ row, onFold, dragProps, renderGitStatus }: Props) {
           />
         </IconButton>
       ) : null}
+      {row.kind === "project" && row.hasChildren && !isExpanded ? (
+        <Box
+          component="span"
+          data-testid={`project-workspace-count-${projectId}`}
+          sx={{ color: "text.disabled", typography: "caption" }}
+        >
+          {row.workspaceCount}
+        </Box>
+      ) : null}
       {shownWorkspace && isBroken ? (
         <Tooltip
           title={t(
