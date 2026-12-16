@@ -1,9 +1,16 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "files": {
     "ignoreUnknown": true,
-    "ignore": ["**/generated/**", "**/src/daemon/generated.ts", "**/.wrangler/**", "**/.expo/**", "**/.next/**"],
-    "include": ["**/*.ts", "**/*.tsx"]
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "!**/generated",
+      "!**/src/daemon/generated.ts",
+      "!**/.wrangler",
+      "!**/.expo",
+      "!**/.next"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -14,10 +21,14 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "preset": "recommended"
     }
   },
-  "organizeImports": {
-    "enabled": true
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
   }
 }
