@@ -5,6 +5,7 @@
     "changes": "Changes",
     "checks": "Checks",
     "actions": {
+      "menu": "File actions",
       "createFile": "Create File",
       "createFolder": "Create Folder",
       "rename": "Rename",

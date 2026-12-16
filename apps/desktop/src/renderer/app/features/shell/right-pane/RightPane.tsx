@@ -1,9 +1,9 @@
 import { Box, ButtonBase } from "@mui/material";
-import type { RightPanel } from "@renderer/app/contracts/rightPanels";
+import { RightPaneActionsSlot, type RightPanel } from "@renderer/app/contracts/rightPanels";
 import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PanelDots } from "./PanelDots";
 import { panelsOfTab, pickPanelId, RIGHT_PANE_TABS, type RightPaneTabId, rightPanels, tabOfPanel } from "./rightPanels";
@@ -32,6 +32,19 @@ export function RightPane() {
   // A folder project only has the panels that do not need git: fall back when the selection is a git-only panel.
   const activeTab = tabOfPanel(pickPanelId(rightPanels, activePanelId, gitCapable));
   const progressPanels = panelsOfTab("progress", gitCapable);
+  const [actionSlots, setActionSlots] = useState<Partial<Record<RightPaneTabId, HTMLElement | null>>>({});
+  // Stable refs: a new callback every render would set the slot to null and back each time.
+  const slotRefs = useMemo(
+    () =>
+      Object.fromEntries(
+        RIGHT_PANE_TABS.map((tab) => [
+          tab.id,
+          (element: HTMLElement | null) =>
+            setActionSlots((slots) => (slots[tab.id] === element ? slots : { ...slots, [tab.id]: element })),
+        ]),
+      ),
+    [],
+  );
 
   const selectTab = (tabId: RightPaneTabId) => {
     if (tabId === activeTab) return;
@@ -74,9 +87,19 @@ export function RightPane() {
             );
           })}
         </Box>
+        <Box sx={{ flex: 1 }} />
+        {RIGHT_PANE_TABS.map((tab) => (
+          <Box
+            key={tab.id}
+            ref={slotRefs[tab.id]}
+            data-testid={`right-pane-actions-${tab.id}`}
+            className="electron-webkit-app-region-no-drag"
+            sx={{ display: tab.id === activeTab ? "flex" : "none", alignItems: "center" }}
+          />
+        ))}
       </PaneHeader>
       <Box sx={{ position: "relative", flex: 1, minHeight: 0 }}>
-        <TabBody visible={activeTab === "progress"}>
+        <TabBody visible={activeTab === "progress"} actionsSlot={actionSlots.progress}>
           {progressPanels.map((panel, index) => (
             <Section
               key={panel.id}
@@ -88,7 +111,7 @@ export function RightPane() {
             />
           ))}
         </TabBody>
-        <TabBody visible={activeTab === "files"}>
+        <TabBody visible={activeTab === "files"} actionsSlot={actionSlots.files}>
           {panelsOfTab("files", gitCapable).map((panel) => (
             <Section
               key={panel.id}
@@ -105,7 +128,10 @@ export function RightPane() {
   );
 }
 
-function TabBody({ visible, children }: { visible: boolean; children: ReactNode }) {
+type TabBodyProps = { visible: boolean; actionsSlot?: HTMLElement | null; children: ReactNode };
+
+/** One tab's panels; their header actions go to the tab's slot in the tab row. */
+function TabBody({ visible, actionsSlot = null, children }: TabBodyProps) {
   return (
     <Box
       sx={{
@@ -120,7 +146,7 @@ function TabBody({ visible, children }: { visible: boolean; children: ReactNode 
         overflow: "hidden",
       }}
     >
-      {children}
+      <RightPaneActionsSlot.Provider value={actionsSlot}>{children}</RightPaneActionsSlot.Provider>
     </Box>
   );
 }
