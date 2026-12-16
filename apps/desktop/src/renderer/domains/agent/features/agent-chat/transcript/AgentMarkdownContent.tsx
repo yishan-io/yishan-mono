@@ -83,7 +83,7 @@ function looksLikeFilePath(text: string): boolean {
   if (/[/\\]$/.test(text)) return false;
   // Must look like a file: ends with a known extension, or starts like a path.
   if (FILE_EXT_RE.test(text)) return true;
-  if (/^[.\/\\]/.test(text) || /^[a-zA-Z]:[\\/]/.test(text)) return true;
+  if (/^[./\\]/.test(text) || /^[a-zA-Z]:[\\/]/.test(text)) return true;
   return false;
 }
 

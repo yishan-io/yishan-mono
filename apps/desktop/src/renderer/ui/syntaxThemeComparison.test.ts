@@ -41,13 +41,13 @@ import goGrammar from "@shikijs/langs/go";
 import javascriptGrammar from "@shikijs/langs/javascript";
 import yamlGrammar from "@shikijs/langs/yaml";
 
-// @ts-ignore monaco basic-language modules are untyped ESM
+// @ts-expect-error monaco basic-language modules are untyped ESM
 import { language as goDef } from "monaco-editor/esm/vs/basic-languages/go/go.js";
 
-// @ts-ignore monaco basic-language modules are untyped ESM
+// @ts-expect-error monaco basic-language modules are untyped ESM
 import { language as javascriptDef } from "monaco-editor/esm/vs/basic-languages/javascript/javascript.js";
 
-// @ts-ignore monaco basic-language modules are untyped ESM
+// @ts-expect-error monaco basic-language modules are untyped ESM
 import { language as yamlDef } from "monaco-editor/esm/vs/basic-languages/yaml/yaml.js";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import { createHighlighterCore } from "shiki/core";
