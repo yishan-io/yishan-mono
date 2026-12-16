@@ -44,8 +44,6 @@ export type AgentChatSessionData = {
   /** Shell commands that went to the background, by the call that started them. */
   backgroundCommands: Record<string, BackgroundCommandState>;
   messages: AgentMessage[];
-  /** The oldest message loaded on purpose (to show it), which trimming keeps; null otherwise. */
-  keepFromMessageId: string | null;
   streamingMessage: AgentMessage | null;
   availableModels: AgentModel[];
   /** The agentSession methods the session's agent does not serve; their controls are hidden. */
@@ -90,7 +88,6 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     ysSubagentRuns: {},
     backgroundCommands: {},
     messages: [],
-    keepFromMessageId: null,
     streamingMessage: null,
     availableModels: [],
     unsupportedMethods: [],

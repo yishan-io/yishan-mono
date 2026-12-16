@@ -5,7 +5,6 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"yishan/apps/cli/internal/agent/points"
 	"yishan/apps/cli/internal/agent/sidequestion"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory/index"
@@ -19,21 +18,17 @@ type workspaceAgentCleanup struct {
 	workspaceID   string
 	native        *nativeagentsvc.Service
 	sideQuestions *sidequestion.Service
-	points        *points.Service
 }
 
 // Abort ends a cleanup that did not remove the worktree.
 func (c workspaceAgentCleanup) Abort() { c.native.FinishWorkspaceCleanup(c.workspaceID) }
 
-// Commit also drops the side questions and points of the workspace's chats: the chats
+// Commit also drops the side questions of the workspace's chats: the chats
 // cannot be opened again without the worktree.
 func (c workspaceAgentCleanup) Commit() {
 	c.native.FinishWorkspaceCleanup(c.workspaceID)
 	if err := c.sideQuestions.DeleteWorkspace(context.Background(), c.workspaceID); err != nil {
 		log.Warn().Err(err).Str("workspaceId", c.workspaceID).Msg("delete side questions of a closed workspace")
-	}
-	if err := c.points.DeleteWorkspace(context.Background(), c.workspaceID); err != nil {
-		log.Warn().Err(err).Str("workspaceId", c.workspaceID).Msg("delete points of a closed workspace")
 	}
 }
 

@@ -83,7 +83,7 @@ func TestClaudeSandbox_LimitsChats(t *testing.T) {
 	for mode, wantOutside := range map[string]bool{"off": true, "record": true, "enforce": false} {
 		t.Run(mode, func(t *testing.T) {
 			fake := newSandboxedClaude(t, mode)
-			_, err := claudeChatLauncher("", fake.service, nil, nil)(context.Background(), nativeagentsvc.ClaudeLaunch{
+			_, err := claudeChatLauncher("", fake.service, nil)(context.Background(), nativeagentsvc.ClaudeLaunch{
 				SessionID: "00000000-0000-4000-8000-000000000001", CWD: fake.workspace,
 				WorkspacePath: fake.workspace, WorkspaceID: "w", ProjectID: "p",
 			})

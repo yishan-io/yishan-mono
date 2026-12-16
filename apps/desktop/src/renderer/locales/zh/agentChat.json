@@ -37,26 +37,6 @@
       "subagents": "子代理",
       "selectModel": "选择模型"
     },
-    "points": {
-      "title": "要点",
-      "updating": "正在更新要点",
-      "waiting": "等你回答",
-      "open": "还没了结",
-      "settled": "已定 ({{count}})",
-      "dismissedGroup": "已去掉 ({{count}})",
-      "more_one": "还有 {{count}} 条",
-      "more_other": "还有 {{count}} 条",
-      "notDiscussed": "没聊",
-      "parked": "先不做",
-      "fact": "{{label}} · {{status}}",
-      "dismiss": "不用管了",
-      "dismissed": "已去掉「{{title}}」",
-      "undo": "撤销",
-      "restore": "恢复",
-      "notFound": "原文在对话里太靠前，找不到了。",
-      "openPanel_one": "这个对话的要点，{{count}} 条等你回答",
-      "openPanel_other": "这个对话的要点，{{count}} 条等你回答"
-    },
     "sideQuestions": {
       "title": "顺带提问",
       "command": "顺带问一个问题，主对话不会看到",

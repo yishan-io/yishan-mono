@@ -73,15 +73,14 @@ func newNativeAgent(
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil, nil, err
 	}
-	activity := agentActivity{runNotifier: runNotifier{events: in.Events}, runFinished: svc.afterRun}
+	activity := agentActivity{runNotifier: runNotifier{events: in.Events}, runFinished: svc.extractAfterRun}
 	if st.TokenUsage != nil {
 		activity.usage = newUsageBatcher(st.TokenUsage, workspaces)
 		startUsageBatcher(activity.usage, lc) // registered first, so it stops after the sessions
 	}
 	service := nativeagentsvc.NewService(nativeagentsvc.Deps{
 		Agent: agent, Workspaces: workspaces, Activity: activity,
-		Claude: claudeChatLauncher(cfg.WSEndpoint, svc.Sandbox, observeClaudeChats(svc.SubscriptionUsage, lc),
-			svc.pointsAfterClaudeTurn),
+		Claude:        claudeChatLauncher(cfg.WSEndpoint, svc.Sandbox, observeClaudeChats(svc.SubscriptionUsage, lc)),
 		BlockedWrites: svc.Sandbox.BlockedWrites,
 	})
 	lc.OnStop(service.Shutdown)
@@ -107,7 +106,7 @@ func (svc *services) nativeAgentRPC() *nativeagentsvc.Service {
 type agentActivity struct {
 	runNotifier
 	usage *usageBatcher // nil without a database
-	// runFinished is told every run change, for memory extraction and points.
+	// runFinished is told every run change, for memory extraction.
 	runFinished func(nativeagentsvc.RunChange)
 }
 

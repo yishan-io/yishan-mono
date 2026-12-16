@@ -14,7 +14,12 @@ export function PanelToggle({ count, hasNews, onOpen }: Props) {
   const { t } = useTranslation();
   const label = t(hasNews ? "agentChat.sideQuestions.openWithNews" : "agentChat.sideQuestions.open", { count });
   return (
-    <Badge variant="dot" color="primary" invisible={!hasNews}>
+    <Badge
+      variant="dot"
+      color="primary"
+      invisible={!hasNews}
+      sx={{ position: "absolute", top: 8, right: 20, zIndex: 1 }}
+    >
       <Tooltip title={label}>
         <Button
           size="small"

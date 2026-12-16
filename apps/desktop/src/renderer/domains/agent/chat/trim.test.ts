@@ -40,12 +40,6 @@ describe("trimSessionMessages", () => {
     expect(ids(trimSessionMessages([user("a"), user("b", half), user("c", half)]))).toEqual(["b", "c"]);
     expect(ids(trimSessionMessages([user("a"), user("b", half * 3)]))).toEqual(["b"]);
   });
-
-  it("keeps older messages loaded on purpose, from the one named on", () => {
-    const messages = [user("old"), user("older-kept"), ...users(MAX_MESSAGES_PER_TAB)];
-    expect(ids(trimSessionMessages(messages, "older-kept"))?.slice(0, 2)).toEqual(["older-kept", "u0"]);
-    expect(trimSessionMessages(messages, "unknown")).toHaveLength(MAX_MESSAGES_PER_TAB);
-  });
 });
 
 describe("trimSubagentLiveTranscripts", () => {
