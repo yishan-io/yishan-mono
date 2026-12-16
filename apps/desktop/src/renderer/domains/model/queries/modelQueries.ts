@@ -1,10 +1,17 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { queryOptions } from "@tanstack/react-query";
+import { thinkingLevelMapFromLevels } from "@yishan-io/core/agentChat";
 import type { ModelInfo } from "@yishan-io/core/daemon/generated";
 
 /** A model to choose, under its full "provider/model" id. A custom endpoint's model carries the endpoint's name. */
-export type ModelChoice = ModelInfo & { provider?: string; providerName?: string; custom?: boolean };
+export type ModelChoice = ModelInfo & {
+  provider?: string;
+  providerName?: string;
+  custom?: boolean;
+  /** The provider's value for a level whose name differs from the canonical one. */
+  thinkingLevelLabels?: Record<string, string>;
+};
 
 /** Whose models: the Yishan agent's, or Claude Code's. */
 export type ModelAgent = "ys" | "claude";
@@ -29,12 +36,14 @@ export const modelQueries = {
 
 async function listModels(): Promise<ModelChoice[]> {
   const { models } = await daemonClient.call("agentSession.listModels");
-  return models.map(({ provider, id, name, reasoning, providerName, custom }) => ({
+  return models.map(({ provider, id, name, reasoning, providerName, custom, thinkingLevels, thinkingLevelLabels }) => ({
     id: `${provider}/${id}`,
     name,
     reasoning,
     provider,
     ...(custom ? { custom, providerName } : {}),
+    ...(thinkingLevels ? { thinkingLevelMap: thinkingLevelMapFromLevels(thinkingLevels) } : {}),
+    ...(thinkingLevelLabels ? { thinkingLevelLabels } : {}),
   }));
 }
 

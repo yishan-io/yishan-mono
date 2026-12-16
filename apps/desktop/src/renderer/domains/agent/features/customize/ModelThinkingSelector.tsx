@@ -62,6 +62,7 @@ export function ModelThinkingSelector({
         ...(entry.custom ? { custom: true, providerName: entry.providerName } : {}),
         reasoning: entry.reasoning,
         thinkingLevelMap: entry.thinkingLevelMap,
+        thinkingLevelLabels: entry.thinkingLevelLabels,
       })),
     [listedModels],
   );

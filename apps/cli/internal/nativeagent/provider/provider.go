@@ -94,6 +94,11 @@ type ModelInfo struct {
 	// then the endpoint's name.
 	Custom       bool
 	ProviderName string
+	// ThinkingLevels are the canonical levels the model accepts, in order;
+	// ThinkingLevelLabels names a level by the provider's value where it
+	// differs from the canonical name.
+	ThinkingLevels      []string
+	ThinkingLevelLabels map[string]string
 }
 
 // InfoOf describes model; nil for no model.
@@ -101,11 +106,33 @@ func InfoOf(model *ai.Model) *ModelInfo {
 	if model == nil {
 		return nil
 	}
+	var thinkingLevels []string
+	for _, level := range ai.GetSupportedThinkingLevels(model) {
+		thinkingLevels = append(thinkingLevels, string(level))
+	}
 	return &ModelInfo{
 		Provider: model.ProviderMeta.ProviderID, ID: model.ID, Name: model.DisplayName,
 		ContextWindow: model.Capabilities.ContextWindow, MaxOutputTokens: model.Capabilities.MaxOutputTokens,
 		Reasoning: model.ProviderMeta.Reasoning, SupportsImages: model.Capabilities.SupportsImages,
+		ThinkingLevels: thinkingLevels, ThinkingLevelLabels: thinkingLevelLabels(model, thinkingLevels),
 	}
+}
+
+// thinkingLevelLabels maps each of levels whose provider value differs from
+// its canonical name to that value; nil when none differs.
+func thinkingLevelLabels(model *ai.Model, levels []string) map[string]string {
+	var labels map[string]string
+	for _, level := range levels {
+		mapped := model.ThinkingLevelMap[ai.ModelThinkingLevel(level)]
+		if mapped == nil || *mapped == level {
+			continue
+		}
+		if labels == nil {
+			labels = map[string]string{}
+		}
+		labels[level] = *mapped
+	}
+	return labels
 }
 
 func modelsPath(agentDir string) string { return filepath.Join(agentDir, "models.json") }

@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { toModelOption } from "@renderer/domains/model";
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
-import { getSupportedThinkingLevels } from "@yishan-io/core/agentChat";
+import { getThinkingLevelOptions } from "@yishan-io/core/agentChat";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/types";
@@ -36,7 +36,7 @@ export function AgentModelSelector({
   onSetDefaultModel,
 }: AgentModelSelectorProps) {
   const { t } = useTranslation();
-  const supportedLevels = useMemo(() => getSupportedThinkingLevels(currentModel), [currentModel]);
+  const thinkingOptions = useMemo(() => getThinkingLevelOptions(currentModel), [currentModel]);
   const modelOptions = useMemo(() => models.map(toModelOption), [models]);
   const selectedOption =
     modelOptions.find(
@@ -77,11 +77,7 @@ export function AgentModelSelector({
         defaultModel={defaultModel}
         onSetDefault={onSetDefaultModel ? setDefaultModel : undefined}
       />
-      <ThinkingLevelControl
-        thinkingLevel={thinkingLevel}
-        onSelect={onThinkingLevelSelect}
-        supportedLevels={supportedLevels}
-      />
+      <ThinkingLevelControl thinkingLevel={thinkingLevel} onSelect={onThinkingLevelSelect} options={thinkingOptions} />
     </Box>
   );
 }

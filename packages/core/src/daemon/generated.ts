@@ -276,6 +276,7 @@ export type AgentSessionModelInfo = {
   custom?: boolean;
   providerName?: string;
   thinkingLevels?: string[];
+  thinkingLevelLabels?: Record<string, string>;
   description?: string;
 };
 

@@ -65,10 +65,15 @@ type ModelInfo struct {
 	// the endpoint's name.
 	Custom       bool   `json:"custom,omitempty"`
 	ProviderName string `json:"providerName,omitempty"`
-	// ThinkingLevels are the levels a Claude Code model takes (its effort
-	// levels); absent for a ys model.
+	// ThinkingLevels are the levels the model takes, in order: a Claude
+	// Code model's effort levels, or the canonical levels a ys model
+	// supports.
 	ThinkingLevels []string `json:"thinkingLevels,omitempty"`
-	Description    string   `json:"description,omitempty"`
+	// ThinkingLevelLabels names a ys model's level by its provider value
+	// where that differs from the canonical name; levels sharing a value
+	// send the same thing to the provider.
+	ThinkingLevelLabels map[string]string `json:"thinkingLevelLabels,omitempty"`
+	Description         string            `json:"description,omitempty"`
 }
 
 type PromptImage struct {
