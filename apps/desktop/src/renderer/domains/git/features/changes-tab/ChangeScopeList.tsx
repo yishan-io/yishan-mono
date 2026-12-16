@@ -1,0 +1,112 @@
+import { Box, ButtonBase, Typography } from "@mui/material";
+import type { GitCommitComparison } from "@yishan-io/core/daemon/generated";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+/** What the changes list shows: the working tree, the whole branch, or one commit by hash. */
+export type ChangeScope = "uncommitted" | "all" | string;
+
+/** Commits listed before the rest fold into one "earlier commits" row. */
+const RECENT_COMMITS = 3;
+
+type Props = {
+  comparison: GitCommitComparison;
+  targetBranch: string;
+  uncommittedCount: number;
+  selected: ChangeScope;
+  onSelect: (scope: ChangeScope) => void;
+};
+
+type ScopeRowProps = { label: string; count?: number; title?: string; selected?: boolean; onClick: () => void };
+
+function ScopeRow({ label, count, title, selected = false, onClick }: ScopeRowProps) {
+  return (
+    <ButtonBase
+      aria-pressed={selected}
+      title={title}
+      onClick={onClick}
+      sx={{
+        width: "100%",
+        minHeight: 26,
+        px: 0.75,
+        gap: 1,
+        borderRadius: 1,
+        justifyContent: "flex-start",
+        color: selected ? "text.primary" : "text.secondary",
+        bgcolor: selected ? "action.selected" : "transparent",
+        "&:hover": { bgcolor: selected ? "action.selected" : "action.hover" },
+      }}
+    >
+      <Typography
+        noWrap
+        sx={{ flex: 1, minWidth: 0, fontSize: 12, textAlign: "left", fontWeight: selected ? 500 : 400 }}
+      >
+        {label}
+      </Typography>
+      {count === undefined ? null : (
+        <Typography sx={{ fontSize: 12, color: "text.disabled", flexShrink: 0 }}>{count}</Typography>
+      )}
+    </ButtonBase>
+  );
+}
+
+function countPaths(files: { path: string }[]) {
+  return new Set(files.map((file) => file.path.trim().replace(/\\/g, "/")).filter(Boolean)).size;
+}
+
+/** The branch being compared, then each scope of its changes as one row; older commits stay folded. */
+export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, selected, onSelect }: Props) {
+  const { t } = useTranslation();
+  const { commits } = comparison;
+  const selectedIndex = commits.findIndex((commit) => commit.hash === selected);
+  const [showEarlier, setShowEarlier] = useState(false);
+  // One leftover commit takes a row either way, so it is listed rather than folded.
+  const folds = commits.length > RECENT_COMMITS + 1 && !showEarlier && selectedIndex < RECENT_COMMITS;
+  const shownCommits = folds ? commits.slice(0, RECENT_COMMITS) : commits;
+  const branchLine = [comparison.currentBranch, targetBranch.trim()].filter(Boolean).join(" → ");
+
+  return (
+    <Box sx={{ px: 1, pt: 0.5, minWidth: 0 }}>
+      {branchLine ? (
+        <Typography
+          noWrap
+          title={branchLine}
+          data-testid="change-scope-branches"
+          sx={{ px: 0.75, pb: 0.5, fontSize: 12, color: "text.secondary" }}
+        >
+          {branchLine}
+        </Typography>
+      ) : null}
+      <Box role="group" aria-label={t("files.git.changeScope")}>
+        <ScopeRow
+          label={t("files.git.allChanges")}
+          count={countPaths(comparison.allChangedFiles)}
+          selected={selected === "all"}
+          onClick={() => onSelect("all")}
+        />
+        <ScopeRow
+          label={t("files.git.uncommitted")}
+          count={uncommittedCount}
+          selected={selected === "uncommitted"}
+          onClick={() => onSelect("uncommitted")}
+        />
+        {shownCommits.map((commit) => (
+          <ScopeRow
+            key={commit.hash}
+            label={commit.subject}
+            title={`${commit.shortHash} ${commit.subject}`}
+            count={countPaths(commit.changedFiles)}
+            selected={selected === commit.hash}
+            onClick={() => onSelect(commit.hash)}
+          />
+        ))}
+        {folds ? (
+          <ScopeRow
+            label={t("files.git.earlierCommits", { count: commits.length - RECENT_COMMITS })}
+            onClick={() => setShowEarlier(true)}
+          />
+        ) : null}
+      </Box>
+    </Box>
+  );
+}

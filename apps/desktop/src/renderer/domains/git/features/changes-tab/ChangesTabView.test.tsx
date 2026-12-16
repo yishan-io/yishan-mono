@@ -3,7 +3,7 @@
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { toastStore } from "@renderer/toast/toastStore";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { changeQueries } from "../../queries/changeQueries";
 import { diffSessionStore } from "../../state/diffSessionStore";
@@ -106,6 +106,19 @@ const View = () => (
   </QueryClientProvider>
 );
 
+/** Clicks one scope row, found by its text: the label, then its file count. */
+async function selectScope(text: string) {
+  const row = await waitFor(() => {
+    const group = screen.getByRole("group", { name: "Change scope" });
+    const match = within(group)
+      .getAllByRole("button")
+      .find((button) => button.textContent === text);
+    if (!match) throw new Error(`No scope row "${text}"`);
+    return match;
+  });
+  fireEvent.click(row);
+}
+
 const openSessions = () => Object.values(diffSessionStore.getState().sessions);
 
 describe("ChangesTabView", () => {
@@ -176,7 +189,7 @@ describe("ChangesTabView", () => {
     render(<View />);
 
     expect(await screen.findByTestId("changes-tab-loading-progress")).toBeTruthy();
-    expect(screen.queryByRole("combobox", { name: "Change scope" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Change scope" })).toBeNull();
 
     resolveListGitChanges?.({ unstaged: [], staged: [], untracked: [] });
 
@@ -339,10 +352,7 @@ describe("ChangesTabView", () => {
 
     render(<View />);
 
-    const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
-    fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "abc1234 feat: improve flow" }));
-    expect(screen.getByText("files.git.changesIn")).toBeTruthy();
+    await selectScope("feat: improve flow1");
     fireEvent.click(screen.getByText("a.ts"));
 
     await waitFor(() => {
@@ -401,11 +411,8 @@ describe("ChangesTabView", () => {
 
     render(<View />);
 
-    const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
-    fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (3)" }));
+    await selectScope("files.git.allChanges3");
 
-    expect(screen.getByText("files.git.changesInAll")).toBeTruthy();
     expect(screen.getByText("a.ts")).toBeTruthy();
     expect(screen.getByText("b.ts")).toBeTruthy();
     expect(screen.getByText("c.ts")).toBeTruthy();
@@ -451,9 +458,7 @@ describe("ChangesTabView", () => {
 
     render(<View />);
 
-    const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
-    fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (1)" }));
+    await selectScope("files.git.allChanges1");
 
     fireEvent.click(screen.getByText("ipc.ts"));
 
@@ -495,9 +500,7 @@ describe("ChangesTabView", () => {
 
     render(<View />);
 
-    const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
-    fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (1)" }));
+    await selectScope("files.git.allChanges1");
 
     fireEvent.click(screen.getByText("new.ts"));
 
@@ -519,7 +522,7 @@ describe("ChangesTabView", () => {
   it("removes commit editor controls from the active changes pane", async () => {
     render(<View />);
 
-    expect(await screen.findByRole("combobox", { name: "Change scope" })).toBeTruthy();
+    expect(await screen.findByRole("group", { name: "Change scope" })).toBeTruthy();
     expect(screen.queryByLabelText("Enter commit message")).toBeNull();
     expect(screen.queryByRole("button", { name: "Commit" })).toBeNull();
   });
@@ -540,9 +543,7 @@ describe("ChangesTabView", () => {
 
     render(<View />);
 
-    const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
-    fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
+    await selectScope("files.git.allChanges2");
 
     expect(screen.getAllByText("a.ts").length).toBe(1);
     expect(screen.getAllByText("b.ts").length).toBe(1);
@@ -632,11 +633,8 @@ describe("ChangesTabView", () => {
 
     render(<View />);
 
-    const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
-    fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
+    await selectScope("files.git.allChanges2");
 
-    expect(screen.getByText("files.git.changesInAll")).toBeTruthy();
     expect(screen.getByText("modified.ts")).toBeTruthy();
     expect(screen.getByText("new.ts")).toBeTruthy();
     expect(screen.getByTestId("changes-file-indicator-all-commit-files-src/new.ts").textContent).toBe("?");
@@ -660,9 +658,7 @@ describe("ChangesTabView", () => {
 
     render(<View />);
 
-    const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
-    fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
+    await selectScope("files.git.allChanges2");
 
     expect(screen.getAllByText("shared.ts").length).toBe(1);
     expect(screen.getByText("other.ts")).toBeTruthy();

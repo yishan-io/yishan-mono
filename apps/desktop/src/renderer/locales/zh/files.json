@@ -82,7 +82,14 @@
       "loadChangesFailed": "读取更改失败",
       "changePathsFailed": "Git 操作失败",
       "changesIn": "{{hash}} 中的更改",
-      "changesInAll": "全部更改"
+      "changesInAll": "全部更改",
+      "fileCount_one": "{{count}} 个文件",
+      "fileCount_other": "{{count}} 个文件",
+      "earlierCommits_one": "更早的 {{count}} 个提交",
+      "earlierCommits_other": "更早的 {{count}} 个提交",
+      "filterFiles": "筛选文件",
+      "showTree": "按文件夹显示",
+      "showList": "平铺显示"
     },
     "operations": {
       "modes": {
