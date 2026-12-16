@@ -19,7 +19,12 @@ function MarkdownBlocks({ nodes, styles }: { nodes: RootContent[]; styles: Markd
   return (
     <View style={styles.block}>
       {nodes.map((node, index) => (
-        <BlockNode key={`${node.type}-${index}`} node={node} styles={styles} />
+        <BlockNode
+          // biome-ignore lint/suspicious/noArrayIndexKey: Markdown nodes have no id; the text is parsed again on each change
+          key={`${node.type}-${index}`}
+          node={node}
+          styles={styles}
+        />
       ))}
     </View>
   );

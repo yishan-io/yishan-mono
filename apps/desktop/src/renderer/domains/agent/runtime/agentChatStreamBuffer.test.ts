@@ -55,7 +55,7 @@ describe("agentChatStreamBuffer", () => {
     callbacks[0]?.(0);
 
     expect(flushed).toHaveLength(1);
-    expect((flushed[0]?.content as Array<{ type: "text"; text: string }>)[0]?.text).toBe("second");
+    expect((flushed[0]?.content as Array<{ type: "text"; text: string }> | undefined)?.[0]?.text).toBe("second");
   });
 
   it("uses a delayed flush while the chat tab is hidden", () => {

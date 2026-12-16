@@ -473,10 +473,10 @@ describe("setSplitRatio", () => {
   it("clamps ratio to 0.1..0.9 range", () => {
     const state = createTwoPaneState();
     const tooSmall = setSplitRatio(state, "branch-root", 0.01);
-    expect((tooSmall?.root as PaneBranch).ratio).toBe(0.1);
+    expect((tooSmall?.root as PaneBranch | undefined)?.ratio).toBe(0.1);
 
     const tooLarge = setSplitRatio(state, "branch-root", 0.99);
-    expect((tooLarge?.root as PaneBranch).ratio).toBe(0.9);
+    expect((tooLarge?.root as PaneBranch | undefined)?.ratio).toBe(0.9);
   });
 
   it("returns null for non-existent branch", () => {

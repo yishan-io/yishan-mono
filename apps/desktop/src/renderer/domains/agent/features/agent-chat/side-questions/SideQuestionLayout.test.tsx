@@ -54,6 +54,7 @@ function item(id: string, changes: Partial<SideQuestion> = {}): SideQuestion {
 
 function renderChat({ isReadOnly = false, onKeyDown = vi.fn() } = {}) {
   return renderWithQueryClient(
+    // biome-ignore lint/a11y/noStaticElementInteractions: the test wrapper only observes keys that bubble out
     <div onKeyDown={onKeyDown}>
       <SideQuestionLayout sessionId={CHAT} cwd="/repo" isActive isReadOnly={isReadOnly}>
         <p data-message-id="m1">The cache is warm.</p>

@@ -136,6 +136,7 @@ export function FilterChips({ filters, projects, tagCatalog }: Props) {
                     <Box
                       component="span"
                       aria-hidden="true"
+                      // biome-ignore lint/suspicious/noArrayIndexKey: tags can share a color, and the dots never reorder
                       key={`${color ?? "default"}-${index}`}
                       sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color ?? "text.disabled" }}
                     />

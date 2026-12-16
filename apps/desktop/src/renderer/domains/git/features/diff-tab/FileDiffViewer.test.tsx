@@ -91,11 +91,11 @@ describe("FileDiffViewer", () => {
     expect(lastFileDiffOptions?.enableLineSelection).toBe(true);
     const range = { start: 2, side: "additions", end: 2 };
 
-    act(() => (lastFileDiffOptions?.onLineSelectionEnd as (range: unknown) => void)(range));
+    act(() => (lastFileDiffOptions?.onLineSelectionEnd as ((range: unknown) => void) | undefined)?.(range));
 
     expect(lastSelectedLines).toEqual(range);
     expect(onSelectLines).toHaveBeenCalledWith(expect.objectContaining({ text: "+B" }));
-    act(() => (lastFileDiffOptions?.onLineSelectionEnd as (range: unknown) => void)(null));
+    act(() => (lastFileDiffOptions?.onLineSelectionEnd as ((range: unknown) => void) | undefined)?.(null));
     expect(lastSelectedLines).toBeNull();
     expect(onSelectLines).toHaveBeenLastCalledWith(null);
   });

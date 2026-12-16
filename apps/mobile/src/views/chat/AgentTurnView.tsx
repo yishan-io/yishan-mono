@@ -70,7 +70,11 @@ export default function AgentTurnView({ turn }: { turn: TurnRow }) {
         <View style={styles.body}>
           {turn.blocks.map((block, index) =>
             block.kind === "text" ? (
-              <MarkdownView key={`${turn.id}-text-${index}`} text={block.text} />
+              <MarkdownView
+                // biome-ignore lint/suspicious/noArrayIndexKey: text blocks have no id, and a turn's blocks only grow at the end
+                key={`${turn.id}-text-${index}`}
+                text={block.text}
+              />
             ) : block.kind === "thinking" ? (
               <ThinkingBlock key={block.key} block={block} />
             ) : (

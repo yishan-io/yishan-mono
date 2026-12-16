@@ -91,6 +91,7 @@ export function AgentTurn({ turn, workspacePath, onOpenCompletedSubagent }: Agen
           {turn.blocks.map((section, sectionIndex) =>
             section.kind === "text" ? (
               <AgentMarkdownContent
+                // biome-ignore lint/suspicious/noArrayIndexKey: text blocks have no id, and a turn's blocks only grow at the end
                 key={`${turn.id}-text-${sectionIndex}`}
                 content={section.text}
                 workspacePath={workspacePath}

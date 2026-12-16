@@ -15,7 +15,7 @@ type MockedCommands = {
   listClaudeModels: Mock<(params: unknown) => unknown>;
 };
 
-// biome-ignore lint/style/noVar: var hoisting is required for vi.mock factory
+// biome-ignore lint/suspicious/noVar: var hoisting is required for vi.mock factory
 var mocked: MockedCommands | undefined;
 
 export function getMockedCommands(): MockedCommands {
