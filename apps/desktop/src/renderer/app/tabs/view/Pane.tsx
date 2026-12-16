@@ -1,4 +1,4 @@
-import { Box, darken } from "@mui/material";
+import { Box } from "@mui/material";
 import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/common/PaneHeader";
 import { focusPane } from "../paneActions";
 import type { PaneLeaf } from "../state/split-pane";
@@ -42,7 +42,6 @@ export function Pane({ workspaceId, pane, edges }: Props) {
           position: "relative",
           display: "flex",
           alignItems: "center",
-          bgcolor: pane.tabIds.length > 0 ? (theme) => darken(theme.palette.background.default, 0.2) : undefined,
           "&::after": {
             content: '""',
             position: "absolute",

@@ -10,7 +10,7 @@ type Props = Omit<BoxProps, "onDoubleClick" | "onSelect"> & {
   /** Shown after the title, outside the select button (it may have its own click). */
   trailing?: ReactNode;
   active: boolean;
-  /** The pane of the tab is the active one: the active tab gets a primary left edge. */
+  /** The pane of the tab is the focused one: its current tab is a stronger pill. */
   focused: boolean;
   /** The side of the tab a dragged tab would land on. */
   dropPosition?: "before" | "after";
@@ -46,41 +46,28 @@ export function TabBarItem({
 }: Props) {
   const { t } = useTranslation();
 
+  // The current tab is a soft pill: the selected tone in the focused pane, one step quieter in the others.
+  const pillColor = focused ? "action.selected" : "action.hover";
   const containerSx = {
     display: "flex",
     alignItems: "center",
-    bgcolor: active ? "background.default" : "transparent",
-    px: 2,
-    width: 180,
+    bgcolor: active ? pillColor : "transparent",
+    height: 28,
+    pl: 1,
+    pr: 0.5,
+    maxWidth: 200,
+    minWidth: 0,
     flexShrink: 0,
+    borderRadius: 1,
     position: "relative",
-    zIndex: active ? 1 : 0,
-    mb: active ? "-1px" : 0,
     transition: "background-color 120ms ease",
-    borderRight: "1px solid",
-    borderRightColor: "divider",
-    ...(active
-      ? {
-          borderLeft: "1px solid",
-          borderLeftColor: focused ? "primary.main" : "divider",
-          "&::after": {
-            content: '""',
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: -1,
-            height: 2,
-            bgcolor: "background.default",
-          },
-        }
-      : {}),
     "& .tab-close": {
-      opacity: 0,
-      pointerEvents: "none",
+      opacity: active ? 1 : 0,
+      pointerEvents: active ? "auto" : "none",
       transition: "opacity 0.15s ease",
     },
     "&:hover": {
-      bgcolor: active ? "background.default" : "action.hover",
+      bgcolor: active ? pillColor : "action.hover",
     },
     "&:hover .tab-close": {
       opacity: 1,
@@ -107,8 +94,7 @@ export function TabBarItem({
         sx={{
           typography: "body2",
           color: active ? "text.primary" : "text.secondary",
-          py: 1,
-          pl: 0.5,
+          py: 0.5,
           pr: 0.25,
           whiteSpace: "nowrap",
           display: "flex",
@@ -136,9 +122,9 @@ export function TabBarItem({
           event.stopPropagation();
           (tab.pinned ? onUnpin : onClose)();
         }}
-        sx={{ color: active ? "text.primary" : "text.secondary", p: 0.5, mr: -2, display: "inline-flex" }}
+        sx={{ color: "text.secondary", p: 0.25, display: "inline-flex" }}
       >
-        {tab.pinned ? <LuPin size={14} /> : <LuX size={14} />}
+        {tab.pinned ? <LuPin size={12} /> : <LuX size={12} />}
       </IconButton>
     </Box>
   );
