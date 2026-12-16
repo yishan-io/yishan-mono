@@ -1,13 +1,12 @@
 import type { SessionCommand, SessionSubagent } from "../daemon/generated";
 
 /**
- * A suggestion that completes a token as text: a slash command (`skill`; a Yishan
- * subagent command `agent`; a Claude Code built-in `command`) or a Claude Code
- * subagent mention (`subagent`, titled `@agent-<name>`).
+ * A suggestion that completes a token as text: a slash command (`skill`; a Claude
+ * Code built-in `command`) or a subagent mention (`subagent`, titled `@agent-<name>`).
  */
 export type SlashCommand = {
   id: string;
-  category: "skill" | "agent" | "command" | "subagent";
+  category: "skill" | "command" | "subagent";
   title: string;
   description?: string;
   argumentHint?: string;
@@ -74,7 +73,7 @@ export function toClaudeCommands(commands: readonly SessionCommand[]): SlashComm
   ];
 }
 
-/** Named items of one category (a folder's skills, the subagent commands) as slash commands. */
+/** Named items of one category (a folder's skills) as slash commands. */
 export function toSlashCommands(
   category: SlashCommand["category"],
   items: readonly { name: string; description: string }[],
@@ -84,7 +83,10 @@ export function toSlashCommands(
     .sort(byTitle);
 }
 
-/** A Claude Code chat's subagents as `@agent-<name>` mentions. */
+/**
+ * Subagents as `@agent-<name>` mentions: a Claude Code chat's, or the Yishan agent's
+ * roles, which its main agent then hands the work to.
+ */
 export function toSubagentMentions(subagents: readonly SessionSubagent[]): SlashCommand[] {
   return subagents.map(({ name, description }) => ({
     id: `subagent:${name}`,

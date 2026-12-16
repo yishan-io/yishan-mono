@@ -11,7 +11,7 @@ import (
 // claudeUnsupported are the session calls a Claude Code session does not
 // serve; its snapshot lists them so clients hide their controls.
 var claudeUnsupported = []string{
-	MethodAgentSessionRename, MethodAgentSessionStartSubagent, MethodAgentSessionContinueSubagent,
+	MethodAgentSessionRename, MethodAgentSessionContinueSubagent,
 }
 
 // setModel switches the model; ref.ID is a model value the CLI takes, such

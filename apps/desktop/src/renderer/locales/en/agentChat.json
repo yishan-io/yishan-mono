@@ -32,7 +32,6 @@
       "noFiles": "No matching files",
       "noCommands": "No matching commands",
       "skills": "Skills",
-      "agents": "Agents",
       "commands": "Commands",
       "subagents": "Subagents",
       "selectModel": "Select model"
@@ -61,15 +60,6 @@
       "failedBadge": "Failed",
       "interrupted": "The chat stopped before it answered.",
       "unsupported": "This version of the agent cannot answer side questions. Update it and try again."
-    },
-    "subagentCommands": {
-      "agent": "Run a subagent in the background: /agent <role> <task>",
-      "agents": "List the subagent roles",
-      "usage": "Usage: /agent <role> <task>",
-      "rolesTitle": "Subagent roles",
-      "noRoles": "No subagent roles.",
-      "problems": "{{count}} role files could not be read",
-      "startFailed": "Could not run the subagent"
     },
     "askUser": {
       "prompt": {

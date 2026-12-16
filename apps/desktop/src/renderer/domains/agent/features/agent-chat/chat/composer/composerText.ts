@@ -27,11 +27,7 @@ export function renderComposerHtml(value: string, slashCommands: SlashCommand[] 
       if (segment.startsWith("/")) {
         const slashCommandCategory = slashCommandCategoryByToken.get(segment);
         const slashClassName =
-          slashCommandCategory === "skill"
-            ? "composer-slash composer-slash-skill"
-            : slashCommandCategory === "agent"
-              ? "composer-slash composer-slash-agent"
-              : "composer-slash";
+          slashCommandCategory === "skill" ? "composer-slash composer-slash-skill" : "composer-slash";
         return `<span class="${slashClassName}">${escapeHtml(segment)}</span>`;
       }
       if (segment.startsWith("@")) {

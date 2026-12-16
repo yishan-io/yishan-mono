@@ -14,7 +14,7 @@ import (
 // serve: it is read-only, as Claude Code starts and ends its sub-agents itself.
 var claudeChildUnsupported = []string{
 	MethodAgentSessionPrompt, MethodAgentSessionAbort, MethodAgentSessionCompact, MethodAgentSessionSetModel,
-	MethodAgentSessionSetThinkingLevel, MethodAgentSessionRename, MethodAgentSessionStartSubagent,
+	MethodAgentSessionSetThinkingLevel, MethodAgentSessionRename,
 	MethodAgentSessionContinueSubagent, sidequestion.MethodAsk,
 }
 

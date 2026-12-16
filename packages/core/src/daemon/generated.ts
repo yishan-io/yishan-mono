@@ -398,12 +398,6 @@ export type AgentSessionStartParams = {
   readOnly?: boolean;
 };
 
-export type AgentSessionStartSubagentParams = {
-  sessionId: string;
-  role: string;
-  prompt: string;
-};
-
 export type AgentSessionStartSubagentResult = {
   runId: string;
   childSessionId: string;
@@ -2423,7 +2417,6 @@ export type DaemonMethods = {
   "agentSession.setPermissionMode": { params: AgentSessionSetPermissionModeParams; result: AgentSessionPermissionModeResult };
   "agentSession.setThinkingLevel": { params: AgentSessionSetThinkingLevelParams; result: AgentSessionThinkingLevelResult };
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };
-  "agentSession.startSubagent": { params: AgentSessionStartSubagentParams; result: AgentSessionStartSubagentResult };
   "agentSession.stop": { params: AgentSessionRef; result: AgentSessionStopResult };
   "agentSession.stopBackgroundCommand": { params: AgentSessionStopBackgroundCommandParams; result: AgentSessionEmptyResult };
   "agentSession.stopSubagent": { params: AgentSessionStopSubagentParams; result: AgentSessionStopSubagentResult };

@@ -91,7 +91,7 @@ type Request struct {
 	// Continue is a finished run of the parent whose child session takes this
 	// run's task, keeping its context; empty opens a new child.
 	Continue string
-	// ToolCallID is the parent's Agent tool call; empty for a slash command.
+	// ToolCallID is the parent's Agent tool call; empty for a follow-up task the user gave.
 	ToolCallID string
 }
 

@@ -23,13 +23,6 @@ type SubagentRun struct {
 	FinishedAt int64 `json:"finishedAt,omitempty"`
 }
 
-type AgentSessionStartSubagentParams struct {
-	// SessionID is the parent session.
-	SessionID string `json:"sessionId"`
-	Role      string `json:"role"`
-	Prompt    string `json:"prompt"`
-}
-
 type AgentSessionStartSubagentResult struct {
 	RunID          string `json:"runId"`
 	ChildSessionID string `json:"childSessionId"`

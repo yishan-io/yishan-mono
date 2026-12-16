@@ -1,16 +1,12 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import type {
-  AgentSessionListRolesResult,
-  AgentSessionStartSubagentResult,
-  SubagentRun,
-} from "@yishan-io/core/daemon/generated";
+import type { SubagentRun } from "@yishan-io/core/daemon/generated";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { sendYsPrompt } from "./ysCommands";
 
 /**
- * The user's own subagent commands for a Yishan agent chat: stop a run, start
- * one (/agent) and list the roles (/agents).
+ * The user's own subagent commands for a Yishan agent chat: stop a run, and
+ * give a subagent more work from its view.
  */
 
 /**
@@ -27,15 +23,6 @@ export async function stopYsSubagent(tabId: string, run: { childSessionId: strin
     agentChatStore.getState().setSubagentCancelState(tabId, childSessionId, { status: "failed" });
     console.warn("[ysSubagentCommands] stopping a subagent failed", { tabId, runId, error });
   }
-}
-
-/** Starts a run in the background; its result comes back to the chat when it ends. */
-export function startYsSubagent(
-  sessionId: string,
-  role: string,
-  prompt: string,
-): Promise<AgentSessionStartSubagentResult> {
-  return daemonClient.call("agentSession.startSubagent", { sessionId, role, prompt });
 }
 
 /**
@@ -69,9 +56,4 @@ function latestRun(parentId: string, childSessionId: string): SubagentRun | unde
       (latest, run) => (latest && latest.startedAt > run.startedAt ? latest : run),
       undefined,
     );
-}
-
-/** The subagent roles, and the role files that could not be read. */
-export function listYsSubagentRoles(): Promise<AgentSessionListRolesResult> {
-  return daemonClient.call("agentSession.listRoles");
 }

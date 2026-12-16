@@ -11,7 +11,6 @@ const MAX_HEIGHT_PX = 280;
 
 const CATEGORY_LABEL_KEYS = {
   skill: "agentChat.composer.skills",
-  agent: "agentChat.composer.agents",
   command: "agentChat.composer.commands",
   subagent: "agentChat.composer.subagents",
 } as const;

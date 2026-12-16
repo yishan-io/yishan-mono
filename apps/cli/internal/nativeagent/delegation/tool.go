@@ -49,8 +49,9 @@ type toolDetails struct {
 	Usage          *Usage `json:"usage,omitempty"`
 }
 
-// Extensions gives parent the Agent tool; a subagent gets none, as it does
-// not delegate further. It fits session.OpenOptions.SelfExtensions.
+// Extensions gives parent the Agent tool, and turns the roles the user
+// mentions in a prompt into a hint to delegate to them; a subagent gets
+// neither, as it does not delegate further. It fits session.OpenOptions.SelfExtensions.
 func (r *Runner) Extensions(parent *session.Session) []extension.InlineExtension {
 	if parent.Child() != nil {
 		return nil
@@ -60,6 +61,7 @@ func (r *Runner) Extensions(parent *session.Session) []extension.InlineExtension
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			api.RegisterTool(r.definition(parent))
+			api.OnBeforeAgentStart(r.mentionHint)
 			return nil
 		},
 	}}

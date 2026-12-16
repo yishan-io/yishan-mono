@@ -187,6 +187,18 @@ it("sends a Claude chat's commands and mentions as typed", async () => {
   agentChatStore.getState().removeSession(sessionId);
 });
 
+it("sends a Yishan agent chat's subagent mention to its main agent as typed", async () => {
+  const { result } = renderHook(() => useComposerDraft(input));
+  vi.mocked(sendYsPrompt).mockResolvedValue(undefined);
+
+  for (const prompt of ["@agent-explore find the config", "/agent explore find the config"]) {
+    await act(async () => {
+      expect(await result.current.handleSubmit(prompt)).toBe(true);
+    });
+    expect(sendYsPrompt).toHaveBeenLastCalledWith({ sessionId: "image-tab", message: prompt, images: [] });
+  }
+});
+
 it("adds text sent to the chat after the typed draft, without sending it", () => {
   vi.mocked(sendYsPrompt).mockClear();
   const { result } = renderHook(() => useComposerDraft(input));
