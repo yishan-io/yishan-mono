@@ -5,14 +5,11 @@ import { ColumnSeparator } from "@renderer/ui/common/ColumnSeparator";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { RightPane } from "./RightPane";
-import { RightPaneTabs } from "./RightPaneTabs";
 
 const RIGHT_MIN_WIDTH = 280;
 const RIGHT_MAX_WIDTH = 800;
 
 type RightAreaProps = {
-  selectedWorkspaceId: string;
-  gitCapable: boolean;
   isErrorWorkspace: boolean;
 };
 
@@ -20,8 +17,8 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/** Renders and resizes the workspace right pane and its registered tabs. */
-export function RightArea({ selectedWorkspaceId, gitCapable, isErrorWorkspace }: RightAreaProps) {
+/** Renders and resizes the workspace right pane. */
+export function RightArea({ isErrorWorkspace }: RightAreaProps) {
   const { t } = useTranslation();
   const { rightCollapsed } = useSidePanes();
   const rightWidth = layoutStore((state) => state.rightWidth);
@@ -59,7 +56,6 @@ export function RightArea({ selectedWorkspaceId, gitCapable, isErrorWorkspace }:
       >
         <RightPane />
       </Box>
-      {isErrorWorkspace ? null : <RightPaneTabs workspaceId={selectedWorkspaceId} gitCapable={gitCapable} />}
     </>
   );
 }

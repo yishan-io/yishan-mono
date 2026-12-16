@@ -6,10 +6,13 @@ import type { PaneBranch, SplitPaneNode } from "../state/split-pane";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { Pane } from "./Pane";
 
-/** Which window edges a pane touches: the top row drags the window, the top-left pane leads it. */
-export type PaneEdges = { top: boolean; left: boolean };
+/**
+ * Which window edges a pane touches: the top row drags the window, the top-left pane leads it and the
+ * top-right one ends it with the right pane's toggle.
+ */
+export type PaneEdges = { top: boolean; left: boolean; right: boolean };
 
-const WINDOW_EDGES: PaneEdges = { top: true, left: true };
+const WINDOW_EDGES: PaneEdges = { top: true, left: true, right: true };
 
 type Props = { workspaceId: string; node: SplitPaneNode; edges?: PaneEdges };
 
@@ -64,7 +67,11 @@ function Branch({ workspaceId, branch, edges }: { workspaceId: string; branch: P
       }}
     >
       <Box sx={{ [isVertical ? "height" : "width"]: firstSize, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
-        <PaneTree workspaceId={workspaceId} node={branch.first} edges={edges} />
+        <PaneTree
+          workspaceId={workspaceId}
+          node={branch.first}
+          edges={isVertical ? edges : { ...edges, right: false }}
+        />
       </Box>
       <ColumnSeparator
         orientation={isVertical ? "vertical" : "horizontal"}

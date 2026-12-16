@@ -10,12 +10,13 @@ import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/common/PaneHeader";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
 import { RightArea } from "../right-pane/RightArea";
+import { RightPaneToggle } from "../right-pane/RightPaneToggle";
 import { ErrorPane } from "./ErrorPane";
 import { LaunchView } from "./launch/LaunchView";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPane() {
-  const { workspaceId: selectedWorkspaceId, workspace: selectedWorkspace, isGit: gitCapable } = useSelectedWorkspace();
+  const { workspaceId: selectedWorkspaceId, workspace: selectedWorkspace } = useSelectedWorkspace();
   const isErrorWorkspace = selectedWorkspace?.state === "error";
   const tabs = tabStore((state) => state.tabs);
   useTabShortcuts();
@@ -79,18 +80,17 @@ export function MainPane() {
           )}
         </Box>
 
-        <RightArea
-          selectedWorkspaceId={selectedWorkspaceId}
-          gitCapable={gitCapable}
-          isErrorWorkspace={isErrorWorkspace}
-        />
+        <RightArea isErrorWorkspace={isErrorWorkspace} />
       </Box>
       <QuickOpen />
     </Box>
   );
 }
 
-/** The window's top row when no tabs are open: it drags the window and leads it while the sidebar is hidden. */
+/**
+ * The window's top row when no tabs are open: it drags the window, leads it while the sidebar is hidden and
+ * ends with the right pane's toggle.
+ */
 function EmptyTopRow() {
   return (
     <Box
@@ -98,6 +98,8 @@ function EmptyTopRow() {
       sx={{ minHeight: PANE_HEADER_MIN_HEIGHT, px: 1.5, display: "flex", alignItems: "center", flexShrink: 0 }}
     >
       <WindowLead />
+      <Box sx={{ flex: 1 }} />
+      <RightPaneToggle />
     </Box>
   );
 }

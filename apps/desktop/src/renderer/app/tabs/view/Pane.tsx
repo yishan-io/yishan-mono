@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/common/PaneHeader";
+import { RightPaneToggle } from "../../features/shell/right-pane/RightPaneToggle";
 import { focusPane } from "../paneActions";
 import type { PaneLeaf } from "../state/split-pane";
 import { splitPaneStore } from "../state/splitPaneStore";
@@ -56,6 +57,7 @@ export function Pane({ workspaceId, pane, edges }: Props) {
       >
         {edges.top && edges.left ? <WindowLead /> : null}
         <TabBar workspaceId={workspaceId} pane={pane} focused={isActive} />
+        {edges.top && edges.right ? <RightPaneToggle /> : null}
       </Box>
       <SplitDropZone workspaceId={workspaceId} paneId={pane.id}>
         <Box ref={contentRef} sx={{ flex: 1, position: "relative", overflow: "hidden", height: "100%" }} />

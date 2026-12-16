@@ -13,7 +13,8 @@
     "shortcuts": "Shortcuts: Ctrl/Cmd+B toggles left sidebar, Ctrl/Cmd+L toggles right sidebar.",
     "rightTabs": {
       "details": "Details",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "progress": "Progress"
     },
     "unavailable": "Unavailable"
   }

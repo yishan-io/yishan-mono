@@ -4,7 +4,7 @@ import { SidePanesProvider } from "@renderer/app/contracts/sidePanes";
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render as renderUi, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../../domains/files/state/fileSessionStore";
@@ -490,37 +490,24 @@ describe("MainPane", () => {
     expect(screen.queryAllByTestId("terminal-view")).toHaveLength(1);
   });
 
-  it("registers a selectable Tasks tab without a count badge", () => {
+  it("leads the top row while the sidebar is hidden and ends it with the right pane toggle", () => {
     const onToggleLeftPane = vi.fn();
+    const onToggleRightPane = vi.fn();
     mocked.stateRef.current = buildStoreState(false);
     mocked.getMainWindowFullscreenState.mockResolvedValue(false);
 
     render(
-      <SidePanesProvider
-        value={{
-          leftCollapsed: true,
-          rightCollapsed: true,
-          onToggleLeftPane,
-          onToggleRightPane: vi.fn(),
-        }}
-      >
+      <SidePanesProvider value={{ leftCollapsed: true, rightCollapsed: true, onToggleLeftPane, onToggleRightPane }}>
         <MainPane />
       </SidePanesProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "layout.toggleLeftSidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "layout.toggleRightSidebar" }));
 
     expect(screen.getByTestId("window-lead-macos-inset")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "files.files" })).toBeTruthy();
-    const tasksTab = screen.getByRole("button", { name: "localTask.title" });
-    expect(tasksTab).toBeTruthy();
-    expect(within(tasksTab).queryByText("4")).toBeNull();
-    expect(tasksTab.querySelector(".MuiBadge-badge")).toBeNull();
-    fireEvent.click(tasksTab);
-    expect(layoutStore.getState().rightPaneTabByWorkspaceId["workspace-1"]).toBe("tasks");
-    expect(screen.getByRole("button", { name: "files.changes" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "workspace.pr.tab" })).toBeTruthy();
     expect(onToggleLeftPane).toHaveBeenCalledTimes(1);
+    expect(onToggleRightPane).toHaveBeenCalledTimes(1);
   });
 
   it("shows the error state view and hides the right pane and tab bar for a broken workspace", () => {
