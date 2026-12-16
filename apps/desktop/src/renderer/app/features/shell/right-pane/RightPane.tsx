@@ -57,11 +57,11 @@ export function RightPane() {
       data-testid="dashboard-sidebar"
       sx={{ display: "flex", flexDirection: "column", width: "100%", minWidth: 0, height: "100%", overflow: "hidden" }}
     >
-      <PaneHeader justifyContent="flex-start">
+      <PaneHeader justifyContent="flex-start" bgcolor="background.default">
         <Box
           role="tablist"
           className="electron-webkit-app-region-no-drag"
-          sx={{ display: "flex", alignItems: "center", gap: 2 }}
+          sx={{ display: "flex", alignItems: "center", gap: 0.25 }}
         >
           {RIGHT_PANE_TABS.map((tab) => {
             const isActive = tab.id === activeTab;
@@ -71,14 +71,19 @@ export function RightPane() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => selectTab(tab.id)}
+                // The same soft pill as the main pane's tabs.
                 sx={{
                   typography: "body2",
-                  fontWeight: isActive ? 600 : 400,
+                  height: 28,
+                  px: 1,
+                  borderRadius: 1,
                   color: isActive ? "text.primary" : "text.secondary",
+                  bgcolor: isActive ? "action.selected" : "transparent",
                   display: "flex",
                   alignItems: "center",
                   gap: 0.75,
-                  "&:hover": { color: "text.primary" },
+                  transition: "background-color 120ms ease",
+                  "&:hover": { bgcolor: isActive ? "action.selected" : "action.hover", color: "text.primary" },
                 }}
               >
                 {t(tab.labelKey)}

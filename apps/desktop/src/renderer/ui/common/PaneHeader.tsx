@@ -34,6 +34,8 @@ export type PaneHeaderProps = {
   justifyContent?: "space-between" | "flex-start" | "flex-end" | "center";
   /** Extra padding-y override. Defaults to 0. */
   py?: number;
+  /** The fill; defaults to `background.paper`. A pane whose body has another fill passes that one, so no band shows. */
+  bgcolor?: string;
   /** Optional data-testid attribute for testing. */
   "data-testid"?: string;
 };
@@ -41,8 +43,8 @@ export type PaneHeaderProps = {
 /**
  * Renders one standardized pane header bar used across workspace left, right, and main panes.
  *
- * Provides the consistent 42px minimum height, horizontal padding, bottom border,
- * `background.paper` fill, and flex alignment that was previously duplicated in
+ * Provides the consistent 42px minimum height, horizontal padding, `background.paper` fill (no bottom rule)
+ * and flex alignment that was previously duplicated in
  * `LeftPane`, `RightPane`, and `TitleBar` as `paneHeaderSx`.
  *
  * Set `windowDraggable={false}` on the rare header that should not be a drag region.
@@ -55,6 +57,7 @@ export function PaneHeader({
   macInsetTestId,
   justifyContent = "space-between",
   py = 0,
+  bgcolor = "background.paper",
   "data-testid": dataTestId,
 }: PaneHeaderProps) {
   return (
@@ -71,9 +74,7 @@ export function PaneHeader({
             }
           : {}),
         py,
-        borderBottom: 1,
-        borderColor: "divider",
-        bgcolor: "background.paper",
+        bgcolor,
         display: "flex",
         alignItems: "center",
         justifyContent,

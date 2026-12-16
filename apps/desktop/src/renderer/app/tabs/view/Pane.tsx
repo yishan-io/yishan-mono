@@ -43,16 +43,6 @@ export function Pane({ workspaceId, pane, edges }: Props) {
           position: "relative",
           display: "flex",
           alignItems: "center",
-          "&::after": {
-            content: '""',
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: "1px",
-            bgcolor: "divider",
-            zIndex: 0,
-          },
         }}
       >
         {edges.top && edges.left ? <WindowLead /> : null}
