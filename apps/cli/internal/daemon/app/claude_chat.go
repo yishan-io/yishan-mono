@@ -21,11 +21,10 @@ var errClaudeNotFound = errors.New("Claude Code (claude) was not found on PATH")
 // the claude wrapper gives a Yishan terminal's Claude: the session identity
 // for hooks and yishan mcp, the daemon endpoint and the contexts directory;
 // it runs the real claude, so the wrapper reports nothing twice, in the
-// sandbox the user chose. turnEnded and afterTurn are told after each turn;
-// either is nil when nothing needs to know.
+// sandbox the user chose. turnEnded is
+// told after each turn; nil when nothing needs to know.
 func claudeChatLauncher(
 	endpoint string, limits *sandbox.Service, turnEnded func(*claudestream.Session),
-	afterTurn func(nativeagentsvc.ClaudeLaunch, *claudestream.Session),
 ) nativeagentsvc.ClaudeLauncher {
 	return func(ctx context.Context, launch nativeagentsvc.ClaudeLaunch) (*claudestream.Session, error) {
 		binary, env, ok := realClaude()
@@ -46,27 +45,8 @@ func claudeChatLauncher(
 		return claudestream.Open(ctx, claudestream.Options{
 			SessionID: sessionID, CWD: cwd, Binary: binary, Env: env, ExtraArgs: contextsDirArgs(),
 			Transcript: func() (string, error) { return transcript.ClaudeSessionPath(cwd, sessionID) },
-			UI:         launch.UI, TurnEnded: turnTold(launch, turnEnded, afterTurn), Prepare: sandboxed.prepare,
-			ReadOnly: launch.ReadOnly,
+			UI:         launch.UI, TurnEnded: turnEnded, Prepare: sandboxed.prepare, ReadOnly: launch.ReadOnly,
 		})
-	}
-}
-
-// turnTold tells both of a turn's end; nil when neither needs to know.
-func turnTold(
-	launch nativeagentsvc.ClaudeLaunch, turnEnded func(*claudestream.Session),
-	afterTurn func(nativeagentsvc.ClaudeLaunch, *claudestream.Session),
-) func(*claudestream.Session) {
-	if turnEnded == nil && afterTurn == nil {
-		return nil
-	}
-	return func(session *claudestream.Session) {
-		if turnEnded != nil {
-			turnEnded(session)
-		}
-		if afterTurn != nil {
-			afterTurn(launch, session)
-		}
 	}
 }
 

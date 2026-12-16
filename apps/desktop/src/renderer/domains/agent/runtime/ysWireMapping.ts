@@ -40,10 +40,7 @@ export function toAgentMessage(message: AgentSessionMessage): AgentMessage | nul
     const { costUsd, ...usage } = message.usage;
     raw.usage = costUsd === undefined ? usage : { ...usage, cost: { total: costUsd } };
   }
-  const mapped = normalizeIncomingAgentMessage(raw);
-  // The transcript entry names the message in places that outlive the chat, such as its points.
-  if (mapped && message.entryId) mapped.entryId = message.entryId;
-  return mapped;
+  return normalizeIncomingAgentMessage(raw);
 }
 
 /**

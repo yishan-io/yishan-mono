@@ -11,7 +11,7 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
   const snapshot = isDraft(session) ? current(session) : session;
   const { state, streamingMessage } = snapshot;
   const all = streamingMessage ? [...snapshot.messages, streamingMessage] : snapshot.messages;
-  const messages = trimSessionMessages(all, snapshot.keepFromMessageId);
+  const messages = trimSessionMessages(all);
   if (messages.length < all.length) {
     const ids = new Set(messages.map((message) => message.id));
     session.messages = castDraft(messages.filter((message) => message !== streamingMessage));

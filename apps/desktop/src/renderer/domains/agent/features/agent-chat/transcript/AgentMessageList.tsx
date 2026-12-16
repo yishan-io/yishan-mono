@@ -11,7 +11,6 @@ import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/ContentLayout";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { EmptyState } from "./EmptyState";
 import { VirtualTranscriptRows } from "./VirtualTranscriptRows";
-import { useTranscriptJump } from "./useTranscriptJump";
 import { useTranscriptScrollFollow } from "./useTranscriptScrollFollow";
 
 type Props = {
@@ -52,7 +51,6 @@ function AgentMessageListComponent({
     updateSavedScrollState,
     handleScrollToBottomClick,
   } = useTranscriptScrollFollow({ tabId, isActive, rows, renderedItemCount });
-  const highlightedRowId = useTranscriptJump(tabId, rows, virtualizer);
 
   if (rows.length === 0 && queuedCount === 0) {
     return <EmptyState showTip={showTip} />;
@@ -95,7 +93,6 @@ function AgentMessageListComponent({
             virtualMessages={virtualMessages}
             totalSize={virtualMessageTotalSize}
             measureElement={virtualizer.measureElement}
-            highlightedRowId={highlightedRowId}
             workspacePath={workspacePath}
             onOpenCompletedSubagent={onOpenCompletedSubagent}
           />

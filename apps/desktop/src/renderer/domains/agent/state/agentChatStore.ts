@@ -19,7 +19,6 @@ import { applySessionToolExecution, settleSessionToolExecutions } from "./agentC
 import {
   type HistoryResponseOptions,
   createHistoryRequestActions,
-  createOlderHistoryActions,
   matchesHistoryRequest,
 } from "./agentChatStoreHistory";
 import { type QuestionActions, createQuestionActions } from "./agentChatStoreQuestions";
@@ -63,8 +62,6 @@ export type AgentChatStoreState = QuestionActions & {
   replaceMessages: (tabId: string, messages: AgentMessage[], response?: HistoryResponseOptions) => void;
   recordHistoryRequest: (tabId: string, sessionId: string, requestId: string) => boolean;
   clearHistoryRequest: (tabId: string, response: HistoryResponseOptions) => void;
-  /** Adds older history to show a message the chat has not loaded. */
-  prependOlderMessages: (tabId: string, older: AgentMessage[]) => void;
   updateStreamingMessage: (tabId: string, message: AgentMessage) => void;
   finalizeStreamingMessage: (tabId: string) => void;
   setActiveCoreTurnAssistantId: (tabId: string, assistantId: string | null) => void;
@@ -100,7 +97,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
   immer((set) => ({
     sessionsByTabId: {},
     ...createHistoryRequestActions(set),
-    ...createOlderHistoryActions(set),
     ...createSessionRemovalActions(set),
     ...createQuestionActions(set),
     ...createYsSubagentActions(set),
@@ -239,7 +235,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
           !session.hasLoadedMessages,
         );
         session.messages = mergeHistory(historyMessages, session.messages, session.unconfirmedMessageIds);
-        session.keepFromMessageId = null;
         for (const message of historyMessages) delete session.unconfirmedMessageIds[message.id];
         session.hasLoadedMessages = true;
         if (!hasLiveStream) {

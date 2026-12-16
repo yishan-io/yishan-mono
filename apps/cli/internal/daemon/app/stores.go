@@ -3,7 +3,6 @@ package app
 import (
 	"database/sql"
 
-	pointstore "yishan/apps/cli/internal/agent/points/store"
 	sidequestionstore "yishan/apps/cli/internal/agent/sidequestion/store"
 	analyticsstore "yishan/apps/cli/internal/analytics/store"
 	githubhookstore "yishan/apps/cli/internal/automation/sources/github/store"
@@ -44,8 +43,6 @@ type stores struct {
 	SandboxWrites *sandboxstore.Writes
 	// SandboxDomains holds the domains agents reached or were refused.
 	SandboxDomains *sandboxstore.Domains
-	// Points holds the points of agent chats.
-	Points *pointstore.Points
 }
 
 // newStores builds the stores over the account database.
@@ -66,6 +63,5 @@ func newStores(database *sql.DB) stores {
 		SideQuestions:    sidequestionstore.NewSideQuestions(database),
 		SandboxWrites:    sandboxstore.NewWrites(database),
 		SandboxDomains:   sandboxstore.NewDomains(database),
-		Points:           pointstore.NewPoints(database),
 	}
 }

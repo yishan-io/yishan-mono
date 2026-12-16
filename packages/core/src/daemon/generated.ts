@@ -750,60 +750,6 @@ export type ContextFile = {
   path: string;
 };
 
-export type ConversationPoint = {
-  id: string;
-  sessionId: string;
-  title: string;
-  state: string;
-  summary: string;
-  ref?: string;
-  fact?: ConversationPointFact;
-  messageId: string;
-  quote: string;
-  dismissedAt: number;
-  createdAt: number;
-  updatedAt: number;
-};
-
-export type ConversationPointActionResult = Record<string, never>;
-
-export type ConversationPointConfig = {
-  enabled: boolean;
-  model: string;
-};
-
-export type ConversationPointFact = {
-  kind: string;
-  label: string;
-  status: string;
-  finished: boolean;
-};
-
-export type ConversationPointListParams = {
-  sessionId: string;
-};
-
-export type ConversationPointListResult = {
-  points: ConversationPoint[];
-  updating: boolean;
-  readAt: number;
-};
-
-export type ConversationPointRefParams = {
-  pointId: string;
-};
-
-export type ConversationPointRefreshParams = {
-  sessionId: string;
-  workspaceId?: string;
-  agent?: string;
-};
-
-export type ConversationPointUpdateConfigParams = {
-  enabled?: boolean;
-  model?: string;
-};
-
 export type CreateCommand = {
   id?: string;
   localTaskId?: string;
@@ -2587,12 +2533,6 @@ export type DaemonMethods = {
   "overview.projects": { params: OverviewQueryParams; result: OverviewProjectsResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };
   "overview.workspaceInsights": { params: OverviewQueryParams; result: OverviewWorkspaceInsightsResult };
-  "points.dismiss": { params: ConversationPointRefParams; result: ConversationPointActionResult };
-  "points.getConfig": { params: undefined; result: ConversationPointConfig };
-  "points.list": { params: ConversationPointListParams; result: ConversationPointListResult };
-  "points.refresh": { params: ConversationPointRefreshParams; result: ConversationPointActionResult };
-  "points.restore": { params: ConversationPointRefParams; result: ConversationPointActionResult };
-  "points.updateConfig": { params: ConversationPointUpdateConfigParams; result: ConversationPointConfig };
   "preferences.get": { params: PreferencesGetParams; result: Preference };
   "preferences.set": { params: PreferencesSetParams; result: Preference };
   "project.create": { params: ProjectCreateParams; result: ProjectCreateResult };

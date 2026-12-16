@@ -25,7 +25,6 @@ import {
   McpSettingsView,
   MemorySettingsView,
   NotificationSettingsView,
-  PointSettingsView,
   SkillsSettingsView,
   SubagentsSettingsView,
   TaskTagsSettingsView,
@@ -98,12 +97,7 @@ function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }
     case "mcp":
       return <McpSettingsView />;
     case "memory":
-      return (
-        <Stack spacing={2}>
-          <MemorySettingsView />
-          <PointSettingsView />
-        </Stack>
-      );
+      return <MemorySettingsView />;
     case "workspace":
       return <WorkspaceSettingsView />;
     case "localTags":

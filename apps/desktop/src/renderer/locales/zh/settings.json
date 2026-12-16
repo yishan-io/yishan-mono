@@ -408,18 +408,6 @@
         }
       }
     },
-    "points": {
-      "title": "对话要点",
-      "description": "在聊了好几件事的对话旁边列出要点：哪些等你回答、哪些还没了结、哪些已定。对话停下来几分钟后，由模型读新增的消息；清单不会发给 agent。",
-      "enabled": {
-        "label": "列出对话要点",
-        "description": "关掉后不再读对话，清单也不显示。"
-      },
-      "model": {
-        "label": "模型",
-        "description": "读对话用的 Yishan Agent 模型。能力强的模型对状态判断更准。留空则用 agent 的默认模型。"
-      }
-    },
     "providers": {
       "title": "智能体模型提供商",
       "description": "智能体可以使用的模型提供商。API 密钥保存在本机；环境变量中的密钥会自动使用。",

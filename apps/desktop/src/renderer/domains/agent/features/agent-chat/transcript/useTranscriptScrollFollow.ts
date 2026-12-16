@@ -17,11 +17,6 @@ type UseTranscriptScrollFollowInput = {
   renderedItemCount: number;
 };
 
-/** Stops following the latest message until the user scrolls back down, as a jump to an older message must. */
-export function unpinTranscript(tabId: string): void {
-  wasPinnedToBottomByTabId.set(tabId, false);
-}
-
 function isScrolledNearBottom(element: HTMLDivElement): boolean {
   return element.scrollHeight - element.clientHeight - element.scrollTop <= BOTTOM_SCROLL_THRESHOLD_PX;
 }
