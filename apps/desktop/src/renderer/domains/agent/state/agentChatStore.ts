@@ -260,7 +260,7 @@ export const agentChatStore = create<AgentChatStoreState>()(
     finalizeStreamingMessage: (tabId) => {
       set((state) => {
         const session = state.sessionsByTabId[tabId];
-        if (!session || !session.streamingMessage) return;
+        if (!session?.streamingMessage) return;
         const msg = session.streamingMessage;
         session.usageLedger = recordAgentChatUsageLedgerLiveMessages(session.usageLedger, [msg]);
         const existingMessageIndex = session.messages.findIndex((message) => message.id === msg.id);

@@ -275,7 +275,7 @@ export function removeTabFromPane(state: PaneLayout, tabId: string): PaneLayout 
  */
 export function selectTabInPane(state: PaneLayout, paneId: string, tabId: string): PaneLayout | null {
   const leaf = findLeaf(state.root, paneId);
-  if (!leaf || !leaf.tabIds.includes(tabId)) {
+  if (!leaf?.tabIds.includes(tabId)) {
     return null;
   }
 

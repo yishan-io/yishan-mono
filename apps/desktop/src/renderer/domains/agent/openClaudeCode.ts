@@ -35,7 +35,7 @@ export async function openClaudeCode(input: OpenClaudeCodeInput): Promise<void> 
  */
 export async function openClaudeChatInTerminal(id: string): Promise<void> {
   const session = agentSessionStore.getState().sessions[id];
-  if (!session || session.agent !== "claude") return;
+  if (session?.agent !== "claude") return;
   const hasTranscript = (agentChatStore.getState().sessionsByTabId[id]?.messages.length ?? 0) > 0;
   await getAgentChatBackend(id)
     .stop(id)

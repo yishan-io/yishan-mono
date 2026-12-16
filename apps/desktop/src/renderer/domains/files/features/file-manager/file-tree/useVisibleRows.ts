@@ -26,7 +26,7 @@ export function useVisibleRows({
 }: UseVisibleRowsInput): UseVisibleRowsResult {
   const isControlled = expandedItemsOverride !== undefined;
   const createDraftPath = useMemo(() => {
-    if (!editingEntry || editingEntry.mode !== "create") {
+    if (editingEntry?.mode !== "create") {
       return null;
     }
 

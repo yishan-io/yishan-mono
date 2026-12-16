@@ -23,6 +23,7 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
   return (
     // The head script sets data-theme before React loads, so the attribute differs from the server HTML.
     <html lang={htmlLang[locale]} data-theme="dark" className={garamond.variable} suppressHydrationWarning>
+      {/* biome-ignore lint/style/noHeadElement: an App Router root layout renders its own <head> */}
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script, no user input. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

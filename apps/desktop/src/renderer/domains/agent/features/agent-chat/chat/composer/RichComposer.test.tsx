@@ -1,3 +1,4 @@
+// biome-ignore-all lint/performance/useDomNodeTextContent: the composer reads innerText, so the tests stub and set it
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 import type { SlashCommand } from "@yishan-io/core/agentChat";
 

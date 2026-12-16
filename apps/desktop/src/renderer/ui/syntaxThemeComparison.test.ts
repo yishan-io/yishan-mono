@@ -83,6 +83,7 @@ const label = (color: string, palette: CodeThemePalette) => {
 
 const BATTERY: Record<string, string> = {
   javascript:
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: sample JavaScript source with a template literal
     'const x = 42;\nlet s = "hi";\nfunction f(a) { return a ?? true; }\nclass A extends B {}\n// comment\nconst t = `tpl ${x}`;\n',
   yaml: "name: John\ndev: true\nversion: 1.2\nenabled: null\n# comment\nnested:\n  key: 'value'\nlist:\n  - one\n",
   go: 'package main\nfunc main() {\n\tx := 42\n\tfmt.Println("hi")\n}\n',

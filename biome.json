@@ -9,7 +9,8 @@
       "!**/src/daemon/generated.ts",
       "!**/.wrangler",
       "!**/.expo",
-      "!**/.next"
+      "!**/.next",
+      "!.my-context"
     ]
   },
   "formatter": {

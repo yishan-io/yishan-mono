@@ -158,7 +158,6 @@ export function TagSelector({ tags, disabled, onChange, onCreate }: Props) {
             aria-label={label}
             aria-multiselectable="true"
             id={listboxId}
-            // biome-ignore lint/a11y/useSemanticElements: this is a multi-select ARIA listbox, not a native select.
             role="listbox"
             sx={{ height: virtualizer.getTotalSize(), listStyle: "none", m: 0, p: 0, position: "relative" }}
           >
@@ -174,7 +173,6 @@ export function TagSelector({ tags, disabled, onChange, onCreate }: Props) {
                   component="li"
                   data-local-task-tag-option
                   id={`${listboxId}-option-${virtualItem.index}`}
-                  // biome-ignore lint/a11y/useSemanticElements: each list item is an ARIA option controlled by the search input.
                   role="option"
                   sx={(theme) => ({
                     "&:hover": disabled ? undefined : { bgcolor: theme.palette.action.hover },

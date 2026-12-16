@@ -140,7 +140,6 @@ export function UsageSummary({ tabId, compactDisabled = true, onCompact }: Props
       >
         <ClickAwayListener onClickAway={details.close}>
           <Paper
-            // biome-ignore lint/a11y/useSemanticElements: a non-modal popover panel; a native <dialog> would not sit in the Popper.
             role="dialog"
             aria-label={t("agentChat.usageSummary.details")}
             elevation={8}

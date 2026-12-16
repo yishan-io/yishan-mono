@@ -128,7 +128,7 @@ function applyDelta(messages: AgentSessionMessage[], delta: DeltaEvent): AgentSe
   const index = messages.findIndex((message) => message.messageId === delta.messageId);
   const message = messages[index];
   // A stored message (entryId set) is whole: a delta that arrives after reading it is already in it.
-  if (!message || message.role !== "assistant" || message.entryId) return messages;
+  if (message?.role !== "assistant" || message.entryId) return messages;
   const content: AssistantContent = message.content.slice();
   const block = content[delta.contentIndex];
   if (delta.kind === "toolCall") {
