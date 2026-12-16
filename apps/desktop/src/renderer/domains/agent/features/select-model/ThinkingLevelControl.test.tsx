@@ -3,7 +3,7 @@
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { THINKING_LEVELS } from "@yishan-io/core/agentChat";
+import { THINKING_LEVELS, getThinkingLevelOptions, thinkingLevelMapFromLevels } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAppTheme } from "../../../../ui/theme";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
@@ -130,7 +130,14 @@ describe("ThinkingLevelControl", () => {
     const onSelect = vi.fn();
     const user = userEvent.setup();
     renderWithAppTheme(
-      <ThinkingLevelControl thinkingLevel="off" onSelect={onSelect} supportedLevels={["off", "high", "max"]} />,
+      <ThinkingLevelControl
+        thinkingLevel="off"
+        onSelect={onSelect}
+        options={getThinkingLevelOptions({
+          reasoning: true,
+          thinkingLevelMap: thinkingLevelMapFromLevels(["off", "high", "max"]),
+        })}
+      />,
     );
 
     await user.click(screen.getByRole("button", { name: "Thinking level: Off" }));
@@ -145,6 +152,30 @@ describe("ThinkingLevelControl", () => {
 
     await user.click(within(menu).getByText("High"));
     expect(onSelect).toHaveBeenCalledWith("high");
+  });
+
+  it("names levels the provider's way and shows a merged pair once", async () => {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
+    const options = getThinkingLevelOptions({
+      reasoning: true,
+      thinkingLevelMap: thinkingLevelMapFromLevels(["off", "minimal", "low", "high"]),
+      thinkingLevelLabels: { off: "none", minimal: "low" },
+    });
+    renderWithAppTheme(<ThinkingLevelControl thinkingLevel="minimal" onSelect={onSelect} options={options} />);
+
+    await user.click(screen.getByRole("button", { name: "Thinking level: Low" }));
+    const menu = await screen.findByRole("menu");
+
+    expect(
+      within(menu)
+        .getAllByRole("menuitemradio")
+        .map((item) => item.textContent),
+    ).toEqual(["none", "Low", "High"]);
+    expect(within(menu).getByRole("menuitemradio", { name: "Low" }).getAttribute("aria-checked")).toBe("true");
+
+    await user.click(within(menu).getByText("none"));
+    expect(onSelect).toHaveBeenCalledWith("off");
   });
 
   it("selects through native keyboard activation", async () => {

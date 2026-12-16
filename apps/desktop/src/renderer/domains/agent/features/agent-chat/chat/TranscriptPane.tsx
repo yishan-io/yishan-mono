@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 
 import { getContextTokens } from "@yishan-io/core/agentChat";
 import type { TranscriptRow } from "@yishan-io/core/agentChat";
-import { formatSupportedThinkingLevels } from "@yishan-io/core/agentChat";
+import { findThinkingLevelOption, getThinkingLevelOptions } from "@yishan-io/core/agentChat";
 import type { AgentModel, AgentQueueState } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";
+import { thinkingLevelText } from "../../select-model/ThinkingLevelControl";
 import { formatTokenCount } from "../session/formatTokenCount";
 import { AgentMessageList } from "../transcript/AgentMessageList";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
@@ -38,8 +38,14 @@ function ReadOnlyFooter({ model, contextTokens, thinkingLevel }: ReadOnlyFooterP
   const modelLabel = model
     ? `${model.provider ? `${model.provider} / ` : ""}${model.name}`
     : t("agentChat.session.modelUnavailable");
-  const thinkingLevelLabel = thinkingLevel !== null ? t(thinkingLevelLabelKey(thinkingLevel)) : undefined;
-  const supportedLevelsLabel = model ? formatSupportedThinkingLevels(model) : undefined;
+  const thinkingOptions = getThinkingLevelOptions(model);
+  const thinkingLevelLabel =
+    thinkingLevel !== null
+      ? thinkingLevelText(t, findThinkingLevelOption(thinkingOptions, thinkingLevel)?.label ?? thinkingLevel)
+      : undefined;
+  const supportedLevelsLabel = model
+    ? thinkingOptions.map((option) => thinkingLevelText(t, option.label)).join(", ")
+    : undefined;
 
   return (
     <Box

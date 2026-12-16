@@ -1,4 +1,4 @@
-import { getSupportedThinkingLevels } from "@yishan-io/core/agentChat";
+import { getSupportedThinkingLevels, getThinkingLevelOptions } from "@yishan-io/core/agentChat";
 import type { AgentSessionMessage } from "@yishan-io/core/daemon";
 import type { UIRequest } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
@@ -219,5 +219,24 @@ describe("toAgentModel", () => {
       thinkingLevels: ["low", "high", "max"],
     });
     expect(getSupportedThinkingLevels(model)).toEqual(["low", "high", "max"]);
+  });
+
+  it("keeps a ys model's levels and the provider's names for them", () => {
+    const model = toAgentModel({
+      provider: "openai",
+      id: "gpt",
+      name: "GPT",
+      reasoning: true,
+      supportsImages: true,
+      thinkingLevels: ["off", "minimal", "low", "medium", "high", "xhigh"],
+      thinkingLevelLabels: { off: "none", minimal: "low" },
+    });
+    expect(getThinkingLevelOptions(model).map((option) => option.label)).toEqual([
+      "none",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+    ]);
   });
 });

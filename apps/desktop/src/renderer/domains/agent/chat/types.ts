@@ -66,6 +66,8 @@ export type AgentModel = {
   reasoning?: boolean;
   /** Per-level provider mapping; a null value marks the level as unsupported. */
   thinkingLevelMap?: Record<string, string | null>;
+  /** The provider's value for a level whose name differs from the canonical one. */
+  thinkingLevelLabels?: Record<string, string>;
 };
 
 /** Streaming delta event from pi RPC. */

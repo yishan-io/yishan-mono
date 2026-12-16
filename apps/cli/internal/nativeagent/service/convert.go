@@ -13,6 +13,7 @@ func toModelInfo(model provider.ModelInfo) ModelInfo {
 		ContextWindow: model.ContextWindow, MaxOutputTokens: model.MaxOutputTokens,
 		Reasoning: model.Reasoning, SupportsImages: model.SupportsImages,
 		Custom: model.Custom, ProviderName: model.ProviderName,
+		ThinkingLevels: model.ThinkingLevels, ThinkingLevelLabels: model.ThinkingLevelLabels,
 	}
 }
 

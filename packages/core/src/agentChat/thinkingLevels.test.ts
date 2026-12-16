@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   THINKING_LEVELS,
   clampThinkingLevel,
+  findThinkingLevelOption,
   formatSupportedThinkingLevels,
   getSupportedThinkingLevels,
+  getThinkingLevelOptions,
   isThinkingLevelSupported,
+  thinkingLevelMapFromLevels,
 } from "./thinkingLevels";
 
 // Real catalog shapes (models-store.json) pin the mirror of pi-ai semantics.
@@ -90,5 +93,52 @@ describe("formatSupportedThinkingLevels", () => {
   it("renders a compact list", () => {
     expect(formatSupportedThinkingLevels(DEEPSEEK_V4_FLASH)).toBe("off, high, max");
     expect(formatSupportedThinkingLevels(NON_REASONING)).toBe("off");
+  });
+
+  it("uses the provider's names, merged", () => {
+    expect(formatSupportedThinkingLevels(MERGED)).toBe("none, low, medium, high");
+  });
+});
+
+// A ys model as the daemon sends it: supported levels plus provider names.
+const MERGED = {
+  reasoning: true,
+  thinkingLevelMap: thinkingLevelMapFromLevels(["off", "minimal", "low", "medium", "high"]),
+  thinkingLevelLabels: { off: "none", minimal: "low" },
+};
+
+describe("getThinkingLevelOptions", () => {
+  it("lists a mapped model's levels under the provider's names", () => {
+    const model = {
+      reasoning: true,
+      thinkingLevelMap: thinkingLevelMapFromLevels(["off", "low", "high", "xhigh"]),
+      thinkingLevelLabels: { off: "none" },
+    };
+    expect(getThinkingLevelOptions(model).map((option) => [option.level, option.label])).toEqual([
+      ["off", "none"],
+      ["low", "low"],
+      ["high", "high"],
+      ["xhigh", "xhigh"],
+    ]);
+  });
+
+  it("merges levels that send the same provider value, storing the level named like it", () => {
+    const options = getThinkingLevelOptions(MERGED);
+    expect(options).toContainEqual({ level: "low", label: "low", levels: ["minimal", "low"] });
+    expect(findThinkingLevelOption(options, "minimal")?.label).toBe("low");
+  });
+
+  it("stores the lowest level when no level is named like the provider value", () => {
+    const model = { reasoning: true, thinkingLevelLabels: { low: "on", medium: "on", high: "on" } };
+    expect(getThinkingLevelOptions(model)).toContainEqual({
+      level: "low",
+      label: "on",
+      levels: ["low", "medium", "high"],
+    });
+  });
+
+  it("keeps every level for a model with no map, and only off for a non-reasoning one", () => {
+    expect(getThinkingLevelOptions({ reasoning: true }).map((option) => option.level)).toEqual([...THINKING_LEVELS]);
+    expect(getThinkingLevelOptions(NON_REASONING).map((option) => option.label)).toEqual(["off"]);
   });
 });

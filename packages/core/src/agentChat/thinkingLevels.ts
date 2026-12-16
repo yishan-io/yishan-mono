@@ -3,6 +3,8 @@ export type ThinkingCapability = {
   reasoning?: boolean;
   /** Per-level provider mapping; a null value marks the level as unsupported. */
   thinkingLevelMap?: Record<string, string | null>;
+  /** The provider's value for a level whose name differs from the canonical one (ys models). */
+  thinkingLevelLabels?: Record<string, string>;
 };
 
 /**
@@ -86,7 +88,57 @@ export function clampThinkingLevel(level: string, model: ThinkingCapability | nu
   return supported[0] ?? "off";
 }
 
-/** Compact display string, e.g. "off, high, max". */
+/** A model that names the levels it takes (a daemon model's `thinkingLevels`): every other level is unsupported. */
+export function thinkingLevelMapFromLevels(levels: readonly string[]): Record<string, string | null> {
+  return Object.fromEntries(THINKING_LEVELS.map((level) => [level, levels.includes(level) ? level : null]));
+}
+
+/**
+ * One entry of a thinking level picker. `label` is the provider's name for the
+ * level; `levels` are the canonical levels that send that same value, and
+ * `level` is the one a selection stores.
+ */
+export type ThinkingLevelOption = {
+  level: ThinkingLevel;
+  label: string;
+  levels: ThinkingLevel[];
+};
+
+/**
+ * The picker entries for a model: its supported levels under the provider's
+ * names, with levels that share a provider value merged into one entry. A
+ * merged entry stores the level whose canonical name is the provider value
+ * (minimal and low both sending "low" store low), else its lowest level.
+ */
+export function getThinkingLevelOptions(model: ThinkingCapability | null | undefined): ThinkingLevelOption[] {
+  const labels = model?.thinkingLevelLabels ?? {};
+  const options: ThinkingLevelOption[] = [];
+  for (const level of getSupportedThinkingLevels(model)) {
+    const label = labels[level] ?? level;
+    const option = options.find((candidate) => candidate.label === label);
+    if (!option) {
+      options.push({ level, label, levels: [level] });
+      continue;
+    }
+    option.levels.push(level);
+    if (level === label) {
+      option.level = level;
+    }
+  }
+  return options;
+}
+
+/** The picker entry that holds level; undefined when the model does not take it. */
+export function findThinkingLevelOption(
+  options: readonly ThinkingLevelOption[],
+  level: string,
+): ThinkingLevelOption | undefined {
+  return options.find((option) => option.levels.includes(level as ThinkingLevel));
+}
+
+/** Compact display string of the provider's level names, e.g. "off, high, max". */
 export function formatSupportedThinkingLevels(model: ThinkingCapability | null | undefined): string {
-  return getSupportedThinkingLevels(model).join(", ");
+  return getThinkingLevelOptions(model)
+    .map((option) => option.label)
+    .join(", ");
 }
