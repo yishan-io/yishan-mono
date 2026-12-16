@@ -1,16 +1,24 @@
 import { AskButton } from "@renderer/ui/common/AskButton";
 import { useEffect, useMemo, useState } from "react";
 import { sideQuestionPanelStore } from "../../../state/sideQuestionPanelStore";
+import { askInChat } from "./askInChat";
 import { readSelectionQuote, type SelectionQuote } from "./selectionQuote";
 
 type Props = {
   sessionId: string;
   /** Holds the transcript. */
   container: HTMLElement;
+  /** The chat has a composer to quote the text into. */
+  canAskInChat: boolean;
+  /** The chat answers side questions. */
+  canAskAside: boolean;
 };
 
-/** A small "Ask" button at the text selected in one message; it opens the panel with the text quoted. */
-export function SelectionAskButton({ sessionId, container }: Props) {
+/**
+ * Small Ask buttons at the text selected in one message: one quotes the text into the composer, the
+ * other opens the side question panel with the text quoted.
+ */
+export function SelectionAskButton({ sessionId, container, canAskInChat, canAskAside }: Props) {
   const selected = useSelectionQuote(container);
   const anchorEl = useMemo(
     () =>
@@ -23,13 +31,26 @@ export function SelectionAskButton({ sessionId, container }: Props) {
   );
   if (!selected) return null;
 
+  const done = () => window.getSelection()?.removeAllRanges();
   return (
     <AskButton
       anchorEl={anchorEl}
-      onAsk={() => {
-        sideQuestionPanelStore.getState().startQuestion(sessionId, selected.quote);
-        window.getSelection()?.removeAllRanges();
-      }}
+      onAskInChat={
+        canAskInChat
+          ? () => {
+              done();
+              askInChat(sessionId, selected.quote);
+            }
+          : undefined
+      }
+      onAskAside={
+        canAskAside
+          ? () => {
+              sideQuestionPanelStore.getState().startQuestion(sessionId, selected.quote);
+              done();
+            }
+          : undefined
+      }
     />
   );
 }

@@ -15,6 +15,7 @@ import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
 import { SubagentList } from "./SubagentList";
 import { useMentionSubagents, useSlashCommands } from "./slashCommands";
 import { useComposerDraft } from "./useComposerDraft";
+import { useInboxFocus } from "./useInboxFocus";
 
 type Props = {
   tabId: string;
@@ -65,6 +66,11 @@ function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFoc
   }, []);
 
   const tabFocus = useTabs().focus;
+  const isDisabled =
+    sessionState === "starting" ||
+    isManualCompactPending ||
+    (sessionState === "compacting" && compactionReason === "manual");
+  useInboxFocus(tabId, composerRef, isActive && !isDisabled);
 
   useEffect(() => {
     const handleFocusRequest = (requestedTabId: string, request: TabFocusRequest) => {
@@ -125,11 +131,7 @@ function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFoc
         value={draft}
         onChange={setDraft}
         onSubmit={handleSubmit}
-        disabled={
-          sessionState === "starting" ||
-          isManualCompactPending ||
-          (sessionState === "compacting" && compactionReason === "manual")
-        }
+        disabled={isDisabled}
         slashCommands={slashCommands}
         focusShortcutHint={focusShortcutHint}
         allowEmptySubmit={attachments.length > 0}

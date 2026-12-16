@@ -11,13 +11,15 @@ export type DiffQuestionTarget = {
 /**
  * Lets the diff view ask about lines it shows: a question goes to a chat of
  * the workspace as a side question, and its answer shows in a panel beside the
- * diff. App provides the agent Domain's implementation.
+ * diff; or the lines are quoted into that chat's composer. App provides the agent Domain's implementation.
  */
 export type DiffQuestions = {
   /** The panel at the right of a diff; nothing while it is closed. Its parent must be a size container. */
   Panel: ComponentType<DiffQuestionTarget>;
   /** Opens the diff's panel with a new question about the quoted lines. */
   ask: (target: DiffQuestionTarget, quote: SideQuestionQuote) => void;
+  /** Quotes the lines into the composer of the chat the diff asks, and shows that chat. Nothing is sent. */
+  askInChat: (target: DiffQuestionTarget, quote: SideQuestionQuote) => void;
 };
 
 export const DiffQuestionsContext = createContext<DiffQuestions | null>(null);

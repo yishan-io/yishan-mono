@@ -202,7 +202,13 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
   }
 
   return (
-    <SideQuestionLayout sessionId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly}>
+    <SideQuestionLayout
+      sessionId={tabId}
+      cwd={cwd}
+      isActive={isActive}
+      isReadOnly={isReadOnly}
+      hasComposer={!isReadOnly && !isEnded}
+    >
       <ContentLayout>
         <MemoizedTranscriptPane tabId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly} />
         {turnError ? (

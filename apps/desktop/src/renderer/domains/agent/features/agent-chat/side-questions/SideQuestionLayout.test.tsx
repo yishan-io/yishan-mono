@@ -52,11 +52,11 @@ function item(id: string, changes: Partial<SideQuestion> = {}): SideQuestion {
   return { id, sessionId: CHAT, exchanges: [exchange(id)], createdAt: 1, ...changes };
 }
 
-function renderChat({ isReadOnly = false, onKeyDown = vi.fn() } = {}) {
+function renderChat({ isReadOnly = false, hasComposer = true, onKeyDown = vi.fn() } = {}) {
   return renderWithQueryClient(
     // biome-ignore lint/a11y/noStaticElementInteractions: the test wrapper only observes keys that bubble out
     <div onKeyDown={onKeyDown}>
-      <SideQuestionLayout sessionId={CHAT} cwd="/repo" isActive isReadOnly={isReadOnly}>
+      <SideQuestionLayout sessionId={CHAT} cwd="/repo" isActive isReadOnly={isReadOnly} hasComposer={hasComposer}>
         <p data-message-id="m1">The cache is warm.</p>
         <p data-message-id="m2">Another message.</p>
       </SideQuestionLayout>
@@ -125,7 +125,7 @@ describe("SideQuestionLayout", () => {
   it("asks about text selected in one message; an empty question is allowed", async () => {
     renderChat();
     select(screen.getByText("The cache is warm."));
-    fireEvent.click(screen.getByRole("button", { name: "common.actions.ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.askAside" }));
 
     const field = within(panel()).getByRole("textbox", { name: "agentChat.sideQuestions.askAboutQuote" });
     fireEvent.keyDown(field, { key: "Enter" });
@@ -142,11 +142,41 @@ describe("SideQuestionLayout", () => {
     );
   });
 
+  it("quotes text selected in one message into the composer, which takes the focus", () => {
+    renderChat();
+    select(screen.getByText("The cache is warm."));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.askInChat" }));
+
+    const inbox = composerInboxStore.getState();
+    expect(inbox.pendingText[CHAT]).toEqual(["> The cache\n\n"]);
+    expect(inbox.focusRequested[CHAT]).toBe(true);
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(window.getSelection()?.isCollapsed).toBe(true);
+  });
+
+  it("offers only Ask in chat when the agent has no side questions", () => {
+    setChat(["sideQuestion.ask"]);
+    renderChat();
+    select(screen.getByText("The cache is warm."));
+
+    expect(screen.getByRole("button", { name: "common.actions.askInChat" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "common.actions.askAside" })).toBeNull();
+  });
+
+  it("offers only Ask aside when the chat has no composer", () => {
+    renderChat({ hasComposer: false });
+    select(screen.getByText("The cache is warm."));
+
+    expect(screen.getByRole("button", { name: "common.actions.askAside" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "common.actions.askInChat" })).toBeNull();
+  });
+
   it("offers no Ask for a selection across messages", () => {
     renderChat();
     select(screen.getByText("The cache is warm."), screen.getByText("Another message."));
 
-    expect(screen.queryByRole("button", { name: "common.actions.ask" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "common.actions.askAside" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "common.actions.askInChat" })).toBeNull();
   });
 
   it("keeps the typed question when it could not be asked", async () => {
@@ -250,12 +280,12 @@ describe("SideQuestionLayout", () => {
   });
 
   it.each([
-    ["an agent without side questions", () => setChat(["sideQuestion.ask"]), false],
+    ["an agent without side questions and no composer", () => setChat(["sideQuestion.ask"]), false],
     ["a read-only view", () => setChat(), true],
   ])("shows none of it for %s", async (_, prepare, isReadOnly) => {
     prepare();
     daemon.items = [item("a")];
-    renderChat({ isReadOnly });
+    renderChat({ isReadOnly, hasComposer: false });
     open();
     select(screen.getByText("The cache is warm."));
     await act(async () => {});

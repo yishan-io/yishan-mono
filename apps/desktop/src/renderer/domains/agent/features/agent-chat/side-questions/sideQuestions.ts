@@ -29,11 +29,30 @@ export function hasNewsSince(items: readonly SideQuestion[], since: number | und
 /** An answer as text for the main composer, after what it is about. */
 export function toComposerText(item: SideQuestion, exchange: SideQuestionExchange): string {
   const about = (item.quote?.text ?? exchange.question).trim();
-  const quoted = about
+  return `${blockQuote(about)}\n\n${exchange.answer.trim()}`;
+}
+
+/**
+ * A quote as text for the main composer, followed by an empty line to type on: text of the chat as a
+ * Markdown block quote, lines of a diff as their place and a diff code block.
+ */
+export function quoteToComposerText(quote: SideQuestionQuote): string {
+  const where = quotedLines(quote);
+  return `${where ? `${where}\n${diffBlock(quote.text)}` : blockQuote(quote.text.trim())}\n\n`;
+}
+
+/** A fenced diff block; the fence is longer than any run of backticks in the lines. */
+function diffBlock(text: string): string {
+  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(Math.max(3, longestRun + 1));
+  return `${fence}diff\n${text.trimEnd()}\n${fence}`;
+}
+
+function blockQuote(text: string): string {
+  return text
     .split("\n")
     .map((line) => `> ${line}`.trimEnd())
     .join("\n");
-  return `${quoted}\n\n${exchange.answer.trim()}`;
 }
 
 /** Where the lines of a quote from a diff are, as "path:12-14"; null for a quote of the chat. */

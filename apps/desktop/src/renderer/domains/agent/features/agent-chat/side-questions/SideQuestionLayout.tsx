@@ -16,6 +16,8 @@ type Props = {
   isActive: boolean;
   /** A view that only shows a run: it has no side questions. */
   isReadOnly: boolean;
+  /** The chat shows its composer, so selected text can be quoted into it. */
+  hasComposer: boolean;
   /** The chat. */
   children: ReactNode;
 };
@@ -23,7 +25,7 @@ type Props = {
 const NO_ITEMS: never[] = [];
 
 /** Places the side question panel beside a chat, and the ways to open it on top of the chat. */
-export function SideQuestionLayout({ sessionId, cwd, isActive, isReadOnly, children }: Props) {
+export function SideQuestionLayout({ sessionId, cwd, isActive, isReadOnly, hasComposer, children }: Props) {
   const scope = useQueryScope();
   const canAsk = useCanAskSideQuestions(sessionId);
   const isAvailable = canAsk && !isReadOnly;
@@ -40,7 +42,14 @@ export function SideQuestionLayout({ sessionId, cwd, isActive, isReadOnly, child
     <Box sx={{ display: "flex", height: "100%", minWidth: 0, position: "relative", containerType: "inline-size" }}>
       <Box ref={setChat} sx={{ flex: 1, minWidth: 0, height: "100%", position: "relative" }}>
         {children}
-        {isAvailable && isActive && chat ? <SelectionAskButton sessionId={sessionId} container={chat} /> : null}
+        {(isAvailable || hasComposer) && isActive && chat ? (
+          <SelectionAskButton
+            sessionId={sessionId}
+            container={chat}
+            canAskInChat={hasComposer}
+            canAskAside={isAvailable}
+          />
+        ) : null}
         {isAvailable && !isOpen && items.length > 0 ? (
           <PanelToggle
             count={items.length}

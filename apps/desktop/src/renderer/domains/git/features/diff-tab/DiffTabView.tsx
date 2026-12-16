@@ -15,7 +15,7 @@ type DiffTabViewProps = {
 
 /**
  * The content of one diff tab, read from its diff session. It stays mounted while the tab is hidden.
- * Selected lines can be asked about; the questions show in a panel at the right.
+ * Selected lines can be quoted into a chat, or asked about aside; those questions show in a panel at the right.
  */
 export function DiffTabView({ sessionKey, active }: DiffTabViewProps) {
   const session = diffSessionStore((state) => state.sessions[sessionKey]);
@@ -53,7 +53,11 @@ export function DiffTabView({ sessionKey, active }: DiffTabViewProps) {
         <DiffAskButton
           container={diffArea}
           selection={selected}
-          onAsk={() => {
+          onAskInChat={() => {
+            diffQuestions.askInChat(target, selected);
+            setSelected(null);
+          }}
+          onAskAside={() => {
             diffQuestions.ask(target, selected);
             setSelected(null);
           }}

@@ -12,7 +12,9 @@
       "deleting": "Deleting...",
       "creating": "Creating...",
       "more": "More actions",
-      "ask": "Ask"
+      "ask": "Ask",
+      "askInChat": "Ask in chat",
+      "askAside": "Ask aside"
     },
     "modelPicker": {
       "default": "Default",
