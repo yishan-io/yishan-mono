@@ -158,6 +158,13 @@ vi.mock("../../app-menu/AppMenu", () => ({
   AppMenu: () => <div data-testid="app-menu-view" />,
 }));
 
+vi.mock("./DaemonVersionWarning", () => ({ DaemonVersionWarning: () => null }));
+vi.mock("@renderer/domains/preferences", () => ({ usePreference: () => ({ isEnabled: true }) }));
+vi.mock("@renderer/domains/subscription-usage", () => ({
+  UsageMonitor: () => <div data-testid="usage-monitor" />,
+  usageMonitorPreference: {},
+}));
+
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
@@ -360,13 +367,14 @@ describe("LeftPane deletion", () => {
     expect(header?.classList.contains("electron-webkit-app-region-drag")).toBe(true);
   });
 
-  it("renders organization menu in the bottom footer", () => {
+  it("renders the app menu and usage in the bottom footer", () => {
     render(<LeftPane />);
 
     expect(screen.getByTestId("app-menu-view")).toBeTruthy();
+    expect(screen.getByTestId("usage-monitor")).toBeTruthy();
   });
 
-  it("opens the create project dialog from the footer button", () => {
+  it("opens the create project dialog from the + on the workspaces row", () => {
     render(<LeftPane />);
     expect(screen.queryByTestId("create-project-dialog")).toBeNull();
 

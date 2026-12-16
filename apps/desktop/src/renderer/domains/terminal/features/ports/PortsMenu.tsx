@@ -1,17 +1,16 @@
 import { IconButton, Menu, MenuItem, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import { HoverOutlineButton } from "@renderer/ui/common/HoverOutlineButton";
 import type { DetectedPort } from "@yishan-io/core/daemon/generated";
-import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuChevronDown, LuX } from "react-icons/lu";
+import { LuX } from "react-icons/lu";
 import { useInRouterContext } from "react-router-dom";
 import { CloseOnNavigate } from "./CloseOnNavigate";
 
 type Props = {
+  anchorEl: HTMLElement | null;
   ports: DetectedPort[];
   closingPids: ReadonlySet<number>;
-  onSelect: (port: DetectedPort) => void;
+  onClose: () => void;
   onClosePort: (port: DetectedPort) => void;
 };
 
@@ -25,37 +24,21 @@ const HEADER_SX = { color: "text.secondary", typography: "caption", lineHeight: 
 const CELL_SX = { display: "block", width: "100%", fontSize: 12, lineHeight: 1.2 } as const;
 const MONO_CELL_SX = { ...CELL_SX, fontFamily: MONO_FONT_FAMILY } as const;
 
-/** Ports button and dropdown: one row per detected port with process, port, pid and a close action. */
-export function PortsMenu({ ports, closingPids, onSelect, onClosePort }: Props) {
+/** The ports of a terminal: one row per detected port with process, port, pid and a close action. */
+export function PortsMenu({ anchorEl, ports, closingPids, onClose, onClosePort }: Props) {
   const { t } = useTranslation();
   const isInRouterContext = useInRouterContext();
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const close = useCallback(() => setAnchorEl(null), []);
-  const summary =
-    ports.length === 1
-      ? t("terminal.ports.single", { port: ports[0]?.port })
-      : t("terminal.ports.summary", { count: ports.length });
 
   return (
     <>
-      {isInRouterContext ? <CloseOnNavigate onClose={close} /> : null}
-      <HoverOutlineButton
-        aria-label={t("terminal.ports.toggleLabel", { count: ports.length })}
-        onClick={(event) => setAnchorEl(event.currentTarget)}
-        endIcon={<LuChevronDown size={14} />}
-        sx={{ minWidth: 0, px: 1, minHeight: 28 }}
-      >
-        <Typography variant="caption" noWrap sx={{ fontSize: 12, lineHeight: 1.2 }}>
-          {summary}
-        </Typography>
-      </HoverOutlineButton>
+      {isInRouterContext ? <CloseOnNavigate onClose={onClose} /> : null}
       <Menu
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{ list: { sx: { py: 0 } }, paper: { sx: { minWidth: 240 } } }}
-        onClose={close}
+        onClose={onClose}
       >
         <Typography
           component="div"
@@ -75,10 +58,7 @@ export function PortsMenu({ ports, closingPids, onSelect, onClosePort }: Props) 
           <MenuItem
             key={`${port.sessionId}:${port.pid}:${port.port}:${port.address}`}
             sx={{ ...GRID_SX, minHeight: 32, py: 0.5, px: 1.5, pr: 4, position: "relative" }}
-            onClick={() => {
-              onSelect(port);
-              close();
-            }}
+            onClick={onClose}
           >
             <IconButton
               aria-label={t("terminal.ports.close", { port: port.port })}

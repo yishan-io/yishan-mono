@@ -7,6 +7,8 @@ import { LuPin, LuX } from "react-icons/lu";
 type Props = Omit<BoxProps, "onDoubleClick" | "onSelect"> & {
   tab: { id: string; title: string; pinned: boolean; modified?: boolean; isPreview?: boolean };
   icon?: ReactNode;
+  /** Shown after the title, outside the select button (it may have its own click). */
+  trailing?: ReactNode;
   active: boolean;
   /** The pane of the tab is the active one: the active tab gets a primary left edge. */
   focused: boolean;
@@ -31,6 +33,7 @@ const dirtyDotSx = {
 export function TabBarItem({
   tab,
   icon,
+  trailing,
   active,
   focused,
   dropPosition,
@@ -125,6 +128,7 @@ export function TabBarItem({
           {tab.title || t("tabs.untitled")}
         </Box>
       </ButtonBase>
+      {trailing}
       <IconButton
         className={tab.pinned ? "tab-pin" : "tab-close"}
         aria-label={t(tab.pinned ? "tabs.actions.unpin" : "tabs.actions.close")}

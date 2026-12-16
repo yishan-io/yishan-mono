@@ -59,6 +59,7 @@ export function TabBar({ workspaceId, pane, focused }: Props) {
       }}
       tab={tab}
       icon={findTabKind(tab.kind)?.renderIcon?.({ key: tab.id, title: tab.title, icon: tab.icon })}
+      trailing={findTabKind(tab.kind)?.renderTrailing?.({ key: tab.id })}
       active={tab.id === selectedTabId}
       focused={focused}
       onSelect={() => select(tab)}

@@ -54,6 +54,8 @@ export type TabKind = {
   onClose: (key: string) => void;
   /** The icon the tab bar shows for a tab of the kind (none: no icon). */
   renderIcon?: (tab: Pick<TabSession, "key" | "title" | "icon">) => ReactNode;
+  /** A small extra the tab bar shows after the title, such as a terminal's ports (none: nothing). */
+  renderTrailing?: (tab: Pick<TabSession, "key">) => ReactNode;
   /** The tab was revealed; the Domain may drop its reveal request. */
   onRevealed?: (key: string) => void;
   /** The user made the tab permanent (double click, pin, "keep open"); the Domain ends its preview. */

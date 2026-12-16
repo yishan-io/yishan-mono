@@ -61,7 +61,11 @@ vi.mock("@renderer/domains/files", () => ({ createNewWhiteboard: mocks.createNew
 vi.mock("@renderer/domains/terminal", () => ({
   terminalSessionStore: { getState: () => ({ open: mocks.openTerminal }) },
 }));
-vi.mock("@renderer/domains/workspace", () => ({ useWorkspace: () => ({ localPath: "/repo" }) }));
+vi.mock("@renderer/domains/workspace", () => ({
+  AddCommandDialog: () => null,
+  useProjectCommands: () => null,
+  useWorkspace: () => ({ localPath: "/repo" }),
+}));
 
 type MockDataTransfer = {
   effectAllowed: string;

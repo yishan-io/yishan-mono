@@ -6,9 +6,14 @@ import type { PaneBranch, SplitPaneNode } from "../state/split-pane";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { Pane } from "./Pane";
 
-type Props = { workspaceId: string; node: SplitPaneNode };
+/** Which window edges a pane touches: the top row drags the window, the top-left pane leads it. */
+export type PaneEdges = { top: boolean; left: boolean };
 
-function Branch({ workspaceId, branch }: { workspaceId: string; branch: PaneBranch }) {
+const WINDOW_EDGES: PaneEdges = { top: true, left: true };
+
+type Props = { workspaceId: string; node: SplitPaneNode; edges?: PaneEdges };
+
+function Branch({ workspaceId, branch, edges }: { workspaceId: string; branch: PaneBranch; edges: PaneEdges }) {
   const { t } = useTranslation();
   const isVertical = branch.direction === "vertical";
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -59,7 +64,7 @@ function Branch({ workspaceId, branch }: { workspaceId: string; branch: PaneBran
       }}
     >
       <Box sx={{ [isVertical ? "height" : "width"]: firstSize, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
-        <PaneTree workspaceId={workspaceId} node={branch.first} />
+        <PaneTree workspaceId={workspaceId} node={branch.first} edges={edges} />
       </Box>
       <ColumnSeparator
         orientation={isVertical ? "vertical" : "horizontal"}
@@ -69,17 +74,21 @@ function Branch({ workspaceId, branch }: { workspaceId: string; branch: PaneBran
         onResizeEnd={handleResizeEnd}
       />
       <Box sx={{ [isVertical ? "height" : "width"]: secondSize, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
-        <PaneTree workspaceId={workspaceId} node={branch.second} />
+        <PaneTree
+          workspaceId={workspaceId}
+          node={branch.second}
+          edges={isVertical ? { ...edges, top: false } : { ...edges, left: false }}
+        />
       </Box>
     </Box>
   );
 }
 
 /** The panes of one workspace layout, with separators between split branches. */
-export function PaneTree({ workspaceId, node }: Props) {
+export function PaneTree({ workspaceId, node, edges = WINDOW_EDGES }: Props) {
   return node.kind === "leaf" ? (
-    <Pane key={node.id} workspaceId={workspaceId} pane={node} />
+    <Pane key={node.id} workspaceId={workspaceId} pane={node} edges={edges} />
   ) : (
-    <Branch workspaceId={workspaceId} branch={node} />
+    <Branch workspaceId={workspaceId} branch={node} edges={edges} />
   );
 }

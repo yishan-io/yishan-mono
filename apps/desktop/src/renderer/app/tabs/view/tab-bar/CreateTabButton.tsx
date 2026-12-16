@@ -1,22 +1,24 @@
-import { Box, IconButton, Menu, MenuItem } from "@mui/material";
+import { Box, Divider, IconButton, ListSubheader, Menu, MenuItem } from "@mui/material";
 import { agentSessionStore, openClaudeCode } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { createNewWhiteboard } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { useWorkspace } from "@renderer/domains/workspace";
+import { AddCommandDialog, useProjectCommands, useWorkspace } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { Kbd } from "@renderer/ui/common/Kbd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuGlobe, LuMessageCircle, LuPencil, LuPlus, LuSquareTerminal } from "react-icons/lu";
+import { LuGlobe, LuMessageCircle, LuPencil, LuPlay, LuPlus, LuSquareTerminal } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 
-/** Opens a new chat, whiteboard, terminal or browser page in the workspace. */
+/** Opens a new chat, whiteboard, terminal or browser page in the workspace, or runs a project command in a terminal. */
 export function CreateTabButton({ workspaceId }: { workspaceId: string }) {
   const { t } = useTranslation();
   const cwd = useWorkspace(workspaceId)?.localPath ?? "";
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [isAddingCommand, setIsAddingCommand] = useState(false);
+  const projectCommands = useProjectCommands(workspaceId);
   const platform = getRendererPlatform();
 
   const options = [
@@ -88,7 +90,48 @@ export function CreateTabButton({ workspaceId }: { workspaceId: string }) {
             </MenuItem>
           );
         })}
+        {projectCommands
+          ? [
+              <Divider key="run-divider" />,
+              <ListSubheader
+                key="run-header"
+                sx={{ typography: "caption", lineHeight: "28px", color: "text.secondary", bgcolor: "transparent" }}
+              >
+                {t("tabs.createMenu.run")}
+              </ListSubheader>,
+              ...projectCommands.commands.map(({ name, command }) => (
+                <MenuItem
+                  key={`run:${name}:${command}`}
+                  onClick={() => {
+                    terminalSessionStore
+                      .getState()
+                      .open({ workspaceId, title: t("terminal.title"), launchCommand: command });
+                    setAnchorEl(null);
+                  }}
+                  sx={{ gap: 1 }}
+                >
+                  <LuPlay size={14} />
+                  <Box component="span" sx={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {name}
+                  </Box>
+                </MenuItem>
+              )),
+              <MenuItem
+                key="run-add"
+                onClick={() => {
+                  setAnchorEl(null);
+                  setIsAddingCommand(true);
+                }}
+                sx={{ color: "text.secondary" }}
+              >
+                {t("project.commands.add")}
+              </MenuItem>,
+            ]
+          : null}
       </Menu>
+      {isAddingCommand && projectCommands ? (
+        <AddCommandDialog project={projectCommands.project} onClose={() => setIsAddingCommand(false)} />
+      ) : null}
     </>
   );
 }

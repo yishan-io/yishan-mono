@@ -1,15 +1,26 @@
 import { Box, darken } from "@mui/material";
+import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/common/PaneHeader";
 import { focusPane } from "../paneActions";
 import type { PaneLeaf } from "../state/split-pane";
 import { splitPaneStore } from "../state/splitPaneStore";
+import type { PaneEdges } from "./PaneTree";
 import { usePaneContentRef } from "./paneContent";
 import { SplitDropZone } from "./SplitDropZone";
 import { TabBar } from "./tab-bar/TabBar";
+import { WindowLead } from "./WindowLead";
 
-type Props = { workspaceId: string; pane: PaneLeaf };
+type Props = { workspaceId: string; pane: PaneLeaf; edges: PaneEdges };
 
-/** One pane: its tab bar, and the box its selected tab shows in. */
-export function Pane({ workspaceId, pane }: Props) {
+/** Its tabs, buttons and other controls take clicks; the rest of a top tab row drags the window. */
+const TOP_ROW_CONTROLS_SX = {
+  "& button, & a, & [draggable='true'], & [role='button']": { WebkitAppRegion: "no-drag" },
+} as const;
+
+/**
+ * One pane: its tab bar, and the box its selected tab shows in. With no title bar, a pane at the top
+ * of the window drags it by its tab row, and the top-left one leads the row while the sidebar is hidden.
+ */
+export function Pane({ workspaceId, pane, edges }: Props) {
   const isActive = splitPaneStore((state) => state.layoutByWorkspaceId[workspaceId]?.activePaneId === pane.id);
   const contentRef = usePaneContentRef(pane.id);
 
@@ -22,8 +33,10 @@ export function Pane({ workspaceId, pane }: Props) {
       sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}
     >
       <Box
+        className={edges.top ? "electron-webkit-app-region-drag" : undefined}
         sx={{
-          minHeight: 38,
+          ...(edges.top ? TOP_ROW_CONTROLS_SX : {}),
+          minHeight: PANE_HEADER_MIN_HEIGHT,
           minWidth: 0,
           px: 1.5,
           position: "relative",
@@ -42,6 +55,7 @@ export function Pane({ workspaceId, pane }: Props) {
           },
         }}
       >
+        {edges.top && edges.left ? <WindowLead /> : null}
         <TabBar workspaceId={workspaceId} pane={pane} focused={isActive} />
       </Box>
       <SplitDropZone workspaceId={workspaceId} paneId={pane.id}>

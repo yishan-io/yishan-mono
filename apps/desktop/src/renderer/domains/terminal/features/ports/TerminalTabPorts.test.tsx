@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
@@ -9,15 +8,15 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
-import { PortsControl } from "./PortsControl";
+import { TerminalTabPorts } from "./TerminalTabPorts";
 
 const mocked = vi.hoisted(() => ({
   activateWorkspace: vi.fn(),
   killTerminalProcess: vi.fn(),
   listDetectedPorts: vi.fn(),
-  setSelectedWorkspaceId: vi.fn(),
-  selectTab: vi.fn(),
 }));
+
+vi.mock("@renderer/domains/preferences", () => ({ usePreference: () => ({ isEnabled: true }) }));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -48,9 +47,7 @@ function WorkspaceShell() {
 
   return (
     <>
-      <TabsProvider value={{ ...inertTabsApi, select: mocked.selectTab }}>
-        <PortsControl />
-      </TabsProvider>
+      <TerminalTabPorts tabId="terminal-tab-1" />
       <Outlet />
     </>
   );
@@ -73,12 +70,10 @@ function renderWorkspaceShell() {
 
 const initialSessionState = terminalSessionStore.getState();
 
-describe("PortsControl", () => {
+describe("TerminalTabPorts", () => {
   beforeEach(() => {
     mocked.listDetectedPorts.mockReset();
     mocked.killTerminalProcess.mockReset();
-    mocked.setSelectedWorkspaceId.mockReset();
-    mocked.selectTab.mockReset();
 
     mocked.listDetectedPorts.mockResolvedValue([
       {
@@ -87,6 +82,22 @@ describe("PortsControl", () => {
         port: 3000,
         pid: 6510,
         processName: "node",
+        address: "0.0.0.0",
+      },
+      {
+        sessionId: "terminal-session-1",
+        workspaceId: "workspace-1",
+        port: 3001,
+        pid: 6511,
+        processName: "node",
+        address: "0.0.0.0",
+      },
+      {
+        sessionId: "terminal-session-2",
+        workspaceId: "workspace-1",
+        port: 8080,
+        pid: 7000,
+        processName: "go",
         address: "0.0.0.0",
       },
     ]);
@@ -146,7 +157,7 @@ describe("PortsControl", () => {
     renderWorkspaceShell();
 
     fireEvent.click(await screen.findByRole("button", { name: "terminal.ports.toggleLabel" }));
-    fireEvent.click(await screen.findByRole("button", { name: "terminal.ports.close" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "terminal.ports.close" }))[0] as HTMLElement);
 
     await waitFor(() => {
       expect(mocked.killTerminalProcess).toHaveBeenCalledWith({ pid: 6510 });
@@ -154,12 +165,13 @@ describe("PortsControl", () => {
     });
   });
 
-  it("selects the terminal a port belongs to", async () => {
+  it("shows the first port of its own terminal and how many more", async () => {
     renderWorkspaceShell();
 
-    fireEvent.click(await screen.findByRole("button", { name: "terminal.ports.toggleLabel" }));
-    fireEvent.click(await screen.findByText("3000"));
-
-    expect(mocked.selectTab).toHaveBeenCalledWith("terminal-tab-1");
+    const toggle = await screen.findByRole("button", { name: "terminal.ports.toggleLabel" });
+    expect(toggle.textContent).toBe(":3000 +1");
+    fireEvent.click(toggle);
+    expect(await screen.findByText("3001")).toBeTruthy();
+    expect(screen.queryByText("8080")).toBeNull();
   });
 });
