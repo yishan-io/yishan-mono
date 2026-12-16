@@ -35,10 +35,10 @@ export const SHAPE_TOKENS = {
  */
 export const ELEVATION_TOKENS = {
   light: {
-    button: "0 1px 1px rgba(35, 33, 28, 0.08)",
-    buttonHover: "0 1px 2px rgba(35, 33, 28, 0.12)",
-    floating: "0 4px 16px rgba(35, 33, 28, 0.08)",
-    dialog: "0 12px 32px rgba(35, 33, 28, 0.12)",
+    button: "0 1px 1px rgba(30, 35, 39, 0.08)",
+    buttonHover: "0 1px 2px rgba(30, 35, 39, 0.12)",
+    floating: "0 4px 16px rgba(30, 35, 39, 0.08)",
+    dialog: "0 12px 32px rgba(30, 35, 39, 0.12)",
   },
   dark: {
     button: "0 1px 1px rgba(0, 0, 0, 0.2)",
@@ -49,7 +49,7 @@ export const ELEVATION_TOKENS = {
 } as const;
 
 /**
- * Framework-agnostic primitive color values: rice paper and ink, mineral green (石绿) as the one accent,
+ * Framework-agnostic primitive color values: cool rice paper and bluish ink, mineral green (石绿) as the one accent,
  * cinnabar (朱砂) for errors and the rare important notice.
  */
 export const COLOR_PRIMITIVES = {
@@ -64,18 +64,18 @@ export const COLOR_PRIMITIVES = {
     seal400: "#ee8c76",
   },
   paper: {
-    raised: "#fbf9f4",
-    canvas: "#f5f1e8",
-    panel: "#f0ebe0",
-    hover: "#ebe5d8",
-    selected: "#e4dccc",
-    line: "#ddd5c4",
+    raised: "#fafaf8",
+    canvas: "#f3f3ef",
+    panel: "#ebebe6",
+    hover: "#e5e6e1",
+    selected: "#dadbd4",
+    line: "#d5d6cf",
   },
   ink: {
-    900: "#23211c",
-    700: "#3d3a33",
-    600: "#5b564c",
-    500: "#7a7466",
+    900: "#1e2327",
+    700: "#353b40",
+    600: "#525a60",
+    500: "#6f777d",
   },
   slate: {
     canvas: "#2b3038",
@@ -101,23 +101,23 @@ const LIGHT_SEMANTIC_COLORS = {
     app: COLOR_PRIMITIVES.paper.canvas,
     surface: COLOR_PRIMITIVES.paper.raised,
     editor: COLOR_PRIMITIVES.paper.raised,
-    gutter: "#f6f3ec",
-    activeLine: "#f2eee4",
+    gutter: "#f5f5f2",
+    activeLine: "#f0f1ec",
   },
   border: {
     default: COLOR_PRIMITIVES.paper.line,
-    editor: "#e5dfd2",
+    editor: "#dfe0da",
   },
   editor: {
     foreground: COLOR_PRIMITIVES.ink[900],
-    lineHighlight: "#f2eee4",
+    lineHighlight: "#f0f1ec",
     selection: "#d3e3da",
-    lineNumber: "#6e695c",
-    gutter: "#f6f3ec",
+    lineNumber: "#646c72",
+    gutter: "#f5f5f2",
     cursor: COLOR_PRIMITIVES.ink[900],
   },
   syntax: {
-    comment: "#6b665a",
+    comment: "#626a70",
     keyword: "#7b3f8c",
     string: "#3c6b24",
     number: "#a1481c",
@@ -126,8 +126,8 @@ const LIGHT_SEMANTIC_COLORS = {
     type: "#1d6870",
     tag: "#a83b26",
     attribute: "#5d5d1a",
-    operator: "#4a463e",
-    delimiter: "#4a463e",
+    operator: "#42484d",
+    delimiter: "#42484d",
     variable: COLOR_PRIMITIVES.ink[900],
   },
   action: {
