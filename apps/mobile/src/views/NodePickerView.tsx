@@ -1,4 +1,3 @@
-import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Settings } from "lucide-react-native";
@@ -14,14 +13,15 @@ import {
   Text,
   View,
 } from "react-native";
+import { errorText } from "@/i18n/errorText";
 
 import type { UserNode } from "@/nodes/nodes";
 import { lastNodeQueryOptions, nodesQueryOptions } from "@/nodes/queries";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ActionButton from "@/views/ActionButton";
+import Icon from "@/views/icon/Icon";
 import NodeRow from "@/views/NodeRow";
 import ScreenContainer from "@/views/ScreenContainer";
-import Icon from "@/views/icon/Icon";
 
 const keyOfNode = (node: UserNode) => node.nodeId;
 

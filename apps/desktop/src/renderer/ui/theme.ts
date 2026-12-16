@@ -1,7 +1,6 @@
 import { createTheme } from "@mui/material/styles";
-import { DARK_SURFACE_COLORS as _DARK_SURFACE_COLORS } from "@yishan-io/design-tokens/v1";
 import type { DesignTokenThemeMode } from "@yishan-io/design-tokens/v1";
-import { TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens/v1";
+import { DARK_SURFACE_COLORS as _DARK_SURFACE_COLORS, TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens/v1";
 import { createMuiThemeOptions } from "@yishan-io/design-tokens/v1/mui";
 import { type CSSProperties, createElement } from "react";
 import { SelectChevron } from "./common/SelectChevron";

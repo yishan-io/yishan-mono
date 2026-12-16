@@ -4,7 +4,7 @@ import { describeTabKindLifecycle } from "@renderer/app/contracts/tabKind.testUt
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type OpenDiffSessionInput, diffSessionKey, diffSessionStore } from "../../state/diffSessionStore";
+import { diffSessionKey, diffSessionStore, type OpenDiffSessionInput } from "../../state/diffSessionStore";
 import { diffTabKind } from "./diffTabKind";
 
 const mocks = vi.hoisted(() => ({ openWorkspaceFile: vi.fn() }));

@@ -1,5 +1,5 @@
 import type { SubagentRun as WireSubagentRun } from "@yishan-io/core/daemon/generated";
-import { type Draft, castDraft } from "immer";
+import { castDraft, type Draft } from "immer";
 import type { AgentChatStoreState } from "./agentChatStore";
 import { refreshSessionTranscript } from "./agentChatStoreTranscript";
 

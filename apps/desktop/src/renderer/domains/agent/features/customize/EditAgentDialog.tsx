@@ -11,7 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { customizeQueries } from "../../queries/customizeQueries";
-import { type AgentFieldValues, AgentFields, FRONTMATTER_FIELDS, FRONTMATTER_KEYS } from "./AgentFields";
+import { AgentFields, type AgentFieldValues, FRONTMATTER_FIELDS, FRONTMATTER_KEYS } from "./AgentFields";
 import {
   type AgentFrontmatterChanges,
   applyFrontmatterMetadata,

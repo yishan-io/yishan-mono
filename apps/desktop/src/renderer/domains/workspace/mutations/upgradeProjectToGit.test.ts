@@ -2,6 +2,8 @@
 
 import { apiMocks, rpcMocks, setupProjectDaemonTests } from "../queries/projectDaemon.testSetup";
 
+// The setup above registers the module mocks, so it must load before these imports.
+
 import { describe, expect, it } from "vitest";
 import { getProjects } from "../queries/projectLookups";
 import { seedProjects } from "../queries/workspaceData.testUtils";

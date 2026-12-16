@@ -29,7 +29,7 @@ import {
   showSheet,
   startWorkspace,
 } from "@/workspaces/workspaceActions";
-import { type WorkspaceSession, orderSessions } from "@/workspaces/workspaceSessions";
+import { orderSessions, type WorkspaceSession } from "@/workspaces/workspaceSessions";
 
 type Props = {
   nodeId: string;

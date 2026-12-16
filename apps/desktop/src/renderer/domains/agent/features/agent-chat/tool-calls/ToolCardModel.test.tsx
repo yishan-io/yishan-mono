@@ -2,8 +2,8 @@
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { AgentToolCallCard } from "./AgentToolCallCard";
 import { buildCallCard } from "./__tests__/toolCardFixtures";
+import { AgentToolCallCard } from "./AgentToolCallCard";
 
 afterEach(cleanup);
 

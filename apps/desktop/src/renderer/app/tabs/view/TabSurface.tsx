@@ -4,7 +4,7 @@ import { focusPane } from "../paneActions";
 import { useIsDraggingTab } from "../state/dragStore";
 import type { Tab } from "../state/tab-list";
 import { findTabKind } from "../tabKinds";
-import { type PaneRect, type TabPlacement, arePaneRectsEqual } from "./usePlacements";
+import { arePaneRectsEqual, type PaneRect, type TabPlacement } from "./usePlacements";
 
 type Props = {
   tab: Tab;

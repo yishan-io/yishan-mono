@@ -1,6 +1,6 @@
-import { type Locale, getDictionary, htmlLang } from "@/i18n";
 import { EB_Garamond } from "next/font/google";
 import Script from "next/script";
+import { getDictionary, htmlLang, type Locale } from "@/i18n";
 // Fangsong for Chinese headings and the manifesto. Split by character, so a page loads only the slices it uses.
 import "@chinese-fonts/zqfs/dist/ZhuqueFangsong-Regular/result.css";
 import "../app/globals.css";
@@ -23,6 +23,7 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
   return (
     // The head script sets data-theme before React loads, so the attribute differs from the server HTML.
     <html lang={htmlLang[locale]} data-theme="dark" className={garamond.variable} suppressHydrationWarning>
+      {/* biome-ignore lint/style/noHeadElement: an App Router root layout renders its own <head> */}
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script, no user input. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

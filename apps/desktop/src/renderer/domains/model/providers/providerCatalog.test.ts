@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROVIDER_CATALOG, getProvider, getProviderName } from "./providerCatalog";
+import { getProvider, getProviderName, PROVIDER_CATALOG } from "./providerCatalog";
 
 describe("PROVIDER_CATALOG", () => {
   it("has unique ids", () => {

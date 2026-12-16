@@ -11,10 +11,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateAutomation, useUpdateAutomation } from "../../hooks/useAutomations";
 import { ActionFields } from "./ActionFields";
-import { PromptFields } from "./PromptFields";
-import { TriggerFields } from "./TriggerFields";
 import { toCreateParams, toUpdateParams } from "./automationRequests";
 import { isDraftComplete } from "./automationValidation";
+import { PromptFields } from "./PromptFields";
+import { TriggerFields } from "./TriggerFields";
 import { useAutomationForm } from "./useAutomationForm";
 
 const formGridSx = { display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.6fr 1fr" }, columnGap: 3, rowGap: 2 };

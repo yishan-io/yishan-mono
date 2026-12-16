@@ -3,7 +3,7 @@
 import { createAppTheme } from "@renderer/ui/theme";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { TaskTagChip, getTaskTagChipSx } from "./TaskTagChip";
+import { getTaskTagChipSx, TaskTagChip } from "./TaskTagChip";
 
 describe("Local Task tag catalog aliases", () => {
   it("maps exact daemon-provided display aliases without client-side folding", () => {

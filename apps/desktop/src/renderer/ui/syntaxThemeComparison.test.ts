@@ -35,20 +35,19 @@ if (!("ResizeObserver" in globalThis)) {
 }
 
 import pierreLight from "@pierre/theme/pierre-light";
+import { buildOverriddenRules } from "@renderer/ui/file/diffTheme";
 import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
 import goGrammar from "@shikijs/langs/go";
 import javascriptGrammar from "@shikijs/langs/javascript";
 import yamlGrammar from "@shikijs/langs/yaml";
 
-// @ts-ignore monaco basic-language modules are untyped ESM
+// @ts-expect-error monaco basic-language modules are untyped ESM
 import { language as goDef } from "monaco-editor/esm/vs/basic-languages/go/go.js";
 
-// @ts-ignore monaco basic-language modules are untyped ESM
+// @ts-expect-error monaco basic-language modules are untyped ESM
 import { language as javascriptDef } from "monaco-editor/esm/vs/basic-languages/javascript/javascript.js";
 
-import { buildOverriddenRules } from "@renderer/ui/file/diffTheme";
-
-// @ts-ignore monaco basic-language modules are untyped ESM
+// @ts-expect-error monaco basic-language modules are untyped ESM
 import { language as yamlDef } from "monaco-editor/esm/vs/basic-languages/yaml/yaml.js";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import { createHighlighterCore } from "shiki/core";
@@ -84,6 +83,7 @@ const label = (color: string, palette: CodeThemePalette) => {
 
 const BATTERY: Record<string, string> = {
   javascript:
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: sample JavaScript source with a template literal
     'const x = 42;\nlet s = "hi";\nfunction f(a) { return a ?? true; }\nclass A extends B {}\n// comment\nconst t = `tpl ${x}`;\n',
   yaml: "name: John\ndev: true\nversion: 1.2\nenabled: null\n# comment\nnested:\n  key: 'value'\nlist:\n  - one\n",
   go: 'package main\nfunc main() {\n\tx := 42\n\tfmt.Println("hi")\n}\n',

@@ -118,7 +118,6 @@ export type DesktopBridge = {
   events: DesktopRpcEventBridge;
 };
 
-export type { DesktopUpdateEventPayload } from "./updates";
 export type {
   AppendBrowserHistoryInput,
   BrowserHistoryEntry,
@@ -147,5 +146,7 @@ export type {
   NotificationSoundPreviewResult,
   PlayNotificationSoundInput,
 } from "./notifications";
+
+export type { DesktopUpdateEventPayload } from "./updates";
 
 export type { OpenLocalFolderDialogInput } from "./window";

@@ -7,7 +7,7 @@ import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
-import { type SandboxSettings, overridingProjectIds } from "../../queries/sandboxPreference";
+import { overridingProjectIds, type SandboxSettings } from "../../queries/sandboxPreference";
 import { summarizeLimits } from "./limitsSummary";
 
 type Props = {

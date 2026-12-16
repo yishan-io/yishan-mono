@@ -4,8 +4,8 @@ import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { AgentLimitFields } from "./AgentLimitFields";
 import { AgentToolsEditor } from "./AgentToolsEditor";
-import { ModelThinkingSelector } from "./ModelThinkingSelector";
 import type { AgentFrontmatterChanges } from "./agentDefinitionFrontmatter";
+import { ModelThinkingSelector } from "./ModelThinkingSelector";
 
 /** What a role holds besides its name. */
 export type AgentFieldValues = {

@@ -4,7 +4,7 @@ import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { UnsupportedFileView } from "@renderer/ui/file/UnsupportedFileView";
-import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "@shared/external-apps/externalApps";
+import { findExternalAppPreset, SYSTEM_FILE_MANAGER_APP_ID } from "@shared/external-apps/externalApps";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { fileSessionStore } from "../../state/fileSessionStore";

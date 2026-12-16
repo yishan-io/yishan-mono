@@ -1,16 +1,16 @@
 import { Box } from "@mui/material";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { retainOpenTabFocus } from "@renderer/app/tabs/tabFocus";
-import { WorkspacePanes } from "@renderer/app/tabs/view/WorkspacePanes";
 import { useTabShortcuts } from "@renderer/app/tabs/view/useTabShortcuts";
+import { WorkspacePanes } from "@renderer/app/tabs/view/WorkspacePanes";
 import { QuickOpen } from "@renderer/domains/files";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
 import { RightArea } from "../right-pane/RightArea";
 import { ErrorPane } from "./ErrorPane";
-import { TitleBar } from "./TitleBar";
 import { LaunchView } from "./launch/LaunchView";
+import { TitleBar } from "./TitleBar";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPane() {

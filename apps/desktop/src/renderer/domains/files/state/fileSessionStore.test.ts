@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   type FileSession,
-  type OpenFileSessionInput,
   fileSessionKey,
   fileSessionStore,
   isFileSessionModified,
+  type OpenFileSessionInput,
 } from "./fileSessionStore";
 import { normalizePath } from "./pathSessions";
 

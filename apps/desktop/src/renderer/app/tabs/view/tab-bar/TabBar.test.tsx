@@ -39,7 +39,10 @@ vi.mock("@renderer/domains/agent", () => ({
   SessionHistoryMenu: ({
     anchorEl,
     onSelectSession,
-  }: { anchorEl: unknown; onSelectSession: (s: object, t: string) => void }) =>
+  }: {
+    anchorEl: unknown;
+    onSelectSession: (s: object, t: string) => void;
+  }) =>
     anchorEl ? (
       <button
         type="button"

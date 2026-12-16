@@ -6,7 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { chooseNode } from "@/connection/connectionActions";
 import { errorText } from "@/i18n/errorText";
 import { forgetOfflineNode } from "@/nodes/nodeActions";
-import { type UserNode, canForgetNode, formatLastSeen, shortNodeId } from "@/nodes/nodes";
+import { canForgetNode, formatLastSeen, shortNodeId, type UserNode } from "@/nodes/nodes";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ComputerIcon from "@/views/icon/ComputerIcon";
 

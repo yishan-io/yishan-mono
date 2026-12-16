@@ -5,7 +5,7 @@ import {
   type AgentSessionMessage,
 } from "@yishan-io/core/daemon";
 
-import { type Transcript, applySessionEvent, createTranscript, prependMessages } from "@/agentChat/transcript";
+import { applySessionEvent, createTranscript, prependMessages, type Transcript } from "@/agentChat/transcript";
 import { getDaemonClient, getDaemonEvents, subscribeResync } from "@/connection/connectionActions";
 
 const PAGE_SIZE = 40;

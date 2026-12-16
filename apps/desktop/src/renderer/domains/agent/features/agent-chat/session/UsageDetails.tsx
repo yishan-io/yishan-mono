@@ -2,8 +2,8 @@ import { Box, Typography } from "@mui/material";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentChatUsageSummary } from "../../../chat/usageSummary";
-import { TokenBar } from "./TokenBar";
 import { formatTokenCount } from "./formatTokenCount";
+import { TokenBar } from "./TokenBar";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",

@@ -1,8 +1,7 @@
 import { Alert, Box, Button, Paper } from "@mui/material";
-import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
-
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useQueryScope } from "@renderer/domains/session";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
@@ -28,7 +27,7 @@ type OverviewViewProps = {
 /** Every overview card: flat and outlined, like the settings cards, never a raised paper. */
 const panelSx = { borderRadius: 2, p: 2, minWidth: 0 } as const;
 
-export function OverviewView({ onClose }: OverviewViewProps = {}) {
+export function OverviewView(_props: OverviewViewProps = {}) {
   const { t } = useTranslation();
 
   const queryClient = useQueryClient();

@@ -1,5 +1,4 @@
 import {
-  DARK_SURFACE_COLORS,
   type DesignTokenThemeMode,
   ELEVATION_TOKENS,
   SEMANTIC_COLOR_TOKENS,

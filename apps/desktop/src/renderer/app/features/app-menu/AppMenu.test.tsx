@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
@@ -17,10 +16,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-const { updatePreference, openExternalUrl, logout } = vi.hoisted(() => ({
+const { updatePreference } = vi.hoisted(() => ({
   updatePreference: vi.fn(),
-  openExternalUrl: vi.fn(async () => undefined),
-  logout: vi.fn(async () => undefined),
 }));
 
 vi.mock("@renderer/domains/preferences/updatePreference", () => ({ updatePreference }));

@@ -1,9 +1,8 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useProject } from "@renderer/domains/workspace";
+import { AutomationStatusIndicator } from "@renderer/ui/automation/AutomationStatusIndicator";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
-
-import { AutomationStatusIndicator } from "@renderer/ui/automation/AutomationStatusIndicator";
 import type { Automation } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
 import { describeCronExpression } from "../../schedule/scheduleDisplay";

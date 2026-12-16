@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { type SettingsSearchResult, normalizeSettingsSearchQuery, rankSettingsSearchResult } from "./settingsSearch";
+import { normalizeSettingsSearchQuery, rankSettingsSearchResult, type SettingsSearchResult } from "./settingsSearch";
 import { SETTINGS_SEARCH_CATALOG } from "./settingsSearchCatalog";
 
 /** Settings entries that match the query, best match first; null when the query is empty. */

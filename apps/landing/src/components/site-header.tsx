@@ -1,4 +1,4 @@
-import { type Dictionary, type Locale, type SitePath, localePath } from "@/i18n";
+import { type Dictionary, type Locale, localePath, type SitePath } from "@/i18n";
 import { ThemeToggle } from "./theme-toggle";
 
 export const GITHUB_URL = "https://github.com/yishan-io/yishan-mono";

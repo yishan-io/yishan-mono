@@ -4,7 +4,7 @@ import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../state/layoutStore";

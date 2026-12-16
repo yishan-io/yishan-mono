@@ -5,7 +5,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type OpenDiffSessionInput, diffSessionKey, diffSessionStore } from "../state/diffSessionStore";
+import { diffSessionKey, diffSessionStore, type OpenDiffSessionInput } from "../state/diffSessionStore";
 import { startDiffSessionSync } from "./diffSessionSync";
 
 type Topic = "workspace.files.changed" | "git.changed";

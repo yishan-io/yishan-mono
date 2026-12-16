@@ -6,7 +6,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type AgentFieldValues, AgentFields, FRONTMATTER_FIELDS, FRONTMATTER_KEYS } from "./AgentFields";
+import { AgentFields, type AgentFieldValues, FRONTMATTER_FIELDS, FRONTMATTER_KEYS } from "./AgentFields";
 import { type AgentFrontmatterChanges, applyFrontmatterMetadata, replaceAgentBody } from "./agentDefinitionFrontmatter";
 
 type CreateAgentDialogProps = {

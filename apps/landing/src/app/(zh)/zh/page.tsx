@@ -1,6 +1,6 @@
+import type { Metadata } from "next";
 import { LandingPage } from "@/components/landing/landing-page";
 import { getDictionary } from "@/i18n";
-import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: getDictionary("zh").meta.title,

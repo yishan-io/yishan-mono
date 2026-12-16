@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
 
@@ -308,10 +308,7 @@ function getFileTreeProps() {
     onEnsurePathLoaded?: (path: string) => Promise<void>;
     onSelectEntry?: (input: { path: string; isDirectory: boolean }) => void;
     onOpenEntry?: (input: { path: string; isDirectory: boolean }) => void;
-    onCreateEntry?: (input: {
-      path: string;
-      isDirectory: boolean;
-    }) => Promise<void>;
+    onCreateEntry?: (input: { path: string; isDirectory: boolean }) => Promise<void>;
     onRenameEntry?: (path: string, nextName: string) => Promise<void>;
     onCopyEntry?: (path: string) => Promise<void>;
     onCutEntry?: (path: string) => Promise<void>;
@@ -328,17 +325,6 @@ function asEntries(paths: string[], ignoredPaths: string[] = []) {
     path,
     isIgnored: ignoredPathSet.has(path.replace(/\/+$/, "")),
   }));
-}
-
-function createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-
-  return { promise, resolve, reject };
 }
 
 describe("FileManagerView external clipboard paste", () => {
@@ -533,12 +519,7 @@ describe("FileManagerView external clipboard paste", () => {
     await getFileTreeProps().onCopyEntry?.("index.js");
 
     let resolvePendingSnapshot:
-      | ((value: {
-          kind: "success";
-          sourcePaths: string[];
-          clipboardFormats: string[];
-          strategy: string;
-        }) => void)
+      | ((value: { kind: "success"; sourcePaths: string[]; clipboardFormats: string[]; strategy: string }) => void)
       | undefined;
     mocks.readExternalClipboardSourcePaths.mockImplementationOnce(
       () =>

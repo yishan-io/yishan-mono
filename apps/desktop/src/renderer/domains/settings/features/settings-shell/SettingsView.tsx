@@ -8,7 +8,6 @@ import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { SettingsErrorBoundary } from "./SettingsErrorBoundary";
 import { SettingsPageLayout } from "./SettingsPageLayout";
 import { SettingsSidebar } from "./SettingsSidebar";
-import { ThemePreferencePicker } from "./ThemePreferencePicker";
 import {
   AccountSettingsView,
   AgentChatSettingsView,
@@ -32,7 +31,8 @@ import {
   ToolsSettingsView,
   WorkspaceSettingsView,
 } from "./settingsPages";
-import { type SettingsTab, resolveSettingsTab } from "./settingsSearchCatalog";
+import { resolveSettingsTab, type SettingsTab } from "./settingsSearchCatalog";
+import { ThemePreferencePicker } from "./ThemePreferencePicker";
 
 /** The settings shell: the sidebar and the page its `tab` param selects. */
 export function SettingsView() {

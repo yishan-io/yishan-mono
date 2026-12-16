@@ -23,7 +23,7 @@ import { normalizeMarkdown, shouldApplyExternalContent } from "./editorContentSy
 import { useVditorContentSync } from "./useVditorContentSync";
 import { useVditorTheme } from "./useVditorTheme";
 import { useVditorWindowInteractions } from "./useVditorWindowInteractions";
-import { type VditorEditorHandle, loadVditorEditor, resolveVditorLang } from "./vditorEditorFacade";
+import { loadVditorEditor, resolveVditorLang, type VditorEditorHandle } from "./vditorEditorFacade";
 import type { VditorFileEditorHandle, VditorFileEditorProps } from "./vditorFileEditorTypes";
 
 export type { VditorFileEditorHandle, VditorFileEditorProps };

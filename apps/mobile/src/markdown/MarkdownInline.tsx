@@ -5,6 +5,7 @@ import type { MarkdownStyles } from "@/markdown/markdownStyles";
 
 /** The words of inline Markdown, as nested Text. */
 export function MarkdownInline({ nodes, styles }: { nodes: PhrasingContent[]; styles: MarkdownStyles }) {
+  // biome-ignore lint/suspicious/noArrayIndexKey: Markdown nodes have no id; the text is parsed again on each change
   return nodes.map((node, index) => <InlineNode key={`${node.type}-${index}`} node={node} styles={styles} />);
 }
 

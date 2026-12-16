@@ -1,7 +1,7 @@
 import { useQueryScope } from "@renderer/domains/session";
 import { useMutation } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { type TaskHubFilterIntent, setLocalTaskHubFilters } from "../mutations/hubFilterMutations";
+import { setLocalTaskHubFilters, type TaskHubFilterIntent } from "../mutations/hubFilterMutations";
 import { localTaskKeys } from "../queries/localTaskQueries";
 
 /** Runs one Local Task write, so every view sees one busy and error state (useLocalTaskMutationState). */

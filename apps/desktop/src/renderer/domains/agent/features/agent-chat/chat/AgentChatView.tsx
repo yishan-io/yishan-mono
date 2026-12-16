@@ -65,7 +65,6 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
   const hasSession = Boolean(session);
   const sessionState = session?.state ?? (hasSession ? "idle" : "starting");
-  const messageCount = session?.messages.length ?? 0;
   const hasLoadedMessages = session?.hasLoadedMessages ?? false;
   const hasLoadedModels = session?.hasLoadedModels ?? false;
   const hasLoadedState = session?.hasLoadedState ?? false;

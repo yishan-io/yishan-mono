@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { type OpenDiffSessionInput, diffSessionKey, diffSessionStore } from "./diffSessionStore";
+import { diffSessionKey, diffSessionStore, type OpenDiffSessionInput } from "./diffSessionStore";
 
 const initial = diffSessionStore.getState();
 const sessions = () => diffSessionStore.getState().sessions;

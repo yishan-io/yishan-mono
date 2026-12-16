@@ -1,9 +1,9 @@
 import {
   type AgentContentBlock,
   type AgentMessage,
-  type TranscriptRow,
   buildTranscriptRows,
   isRecord,
+  type TranscriptRow,
 } from "@yishan-io/core/agentChat";
 import type { AgentSessionMessage } from "@yishan-io/core/daemon";
 

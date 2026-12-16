@@ -2,8 +2,8 @@ import { Stack, TextField } from "@mui/material";
 import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { MAX_PROMPT_LENGTH } from "../../triggers/triggerRules";
-import { VariableTextField } from "./VariableTextField";
 import type { AutomationForm } from "./useAutomationForm";
+import { VariableTextField } from "./VariableTextField";
 
 type Props = { form: AutomationForm; disabled: boolean };
 

@@ -8,9 +8,6 @@ import { DeleteWorkspaceDialog } from "../../delete-workspace/DeleteWorkspaceDia
 import { ProjectConfigDialog } from "../../project-config/ProjectConfigDialog";
 import { RenameWorkspaceDialog } from "../../rename-workspace/RenameWorkspaceDialog";
 import { UpgradeProjectDialog } from "../../upgrade-project/UpgradeProjectDialog";
-import { ProjectMenu } from "./ProjectMenu";
-import { WorkspaceInfoPopper } from "./WorkspaceInfoPopper";
-import { WorkspaceMenu } from "./WorkspaceMenu";
 import {
   hoveredWorkspaceStore,
   keepWorkspaceHovered,
@@ -18,6 +15,9 @@ import {
   unhoverWorkspace,
 } from "./hoveredWorkspaceStore";
 import { closeAllPopups, closePopup, usePopup } from "./navigatorPopupStore";
+import { ProjectMenu } from "./ProjectMenu";
+import { WorkspaceInfoPopper } from "./WorkspaceInfoPopper";
+import { WorkspaceMenu } from "./WorkspaceMenu";
 
 /** Renders what Git knows about a workspace in the info popper; Git provides it, App passes it in. */
 export type RenderGitInfo = (workspace: WorkspaceRecord) => ReactNode;

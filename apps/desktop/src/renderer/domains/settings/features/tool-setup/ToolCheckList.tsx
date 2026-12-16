@@ -1,8 +1,8 @@
 import { Box, Divider } from "@mui/material";
 import { Fragment } from "react";
 import { ToolCheckRow } from "./ToolCheckRow";
-import { YishanCliAction } from "./YishanCliAction";
 import type { ToolCheck } from "./toolChecks";
+import { YishanCliAction } from "./YishanCliAction";
 
 type Props = {
   checks: ToolCheck[];

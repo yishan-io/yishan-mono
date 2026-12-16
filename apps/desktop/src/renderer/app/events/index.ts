@@ -5,8 +5,8 @@
  * (`subscribeDaemonEvent`) and reacts to the data it depends on; App only
  * starts and stops them.
  */
-import { resetAgentStatuses } from "@renderer/domains/agent";
 import {
+  resetAgentStatuses,
   startAgentChatAdoption,
   startAgentTaskRunSessions,
   startAgentTerminalSessionSync,

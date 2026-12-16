@@ -2,6 +2,8 @@
 
 import { mocked, renderNavigatorView, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
+// The setup above registers the module mocks, so it must load before these imports.
+
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { act, fireEvent, screen } from "@testing-library/react";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";

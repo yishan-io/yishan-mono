@@ -1,7 +1,7 @@
 import { Stack } from "@mui/material";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
-import { type SandboxSettings, networkModeOf, writeModeOf } from "../../queries/sandboxPreference";
+import { networkModeOf, type SandboxSettings, writeModeOf } from "../../queries/sandboxPreference";
 import { AllowedDomains } from "./AllowedDomains";
 import { AllowedFolders } from "./AllowedFolders";
 import { LimitsModeRow, LimitsNote } from "./LimitsModeRow";

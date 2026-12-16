@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { externalAppPreference } from "@renderer/domains/preferences";
-import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { mocked, renderFolderProject, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
+// The setup above registers the module mocks, so it must load before these imports.
+
+import { externalAppPreference } from "@renderer/domains/preferences";
+import { cachedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 

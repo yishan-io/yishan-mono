@@ -1,4 +1,4 @@
-import { type QueryScope, getQueryScope } from "@renderer/domains/session";
+import { getQueryScope, type QueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { queryOptions } from "@tanstack/react-query";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

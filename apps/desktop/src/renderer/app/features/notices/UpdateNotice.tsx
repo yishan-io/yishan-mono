@@ -1,14 +1,10 @@
-import { Box, Button, IconButton, LinearProgress, Paper, Slide, Snackbar, Stack, Typography } from "@mui/material";
 import type { SlideProps } from "@mui/material";
+import { Box, Button, IconButton, LinearProgress, Paper, Slide, Snackbar, Stack, Typography } from "@mui/material";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { subscribeHostEvent } from "@renderer/transport/host/events";
 import type { DesktopUpdateEventPayload } from "@shared/contracts/hostEvents";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-
-function isUpdatePayload(value: unknown): value is DesktopUpdateEventPayload {
-  return Boolean(value && typeof value === "object" && "status" in value);
-}
 
 function SlideTransition(props: SlideProps) {
   return <Slide {...props} direction="up" />;
@@ -43,10 +39,7 @@ function updateTitle(input: {
   }
 }
 
-function updateDescription(input: {
-  update: DesktopUpdateEventPayload | null;
-  t: (key: string) => string;
-}): string {
+function updateDescription(input: { update: DesktopUpdateEventPayload | null; t: (key: string) => string }): string {
   const { update, t } = input;
 
   switch (update?.status) {

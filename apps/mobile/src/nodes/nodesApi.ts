@@ -1,6 +1,6 @@
 import { AuthApiError } from "@/auth/errors";
 import { NodeOnlineError } from "@/nodes/errors";
-import { type UserNode, parseUserNodes } from "@/nodes/nodes";
+import { parseUserNodes, type UserNode } from "@/nodes/nodes";
 
 const HTTP_CONFLICT = 409;
 

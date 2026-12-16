@@ -1,9 +1,9 @@
 import { Box, Dialog, IconButton, Tooltip, Typography } from "@mui/material";
-import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { useTranslation } from "react-i18next";
 import { LuMinus, LuPlus, LuShrink, LuX } from "react-icons/lu";
-import { ZOOM_MAX, ZOOM_MIN, useDiagramPanZoom } from "./useDiagramPanZoom";
+import { useDiagramPanZoom, ZOOM_MAX, ZOOM_MIN } from "./useDiagramPanZoom";
 
 type DiagramZoomOverlayProps = {
   /** Rendered SVG markup string to display. */

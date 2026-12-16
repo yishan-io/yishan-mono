@@ -7,8 +7,8 @@ import { registerForPush } from "@/push/pushActions";
 import {
   type DeviceSettings,
   type LanguagePreference,
-  type ThemeMode,
   resolveLanguage,
+  type ThemeMode,
 } from "@/settings/deviceSettings";
 import { settingsStorage } from "@/settings/settingsStorage";
 import { useAuthStore } from "@/state/authStore";

@@ -16,9 +16,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
+import { applyFrontmatterMetadata } from "./agentDefinitionFrontmatter";
 import { CreateAgentDialog } from "./CreateAgentDialog";
 import { EditAgentDialog } from "./EditAgentDialog";
-import { applyFrontmatterMetadata } from "./agentDefinitionFrontmatter";
 
 type PendingAction = { kind: "remove" | "restore"; agent: AgentRoleInfo };
 

@@ -2,10 +2,11 @@
 
 import { apiMocks, setupProjectDaemonTests } from "../queries/projectDaemon.testSetup";
 
+// The setup above registers the module mocks, so it must load before these imports.
+
 import { sessionStore } from "@renderer/domains/session";
 import { beforeEach, describe, expect, it } from "vitest";
-import { projectPrimaryWorkspace } from "../queries/projectLookups";
-import { getProject } from "../queries/projectLookups";
+import { getProject, projectPrimaryWorkspace } from "../queries/projectLookups";
 import { seedProjects } from "../queries/workspaceData.testUtils";
 import { updateProjectConfig } from "./projectMutations";
 

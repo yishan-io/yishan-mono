@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import {
+  normalizePath,
   type PathSession,
   type PathSessionActions,
-  normalizePath,
   pathSessionActions,
   takePreviewSlot,
 } from "./pathSessions";

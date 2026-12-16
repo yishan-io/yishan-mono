@@ -1,9 +1,9 @@
 import {
+  countMessageUtf8Bytes,
   MAX_PER_TAB_AGGREGATE_UTF8_BYTES,
   MAX_SUBAGENT_AGGREGATE_UTF8_BYTES,
   MAX_SUBAGENT_CHILDREN,
   MAX_SUBAGENT_MESSAGES_PER_CHILD,
-  countMessageUtf8Bytes,
 } from "./budget";
 import type { AgentMessage } from "./types";
 

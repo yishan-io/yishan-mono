@@ -7,8 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LuChevronRight } from "react-icons/lu";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { useWorkspaces } from "../../queries/workspaceLookups";
-import { workspaceStore } from "../../state/workspaceStore";
-import { workspaceTone } from "../../state/workspaceStore";
+import { workspaceStore, workspaceTone } from "../../state/workspaceStore";
 import { WorkspaceKindIcon } from "./WorkspaceKindIcon";
 
 /**

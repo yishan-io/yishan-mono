@@ -10,7 +10,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { resetProjectLimits } from "../../mutations/sandboxMutations";
-import { type SandboxSettings, overridesDefault, overridingProjectIds } from "../../queries/sandboxPreference";
+import { overridesDefault, overridingProjectIds, type SandboxSettings } from "../../queries/sandboxPreference";
 import { ProjectLimitsDetail } from "./ProjectLimitsDetail";
 
 type Props = {

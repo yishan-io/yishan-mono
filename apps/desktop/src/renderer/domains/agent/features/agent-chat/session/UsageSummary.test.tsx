@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { UsageSummary, getUsageSummaryColor } from "./UsageSummary";
+import { getUsageSummaryColor, UsageSummary } from "./UsageSummary";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

@@ -1,5 +1,5 @@
 import type { DocBlock, DocPage as DocPageContent } from "@/content/document";
-import { type Locale, type SitePath, getDictionary } from "@/i18n";
+import { getDictionary, type Locale, type SitePath } from "@/i18n";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 

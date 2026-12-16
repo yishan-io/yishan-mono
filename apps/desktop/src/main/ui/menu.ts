@@ -1,4 +1,4 @@
-import { type Menu as ElectronMenu, Menu, type MenuItemConstructorOptions, app } from "electron";
+import { app, type Menu as ElectronMenu, Menu, type MenuItemConstructorOptions } from "electron";
 import enKeybindings from "../../renderer/locales/en/keybindings.json";
 import enLayout from "../../renderer/locales/en/layout.json";
 import enNativeMenu from "../../renderer/locales/en/nativeMenu.json";

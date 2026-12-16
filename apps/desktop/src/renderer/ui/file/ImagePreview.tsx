@@ -29,7 +29,7 @@ export function ImagePreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
     setZoom((prev) => {
       const base = prev === ZOOM_FIT ? 1 : prev;
       const next = base - ZOOM_STEP;
-      return next <= ZOOM_MIN ? ZOOM_MIN : next;
+      return Math.max(next, ZOOM_MIN);
     });
   }, []);
 

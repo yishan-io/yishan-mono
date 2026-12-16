@@ -1,5 +1,5 @@
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { type HotkeyPlatform, formatForDisplay, parseHotkey } from "@tanstack/hotkeys";
+import { formatForDisplay, type HotkeyPlatform, parseHotkey } from "@tanstack/hotkeys";
 
 export type { HotkeyPlatform } from "@tanstack/hotkeys";
 

@@ -9,13 +9,7 @@ export function isSamePullRequest(a: WorkspacePullRequest, b: WorkspacePullReque
 
 /** A change in what a pull request waits for that is worth telling the user about. */
 export type PullRequestNews =
-  | "checks-failed"
-  | "changes-requested"
-  | "conflict"
-  | "checks-passed"
-  | "ready"
-  | "merged"
-  | "closed";
+  "checks-failed" | "changes-requested" | "conflict" | "checks-passed" | "ready" | "merged" | "closed";
 
 /**
  * What changed between two readings of a pull request, if it is news: it now waits for its author, its checks

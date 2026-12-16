@@ -65,11 +65,7 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
  * Renames one workspace: the list shows the new name at once and the daemon
  * stores it; a failed write restores the previous name.
  */
-export async function renameWorkspace(input: {
-  projectId: string;
-  workspaceId: string;
-  name: string;
-}): Promise<void> {
+export async function renameWorkspace(input: { projectId: string; workspaceId: string; name: string }): Promise<void> {
   const projectId = input.projectId;
   if (!projectId) {
     return;
@@ -89,11 +85,7 @@ export async function renameWorkspace(input: {
 }
 
 /** Renames one managed workspace branch in git and mirrors the new branch in renderer store state. */
-export async function renameWorkspaceBranch(input: {
-  projectId: string;
-  workspaceId: string;
-  branch: string;
-}) {
+export async function renameWorkspaceBranch(input: { projectId: string; workspaceId: string; branch: string }) {
   const normalizedBranch = input.branch.trim();
   const projectId = input.projectId;
   if (!projectId || !input.workspaceId || !normalizedBranch) {

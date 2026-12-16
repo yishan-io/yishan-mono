@@ -8,11 +8,11 @@ import { useComposerCommands } from "@/agentChat/useComposerCommands";
 import { useConversation } from "@/agentChat/useConversation";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
-import KeyboardAvoidingArea from "@/views/KeyboardAvoidingArea";
 import Composer from "@/views/chat/Composer";
 import PendingRequestPanel from "@/views/chat/PendingRequestPanel";
 import QuestionSetPanel from "@/views/chat/QuestionSetPanel";
 import TranscriptRowView from "@/views/chat/TranscriptRowView";
+import KeyboardAvoidingArea from "@/views/KeyboardAvoidingArea";
 
 /** A ys conversation following new events live, newest at the bottom, with the message field or the pending question. */
 export default function ConversationView({ sessionId }: { sessionId: string }) {

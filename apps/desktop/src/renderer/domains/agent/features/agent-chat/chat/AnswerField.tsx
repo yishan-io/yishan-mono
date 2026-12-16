@@ -1,5 +1,5 @@
 import { TextField } from "@mui/material";
-import { type QuestionDraft, pickOption } from "@yishan-io/core/agentChat";
+import { pickOption, type QuestionDraft } from "@yishan-io/core/agentChat";
 import type { UIQuestion } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

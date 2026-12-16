@@ -1,9 +1,9 @@
 import {
-  type SlashCommand,
-  type SuggestionToken,
   expandSkillCommand,
   findSuggestionToken,
   matchSlashCommands,
+  type SlashCommand,
+  type SuggestionToken,
 } from "@yishan-io/core/agentChat";
 
 /** What a chat's composer suggests: commands for `/` and subagents for `@`. */

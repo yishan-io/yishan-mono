@@ -6,7 +6,6 @@ import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { EmptyState } from "@renderer/ui/common/EmptyState";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
-import type { Task } from "@yishan-io/core/daemon/generated";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuListTodo } from "react-icons/lu";

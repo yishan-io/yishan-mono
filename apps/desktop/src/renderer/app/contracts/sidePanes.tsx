@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
 /** What a view placed in the workspace shell can read and do about the side panes; App provides it. */
 export type SidePanes = {
@@ -22,13 +22,7 @@ const SidePanesContext = createContext<SidePanes>({
 /**
  * Shares workspace pane visibility and toggle controls with nested workspace views.
  */
-export function SidePanesProvider({
-  value,
-  children,
-}: {
-  value: SidePanes;
-  children: ReactNode;
-}) {
+export function SidePanesProvider({ value, children }: { value: SidePanes; children: ReactNode }) {
   return <SidePanesContext.Provider value={value}>{children}</SidePanesContext.Provider>;
 }
 

@@ -1,8 +1,8 @@
+import { describe, expect, it } from "vitest";
 import { StoreConflictError } from "@/errors";
 import { casUpdate, putIfAbsent } from "@/store/blob/cas";
 import { MemoryBlobBucket } from "@/store/blob/memory-bucket";
 import type { BlobBucket } from "@/store/blob/types";
-import { describe, expect, it } from "vitest";
 
 /** Wraps a bucket so `onGet` runs right after each read, simulating a concurrent writer. */
 function interfering(bucket: MemoryBlobBucket, onGet: (n: number) => Promise<void>): BlobBucket {

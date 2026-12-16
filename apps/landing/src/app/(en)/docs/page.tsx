@@ -1,6 +1,6 @@
+import type { Metadata } from "next";
 import { DocsShell } from "@/components/docs/docs-shell";
 import { listDocs } from "@/docs/load";
-import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Docs — Yishan",

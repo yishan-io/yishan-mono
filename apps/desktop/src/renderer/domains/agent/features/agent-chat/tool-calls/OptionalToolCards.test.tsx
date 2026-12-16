@@ -5,8 +5,8 @@ import { createAppTheme } from "@renderer/ui/theme";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { AgentToolCallCard as Card } from "./AgentToolCallCard";
 import { buildCallCard } from "./__tests__/toolCardFixtures";
+import { AgentToolCallCard as Card } from "./AgentToolCallCard";
 import type { AgentToolCallCardProps } from "./toolCall";
 
 const cards = [

@@ -4,9 +4,7 @@ import { type GitChangeKind, type GitChangeSections, normalizeGitChangePath } fr
 
 /** Which change of a file a diff shows: the working tree, one commit, or everything since the target branch. */
 export type DiffSource =
-  | { kind: "workspace" }
-  | { kind: "commit"; commitHash: string }
-  | { kind: "branch"; targetBranch: string };
+  { kind: "workspace" } | { kind: "commit"; commitHash: string } | { kind: "branch"; targetBranch: string };
 
 /** Maps a git --name-status letter to a GitChangeKind. */
 export function gitStatusToChangeKind(status: string): GitChangeKind {

@@ -3,8 +3,8 @@ import "./gitInlineDiff.css";
 import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect, useRef, useState } from "react";
 import { loadMonacoSetup } from "../monaco/monacoLoader";
-import { GIT_GUTTER_DIFF_DEBOUNCE_MS, MAX_LIVE_GUTTER_DIFF_LINES, changesToDecorations } from "./gitGutterDecorations";
-import { type GitLineChange, type GitLineChangeKind, computeGitLineChanges, getHunkForLine } from "./gitGutterDiff";
+import { changesToDecorations, GIT_GUTTER_DIFF_DEBOUNCE_MS, MAX_LIVE_GUTTER_DIFF_LINES } from "./gitGutterDecorations";
+import { computeGitLineChanges, type GitLineChange, type GitLineChangeKind, getHunkForLine } from "./gitGutterDiff";
 
 export type UseGitGutterDecorationsInput = {
   /** Monaco editor instance to decorate. */

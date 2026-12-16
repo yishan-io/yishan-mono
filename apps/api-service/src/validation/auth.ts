@@ -1,5 +1,5 @@
-import { nonEmptyStringSchema } from "@/validation/common";
 import { z } from "zod";
+import { nonEmptyStringSchema } from "@/validation/common";
 
 /** RFC 7636 code verifier: 43–128 unreserved characters. */
 const PKCE_CODE_VERIFIER_PATTERN = /^[A-Za-z0-9\-._~]{43,128}$/;

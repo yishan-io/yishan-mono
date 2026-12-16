@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { isGitProject, projectPrimaryWorkspace, useVisibleProjects } from "../../../queries/projectLookups";
 import { useWorkspaces } from "../../../queries/workspaceLookups";
-import { workspaceStore } from "../../../state/workspaceStore";
-import { workspaceTone } from "../../../state/workspaceStore";
+import { workspaceStore, workspaceTone } from "../../../state/workspaceStore";
 import { orderNavigatorWorkspaces } from "../navigatorOrder";
 import { buildTreeRows } from "./buildTreeRows";
 import type { TreeRow, TreeWorkspace } from "./types";

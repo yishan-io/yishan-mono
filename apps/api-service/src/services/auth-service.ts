@@ -1,4 +1,4 @@
-import { type OAuthStart, buildAuthorizationUrl, exchangeCodeForProfile } from "@/auth/oauth";
+import { buildAuthorizationUrl, exchangeCodeForProfile, type OAuthStart } from "@/auth/oauth";
 import {
   randomToken,
   sha256Base64Url,

@@ -2,7 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
 import { MarkdownViewToggle } from "@renderer/ui/file/MarkdownViewToggle";
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isExcalidrawFile } from "../../state/fileTypes";
 import { useGitGutterDecorations } from "./git-gutter/useGitGutterDecorations";

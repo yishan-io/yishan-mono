@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UIQuestion } from "../daemon/generated";
-import { EMPTY_QUESTION_DRAFT, draftAnswer, pickOption, requestQuestions, setAnswers } from "./questionSet";
+import { draftAnswer, EMPTY_QUESTION_DRAFT, pickOption, requestQuestions, setAnswers } from "./questionSet";
 
 const single: UIQuestion = { kind: "choice", text: "Which?", options: [{ title: "A" }, { title: "B" }] };
 const multiple: UIQuestion = { ...single, text: "Which ones?", allowMultiple: true, allowFreeform: true };

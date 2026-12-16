@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useMemo, useState } from "react";
-import { type MarkdownOutlineData, extractMarkdownOutline } from "./markdownOutline";
+import { extractMarkdownOutline, type MarkdownOutlineData } from "./markdownOutline";
 import { parseMarkdownToHtml } from "./markdownParser";
 import { parseFrontmatter } from "./markdownTransform";
 import { extractMermaidBlocks } from "./mermaidBlocks";

@@ -1,5 +1,5 @@
-import { nonEmptyStringSchema, orgIdParamSchema } from "@/validation/common";
 import { z } from "zod";
+import { nonEmptyStringSchema, orgIdParamSchema } from "@/validation/common";
 
 export const createOrganizationBodySchema = z.object({
   name: nonEmptyStringSchema,

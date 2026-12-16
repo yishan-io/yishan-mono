@@ -1,8 +1,8 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
-import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPanelLeft } from "react-icons/lu";

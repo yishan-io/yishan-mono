@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { type TabFocusRequest, type TabsApi, TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, type TabFocusRequest, type TabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";

@@ -1,5 +1,5 @@
 import { parseTimeoutMinutes } from "../../schedule/scheduleRules";
-import { DELEGATE_AGENTS, MAX_BRANCH_LENGTH, MAX_PROMPT_LENGTH, isKnownTrigger } from "../../triggers/triggerRules";
+import { DELEGATE_AGENTS, isKnownTrigger, MAX_BRANCH_LENGTH, MAX_PROMPT_LENGTH } from "../../triggers/triggerRules";
 import type { AutomationDraft } from "./automationDraft";
 
 const length = (value: string) => [...value.trim()].length;

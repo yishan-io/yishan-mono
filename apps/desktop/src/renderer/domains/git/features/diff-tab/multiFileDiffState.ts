@@ -1,5 +1,5 @@
-import { parseDiffFromFile } from "@pierre/diffs";
 import type { CodeViewDiffItem } from "@pierre/diffs";
+import { parseDiffFromFile } from "@pierre/diffs";
 import type { FileDiffEntry } from "../../state/diffSessionStore";
 
 /** Metadata displayed in each multi-file diff header. */

@@ -1,10 +1,8 @@
 import { Box, Typography } from "@mui/material";
+import type { TranscriptRow } from "@yishan-io/core/agentChat";
+import { findThinkingLevelOption, getContextTokens, getThinkingLevelOptions } from "@yishan-io/core/agentChat";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-
-import { getContextTokens } from "@yishan-io/core/agentChat";
-import type { TranscriptRow } from "@yishan-io/core/agentChat";
-import { findThinkingLevelOption, getThinkingLevelOptions } from "@yishan-io/core/agentChat";
 import type { AgentModel, AgentQueueState } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { thinkingLevelText } from "../../select-model/ThinkingLevelControl";

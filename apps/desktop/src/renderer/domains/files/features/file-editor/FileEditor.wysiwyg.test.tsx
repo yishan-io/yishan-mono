@@ -3,8 +3,8 @@
 import { themePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { createElement, forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { createElement, forwardRef, useImperativeHandle } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, initI18n } from "../../../../i18n";
 import { FileEditor } from "./FileEditor";

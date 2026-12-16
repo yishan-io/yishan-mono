@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { useMediaQuery } from "@mui/material";
-import { CODE_THEME_FAMILIES, type CodeThemeFamilyId, resolveCodeTheme } from "@renderer/ui/codeThemes";
+import { CODE_THEME_FAMILIES, resolveCodeTheme } from "@renderer/ui/codeThemes";
 import { renderHook, waitFor } from "@testing-library/react";
 import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

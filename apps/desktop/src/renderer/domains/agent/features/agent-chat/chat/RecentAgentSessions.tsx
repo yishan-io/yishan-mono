@@ -8,8 +8,8 @@ import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
 import { sessionQueries } from "../../../queries/sessionQueries";
 import { ClaudeOpenOtherWayButton } from "./ClaudeOpenOtherWayButton";
-import { RecentAgentChatIcon } from "./RecentAgentChatIcon";
 import { openRecentAgentChat } from "./openRecentAgentChat";
+import { RecentAgentChatIcon } from "./RecentAgentChatIcon";
 
 const RECENT_SESSION_LIMIT = 10;
 

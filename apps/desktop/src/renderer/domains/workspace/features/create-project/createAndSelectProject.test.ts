@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 
-import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { apiMocks, setupProjectDaemonTests } from "../../queries/projectDaemon.testSetup";
-import { workspacePreference } from "../../queries/workspacePreference";
 
-import { sessionStore } from "@renderer/domains/session";
+// The setup above registers the module mocks, so it must load before these imports.
+
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getProjects } from "../../queries/projectLookups";
 import { seedProjects } from "../../queries/workspaceData.testUtils";
 import { getWorkspace } from "../../queries/workspaceLookups";
+import { workspacePreference } from "../../queries/workspacePreference";
 import { workspaceStore } from "../../state/workspaceStore";
 import { createAndSelectProject } from "./createAndSelectProject";
 

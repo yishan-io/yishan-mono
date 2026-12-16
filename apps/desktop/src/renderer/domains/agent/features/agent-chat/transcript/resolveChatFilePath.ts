@@ -15,9 +15,7 @@ import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
  * those).
  */
 type ChatFileResolution =
-  | { status: "found"; path: string; content: string }
-  | { status: "not-found" }
-  | { status: "unavailable" };
+  { status: "found"; path: string; content: string } | { status: "not-found" } | { status: "unavailable" };
 
 export async function resolveChatFilePath(params: {
   workspaceId: string;

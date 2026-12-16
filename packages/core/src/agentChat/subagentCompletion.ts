@@ -15,7 +15,7 @@ export function projectSubagentCompletion(message: AgentMessage): SubagentComple
     return null;
   }
   const details = message.details;
-  if (!details || details.version !== 1) return null;
+  if (details?.version !== 1) return null;
   const { agentId, agentName, status, sessionId } = details;
   if (!isNonEmptyTrimmedString(agentId) || typeof agentName !== "string" || !agentName.trim()) return null;
   if (status !== "completed" && status !== "failed" && status !== "cancelled") return null;

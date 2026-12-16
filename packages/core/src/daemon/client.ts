@@ -1,7 +1,7 @@
 import { getErrorMessage } from "../errors/getErrorMessage";
 import type { DaemonMethods } from "./generated";
 import { SocketSession, type SocketSessionEvents } from "./socketSession";
-import { type DaemonNotification, buildRequest, parseJsonRpcMessage } from "./wire";
+import { buildRequest, type DaemonNotification, parseJsonRpcMessage } from "./wire";
 
 const RPC_REQUEST_TIMEOUT_MS = 30_000;
 

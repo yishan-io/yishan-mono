@@ -9,8 +9,8 @@ import { stopSession } from "../mutations/terminalMutations";
 import { takeClosedSession } from "../state/closedSessions";
 import {
   DEFAULT_TERMINAL_TITLE,
-  type TerminalSession,
   findSessionByDaemonId,
+  type TerminalSession,
   terminalSessionStore,
 } from "../state/terminalSessionStore";
 

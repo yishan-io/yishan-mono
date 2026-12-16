@@ -2,8 +2,8 @@ import { Box, darken } from "@mui/material";
 import { focusPane } from "../paneActions";
 import type { PaneLeaf } from "../state/split-pane";
 import { splitPaneStore } from "../state/splitPaneStore";
-import { SplitDropZone } from "./SplitDropZone";
 import { usePaneContentRef } from "./paneContent";
+import { SplitDropZone } from "./SplitDropZone";
 import { TabBar } from "./tab-bar/TabBar";
 
 type Props = { workspaceId: string; pane: PaneLeaf };

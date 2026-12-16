@@ -1,4 +1,4 @@
-import { SELF, env } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NodeSession } from "./nodeSession";
 import {
@@ -6,19 +6,19 @@ import {
   CLOSE_UPGRADE_REQUIRED,
   CODE_FRAME_TOO_LARGE,
   CODE_NODE_OFFLINE,
+  encodeClientBinary,
   MAX_CLIENT_FRAME_BYTES,
   PING_FRAME,
   PONG_FRAME,
-  encodeClientBinary,
 } from "./protocol";
 import { userNodesStub } from "./stubs";
 import {
-  TEST_TOKEN_SETTINGS,
-  TestSocket,
   connectClient,
   connectDaemon,
   openSocket,
   signTestToken,
+  TEST_TOKEN_SETTINGS,
+  TestSocket,
 } from "./testSupport";
 import { UserNodes } from "./userNodes";
 import app from "./worker";

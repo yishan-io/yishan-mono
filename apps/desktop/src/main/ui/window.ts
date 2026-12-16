@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { BrowserWindow, type WebContents, dialog, nativeTheme } from "electron";
+import { BrowserWindow, dialog, nativeTheme, type WebContents } from "electron";
 import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
 import type { OpenLocalFolderDialogInput } from "../../shared/contracts/desktopBridge/window";
 import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";

@@ -1,14 +1,16 @@
+export { openBeside } from "./openBeside";
 export {
+  activatePane,
   addTabToPane,
   moveTabToPane,
   removeTabFromPane,
   reorderTabInPane,
   selectTabInPane,
-  activatePane,
   setSplitRatio,
   splitPaneWithTab,
 } from "./operations";
 
+export { splitRootPane } from "./splitRootPane";
 export {
   collectLeaves,
   createLeaf,
@@ -17,6 +19,4 @@ export {
   findOppositePaneId,
 } from "./treeNavigation";
 
-export { openBeside } from "./openBeside";
-export { splitRootPane } from "./splitRootPane";
-export type { PaneBranch, PaneLeaf, SplitDirection, SplitPaneNode, PaneLayout } from "./types";
+export type { PaneBranch, PaneLayout, PaneLeaf, SplitDirection, SplitPaneNode } from "./types";

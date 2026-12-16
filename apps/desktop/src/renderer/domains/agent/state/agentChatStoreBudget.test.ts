@@ -65,49 +65,47 @@ describe("aggregate byte budget enforcement", () => {
     expect(stored.length).toBeLessThan(TOTAL);
   });
 
-  it(
-    "finalizeStreamingMessage evicts oldest when streaming message pushes aggregate over 8 MiB",
-    { timeout: 60_000 },
-    () => {
-      const tabId = "tab-finalize-aggregate";
-      agentChatStore.getState().initSession(tabId, "session-finalize-aggregate");
+  it("finalizeStreamingMessage evicts oldest when streaming message pushes aggregate over 8 MiB", {
+    timeout: 60_000,
+  }, () => {
+    const tabId = "tab-finalize-aggregate";
+    agentChatStore.getState().initSession(tabId, "session-finalize-aggregate");
 
-      const MSG_BYTE_SIZE = 200 * 1024; // 200 KiB per message
-      const FILL = 40; // 40 × 200 KiB = 8 MiB — right at the budget
+    const MSG_BYTE_SIZE = 200 * 1024; // 200 KiB per message
+    const FILL = 40; // 40 × 200 KiB = 8 MiB — right at the budget
 
-      for (let i = 1; i <= FILL; i++) {
-        agentChatStore.getState().appendMessage(tabId, makeMessage(`pre-${i}`, MSG_BYTE_SIZE));
+    for (let i = 1; i <= FILL; i++) {
+      agentChatStore.getState().appendMessage(tabId, makeMessage(`pre-${i}`, MSG_BYTE_SIZE));
+    }
+
+    // Set a large streaming message that would push the aggregate over budget.
+    agentChatStore.getState().updateStreamingMessage(tabId, {
+      id: "streaming-large",
+      role: "assistant",
+      content: [{ type: "text", text: largeText(MSG_BYTE_SIZE) }],
+    });
+
+    // Finalize — this pushes the streaming message into the transcript.
+    agentChatStore.getState().finalizeStreamingMessage(tabId);
+
+    const stored = agentChatStore.getState().sessionsByTabId[tabId]?.messages ?? [];
+
+    // Streaming message is retained as the newest entry.
+    expect(stored[stored.length - 1]?.id).toBe("streaming-large");
+
+    // Aggregate byte budget is respected.
+    const encoder = new TextEncoder();
+    let totalBytes = 0;
+    for (const msg of stored) {
+      if (Array.isArray(msg.content) && msg.content[0]?.type === "text") {
+        totalBytes += encoder.encode(msg.content[0].text).byteLength;
       }
+    }
+    expect(totalBytes).toBeLessThanOrEqual(MAX_PER_TAB_AGGREGATE_UTF8_BYTES);
 
-      // Set a large streaming message that would push the aggregate over budget.
-      agentChatStore.getState().updateStreamingMessage(tabId, {
-        id: "streaming-large",
-        role: "assistant",
-        content: [{ type: "text", text: largeText(MSG_BYTE_SIZE) }],
-      });
-
-      // Finalize — this pushes the streaming message into the transcript.
-      agentChatStore.getState().finalizeStreamingMessage(tabId);
-
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.messages ?? [];
-
-      // Streaming message is retained as the newest entry.
-      expect(stored[stored.length - 1]?.id).toBe("streaming-large");
-
-      // Aggregate byte budget is respected.
-      const encoder = new TextEncoder();
-      let totalBytes = 0;
-      for (const msg of stored) {
-        if (Array.isArray(msg.content) && msg.content[0]?.type === "text") {
-          totalBytes += encoder.encode(msg.content[0].text).byteLength;
-        }
-      }
-      expect(totalBytes).toBeLessThanOrEqual(MAX_PER_TAB_AGGREGATE_UTF8_BYTES);
-
-      // Some pre-filled messages were evicted to make room.
-      expect(stored.length).toBeLessThan(FILL + 1);
-    },
-  );
+    // Some pre-filled messages were evicted to make room.
+    expect(stored.length).toBeLessThan(FILL + 1);
+  });
 });
 
 function makeBilledAssistant(id: string, input: number, totalTokens = input): AgentMessage {

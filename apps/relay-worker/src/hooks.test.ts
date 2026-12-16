@@ -1,9 +1,9 @@
-import { SELF, env } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type EventFrame, decodeEventFrame, encodeEventAck } from "./eventProtocol";
+import { decodeEventFrame, type EventFrame, encodeEventAck } from "./eventProtocol";
 import { deriveHookSecret } from "./hookSignature";
 import { MAX_HOOK_BODY_BYTES } from "./hooks";
-import { type TestSocket, connectDaemon, signTestToken } from "./testSupport";
+import { connectDaemon, signTestToken, type TestSocket } from "./testSupport";
 import app from "./worker";
 
 const HOOK_ID = "h_0123456789abcdef";

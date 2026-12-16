@@ -1,6 +1,5 @@
 import { getParentRelativePath, joinRelativePath } from "../fileTreePaths";
-import type { TreeNode } from "./types";
-import type { VisibleRow } from "./types";
+import type { TreeNode, VisibleRow } from "./types";
 
 /** Sorts file-tree nodes so folders appear before files and names stay stable. */
 export function sortNodes(a: TreeNode, b: TreeNode): number {

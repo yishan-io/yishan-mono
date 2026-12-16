@@ -1,12 +1,11 @@
-import { errorText } from "@/i18n/errorText";
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { ArrowUp, Square } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-
 import { sendMessage, stopTurn } from "@/agentChat/chatActions";
-import { type ComposerCommands, applySuggestion, findSuggestions, toPrompt } from "@/agentChat/composerSuggestions";
+import { applySuggestion, type ComposerCommands, findSuggestions, toPrompt } from "@/agentChat/composerSuggestions";
+import { errorText } from "@/i18n/errorText";
 
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ModelChip from "@/views/chat/ModelChip";

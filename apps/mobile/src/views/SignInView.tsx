@@ -1,10 +1,9 @@
-import { errorText } from "@/i18n/errorText";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
-
 import { signIn } from "@/auth/authActions";
 import type { SignInProvider } from "@/auth/signInUrl";
+import { errorText } from "@/i18n/errorText";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ActionButton from "@/views/ActionButton";
 import ScreenContainer from "@/views/ScreenContainer";

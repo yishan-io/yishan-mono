@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { requestTabFocus, tabFocusApi } from "@renderer/app/tabs/tabFocus";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -510,8 +510,6 @@ describe("AgentChatView", () => {
   it("shows a turn error when sending fails instead of an unhandled rejection", async () => {
     seedSession();
     mocked.backend.sendPrompt.mockRejectedValue(new Error("session not found: session-1"));
-
-    const { fireEvent } = await import("@testing-library/react");
 
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 

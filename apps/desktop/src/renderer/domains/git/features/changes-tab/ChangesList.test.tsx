@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe("ChangesList", () => {
   it("shows unstage actions for files in the staged section", () => {
-    const view = render(
+    render(
       <TestList
         sections={[
           {
@@ -50,7 +50,7 @@ describe("ChangesList", () => {
   });
 
   it("keeps stage actions for files in unstaged sections", () => {
-    const view = render(
+    render(
       <TestList
         sections={[
           {

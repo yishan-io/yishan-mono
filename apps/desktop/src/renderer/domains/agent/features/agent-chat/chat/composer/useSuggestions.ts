@@ -1,8 +1,8 @@
 import {
-  type SlashCommand,
-  type SuggestionToken,
   findSuggestionToken,
   matchSlashCommands,
+  type SlashCommand,
+  type SuggestionToken,
 } from "@yishan-io/core/agentChat";
 import type { FileSearchResult } from "@yishan-io/core/daemon/generated";
 import type { KeyboardEvent, RefObject } from "react";

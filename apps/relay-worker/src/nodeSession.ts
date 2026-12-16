@@ -1,25 +1,25 @@
 import { DurableObject } from "cloudflare:workers";
 import type { RelayEnv } from "./env";
 import {
+  decodeEventAck,
   EVENT_ACK_PREFIX,
   type EventAckStatus,
-  type HookEvent,
-  decodeEventAck,
   encodeEventFrame,
+  type HookEvent,
 } from "./eventProtocol";
 import {
   CLOSE_REPLACED,
   CODE_FRAME_TOO_LARGE,
   CODE_NODE_OFFLINE,
-  MAX_CLIENT_FRAME_BYTES,
-  PING_FRAME,
-  PONG_FRAME,
   decodeClientBinary,
   decodeEnvelope,
   encodeClientBinary,
   encodeEnvelope,
   exceedsUtf8Bytes,
+  MAX_CLIENT_FRAME_BYTES,
   nodeStatusFrame,
+  PING_FRAME,
+  PONG_FRAME,
   relayErrorFrame,
   requestIdOf,
 } from "./protocol";
@@ -53,9 +53,7 @@ export type EventDelivery = { status: EventAckStatus | "offline" | "timeout"; re
  * its late close event does not take the node offline.
  */
 type SocketAttachment =
-  | { role: "daemon"; userId: string; nodeId: string }
-  | { role: "client"; clientId: string }
-  | { role: "replaced" };
+  { role: "daemon"; userId: string; nodeId: string } | { role: "client"; clientId: string } | { role: "replaced" };
 
 /**
  * One daemon connection and its clients for one (user, node). Every client

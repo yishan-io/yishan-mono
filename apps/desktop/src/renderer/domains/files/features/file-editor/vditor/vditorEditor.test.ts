@@ -16,7 +16,6 @@ const {
   mockDisabled,
   mockEnable,
   mockDestroy,
-  mockGetValue,
   mockSetValue,
   capturedConstructorOptions,
   capturedAfterCallback,
@@ -172,7 +171,7 @@ describe("createVditorEditor factory", () => {
     // Vditor's own click handler sits inside root; a click on root reaches the
     // factory's capture listener first, then Vditor calls link.click.
     root.dispatchEvent(new MouseEvent("click", init));
-    (capturedConstructorOptions.current?.link as LinkOption).click(element);
+    (capturedConstructorOptions.current?.link as LinkOption | undefined)?.click(element);
   }
 
   it("leaves callouts as plain block quotes so saving keeps `> [!NOTE]` unchanged", async () => {

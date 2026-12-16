@@ -1,4 +1,4 @@
-import { DeleteProjectDialog, WorkspaceErrorState, useProjects } from "@renderer/domains/workspace";
+import { DeleteProjectDialog, useProjects, WorkspaceErrorState } from "@renderer/domains/workspace";
 import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { useState } from "react";
 

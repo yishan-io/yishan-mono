@@ -75,7 +75,10 @@ function DeviceCode({ userCode, verificationUri }: { userCode: string; verificat
 function PromptInput({
   prompt,
   onRespond,
-}: { prompt: SignInPrompt; onRespond: (promptId: string, value: string) => void }) {
+}: {
+  prompt: SignInPrompt;
+  onRespond: (promptId: string, value: string) => void;
+}) {
   const { t } = useTranslation();
   const [value, setValue] = useState("");
   if (prompt.kind === "select") {

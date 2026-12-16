@@ -1,8 +1,5 @@
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
-
-import { i18n } from "@/i18n/i18n";
-
 import {
   filterModels,
   groupModelsByProvider,
@@ -11,6 +8,7 @@ import {
   thinkingLevelChoices,
   thinkingLevelLabel,
 } from "@/agentChat/modelChoice";
+import { i18n } from "@/i18n/i18n";
 
 const model = (fields: Partial<AgentSessionModelInfo>): AgentSessionModelInfo => ({
   provider: "anthropic",

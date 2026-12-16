@@ -41,6 +41,7 @@ const MERMAID_CDN_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.es
  * and posts SVG results back to the parent window.
  */
 function buildIframeHtml(): string {
+  // biome-ignore-start lint/suspicious/noUselessEscapeInString: `<\/script>` keeps the closing tag from ending an enclosing script
   return `<!DOCTYPE html>
 <html>
 <head><style>body{margin:0;padding:0;background:transparent;}</style></head>
@@ -104,6 +105,7 @@ window.parent.postMessage({ type: "mermaid-iframe-ready" }, "*");
 <\/script>
 </body>
 </html>`;
+  // biome-ignore-end lint/suspicious/noUselessEscapeInString: see above
 }
 
 class MermaidIframeRenderer {

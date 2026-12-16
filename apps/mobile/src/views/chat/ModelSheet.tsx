@@ -1,20 +1,13 @@
-import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
 import type { AgentSessionModelInfo } from "@yishan-io/core/daemon/generated";
 import { Check, Search } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
-
 import { chooseModel, chooseThinkingLevel } from "@/agentChat/chatActions";
-import {
-  filterModels,
-  groupModelsByProvider,
-  isSameModel,
-  thinkingLevelChoices,
-  thinkingLevelLabel,
-} from "@/agentChat/modelChoice";
+import { filterModels, groupModelsByProvider, isSameModel, thinkingLevelChoices } from "@/agentChat/modelChoice";
 import { agentModelsQueryOptions } from "@/agentChat/modelQueries";
+import { errorText } from "@/i18n/errorText";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 import ProviderSectionHeader from "@/views/chat/ProviderSectionHeader";

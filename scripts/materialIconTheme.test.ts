@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  type IconThemeManifest,
   buildMaterialFileExtensions,
   findMissingMaterialExtensionAliases,
+  type IconThemeManifest,
   resolveMaterialFileIconId,
 } from "./materialIconTheme";
 

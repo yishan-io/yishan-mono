@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_PER_TAB_AGGREGATE_UTF8_BYTES, MAX_SUBAGENT_AGGREGATE_UTF8_BYTES } from "./budget";
-import { MAX_MESSAGES_PER_TAB, cutMessages, trimSessionMessages, trimSubagentLiveTranscripts } from "./trim";
+import { cutMessages, MAX_MESSAGES_PER_TAB, trimSessionMessages, trimSubagentLiveTranscripts } from "./trim";
 import type { AgentMessage } from "./types";
 
 const user = (id: string, bytes = 1): AgentMessage => ({ id, role: "user", content: "x".repeat(bytes) });

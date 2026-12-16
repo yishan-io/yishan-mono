@@ -1,4 +1,4 @@
-import { SUPPORTED_LANGUAGE_CODES, type SupportedLanguageCode, getSystemLanguage } from "@renderer/i18n";
+import { getSystemLanguage, SUPPORTED_LANGUAGE_CODES, type SupportedLanguageCode } from "@renderer/i18n";
 import { type Preference, toFields } from "../preference";
 
 /** The app language; the system one until the user picks another. */

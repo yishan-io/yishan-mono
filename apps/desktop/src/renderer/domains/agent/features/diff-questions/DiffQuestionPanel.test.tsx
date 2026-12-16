@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";

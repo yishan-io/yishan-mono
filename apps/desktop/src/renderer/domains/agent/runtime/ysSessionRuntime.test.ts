@@ -5,7 +5,7 @@ import type { AgentSessionEventEnvelope } from "@yishan-io/core/daemon";
 import type { SessionSnapshot } from "@yishan-io/core/daemon/generated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../state/agentChatStore";
-import { type AgentSession, DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";
+import { type AgentSession, agentSessionStore, DEFAULT_AGENT_CHAT_TITLE } from "../state/agentSessionStore";
 import {
   dropYsSessionHandle,
   recoverYsChatSession,

@@ -225,6 +225,7 @@ export function ContextMenu({
       </Menu>
       {resolveOpenLevels(items, openSubmenus).map((submenu, index) => (
         <Menu
+          // biome-ignore lint/suspicious/noArrayIndexKey: one menu per open depth, and ids may repeat across depths
           key={`${submenu.id}-${index}`}
           open
           onClose={closeAllMenus}

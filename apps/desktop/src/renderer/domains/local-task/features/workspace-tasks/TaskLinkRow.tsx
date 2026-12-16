@@ -85,21 +85,19 @@ export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
         ) : null}
       </ButtonBase>
       {!isUnlinked ? (
-        <>
-          <RowActionsMenu
-            label={t("localTask.actions.taskMenu")}
-            disabled={isMutationLoading}
-            sx={{ position: "absolute", top: 6, right: 6 }}
-            items={[
-              {
-                key: "unlink",
-                label: t("localTask.actions.unlink"),
-                destructive: true,
-                onClick: () => setIsConfirmingUnlink(true),
-              },
-            ]}
-          />
-        </>
+        <RowActionsMenu
+          label={t("localTask.actions.taskMenu")}
+          disabled={isMutationLoading}
+          sx={{ position: "absolute", top: 6, right: 6 }}
+          items={[
+            {
+              key: "unlink",
+              label: t("localTask.actions.unlink"),
+              destructive: true,
+              onClick: () => setIsConfirmingUnlink(true),
+            },
+          ]}
+        />
       ) : null}
       <ConfirmDialog
         open={isConfirmingUnlink}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type SubagentRuns, listRunningSubagents } from "./subagentRuns";
+import { listRunningSubagents, type SubagentRuns } from "./subagentRuns";
 import type { AgentMessage } from "./types";
 
 const call = (id: string): AgentMessage => ({

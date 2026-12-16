@@ -25,9 +25,7 @@ import { describeMcpServerTarget } from "./mcpServerConfig";
 
 /** A dialog the view shows for one server. */
 type Opened =
-  | { kind: "add" }
-  | { kind: "edit" | "tools" | "signIn" | "remove" | "approve"; server: McpServerInfo }
-  | null;
+  { kind: "add" } | { kind: "edit" | "tools" | "signIn" | "remove" | "approve"; server: McpServerInfo } | null;
 
 const MCP_KEY = "settings.customize.mcp";
 

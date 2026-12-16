@@ -7,13 +7,13 @@ import { stopSession } from "../mutations/terminalMutations";
 import { type TerminalSession, terminalSessionStore } from "../state/terminalSessionStore";
 import type { TerminalScreen } from "./screen";
 import {
-  type TerminalSubscription,
   isSessionNotFoundError,
   resizeTerminal,
   subscribeTerminalOutput,
+  type TerminalSubscription,
   writeTerminalInput,
 } from "./sessionStream";
-import { type TerminalWriteQueue, createTerminalWriteQueue } from "./writeQueue";
+import { createTerminalWriteQueue, type TerminalWriteQueue } from "./writeQueue";
 
 const RESET = "\u001bc";
 const HISTORY_WRITE_CHUNK_BYTES = 64 * 1024;

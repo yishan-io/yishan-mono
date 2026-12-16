@@ -1,14 +1,13 @@
 import { Box } from "@mui/material";
-import { FileTreeToolbar } from "./FileTreeToolbar";
-import { FileTree } from "./file-tree";
-import type { FileTreeContextMenuRequest, FileTreeGitChangeKind } from "./file-tree/types";
-
 import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useState } from "react";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import { DeleteEntriesDialog } from "./DeleteEntriesDialog";
 import { FileMenu } from "./FileMenu";
 import { FileOperationStatus } from "./FileOperationStatus";
+import { FileTreeToolbar } from "./FileTreeToolbar";
+import { FileTree } from "./file-tree";
+import type { FileTreeContextMenuRequest, FileTreeGitChangeKind } from "./file-tree/types";
 import { useFileOperations } from "./operations/useFileOperations";
 import { useSignalHandlers } from "./operations/useSignalHandlers";
 import { useReveal } from "./useReveal";

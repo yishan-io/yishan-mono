@@ -6,8 +6,8 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it } from "vitest";
-import { AgentToolCallCard } from "./AgentToolCallCard";
 import { buildCallCard } from "./__tests__/toolCardFixtures";
+import { AgentToolCallCard } from "./AgentToolCallCard";
 import type { AgentToolCallCardProps } from "./toolCall";
 
 const cards = [

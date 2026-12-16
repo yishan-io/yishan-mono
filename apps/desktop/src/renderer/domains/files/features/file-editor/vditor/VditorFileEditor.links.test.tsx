@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VditorFileEditor } from "./VditorFileEditor";

@@ -3,8 +3,8 @@ import { resolveCodeTheme } from "@renderer/ui/codeThemes";
 import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import { describe, expect, it } from "vitest";
 import {
-  EDITOR_COLORS,
   buildOverriddenRules,
+  EDITOR_COLORS,
   getDiffCssVariables,
   getDiffCssVariablesForPalette,
   pickTokenForeground,

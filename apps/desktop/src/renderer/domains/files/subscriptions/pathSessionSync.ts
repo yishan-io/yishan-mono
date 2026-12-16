@@ -2,7 +2,7 @@ import { subscribeClosedWorkspaces } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { subscribeFileEntryChanges } from "../mutations/entryChanges";
-import { type PathSession, type PathSessionActions, isUnderPath, normalizePath } from "../state/pathSessions";
+import { isUnderPath, normalizePath, type PathSession, type PathSessionActions } from "../state/pathSessions";
 
 type PathSessionStore<S extends PathSession> = {
   getState: () => { sessions: Record<string, S> } & PathSessionActions<S>;

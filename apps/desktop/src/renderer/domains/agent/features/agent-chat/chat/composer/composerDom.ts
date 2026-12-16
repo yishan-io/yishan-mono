@@ -3,6 +3,7 @@ import { normalizeComposerText, renderComposerHtml } from "./composerText";
 
 /** Returns the normalized plain-text content of the composer. */
 export function getComposerText(editable: HTMLElement): string {
+  // biome-ignore lint/performance/useDomNodeTextContent: innerText turns the editor's <br> and block breaks into newlines
   return normalizeComposerText(editable.innerText);
 }
 

@@ -1,17 +1,6 @@
 /** Languages Vditor ships built-in i18n for (toolbar tooltips etc.). */
 export type VditorLang =
-  | "de_DE"
-  | "en_US"
-  | "es_ES"
-  | "fr_FR"
-  | "ja_JP"
-  | "ko_KR"
-  | "pt_BR"
-  | "ru_RU"
-  | "sv_SE"
-  | "vi_VN"
-  | "zh_CN"
-  | "zh_TW";
+  "de_DE" | "en_US" | "es_ES" | "fr_FR" | "ja_JP" | "ko_KR" | "pt_BR" | "ru_RU" | "sv_SE" | "vi_VN" | "zh_CN" | "zh_TW";
 
 /** The Vditor APIs used by consumers after the editor has mounted. */
 export interface VditorEditorHandle {

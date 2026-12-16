@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuSearch } from "react-icons/lu";
 import { BranchDropdownOption } from "./BranchDropdownOption";
-import { type BranchDropdownGroups, ROW_HEIGHT, buildFlatRows } from "./branchDropdownRows";
+import { type BranchDropdownGroups, buildFlatRows, ROW_HEIGHT } from "./branchDropdownRows";
 
 export type { BranchDropdownGroups };
 

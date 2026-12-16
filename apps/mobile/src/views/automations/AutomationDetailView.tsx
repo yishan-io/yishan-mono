@@ -8,11 +8,11 @@ import { automationQueryOptions } from "@/automations/queries";
 import { automationQueryKeys } from "@/automations/queryKeys";
 import { errorText } from "@/i18n/errorText";
 import { useThemeTokens } from "@/theme/useThemeTokens";
-import BackHeader from "@/views/BackHeader";
 import AutomationControls from "@/views/automations/AutomationControls";
 import AutomationFields from "@/views/automations/AutomationFields";
 import AutomationSummary from "@/views/automations/AutomationSummary";
 import RunList from "@/views/automations/RunList";
+import BackHeader from "@/views/BackHeader";
 
 type Props = { nodeId: string; automationId: string };
 

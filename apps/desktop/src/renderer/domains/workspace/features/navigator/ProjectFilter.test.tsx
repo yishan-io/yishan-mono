@@ -5,33 +5,6 @@ import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectFilter } from "./ProjectFilter";
 
-const mocked = vi.hoisted(() => {
-  const stateRef: {
-    current: {
-      projects: Array<{ id: string; name: string; path: string }>;
-      displayProjectIds: string[];
-      setDisplayProjectIds: (repoIds: string[]) => void;
-      workspaceListHierarchyMode: "by_project" | "by_node";
-      setWorkspaceListHierarchyMode: (mode: "by_project" | "by_node") => void;
-    };
-  } = {
-    current: {
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
-      displayProjectIds: ["repo-1"],
-      setDisplayProjectIds: () => undefined,
-      workspaceListHierarchyMode: "by_project",
-      setWorkspaceListHierarchyMode: () => undefined,
-    },
-  };
-
-  const workspaceStore = vi.fn((selector: (state: typeof stateRef.current) => unknown) => selector(stateRef.current));
-
-  return {
-    stateRef,
-    workspaceStore,
-  };
-});
-
 vi.mock("react-i18next", () => ({
   initReactI18next: {
     type: "3rdParty",

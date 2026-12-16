@@ -4,7 +4,7 @@ import type { AgentSessionMessage } from "@yishan-io/core/daemon";
 import type { BackgroundCommand, SessionSnapshot, SubagentRun } from "@yishan-io/core/daemon/generated";
 import { cloneAgentMessage } from "../chat/streamMessages";
 import { agentChatStore } from "../state/agentChatStore";
-import { DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";
+import { agentSessionStore, DEFAULT_AGENT_CHAT_TITLE } from "../state/agentSessionStore";
 import { toAgentMessage, toAgentModel, toPendingUiRequest, toSessionStats } from "./ysWireMapping";
 
 /**

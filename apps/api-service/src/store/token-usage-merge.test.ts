@@ -1,6 +1,6 @@
+import { describe, expect, it } from "vitest";
 import { dedupeRows, mergeRow, mergeRows } from "@/store/token-usage-merge";
 import type { TokenUsageHourlyRow } from "@/store/types";
-import { describe, expect, it } from "vitest";
 
 function row(overrides: Partial<TokenUsageHourlyRow> = {}): TokenUsageHourlyRow {
   return {

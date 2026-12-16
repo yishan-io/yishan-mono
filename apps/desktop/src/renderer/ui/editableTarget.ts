@@ -8,7 +8,7 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     return false;
   }
 
-  if (targetElement.isContentEditable || Boolean(targetElement.closest("[contenteditable='true']"))) {
+  if (targetElement.isContentEditable || targetElement.closest("[contenteditable='true']")) {
     return true;
   }
 

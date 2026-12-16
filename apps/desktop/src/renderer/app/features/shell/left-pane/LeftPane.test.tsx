@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 
-import { sessionStore } from "@renderer/domains/session";
-import { workspaceStore } from "@renderer/domains/workspace";
 import { toastStore } from "@renderer/toast/toastStore";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../state/layoutStore";
 import { LeftPane } from "./LeftPane";

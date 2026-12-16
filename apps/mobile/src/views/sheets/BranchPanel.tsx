@@ -1,4 +1,3 @@
-import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
 import type { WorkspacePullRequest, WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { getWorkspaceTargetBranch, hasGit, livePrStatus } from "@yishan-io/core/git";
@@ -6,11 +5,11 @@ import { ArrowRight, GitPullRequest, GitPullRequestClosed } from "lucide-react-n
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-
 import { refreshPullRequest } from "@/changes/changeActions";
 import { uncommittedFiles } from "@/changes/changeList";
 import { pullRequestStateColor, pullRequestStateLabel, reviewSummary } from "@/changes/pullRequestView";
 import { branchStatusQueryOptions, commitsQueryOptions, pullRequestQueryOptions } from "@/changes/queries";
+import { errorText } from "@/i18n/errorText";
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { useConnectionStore } from "@/state/connectionStore";
 import { useThemeTokens } from "@/theme/useThemeTokens";
@@ -79,7 +78,11 @@ function PullRequestCard({
   nodeId,
   workspaceId,
   pr,
-}: { nodeId: string; workspaceId: string; pr: WorkspacePullRequest }) {
+}: {
+  nodeId: string;
+  workspaceId: string;
+  pr: WorkspacePullRequest;
+}) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const [refresh, setRefresh] = useState<{ isRunning: boolean; error: string }>({ isRunning: false, error: "" });

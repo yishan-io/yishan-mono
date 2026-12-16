@@ -1,10 +1,10 @@
 import { type ConnectionStatus, DaemonClient } from "@yishan-io/core/daemon";
-import { RELAY_METHOD_NODE_STATUS, type RelayNodeStatus, parseRelayNodeStatus } from "@yishan-io/core/relay";
+import { parseRelayNodeStatus, RELAY_METHOD_NODE_STATUS, type RelayNodeStatus } from "@yishan-io/core/relay";
 
 import { SessionExpiredError } from "@/auth/errors";
 import { type ConnectionState, deriveConnectionState } from "@/connection/connectionState";
 import { type Heartbeat, startHeartbeat } from "@/connection/heartbeat";
-import { type SocketFactory, createRelaySocketOpener } from "@/connection/openRelaySocket";
+import { createRelaySocketOpener, type SocketFactory } from "@/connection/openRelaySocket";
 
 /** What a `NodeConnection` needs. */
 export type NodeConnectionOptions = {

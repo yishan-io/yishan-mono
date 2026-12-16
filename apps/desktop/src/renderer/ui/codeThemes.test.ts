@@ -1,5 +1,6 @@
 import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import { describe, expect, it } from "vitest";
+import type { CodeThemeFamilyId, CodeThemePalette } from "./codeThemes";
 import {
   CODE_THEME_FAMILIES,
   getCodeThemeFamily,
@@ -7,7 +8,6 @@ import {
   isDarkMode,
   resolveCodeTheme,
 } from "./codeThemes";
-import type { CodeThemeFamilyId, CodeThemePalette } from "./codeThemes";
 
 const ALL_FAMILY_IDS: CodeThemeFamilyId[] = ["yishan", "one-dark", "dracula", "github", "tokyo-night"];
 

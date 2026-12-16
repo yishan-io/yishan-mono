@@ -1,4 +1,4 @@
-import { type Dictionary, type Locale, getDictionary } from "@/i18n";
+import { type Dictionary, getDictionary, type Locale } from "@/i18n";
 import { DownloadButton } from "../download-button";
 import { SiteFooter } from "../site-footer";
 import { GITHUB_URL, GitHubIcon, SiteHeader } from "../site-header";

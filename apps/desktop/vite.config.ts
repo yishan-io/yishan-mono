@@ -2,7 +2,7 @@ import { cpSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import react from "@vitejs/plugin-react";
-import { type Plugin, defineConfig } from "vitest/config";
+import { defineConfig, type Plugin } from "vitest/config";
 
 const appRoot = import.meta.dirname;
 const require = createRequire(import.meta.url);

@@ -17,11 +17,11 @@ import type {
 import { createBackgroundCommandActions } from "./agentChatStoreBackgroundCommands";
 import { applySessionToolExecution, settleSessionToolExecutions } from "./agentChatStoreExecution";
 import {
-  type HistoryResponseOptions,
   createHistoryRequestActions,
+  type HistoryResponseOptions,
   matchesHistoryRequest,
 } from "./agentChatStoreHistory";
-import { type QuestionActions, createQuestionActions } from "./agentChatStoreQuestions";
+import { createQuestionActions, type QuestionActions } from "./agentChatStoreQuestions";
 import {
   type AgentCatalog,
   type AgentChatSessionData,
@@ -260,7 +260,7 @@ export const agentChatStore = create<AgentChatStoreState>()(
     finalizeStreamingMessage: (tabId) => {
       set((state) => {
         const session = state.sessionsByTabId[tabId];
-        if (!session || !session.streamingMessage) return;
+        if (!session?.streamingMessage) return;
         const msg = session.streamingMessage;
         session.usageLedger = recordAgentChatUsageLedgerLiveMessages(session.usageLedger, [msg]);
         const existingMessageIndex = session.messages.findIndex((message) => message.id === msg.id);

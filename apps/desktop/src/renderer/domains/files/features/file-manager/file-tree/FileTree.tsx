@@ -3,7 +3,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { FileTreeContext, type FileTreeContextValue } from "./FileTreeContext";
 import { ROW_HEIGHT } from "./TreeRow";
-import { VirtualRows } from "./VirtualRows";
 import { collectAncestorDirectoryPaths } from "./treeRows";
 import type { FileTreeGitChangeKind, FileTreeProps, VisibleRow } from "./types";
 import { useDragDrop } from "./useDragDrop";
@@ -13,6 +12,7 @@ import { useLoadDirectory } from "./useLoadDirectory";
 import { useTreeKeyboard } from "./useTreeKeyboard";
 import { useTreeSelection } from "./useTreeSelection";
 import { useVisibleRows } from "./useVisibleRows";
+import { VirtualRows } from "./VirtualRows";
 
 const EMPTY_IGNORED_PATHS: string[] = [];
 const EMPTY_GIT_CHANGES_BY_PATH: Record<string, FileTreeGitChangeKind> = {};

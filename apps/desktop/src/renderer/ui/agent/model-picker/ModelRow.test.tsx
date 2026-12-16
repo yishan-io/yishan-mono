@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { ThemeProvider, createTheme, hexToRgb } from "@mui/material";
+import { createTheme, hexToRgb, ThemeProvider } from "@mui/material";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";

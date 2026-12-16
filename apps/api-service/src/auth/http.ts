@@ -1,5 +1,5 @@
-import type { OAuthProvider } from "@/types";
 import { z } from "zod";
+import type { OAuthProvider } from "@/types";
 
 export const OAUTH_COOKIE_NAME = "oauth_ctx";
 export const SESSION_COOKIE_NAME = "session";

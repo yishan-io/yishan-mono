@@ -2,10 +2,10 @@ import { Box, Typography, useTheme } from "@mui/material";
 import { type TabsApi, useTabs } from "@renderer/app/contracts/tabs";
 import { openBrowser, openLink } from "@renderer/domains/browser";
 import {
-  MermaidPortal,
   extractMermaidBlocks,
   fileTreeStore,
   isAbsoluteUrl,
+  MermaidPortal,
   parseMarkdownToHtml,
   resolveRelativePath,
   toWorkspaceRelativePath,
@@ -83,7 +83,7 @@ function looksLikeFilePath(text: string): boolean {
   if (/[/\\]$/.test(text)) return false;
   // Must look like a file: ends with a known extension, or starts like a path.
   if (FILE_EXT_RE.test(text)) return true;
-  if (/^[.\/\\]/.test(text) || /^[a-zA-Z]:[\\/]/.test(text)) return true;
+  if (/^[./\\]/.test(text) || /^[a-zA-Z]:[\\/]/.test(text)) return true;
   return false;
 }
 

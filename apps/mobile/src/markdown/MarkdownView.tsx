@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { MarkdownInline } from "@/markdown/MarkdownInline";
-import { HEADING_SIZES, type MarkdownStyles, createMarkdownStyles } from "@/markdown/markdownStyles";
+import { createMarkdownStyles, HEADING_SIZES, type MarkdownStyles } from "@/markdown/markdownStyles";
 import { parseMarkdown } from "@/markdown/parseMarkdown";
 import { useThemeTokens } from "@/theme/useThemeTokens";
 
@@ -19,7 +19,12 @@ function MarkdownBlocks({ nodes, styles }: { nodes: RootContent[]; styles: Markd
   return (
     <View style={styles.block}>
       {nodes.map((node, index) => (
-        <BlockNode key={`${node.type}-${index}`} node={node} styles={styles} />
+        <BlockNode
+          // biome-ignore lint/suspicious/noArrayIndexKey: Markdown nodes have no id; the text is parsed again on each change
+          key={`${node.type}-${index}`}
+          node={node}
+          styles={styles}
+        />
       ))}
     </View>
   );

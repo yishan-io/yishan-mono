@@ -11,8 +11,8 @@ import { agentChatStore } from "../../../state/agentChatStore";
 import { BackgroundCommandList } from "./BackgroundCommandList";
 import { ComposerFooter } from "./ComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
-import { SubagentList } from "./SubagentList";
 import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
+import { SubagentList } from "./SubagentList";
 import { useMentionSubagents, useSlashCommands } from "./slashCommands";
 import { useComposerDraft } from "./useComposerDraft";
 
@@ -24,7 +24,7 @@ type Props = {
   isReadyForAutoFocus: boolean;
 };
 
-function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAutoFocus }: Props) {
+function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFocus }: Props) {
   const { t } = useTranslation();
   const slashCommands = useSlashCommands(tabId);
   const mentionSubagents = useMentionSubagents(tabId);

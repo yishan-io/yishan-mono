@@ -20,7 +20,7 @@ const stopTimeoutMs = 5_000;
  * so nothing it starts can take over the dev terminal, and stopping the group also stops the
  * compiled daemon binary that `go run` starts as its child.
  */
-const useProcessGroup = () => process.platform !== "win32";
+const usesProcessGroup = () => process.platform !== "win32";
 
 /** Owns the foreground daemon child used only in desktop development mode. */
 export class DevDaemon {
@@ -43,7 +43,7 @@ export class DevDaemon {
     const child = spawn(
       invocation.executablePath,
       [...invocation.prefixArgs, "daemon", "run", "--relay-url", devRelayUrl(), "--api-base-url", devApiBaseUrl()],
-      { stdio: "ignore", env: cliEnv(), cwd: invocation.cwd, detached: useProcessGroup() },
+      { stdio: "ignore", env: cliEnv(), cwd: invocation.cwd, detached: usesProcessGroup() },
     );
     this.child = child;
     this.holdExitHook(child);
@@ -66,7 +66,7 @@ export class DevDaemon {
     this.child = null;
     if (!child) return false;
     const pid = child.pid;
-    if (useProcessGroup() && pid !== undefined) {
+    if (usesProcessGroup() && pid !== undefined) {
       // The `go run` parent may already be gone while the daemon binary in its group still runs.
       await terminateProcessGroup(pid, stopTimeoutMs);
       this.releaseExitHook?.();
@@ -82,7 +82,7 @@ export class DevDaemon {
   private holdExitHook(child: ChildProcess): void {
     this.releaseExitHook?.();
     const pid = child.pid;
-    if (!useProcessGroup() || pid === undefined) return;
+    if (!usesProcessGroup() || pid === undefined) return;
     const onExit = () => signalProcessGroup(pid, "SIGTERM");
     process.once("exit", onExit);
     this.releaseExitHook = () => {

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import { SignInError } from "@/auth/errors";
-import { type SignInDependencies, runSignIn } from "@/auth/signIn";
+import { runSignIn, type SignInDependencies } from "@/auth/signIn";
 import { buildTokens, createFakeAuthApi, nodePkceCrypto } from "@/auth/testSupport";
 
 const REDIRECT_URI = "yishan://auth/callback";

@@ -1,6 +1,6 @@
 import type { AuthApi } from "@/auth/authApi";
-import { type PkceCrypto, createPkcePair } from "@/auth/pkce";
-import { type SignInProvider, buildSignInUrl, parseSignInCallback } from "@/auth/signInUrl";
+import { createPkcePair, type PkceCrypto } from "@/auth/pkce";
+import { buildSignInUrl, parseSignInCallback, type SignInProvider } from "@/auth/signInUrl";
 import type { StoredTokens } from "@/auth/tokens";
 
 /** Result of the system auth browser: the app link it ended on, or that the user left. */

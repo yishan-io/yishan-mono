@@ -15,7 +15,13 @@ vi.mock("@renderer/ui/common/StatusIndicator", () => ({
     dotSize,
     gap,
     labelColor,
-  }: { label: string; color: string; dotSize: number; gap: number; labelColor: string }) => (
+  }: {
+    label: string;
+    color: string;
+    dotSize: number;
+    gap: number;
+    labelColor: string;
+  }) => (
     <output
       data-testid="status-indicator"
       data-color={color}

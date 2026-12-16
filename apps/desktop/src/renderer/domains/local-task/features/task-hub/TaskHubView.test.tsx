@@ -2,7 +2,7 @@
 
 import { buildProject } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
@@ -25,7 +25,7 @@ import {
 } from "../../hooks/taskHubHooks.testUtils";
 import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
-import { TaskHubView, getTaskHubProjectFilterOptions } from "./TaskHubView";
+import { getTaskHubProjectFilterOptions, TaskHubView } from "./TaskHubView";
 
 const projectMocks = vi.hoisted(() => ({
   projects: Array.from({ length: 100 }, (_, index) => ({

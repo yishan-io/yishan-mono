@@ -28,7 +28,7 @@ export function releaseAgentSession(id: string): void {
 /** Starts again a chat whose session ended: the agent resumes it from its file. */
 export async function continueAgentSession(id: string): Promise<void> {
   const session = agentSessionStore.getState().sessions[id];
-  if (!session || session.status !== "ended") return;
+  if (session?.status !== "ended") return;
   const backend = getAgentChatBackend(id);
   backend.reset(id);
   agentSessionStore.getState().update(id, { status: "live" });

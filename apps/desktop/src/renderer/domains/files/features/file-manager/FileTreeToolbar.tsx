@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
-import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import type { ExternalAppId } from "@shared/external-apps/externalApps";
 import { useTranslation } from "react-i18next";
 import { LuFilePlus2, LuFolderPlus, LuRefreshCw } from "react-icons/lu";

@@ -1,9 +1,9 @@
-import { errorText } from "@/i18n/errorText";
 import { useQuery } from "@tanstack/react-query";
 import { isCompleteBranch, pickSourceBranch, suggestTargetBranch } from "@yishan-io/core/git";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { errorText } from "@/i18n/errorText";
 
 import { MONO_FONT } from "@/markdown/markdownStyles";
 import { createWorkspaceWithAgent } from "@/newWorkspace/newWorkspaceActions";

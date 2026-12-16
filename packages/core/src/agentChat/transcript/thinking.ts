@@ -38,7 +38,7 @@ function parseJson(text: string): unknown {
 
 function normalizeText(text: string): string {
   return text
-    .replace(/[,*_`#>\-]/g, " ")
+    .replace(/[,*_`#>-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

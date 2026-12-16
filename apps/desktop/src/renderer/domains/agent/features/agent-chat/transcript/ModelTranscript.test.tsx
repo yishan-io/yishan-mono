@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,12 +28,6 @@ const PARENT_TAB = "model-parent";
 let parentSessionId = "";
 let sessionSequence = 0;
 const store = () => agentChatStore.getState();
-
-function getSession(tabId = PARENT_TAB) {
-  const session = store().sessionsByTabId[tabId];
-  if (!session) throw new Error(`Missing test session: ${tabId}`);
-  return session;
-}
 
 function renderPane(tabId = PARENT_TAB, isDetail = false) {
   return renderWithAppTheme(

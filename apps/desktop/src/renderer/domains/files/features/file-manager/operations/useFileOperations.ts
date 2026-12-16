@@ -20,7 +20,7 @@ import {
   normalizeRelativePath,
   resolveWorkspaceAbsolutePath,
 } from "../fileTreePaths";
-import { type TreeClipboard, readPasteSource, readSystemPaths } from "./pasteSource";
+import { readPasteSource, readSystemPaths, type TreeClipboard } from "./pasteSource";
 import { useListing } from "./useListing";
 import { type OperationResult, useOperationRunner } from "./useOperationRunner";
 
