@@ -43,10 +43,7 @@ function updateTitle(input: {
   }
 }
 
-function updateDescription(input: {
-  update: DesktopUpdateEventPayload | null;
-  t: (key: string) => string;
-}): string {
+function updateDescription(input: { update: DesktopUpdateEventPayload | null; t: (key: string) => string }): string {
   const { update, t } = input;
 
   switch (update?.status) {

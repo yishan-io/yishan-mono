@@ -13,8 +13,7 @@ import { localTaskKeys } from "../queries/localTaskQueries";
 
 /** The result of creating a task and attempting to link it to a workspace. */
 export type CreateAndLinkLocalTaskResult =
-  | { status: "linked"; task: Task }
-  | { status: "created"; task: Task; linkError: string };
+  { status: "linked"; task: Task } | { status: "created"; task: Task; linkError: string };
 
 /** Task fields with the UI's tag IDs instead of the wire's tagRefs. */
 type CreateLocalTaskInput = Omit<LocalTaskCreateParams, "tagRefs"> & { tagIds?: string[] };
@@ -52,7 +51,10 @@ export async function createAndLinkLocalTask({
 export async function updateLocalTask({
   taskId,
   input,
-}: { taskId: string; input: UpdateLocalTaskInput }): Promise<Task> {
+}: {
+  taskId: string;
+  input: UpdateLocalTaskInput;
+}): Promise<Task> {
   const scope = getQueryScope();
   const task = await daemonClient.call("localTask.update", { id: taskId, ...withTagRefs(input) });
   setTaskData(scope, task);

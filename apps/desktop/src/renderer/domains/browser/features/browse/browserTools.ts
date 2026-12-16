@@ -1,12 +1,6 @@
 /** Tools of the browser's tools menu. */
 export type BrowserTool =
-  | "openDevTools"
-  | "forceReload"
-  | "takeSnapshot"
-  | "clearCache"
-  | "clearCookies"
-  | "clearHistory"
-  | "clearAllData";
+  "openDevTools" | "forceReload" | "takeSnapshot" | "clearCache" | "clearCookies" | "clearHistory" | "clearAllData";
 
 /** Webview methods the Electron types leave out; a host may lack them. */
 type WebviewDataMethods = {

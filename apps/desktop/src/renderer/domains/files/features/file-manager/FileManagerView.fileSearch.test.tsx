@@ -312,10 +312,7 @@ function getFileTreeProps() {
     onEnsurePathLoaded?: (path: string) => Promise<void>;
     onSelectEntry?: (input: { path: string; isDirectory: boolean }) => void;
     onOpenEntry?: (input: { path: string; isDirectory: boolean }) => void;
-    onCreateEntry?: (input: {
-      path: string;
-      isDirectory: boolean;
-    }) => Promise<void>;
+    onCreateEntry?: (input: { path: string; isDirectory: boolean }) => Promise<void>;
     onRenameEntry?: (path: string, nextName: string) => Promise<void>;
     onCopyEntry?: (path: string) => Promise<void>;
     onCutEntry?: (path: string) => Promise<void>;

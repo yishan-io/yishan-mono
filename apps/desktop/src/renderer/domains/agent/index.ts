@@ -1,6 +1,5 @@
 /** Agent domain public API. */
 
-
 export { formatAgentSessionTitle } from "@yishan-io/core/agentChat";
 export { attachToAgentChat } from "./attachToAgentChat";
 export { agentChatTabKind, agentSubagentTabKind } from "./features/agent-chat/agentTabKinds";
@@ -29,6 +28,7 @@ export {
   recordAgentStatus,
   resetAgentStatuses,
 } from "./state/agentStatus";
+
 export { startAgentChatAdoption } from "./subscriptions/agentChatAdoption";
 export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions";
 export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSessionSync";

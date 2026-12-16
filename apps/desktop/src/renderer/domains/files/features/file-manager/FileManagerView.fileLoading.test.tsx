@@ -310,10 +310,7 @@ function getFileTreeProps() {
     onEnsurePathLoaded?: (path: string) => Promise<void>;
     onSelectEntry?: (input: { path: string; isDirectory: boolean }) => void;
     onOpenEntry?: (input: { path: string; isDirectory: boolean }) => void;
-    onCreateEntry?: (input: {
-      path: string;
-      isDirectory: boolean;
-    }) => Promise<void>;
+    onCreateEntry?: (input: { path: string; isDirectory: boolean }) => Promise<void>;
     onRenameEntry?: (path: string, nextName: string) => Promise<void>;
     onCopyEntry?: (path: string) => Promise<void>;
     onCutEntry?: (path: string) => Promise<void>;
@@ -560,11 +557,7 @@ describe("FileManagerView file loading", () => {
 
   it("loads shallow directory contents when directory immediate children are ignored", async () => {
     mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
+      async (input: { workspaceId: string; relativePath?: string; recursive?: boolean }) => {
         if (input.recursive === false && input.relativePath === "src") {
           return {
             files: asEntries(["src/.cache/", "src/.cache/nested/"], ["src/.cache/", "src/.cache/nested/"]),
@@ -609,11 +602,7 @@ describe("FileManagerView file loading", () => {
 
   it("keeps collapsed directory when shallow response only echoes the directory", async () => {
     mocks.listFiles.mockImplementation(
-      async (input: {
-        workspaceId: string;
-        relativePath?: string;
-        recursive?: boolean;
-      }) => {
+      async (input: { workspaceId: string; relativePath?: string; recursive?: boolean }) => {
         if (input.recursive === false && input.relativePath === ".opencode") {
           return {
             files: asEntries([".opencode/"]),

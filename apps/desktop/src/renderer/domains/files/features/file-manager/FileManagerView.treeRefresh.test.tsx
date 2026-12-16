@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // The fixtures register the module mocks, so they load before everything else.
 
-
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

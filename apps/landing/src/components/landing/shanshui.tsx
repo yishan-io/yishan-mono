@@ -14,7 +14,13 @@ export function Cloud({
   band,
   className,
   sparse = false,
-}: { id: string; seed: number; band: Band; className: string; sparse?: boolean }) {
+}: {
+  id: string;
+  seed: number;
+  band: Band;
+  className: string;
+  sparse?: boolean;
+}) {
   const [top, middle, bottom] = band;
   // Sparse layers keep only the densest part of the noise: separate wisps with clear sky between them.
   const shape = sparse ? "6 0 0 0 -3.3" : "4.4 0 0 0 -1.55";

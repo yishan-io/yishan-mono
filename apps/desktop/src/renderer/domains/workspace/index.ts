@@ -17,12 +17,14 @@ export {
   useWorkspace,
   useWorkspaces,
 } from "./queries/workspaceLookups";
+
 export {
   type WorkspaceAgentStatus,
   type WorkspaceCreateStep,
   type WorkspaceUnreadTone,
   workspaceStore,
 } from "./state/workspaceStore";
+
 export { startClearSelectedUnread } from "./subscriptions/clearSelectedUnread";
 export { startWorkspaceStatusCleanup, subscribeClosedWorkspaces } from "./subscriptions/closedWorkspaces";
 export { startGitLocalPromotion } from "./subscriptions/gitLocalPromotion";

@@ -53,9 +53,7 @@ export type EventDelivery = { status: EventAckStatus | "offline" | "timeout"; re
  * its late close event does not take the node offline.
  */
 type SocketAttachment =
-  | { role: "daemon"; userId: string; nodeId: string }
-  | { role: "client"; clientId: string }
-  | { role: "replaced" };
+  { role: "daemon"; userId: string; nodeId: string } | { role: "client"; clientId: string } | { role: "replaced" };
 
 /**
  * One daemon connection and its clients for one (user, node). Every client

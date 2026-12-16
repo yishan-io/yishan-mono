@@ -46,8 +46,7 @@ export type EnvelopeKind = "open" | "msg" | "close";
 
 /** One text frame between the relay and the daemon. */
 export type Envelope =
-  | { kind: "open" | "close"; clientId: string }
-  | { kind: "msg"; clientId: string; payload: string };
+  { kind: "open" | "close"; clientId: string } | { kind: "msg"; clientId: string; payload: string };
 
 /** Result of decoding a frame: the value, or why the frame is invalid. */
 export type DecodeResult<T> = { ok: true; value: T } | { ok: false; error: string };

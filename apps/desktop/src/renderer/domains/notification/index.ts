@@ -10,4 +10,5 @@ export {
   NOTIFICATION_SETTINGS,
   type NotificationSettingId,
 } from "./features/settings/settingsCatalog";
+
 export { showNotification, startNotificationEventHandlers } from "./subscriptions/notificationEventHandlers";

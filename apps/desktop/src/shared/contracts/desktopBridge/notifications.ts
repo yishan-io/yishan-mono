@@ -12,9 +12,7 @@ export type PlayNotificationSoundInput = {
 };
 
 export type NotificationDispatchResult =
-  | { sent: true; notificationId?: string }
-  | { sent: false; reason: "notifications-disabled" | "event-disabled" };
+  { sent: true; notificationId?: string } | { sent: false; reason: "notifications-disabled" | "event-disabled" };
 
 export type NotificationSoundPreviewResult =
-  | { played: true }
-  | { played: false; reason: "sound-disabled" | "volume-muted" | "sound-player-unavailable" };
+  { played: true } | { played: false; reason: "sound-disabled" | "volume-muted" | "sound-player-unavailable" };

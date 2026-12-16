@@ -28,11 +28,7 @@ export type EndpointForm = {
 
 /** Why a form cannot be saved: a translation key under settings.providers.endpoints.errors. */
 export type EndpointFormError =
-  | "nameRequired"
-  | "baseUrlInvalid"
-  | "headerInvalid"
-  | "modelsRequired"
-  | "contextInvalid";
+  "nameRequired" | "baseUrlInvalid" | "headerInvalid" | "modelsRequired" | "contextInvalid";
 
 /** The form for endpoint, or an empty one for a new endpoint. */
 export function createEndpointForm(endpoint?: AgentEndpoint): EndpointForm {

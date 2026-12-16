@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-
 import { sessionStore } from "@renderer/domains/session";
 import { beforeEach, describe, expect, it } from "vitest";
 import { apiMocks, setupProjectDaemonTests } from "../queries/projectDaemon.testSetup";

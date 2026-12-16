@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, projectPrimaryWorkspace } from "../queries/projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../queries/workspaceCache";
 import { getWorkspaces } from "../queries/workspaceLookups";
+
 // @vitest-environment jsdom
 import { deleteProject, updateProjectConfig } from "./projectMutations";
 

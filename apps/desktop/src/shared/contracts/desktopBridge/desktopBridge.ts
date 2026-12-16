@@ -124,6 +124,7 @@ export type {
   BrowserHistoryGroup,
   LoadBrowserHistoryResult,
 } from "./browser";
+
 export type { DaemonInfoResult, DaemonLogResult, DaemonRestartResult } from "./daemon";
 export type * from "./devtools";
 export type {
@@ -138,12 +139,14 @@ export type {
   WriteFileBase64Input,
   WriteFileBase64Result,
 } from "./files";
+
 export type {
   DispatchNotificationInput,
   NotificationDispatchResult,
   NotificationSoundPreviewResult,
   PlayNotificationSoundInput,
 } from "./notifications";
+
 export type { DesktopUpdateEventPayload } from "./updates";
 
 export type { OpenLocalFolderDialogInput } from "./window";

@@ -1,6 +1,5 @@
 /** Local Task Domain public API. */
 
-
 export { TaskTagsSettingsView } from "./features/tags/TagsSettingsView";
 export { TaskHubView } from "./features/task-hub/TaskHubView";
 export { useLocalTask } from "./hooks/useLocalTaskDetail";

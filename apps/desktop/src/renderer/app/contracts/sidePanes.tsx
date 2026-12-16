@@ -22,13 +22,7 @@ const SidePanesContext = createContext<SidePanes>({
 /**
  * Shares workspace pane visibility and toggle controls with nested workspace views.
  */
-export function SidePanesProvider({
-  value,
-  children,
-}: {
-  value: SidePanes;
-  children: ReactNode;
-}) {
+export function SidePanesProvider({ value, children }: { value: SidePanes; children: ReactNode }) {
   return <SidePanesContext.Provider value={value}>{children}</SidePanesContext.Provider>;
 }
 

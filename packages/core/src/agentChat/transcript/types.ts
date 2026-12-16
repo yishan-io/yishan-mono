@@ -105,9 +105,7 @@ export type ToolGroup = {
 };
 
 export type TurnBlock =
-  | ThinkingDisplay
-  | ToolGroup
-  | { readonly kind: "text"; readonly text: string; readonly isStreaming: boolean };
+  ThinkingDisplay | ToolGroup | { readonly kind: "text"; readonly text: string; readonly isStreaming: boolean };
 
 /** What the agent did and said between two other rows. */
 export type TurnRow = {

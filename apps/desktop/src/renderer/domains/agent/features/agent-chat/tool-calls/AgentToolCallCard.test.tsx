@@ -70,13 +70,7 @@ vi.mock("@pierre/diffs", async (importOriginal) => {
 });
 
 vi.mock("@pierre/diffs/react", () => ({
-  FileDiff: ({
-    fileDiff,
-    options,
-  }: {
-    fileDiff: { name: string };
-    options?: { disableFileHeader?: boolean };
-  }) => (
+  FileDiff: ({ fileDiff, options }: { fileDiff: { name: string }; options?: { disableFileHeader?: boolean } }) => (
     <div data-testid="edit-tool-file-diff" data-disable-file-header={String(options?.disableFileHeader)}>
       {fileDiff.name}
     </div>

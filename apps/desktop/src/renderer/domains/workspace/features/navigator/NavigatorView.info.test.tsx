@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { act, fireEvent, screen } from "@testing-library/react";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";

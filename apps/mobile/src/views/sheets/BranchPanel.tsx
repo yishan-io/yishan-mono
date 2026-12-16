@@ -78,7 +78,11 @@ function PullRequestCard({
   nodeId,
   workspaceId,
   pr,
-}: { nodeId: string; workspaceId: string; pr: WorkspacePullRequest }) {
+}: {
+  nodeId: string;
+  workspaceId: string;
+  pr: WorkspacePullRequest;
+}) {
   const tokens = useThemeTokens();
   const { t } = useTranslation();
   const [refresh, setRefresh] = useState<{ isRunning: boolean; error: string }>({ isRunning: false, error: "" });

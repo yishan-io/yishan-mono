@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-
 import { sessionStore } from "@renderer/domains/session";
 import { describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../state/workspaceStore";

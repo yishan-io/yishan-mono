@@ -1,6 +1,16 @@
 /** The settings pages, gathered from the settings features and the Domains that own them. */
 
-export { AgentChatSettingsView, AgentLimitsSettingsView, AgentProviderSettingsView, AgentsSettingsView as SubagentsSettingsView, ComputerUseSettingsView, McpSettingsView, MemorySettingsView, SkillsSettingsView } from "@renderer/domains/agent";
+export {
+  AgentChatSettingsView,
+  AgentLimitsSettingsView,
+  AgentProviderSettingsView,
+  AgentsSettingsView as SubagentsSettingsView,
+  ComputerUseSettingsView,
+  McpSettingsView,
+  MemorySettingsView,
+  SkillsSettingsView,
+} from "@renderer/domains/agent";
+
 export { LinkSettingsView } from "@renderer/domains/browser";
 export { MarkdownSettingsView } from "@renderer/domains/files";
 export { TaskTagsSettingsView } from "@renderer/domains/local-task";

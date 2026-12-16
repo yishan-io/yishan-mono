@@ -5,15 +5,7 @@ import { resolveThemePreviewPalette, THEME_CARD_LAYOUT } from "./themePreviewPal
 /**
  * Renders one rounded text-line placeholder bar for the mini preview.
  */
-function ThemePreviewTextLine({
-  width,
-  color,
-  opacity,
-}: {
-  width: string;
-  color: string;
-  opacity?: number;
-}) {
+function ThemePreviewTextLine({ width, color, opacity }: { width: string; color: string; opacity?: number }) {
   return (
     <Box
       sx={{

@@ -54,7 +54,9 @@ export function groupByFolder(writes: SandboxWrite[]): BlockedFolder[] {
 /** One refused folder, with a way to allow it unless it is too broad. */
 export function BlockedWrite({
   blocked: { sessionId, projectId, folder, programs, canAllow },
-}: { blocked: BlockedFolder }) {
+}: {
+  blocked: BlockedFolder;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const allow = useMutation({ mutationFn: () => allowSandboxFolder(projectId || null, folder) }, rendererQueryClient);

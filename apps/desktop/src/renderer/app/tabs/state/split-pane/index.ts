@@ -9,6 +9,7 @@ export {
   setSplitRatio,
   splitPaneWithTab,
 } from "./operations";
+
 export { splitRootPane } from "./splitRootPane";
 export {
   collectLeaves,
@@ -17,4 +18,5 @@ export {
   findLeafByTabId,
   findOppositePaneId,
 } from "./treeNavigation";
+
 export type { PaneBranch, PaneLayout, PaneLeaf, SplitDirection, SplitPaneNode } from "./types";

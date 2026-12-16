@@ -35,9 +35,7 @@ export function startTerminalSessionSync(subscribe: SubscribeDaemonEvent = subsc
       }
     }),
     // A session started in a workspace that was not listed yet shows once it is.
-    rendererQueryClient
-      .getQueryCache()
-      .subscribe(showWaitingSessions),
+    rendererQueryClient.getQueryCache().subscribe(showWaitingSessions),
     terminalSessionStore.subscribe((state, previous) => {
       if (state.sessions === previous.sessions) return;
       for (const id of Object.keys(previous.sessions)) {

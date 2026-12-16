@@ -47,6 +47,7 @@ vi.mock("@excalidraw/excalidraw", () => {
 });
 
 import type { ParsedExcalidrawScene } from "./excalidrawScene";
+
 // Must import after the mock is declared.
 import {
   createEmptyScene,

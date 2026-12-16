@@ -52,8 +52,7 @@ function resolveAllowDevUpdates(input?: boolean): boolean {
 }
 
 type UpdaterAvailability =
-  | { available: true; updater: AutoUpdaterLike }
-  | { available: false; reason: "development" | "unpackaged" };
+  { available: true; updater: AutoUpdaterLike } | { available: false; reason: "development" | "unpackaged" };
 
 /**
  * Decides whether update checks may run and returns the updater, pointed at the dev feed when dev

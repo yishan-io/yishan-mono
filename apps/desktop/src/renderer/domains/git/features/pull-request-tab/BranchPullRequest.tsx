@@ -12,7 +12,10 @@ import { SendToAgentButton } from "./SendToAgentButton";
 export function BranchPullRequest({
   workspaceId,
   pullRequest,
-}: { workspaceId: string; pullRequest: WorkspacePullRequest }) {
+}: {
+  workspaceId: string;
+  pullRequest: WorkspacePullRequest;
+}) {
   const hasWorktree = Boolean(useWorkspace(workspaceId)?.localPath);
   const state = derivePullRequestTabState(pullRequest);
 

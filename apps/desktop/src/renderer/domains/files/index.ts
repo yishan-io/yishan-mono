@@ -5,6 +5,7 @@ export {
   resolveVditorLang,
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
+
 export { FileTree } from "./features/file-manager/file-tree";
 export {
   extractSourcePathsFromDataTransfer,
@@ -16,6 +17,7 @@ export {
   resolveInternalFileTreeDragEntries,
   resolveInternalFileTreeDragPaths,
 } from "./features/file-manager/file-tree/dataTransfer";
+
 export { filesRightPanel } from "./features/file-manager/filesRightPanel";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreePaths";
 export { fileTabKind, mediaTabKind } from "./features/file-tab/fileTabKinds";
@@ -29,6 +31,7 @@ export {
   resolveRelativePath,
   toWorkspaceRelativePath,
 } from "./features/markdown-preview/markdownTransform";
+
 export { extractMermaidBlocks } from "./features/markdown-preview/mermaidBlocks";
 export { MarkdownSettingsView } from "./features/markdown-settings/MarkdownSettingsView";
 export { QuickOpen } from "./features/quick-open-file/QuickOpen";
