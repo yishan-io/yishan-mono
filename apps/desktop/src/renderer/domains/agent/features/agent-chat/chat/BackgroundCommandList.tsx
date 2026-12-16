@@ -1,4 +1,4 @@
-import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { BackgroundCommandState } from "@yishan-io/core/agentChat";
@@ -22,11 +22,10 @@ const SPIN_SX = {
 } as const;
 
 /**
- * Lists the shell commands the agent runs in the background, above the composer: they go on while the chat goes on,
- * and leave the list when they end. Their call's card keeps how they ended.
+ * Lists the shell commands the agent runs in the background, under the composer's running summary: they go on while
+ * the chat goes on, and leave the list when they end. Their call's card keeps how they ended.
  */
 export function BackgroundCommandList({ tabId }: Props) {
-  const { t } = useTranslation();
   const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
   const commands = agentChatStore((state) => state.sessionsByTabId[tabId]?.backgroundCommands ?? NO_COMMANDS);
   const running = useMemo(
@@ -39,21 +38,7 @@ export function BackgroundCommandList({ tabId }: Props) {
   }
 
   return (
-    <Box
-      data-testid="background-command-list"
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 0.75,
-        px: 0.5,
-        py: 0.25,
-        borderRadius: 1,
-        bgcolor: "action.hover",
-      }}
-    >
-      <Typography variant="caption" sx={{ color: "text.secondary", px: 0.5, fontWeight: 700 }}>
-        {t("agentChat.backgroundCommands.title")}
-      </Typography>
+    <Box data-testid="background-command-list" sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
       {running.map(([callId, command]) => (
         <BackgroundCommandRow key={callId} sessionId={sessionId} command={command} />
       ))}
@@ -84,19 +69,7 @@ function BackgroundCommandRow({ sessionId, command }: { sessionId: string | null
   };
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 0.75,
-        px: 1,
-        py: 0.75,
-        border: 1,
-        borderColor: "divider",
-        bgcolor: "background.paper",
-      }}
-    >
+    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, px: 1, py: 0.5, borderRadius: 1 }}>
       <Box
         component="span"
         aria-label={t("agentChat.backgroundCommands.running")}
@@ -115,7 +88,7 @@ function BackgroundCommandRow({ sessionId, command }: { sessionId: string | null
               aria-label={t("agentChat.backgroundCommands.stopNamed", { name: label })}
               disabled={isStopping}
               onClick={() => void handleStop()}
-              sx={{ p: 0.5, border: 1, borderColor: "divider", bgcolor: "background.paper", flexShrink: 0 }}
+              sx={{ p: 0.5, flexShrink: 0 }}
             >
               {isStopping ? (
                 <Box component="span" sx={SPIN_SX}>
@@ -128,6 +101,6 @@ function BackgroundCommandRow({ sessionId, command }: { sessionId: string | null
           </span>
         </Tooltip>
       ) : null}
-    </Paper>
+    </Box>
   );
 }

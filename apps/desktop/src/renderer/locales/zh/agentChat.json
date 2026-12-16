@@ -23,6 +23,7 @@
     },
     "composer": {
       "focusShortcut": "按 {{shortcut}} 聚焦",
+      "more": "更多",
       "stop": "停止",
       "submit": "提交",
       "compact": "压缩上下文",
@@ -44,7 +45,6 @@
       "open_other": "{{count}} 个顺带提问",
       "openWithNews_one": "{{count}} 个顺带提问，有新回答",
       "openWithNews_other": "{{count}} 个顺带提问，有新回答",
-      "collapse": "收起",
       "resize": "调整顺带提问的宽度",
       "delete": "删除",
       "empty": "在对话中选中文字，或输入 /btw，就可以在这里提问。",
@@ -320,16 +320,22 @@
       "thinking": "思考：{{value}}",
       "renameFailed": "重命名 Agent 会话失败"
     },
+    "running": {
+      "subagents_one": "{{count}} 个子代理",
+      "subagents_other": "{{count}} 个子代理",
+      "commands_one": "{{count}} 个命令",
+      "commands_other": "{{count}} 个命令",
+      "summary": "{{what}}运行中"
+    },
     "backgroundCommands": {
-      "title": "后台命令",
       "running": "后台运行中",
       "untitled": "后台命令",
+      "more": "更多",
       "stop": "停止",
       "stopNamed": "停止 {{name}}",
       "stopFailed": "无法停止命令：{{error}}"
     },
     "subagent": {
-      "title": "子代理",
       "running": "子代理运行中",
       "cancelNamed": "取消子代理 {{name}}",
       "states": {

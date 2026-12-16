@@ -1,9 +1,10 @@
-import { IconButton, type Theme, Tooltip } from "@mui/material";
+import { IconButton, Tooltip } from "@mui/material";
 import type { ReactNode } from "react";
 
 type Props = {
   label: string;
-  tone: "primary" | "error";
+  /** "primary" for send; "ink" for stop, which is not an error. */
+  tone: "primary" | "ink";
   size: number;
   disabled?: boolean;
   onClick: () => void;
@@ -25,14 +26,12 @@ export function RoundButton({ label, tone, size, disabled, onClick, children }: 
             p: 0,
             border: "1px solid",
             borderRadius: 999,
-            boxShadow: 1,
             transition: "background-color 120ms ease, border-color 120ms ease",
             ...TONE_SX[tone],
             "&.Mui-disabled": {
               borderColor: "action.disabledBackground",
               bgcolor: "action.disabledBackground",
               color: "action.disabled",
-              boxShadow: 0,
             },
           }}
         >
@@ -50,10 +49,10 @@ const TONE_SX = {
     color: "primary.contrastText",
     "&:hover": { bgcolor: "primary.dark" },
   },
-  error: {
-    borderColor: (theme: Theme) => (theme.palette.mode === "dark" ? "divider" : "error.main"),
-    bgcolor: (theme: Theme) => (theme.palette.mode === "dark" ? "background.paper" : "error.main"),
-    color: (theme: Theme) => (theme.palette.mode === "dark" ? "text.secondary" : "error.contrastText"),
-    "&:hover": { bgcolor: (theme: Theme) => (theme.palette.mode === "dark" ? "action.hover" : "error.dark") },
+  ink: {
+    borderColor: "text.primary",
+    bgcolor: "text.primary",
+    color: "background.paper",
+    "&:hover": { bgcolor: "text.secondary", borderColor: "text.secondary" },
   },
 };

@@ -271,11 +271,14 @@ describe("SideQuestionLayout", () => {
 
     expect(onKeyDown).not.toHaveBeenCalled();
     expect(screen.queryByRole("complementary")).toBeNull();
-    expect(screen.getByRole("button", { name: "agentChat.sideQuestions.open" }).textContent).toBe("1");
+    expect(screen.getByRole("button", { name: "agentChat.sideQuestions.open" })).toBeTruthy();
+    expect(screen.queryByTestId("side-questions-news-dot")).toBeNull();
 
     daemon.items = [item("a", { exchanges: [exchange("a", { finishedAt: Date.now() + 1000 })] })];
     await act(() => queryClient.invalidateQueries());
-    fireEvent.click(await screen.findByRole("button", { name: "agentChat.sideQuestions.openWithNews" }));
+    const toggle = await screen.findByRole("button", { name: "agentChat.sideQuestions.openWithNews" });
+    expect(screen.getByTestId("side-questions-news-dot")).toBeTruthy();
+    fireEvent.click(toggle);
     expect(panel()).toBeTruthy();
   });
 

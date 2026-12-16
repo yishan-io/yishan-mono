@@ -1,7 +1,6 @@
-import { Box, Button, Popper, type PopperProps } from "@mui/material";
+import { Box, Button, Divider, Popper, type PopperProps } from "@mui/material";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { LuMessageCircleQuestion, LuMessageSquareQuote } from "react-icons/lu";
 import { FloatingSurface } from "./FloatingSurface";
 
 type Props = {
@@ -16,7 +15,7 @@ type Props = {
 /** Pressing a button must not clear the selection it is about. */
 const keepSelection = (event: MouseEvent) => event.preventDefault();
 
-/** Small floating buttons above a selection: quote it into the chat, or ask a side question about it. */
+/** Two text buttons above a selection, "Ask in chat | Ask aside": quote it into the chat, or ask about it aside. */
 export function AskButton({ anchorEl, onAskInChat, onAskAside }: Props) {
   const { t } = useTranslation();
   if (!onAskInChat && !onAskAside) return null;
@@ -25,22 +24,13 @@ export function AskButton({ anchorEl, onAskInChat, onAskAside }: Props) {
       <FloatingSurface sx={{ mb: 0.5 }}>
         <Box sx={{ display: "flex" }}>
           {onAskInChat ? (
-            <Button
-              size="small"
-              startIcon={<LuMessageSquareQuote size={14} />}
-              onMouseDown={keepSelection}
-              onClick={onAskInChat}
-            >
+            <Button size="small" color="inherit" onMouseDown={keepSelection} onClick={onAskInChat}>
               {t("common.actions.askInChat")}
             </Button>
           ) : null}
+          {onAskInChat && onAskAside ? <Divider orientation="vertical" flexItem sx={{ my: 0.75 }} /> : null}
           {onAskAside ? (
-            <Button
-              size="small"
-              startIcon={<LuMessageCircleQuestion size={14} />}
-              onMouseDown={keepSelection}
-              onClick={onAskAside}
-            >
+            <Button size="small" color="inherit" onMouseDown={keepSelection} onClick={onAskAside}>
               {t("common.actions.askAside")}
             </Button>
           ) : null}

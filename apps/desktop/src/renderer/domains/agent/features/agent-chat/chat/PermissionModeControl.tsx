@@ -3,7 +3,7 @@ import { MenuCheck } from "@renderer/ui/common/MenuCheck";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuShield } from "react-icons/lu";
+import { LuChevronDown, LuShield } from "react-icons/lu";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { CLAUDE_PERMISSION_MODES } from "../../../runtime/claudeCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
@@ -54,6 +54,7 @@ export function PermissionModeControl({ tabId }: { tabId: string }) {
           <Box component="span" sx={{ fontSize: 12, lineHeight: 1.5 }}>
             {label}
           </Box>
+          <LuChevronDown size={12} />
         </Box>
       </Button>
       <Menu

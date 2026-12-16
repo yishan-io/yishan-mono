@@ -8,11 +8,10 @@ import { useTranslation } from "react-i18next";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { chatPreference } from "../../../queries/chatPreference";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { BackgroundCommandList } from "./BackgroundCommandList";
 import { ComposerFooter } from "./ComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
-import { SubagentList } from "./SubagentList";
+import { RunningWork } from "./RunningWork";
 import { useMentionSubagents, useSlashCommands } from "./slashCommands";
 import { useComposerDraft } from "./useComposerDraft";
 import { useInboxFocus } from "./useInboxFocus";
@@ -106,56 +105,60 @@ function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFoc
   return (
     <Box
       sx={{
-        border: isFixedWidth ? 1 : 0,
-        borderTop: isFixedWidth ? 1 : 0,
-        borderColor: "divider",
-        borderRadius: isFixedWidth ? 2 : 0,
-        p: 1,
         display: "flex",
         flexDirection: "column",
         gap: 0.75,
         ...(isFixedWidth
-          ? {
-              alignSelf: "center",
-              maxWidth: AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX,
-              width: "calc(100% - 32px)",
-            }
-          : { borderTop: 1, width: "100%" }),
+          ? { alignSelf: "center", maxWidth: AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX, width: "calc(100% - 32px)" }
+          : { width: "100%" }),
       }}
     >
-      <SubagentList tabId={tabId} />
-      <BackgroundCommandList tabId={tabId} />
-      <RichComposer
-        ref={composerRef}
-        placeholder={t("agentChat.composer.placeholder")}
-        value={draft}
-        onChange={setDraft}
-        onSubmit={handleSubmit}
-        disabled={isDisabled}
-        slashCommands={slashCommands}
-        focusShortcutHint={focusShortcutHint}
-        allowEmptySubmit={attachments.length > 0}
-        onFilesDrop={addFiles}
-        onPasteBlock={addPastedText}
-        onImagesPaste={addImages}
-        mentionWorkspaceId={workspaceId}
-        onMentionFile={addFile}
-        mentionSubagents={mentionSubagents}
-      />
-      {attachments.length > 0 && (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, px: 0.5 }}>
-          {attachments.map((a) => (
-            <AttachmentBlock key={a.id} attachment={a} onRemove={removeAttachment} />
-          ))}
-        </Box>
-      )}
-      <ComposerFooter
-        tabId={tabId}
-        hasContent={draft.trim().length > 0 || attachments.length > 0}
-        isManualCompactPending={isManualCompactPending}
-        onCompact={handleCompact}
-        onSubmit={() => composerRef.current?.submit()}
-      />
+      <RunningWork tabId={tabId} inset={isFixedWidth ? 0.5 : 1.5} />
+      {/* One raised input surface: the text, its attachments, then a footer of faint text. */}
+      <Box
+        sx={{
+          p: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: 0.75,
+          bgcolor: "background.paper",
+          ...(isFixedWidth ? { border: 1, borderRadius: "12px" } : { borderTop: 1 }),
+          // After the border shorthand, which would reset the color.
+          borderColor: "divider",
+        }}
+      >
+        <RichComposer
+          ref={composerRef}
+          placeholder={t("agentChat.composer.placeholder")}
+          value={draft}
+          onChange={setDraft}
+          onSubmit={handleSubmit}
+          disabled={isDisabled}
+          slashCommands={slashCommands}
+          focusShortcutHint={focusShortcutHint}
+          allowEmptySubmit={attachments.length > 0}
+          onFilesDrop={addFiles}
+          onPasteBlock={addPastedText}
+          onImagesPaste={addImages}
+          mentionWorkspaceId={workspaceId}
+          onMentionFile={addFile}
+          mentionSubagents={mentionSubagents}
+        />
+        {attachments.length > 0 && (
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, px: 0.5 }}>
+            {attachments.map((a) => (
+              <AttachmentBlock key={a.id} attachment={a} onRemove={removeAttachment} />
+            ))}
+          </Box>
+        )}
+        <ComposerFooter
+          tabId={tabId}
+          hasContent={draft.trim().length > 0 || attachments.length > 0}
+          isManualCompactPending={isManualCompactPending}
+          onCompact={handleCompact}
+          onSubmit={() => composerRef.current?.submit()}
+        />
+      </Box>
     </Box>
   );
 }

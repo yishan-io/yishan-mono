@@ -184,7 +184,6 @@ vi.mock("react-i18next", () => ({
         "agentChat.session.model": "Model: {{value}}",
         "agentChat.session.thinking": "Thinking: {{value}}",
         "agentChat.thinkingLevel.levels.low": "Low",
-        "agentChat.subagent.title": "Sub-agents",
         "agentChat.subagent.cancelNamed": "Cancel sub-agent {{name}}",
         "agentChat.subagent.states.preparing": "Preparing",
         "agentChat.composer.submit": "Submit",
@@ -802,7 +801,7 @@ describe("AgentChatView", () => {
 
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
-    expect(screen.getByText("Sub-agents")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("running-work-summary"));
     expect(screen.getByText("code-reviewer")).toBeTruthy();
     expect(screen.getByTestId("subagent-row-summary-tool-agent-stream").textContent).toContain(
       "Review the code quality of the services directory",
@@ -827,7 +826,7 @@ describe("AgentChatView", () => {
 
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
-    expect(screen.getByText("Sub-agents")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("running-work-summary"));
     expect(screen.getByText("Builder")).toBeTruthy();
     const summary = screen.getByTestId("subagent-row-summary-child-session-1");
     expect(summary.className).toContain("MuiTypography-noWrap");
