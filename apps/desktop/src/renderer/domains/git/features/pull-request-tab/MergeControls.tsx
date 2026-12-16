@@ -1,8 +1,8 @@
-import { Alert, Button, ButtonGroup, Divider, Menu, MenuItem, Stack } from "@mui/material";
+import { Alert, Box, Button, ButtonGroup, Divider, Menu, MenuItem, Stack } from "@mui/material";
 import { MenuCheck } from "@renderer/ui/common/MenuCheck";
 import { useMutation } from "@tanstack/react-query";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
 import { closePullRequest, type MergeMethod, mergePullRequest } from "../../mutations/pullRequestMutations";
@@ -20,10 +20,12 @@ type Props = {
   /** The live pull request; undefined when only its recorded history is known. */
   pullRequest: WorkspacePullRequest | undefined;
   state: PullRequestTabDerivedState;
+  /** The pane's one solid action, at the end of the row. */
+  trailing?: ReactNode;
 };
 
 /** Merges or closes the open pull request. */
-export function MergeControls({ workspaceId, pullRequest, state }: Props) {
+export function MergeControls({ workspaceId, pullRequest, state, trailing }: Props) {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [mergeMethod, setMergeMethod] = useState<MergeMethod>("merge");
@@ -53,7 +55,7 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
   return (
     <>
       <Stack direction="row" spacing={1} sx={{ pl: PULL_REQUEST_INSET, alignItems: "center" }}>
-        <ButtonGroup variant="contained" color="primary" size="small" disableElevation>
+        <ButtonGroup variant="text" color="inherit" size="small">
           <Button onClick={() => merge.mutate()} disabled={!state.mergeEnabled || merge.isPending}>
             {merge.isPending ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
           </Button>
@@ -98,6 +100,12 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
         <Button size="small" onClick={() => close.mutate()} disabled={close.isPending}>
           {close.isPending ? t("workspace.pr.closing") : t("workspace.pr.close")}
         </Button>
+        {trailing ? (
+          <>
+            <Box sx={{ flex: 1 }} />
+            {trailing}
+          </>
+        ) : null}
       </Stack>
       {error ? (
         <Alert severity="error" onClose={clearErrors}>

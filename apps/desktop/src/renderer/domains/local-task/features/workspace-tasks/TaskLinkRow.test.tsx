@@ -57,19 +57,13 @@ describe("TaskLinkRow", () => {
     expect(screen.queryByRole("img", { name: "localTask.status.progressing" })).toBeNull();
   });
 
-  it("renders tags in a separate row below the task title", () => {
+  it("renders tags on a line below the task title", () => {
     render(<TaskLinkRow link={link} task={task} selected={false} onSelect={vi.fn()} />);
 
     const title = screen.getByText("Tagged task");
     const tagRow = screen.getByTestId("workspace-task-card-tags");
-    const card = title.closest(".MuiCard-root");
-    expect(card).toBeTruthy();
-    if (!card) return;
 
     expect(title.compareDocumentPosition(tagRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(getComputedStyle(card).padding).toBe("10px");
-    expect(getComputedStyle(card).marginBottom).toBe("4px");
-    expect(getComputedStyle(title).fontSize).toBe("0.875rem");
     expect(screen.getByText("Frontend")).toBeTruthy();
     expect(screen.getByText("Desktop")).toBeTruthy();
     expect(screen.getByText("Urgent")).toBeTruthy();

@@ -9,10 +9,16 @@ import { PanelDots } from "./PanelDots";
 import { panelsOfTab, pickPanelId, RIGHT_PANE_TABS, type RightPaneTabId, rightPanels, tabOfPanel } from "./rightPanels";
 
 /**
- * How much of the Progress column each panel takes: the task and the pull request keep a fixed share, the
- * changes take the rest. A workspace with only some of the panels gives the space to those.
+ * How much of the Progress column each panel takes: the tasks and the pull request what they need, up to a cap,
+ * the changes the rest, so the pull request sits at the bottom. A workspace with only some panels fills with those.
  */
-const PROGRESS_SECTION_FLEX: Record<string, string> = { tasks: "0 0 28%", changes: "1 1 0", pr: "0 0 34%" };
+const PROGRESS_SECTION_SIZE: Record<string, { flex: string; maxHeight?: string }> = {
+  tasks: { flex: "0 1 auto", maxHeight: "40%" },
+  changes: { flex: "1 1 0" },
+  pr: { flex: "0 1 auto", maxHeight: "45%" },
+};
+
+const FILL = { flex: "1 1 0" };
 
 /**
  * The right pane: two text tabs, Progress and Files, over their panels. Progress stacks a workspace's task,
@@ -75,7 +81,7 @@ export function RightPane() {
             <Section
               key={panel.id}
               panel={panel}
-              flex={progressPanels.length === 1 ? "1 1 0" : (PROGRESS_SECTION_FLEX[panel.id] ?? "1 1 0")}
+              size={progressPanels.length === 1 ? FILL : (PROGRESS_SECTION_SIZE[panel.id] ?? FILL)}
               divided={index > 0}
               workspaceId={workspaceId}
               active={activeTab === "progress"}
@@ -87,7 +93,7 @@ export function RightPane() {
             <Section
               key={panel.id}
               panel={panel}
-              flex="1 1 0"
+              size={FILL}
               divided={false}
               workspaceId={workspaceId}
               active={activeTab === "files"}
@@ -119,15 +125,21 @@ function TabBody({ visible, children }: { visible: boolean; children: ReactNode 
   );
 }
 
-type SectionProps = { panel: RightPanel; flex: string; divided: boolean; workspaceId: string; active: boolean };
+type SectionProps = {
+  panel: RightPanel;
+  size: { flex: string; maxHeight?: string };
+  divided: boolean;
+  workspaceId: string;
+  active: boolean;
+};
 
 /** One panel in a tab's column, with a hairline above it when it follows another. */
-function Section({ panel, flex, divided, workspaceId, active }: SectionProps) {
+function Section({ panel, size, divided, workspaceId, active }: SectionProps) {
   return (
     <Box
       data-testid={`right-panel-${panel.id}`}
       sx={{
-        flex,
+        ...size,
         minHeight: 0,
         minWidth: 0,
         display: "flex",

@@ -1,5 +1,4 @@
-import { Alert, Button, Stack } from "@mui/material";
-import { EmptyState } from "@renderer/ui/common/EmptyState";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuGitPullRequest } from "react-icons/lu";
@@ -9,13 +8,13 @@ interface PullRequestEmptyStateProps {
   isRefreshing: boolean;
   onRefresh: () => void;
   worktreePath: string | undefined;
-  /** Why GitHub cannot be read, shown above the rest. */
+  /** Why GitHub cannot be read, shown under the line. */
   status?: ReactNode;
 }
 
 /**
- * The pull request tab when the workspace tracks no pull request: why GitHub cannot be read, if so, and a refresh
- * to look for the branch's again.
+ * One line when the workspace tracks no pull request, with a refresh to look for the branch's again; why GitHub
+ * cannot be read, if so, under it.
  */
 export default function PullRequestEmptyState({
   actionError,
@@ -27,19 +26,22 @@ export default function PullRequestEmptyState({
   const { t } = useTranslation();
 
   return (
-    <EmptyState
-      icon={<LuGitPullRequest size={24} />}
-      title={t("workspace.pr.empty")}
-      action={
-        <Button variant="outlined" size="small" onClick={onRefresh} disabled={isRefreshing || !worktreePath}>
+    <Stack spacing={1} sx={{ px: 1.75, py: 0.75 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary", minHeight: 28 }}>
+        <LuGitPullRequest size={14} />
+        <Typography sx={{ flex: 1, minWidth: 0, fontSize: 12 }}>{t("workspace.pr.empty")}</Typography>
+        <Button
+          size="small"
+          color="inherit"
+          onClick={onRefresh}
+          disabled={isRefreshing || !worktreePath}
+          sx={{ fontSize: 12, minWidth: 0, flexShrink: 0 }}
+        >
           {isRefreshing ? t("workspace.pr.refreshing") : t("workspace.pr.refresh")}
         </Button>
-      }
-    >
-      <Stack spacing={1.5} sx={{ width: "100%", maxWidth: 360 }}>
-        {status}
-        {actionError ? <Alert severity="error">{actionError}</Alert> : null}
-      </Stack>
-    </EmptyState>
+      </Box>
+      {status}
+      {actionError ? <Alert severity="error">{actionError}</Alert> : null}
+    </Stack>
   );
 }

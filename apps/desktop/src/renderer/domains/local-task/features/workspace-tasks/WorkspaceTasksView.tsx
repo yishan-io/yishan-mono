@@ -84,7 +84,17 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
   }
 
   return (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden", p: 1.5 }}>
+    <Box
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 0,
+        overflow: "hidden",
+        px: 1,
+        py: 0.5,
+      }}
+    >
       {mutationError ? (
         <Alert severity="error" sx={{ mb: 1 }}>
           {mutationError}
@@ -94,8 +104,8 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
         <DetailPane taskId={detailTaskId} onBack={handleBack} />
       ) : (
         <>
-          <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, mb: 1 }}>
-            <Typography variant="subtitle2" sx={{ flex: 1, fontWeight: 700 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, pl: 0.75, color: "text.secondary" }}>
+            <Typography sx={{ flex: 1, fontSize: 12, color: "text.secondary" }}>
               {t("localTask.workspace.title")}
             </Typography>
             <TooltipIconButton
@@ -104,7 +114,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
               disabled={isMutationLoading}
               onClick={handleRetry}
             >
-              <LuRefreshCw size={16} />
+              <LuRefreshCw size={14} />
             </TooltipIconButton>
             <RowActionsMenu
               label={t("localTask.actions.workspaceMenu")}
@@ -133,7 +143,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
               onSelect={handleSelectTask}
             />
           ) : (
-            <Typography color="textSecondary" sx={{ py: 2 }}>
+            <Typography color="textSecondary" sx={{ px: 0.75, pb: 1, fontSize: 12 }}>
               {t("localTask.workspace.noLinks")}
             </Typography>
           )}

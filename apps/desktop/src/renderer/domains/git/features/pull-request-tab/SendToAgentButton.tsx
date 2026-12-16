@@ -1,8 +1,9 @@
-import { Box, CircularProgress, IconButton, Tooltip } from "@mui/material";
+import { Box, Button, CircularProgress, IconButton, Tooltip } from "@mui/material";
 import { useAgentChatComposer } from "@renderer/app/contracts/agentChat";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { useMutation } from "@tanstack/react-query";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBot } from "react-icons/lu";
 import { type PullRequestFeedbackFocus, readPullRequestFeedback } from "../../mutations/pullRequestMutations";
@@ -11,6 +12,8 @@ type Props = {
   workspaceId: string;
   pullRequest: WorkspacePullRequest;
   focus: PullRequestFeedbackFocus;
+  /** "button" for the pane's one solid, labelled action; "icon" for a row's hover action. */
+  variant?: "icon" | "button";
 };
 
 /**
@@ -18,7 +21,7 @@ type Props = {
  * to the workspace's chat: review comments to analyse, or failed checks with their logs to fix. The agent's input
  * gets the text; the person sends it.
  */
-export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
+export function SendToAgentButton({ workspaceId, pullRequest, focus, variant = "icon" }: Props) {
   const { t } = useTranslation();
   const composer = useAgentChatComposer();
   const cwd = useWorkspace(workspaceId)?.localPath ?? "";
@@ -32,6 +35,29 @@ export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
     },
   });
 
+  const onClick = (event: MouseEvent) => {
+    event.stopPropagation();
+    if (!send.isPending) send.mutate();
+  };
+
+  if (variant === "button") {
+    return (
+      <Tooltip title={send.error?.message ?? label}>
+        <Button
+          variant="contained"
+          size="small"
+          disableElevation
+          color={send.error ? "error" : "primary"}
+          aria-busy={send.isPending}
+          startIcon={send.isPending ? <CircularProgress size={12} color="inherit" /> : null}
+          onClick={onClick}
+        >
+          {t(`workspace.pr.sendToAgent.${focus}Short`)}
+        </Button>
+      </Tooltip>
+    );
+  }
+
   return (
     <Tooltip title={send.error?.message ?? label}>
       <Box component="span" sx={{ display: "inline-flex" }}>
@@ -40,10 +66,7 @@ export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
           aria-label={label}
           aria-busy={send.isPending}
           color={send.error ? "error" : "default"}
-          onClick={(event) => {
-            event.stopPropagation();
-            if (!send.isPending) send.mutate();
-          }}
+          onClick={onClick}
         >
           {send.isPending ? <CircularProgress size={16} color="inherit" /> : <LuBot size={16} />}
         </IconButton>

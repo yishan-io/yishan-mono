@@ -235,11 +235,9 @@ describe("WorkspaceTasksView", () => {
   it("keeps card menus independent from task-details navigation", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     const relatedSelection = screen.getByRole("button", { name: /Related task/ });
-    const relatedCard = relatedSelection.closest(".MuiPaper-root");
+    const relatedCard = relatedSelection.closest("li");
     expect(relatedCard).toBeTruthy();
     if (!relatedCard) return;
-    expect(relatedCard.classList.contains("MuiCard-root")).toBe(true);
-    expect(relatedCard.classList.contains("MuiPaper-outlined")).toBe(true);
 
     const taskMenus = screen.getAllByRole("button", { name: "localTask.actions.taskMenu" });
     const relatedTaskMenu = taskMenus[1];
@@ -463,7 +461,7 @@ describe("WorkspaceTasksView", () => {
 
   it("supports explicit task pause interactions", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
-    const primaryCard = screen.getByRole("button", { name: /Primary task/ }).closest(".MuiPaper-root");
+    const primaryCard = screen.getByRole("button", { name: /Primary task/ }).closest("li");
     expect(primaryCard).toBeTruthy();
     if (!primaryCard) return;
     const cardQueries = within(primaryCard as HTMLElement);
