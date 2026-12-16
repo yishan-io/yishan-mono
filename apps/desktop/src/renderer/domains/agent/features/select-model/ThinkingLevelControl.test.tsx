@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getThinkingLevelOptions, THINKING_LEVELS, thinkingLevelMapFromLevels } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";

@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import type { Task, WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
+import { resetMockLocalTaskCatalogs } from "../../hooks/localTaskCatalogHooks.testUtils";
 import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";

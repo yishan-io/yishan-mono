@@ -15,7 +15,6 @@ import {
   removeTabFromPane,
   reorderTabInPane,
   type SplitDirection,
-  type SplitPaneNode,
   selectTabInPane,
   setSplitRatio,
   splitPaneWithTab,

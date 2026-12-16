@@ -2,7 +2,6 @@
 
 import { sessionStore } from "@renderer/domains/session";
 import { describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../state/workspaceStore";
 import { followWorkspaceListChanges } from "../subscriptions/workspaceListSync.testUtils";
 import { rpcMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
 import { getProjects, getVisibleProjectIds, isProjectsLoaded } from "./projectLookups";

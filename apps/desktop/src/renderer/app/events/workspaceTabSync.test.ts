@@ -7,7 +7,6 @@ import {
   seedProjects,
   seedWorkspaces,
 } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { WorkspaceRecord } from "@yishan-io/core/daemon/generated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../state/layoutStore";
 import { tabStore } from "../tabs/state/tabStore";

@@ -2,7 +2,7 @@
 
 import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeAutomation } from "../../testing/automationFixtures.testUtils";
 import { AutomationRow } from "./AutomationRow";

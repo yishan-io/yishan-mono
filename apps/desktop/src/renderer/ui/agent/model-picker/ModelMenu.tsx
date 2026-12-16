@@ -1,28 +1,11 @@
-import {
-  Box,
-  Button,
-  ClickAwayListener,
-  Divider,
-  List,
-  ListItemButton,
-  ListItemText,
-  Popper,
-  Typography,
-} from "@mui/material";
+import { Box, ClickAwayListener, Popper, Typography } from "@mui/material";
 import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPlus } from "react-icons/lu";
-import { ProviderMark } from "../ProviderMark";
 import { ClearModelButton } from "./ClearModelButton";
 import { ModelRow } from "./ModelRow";
-import {
-  type DefaultModel,
-  groupModelPickerOptionsByProvider,
-  type ModelPickerOption,
-  type ModelPickerProviderGroup,
-} from "./modelOptions";
+import { type DefaultModel, groupModelPickerOptionsByProvider, type ModelPickerOption } from "./modelOptions";
 import { DROPDOWN_HEIGHT_PX, MODEL_ROW_HEIGHT_PX } from "./modelPickerLayout";
 import { ProviderColumn } from "./ProviderColumn";
 

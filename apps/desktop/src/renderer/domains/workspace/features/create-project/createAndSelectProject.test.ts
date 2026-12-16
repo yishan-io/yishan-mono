@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import { sessionStore } from "@renderer/domains/session";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiMocks, setupProjectDaemonTests } from "../../queries/projectDaemon.testSetup";
 import { getProjects } from "../../queries/projectLookups";

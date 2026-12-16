@@ -5,7 +5,7 @@ import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 const selectedFileTab = { kind: "file", key: "tab-file-1", workspaceId: "workspace-1" };
 
 import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
 

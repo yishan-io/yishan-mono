@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import {
@@ -11,8 +11,6 @@ import {
 } from "../../hooks/localTaskDetailHooks.testUtils";
 import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import {
-  refetchLinkCandidatesMock,
-  refetchWorkspaceTasksMock,
   resetMockWorkspaceLocalTasks,
   setMockLinkCandidateError,
   setMockLinkCandidateLoadState,

@@ -9,7 +9,6 @@ import { cleanup, fireEvent, render as renderUi, screen, waitFor, within } from 
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../../domains/files/state/fileSessionStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import type { SplitPaneNode } from "../../../tabs/state/split-pane";
 import { MainPane } from "./MainPane";
 

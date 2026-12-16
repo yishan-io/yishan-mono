@@ -2,7 +2,7 @@
 
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { quickOpenStore } from "@renderer/domains/files";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RightPane } from "./RightPane";
