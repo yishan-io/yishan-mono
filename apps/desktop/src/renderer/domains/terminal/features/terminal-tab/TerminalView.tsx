@@ -2,6 +2,7 @@ import { Box } from "@mui/material";
 import { useTabs } from "@renderer/app/contracts/tabs";
 import { memo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { TERMINAL_COLORS } from "../../runtime/screen";
 import { getTerminal, openTerminal } from "../../runtime/terminals";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSearchPanel } from "./TerminalSearchPanel";
@@ -68,7 +69,7 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
         minHeight: 0,
         pt: 1.5,
         pl: 2,
-        bgcolor: "#2b3038",
+        bgcolor: TERMINAL_COLORS.background,
         height: "100%",
         display: "flex",
         flexDirection: "column",

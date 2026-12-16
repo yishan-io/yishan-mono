@@ -10,6 +10,7 @@ import { useRememberedToggle } from "./useRememberedToggle";
 const MAX_COLLAPSED_HEIGHT_PX = 160;
 const OVERFLOW_TOLERANCE_PX = 1;
 const FADE_HEIGHT_PX = 56;
+const COLLAPSED_FADE_MASK = `linear-gradient(to bottom, black calc(100% - ${FADE_HEIGHT_PX}px), transparent)`;
 
 type UserMessageRowProps = {
   row: UserRow;
@@ -74,24 +75,12 @@ export function UserMessageRow({ row }: UserMessageRowProps) {
           sx={{
             maxHeight: expanded ? undefined : MAX_COLLAPSED_HEIGHT_PX,
             overflow: "hidden",
+            // The text itself fades out; an overlay in the bubble's translucent color would add a lighter band.
+            maskImage: !expanded && isOverflowing ? COLLAPSED_FADE_MASK : undefined,
           }}
         >
           <UserMessageContent messageText={messageText} />
         </Box>
-        {!expanded && isOverflowing ? (
-          <Box
-            aria-hidden
-            sx={{
-              position: "absolute",
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: FADE_HEIGHT_PX,
-              pointerEvents: "none",
-              background: (theme) => `linear-gradient(to top, ${theme.palette.action.selected}, transparent)`,
-            }}
-          />
-        ) : null}
       </Box>
       {isOverflowing || humanTimestamp ? (
         <Box

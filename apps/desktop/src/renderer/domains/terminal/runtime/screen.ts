@@ -1,10 +1,17 @@
 import type { FitAddon } from "@xterm/addon-fit";
 import type { SearchAddon } from "@xterm/addon-search";
 import { Terminal as Xterm } from "@xterm/xterm";
+import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import "@xterm/xterm/css/xterm.css";
 import { createTerminalLinkHandler, loadTerminalAddons, startWebgl } from "./addons";
 import { handleTerminalKey } from "./keyboard";
 import "./screen.css";
+
+/** The terminal stays dark in both app themes, on the dark editor surface. */
+export const TERMINAL_COLORS = {
+  background: SEMANTIC_COLOR_TOKENS.dark.background.editor,
+  foreground: SEMANTIC_COLOR_TOKENS.dark.text.primary,
+} as const;
 
 const XTERM_OPTIONS = {
   cursorBlink: true,
@@ -18,10 +25,7 @@ const XTERM_OPTIONS = {
   scrollSensitivity: 1,
   fastScrollSensitivity: 5,
   rescaleOverlappingGlyphs: true,
-  theme: {
-    background: "#2b3038",
-    foreground: "#e7ebf0",
-  },
+  theme: TERMINAL_COLORS,
 } as const;
 
 const RESIZE_DEBOUNCE_MS = 50;

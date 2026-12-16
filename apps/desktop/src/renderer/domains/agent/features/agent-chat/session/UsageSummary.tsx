@@ -1,6 +1,4 @@
 import { Button, CircularProgress, ClickAwayListener, IconButton, Paper, Popper } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import { COLOR_PRIMITIVES, type DesignTokenThemeMode } from "@yishan-io/design-tokens/v1";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentMessage } from "../../../chat/types";
@@ -25,13 +23,13 @@ type Props = {
 };
 
 /** Returns the inline summary color based on context utilization percentage. */
-export function getUsageSummaryColor(contextPercent: number, themeMode: DesignTokenThemeMode = "dark"): string {
+export function getUsageSummaryColor(contextPercent: number): string {
   if (contextPercent > 90) {
-    return "error.dark";
+    return "error.main";
   }
 
   if (contextPercent > 70) {
-    return themeMode === "light" ? COLOR_PRIMITIVES.brand.amber700 : COLOR_PRIMITIVES.brand.amber300;
+    return "warning.main";
   }
 
   return "text.disabled";
@@ -60,7 +58,6 @@ function composeAgentChatUsageSummary(
 /** Renders the live agent-chat context/cost summary without rerendering sibling controls. */
 export function UsageSummary({ tabId, compactDisabled = true, onCompact }: Props) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const currentModel = agentChatStore((state) => state.sessionsByTabId[tabId]?.currentModel ?? null);
   const messages = agentChatStore((state) => state.sessionsByTabId[tabId]?.messages ?? EMPTY_MESSAGES);
   const streamingMessage = agentChatStore((state) => state.sessionsByTabId[tabId]?.streamingMessage ?? null);
@@ -129,7 +126,7 @@ export function UsageSummary({ tabId, compactDisabled = true, onCompact }: Props
           variant="determinate"
           sx={{
             "& .MuiCircularProgress-track": { color: "divider", opacity: 1 },
-            color: getUsageSummaryColor(contextDisplayPercent, theme.palette.mode),
+            color: getUsageSummaryColor(contextDisplayPercent),
           }}
         />
       </IconButton>

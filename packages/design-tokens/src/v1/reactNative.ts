@@ -57,7 +57,7 @@ const REACT_NATIVE_ICON_SIZES = { sm: 14, md: 18, lg: 22 } as const;
  */
 export function createReactNativeThemeTokens(mode: DesignTokenThemeMode): ReactNativeThemeTokens {
   const semantics = SEMANTIC_COLOR_TOKENS[mode];
-  const elevation = mode === "dark" ? ELEVATION_TOKENS.dark : ELEVATION_TOKENS.light;
+  const elevation = ELEVATION_TOKENS[mode];
 
   return {
     mode,

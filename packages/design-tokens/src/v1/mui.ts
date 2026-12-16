@@ -12,8 +12,7 @@ import {
  */
 export function createMuiThemeOptions(mode: DesignTokenThemeMode) {
   const semantics = SEMANTIC_COLOR_TOKENS[mode];
-  const isDark = mode === "dark";
-  const elevation = isDark ? ELEVATION_TOKENS.dark : ELEVATION_TOKENS.light;
+  const elevation = ELEVATION_TOKENS[mode];
   const listItemButtonSelectedOverrides = {
     "&.Mui-selected": {
       backgroundColor: semantics.action.selected,
@@ -26,14 +25,15 @@ export function createMuiThemeOptions(mode: DesignTokenThemeMode) {
     backgroundColor: semantics.background.surface,
     backgroundImage: "none",
     border: `1px solid ${semantics.border.default}`,
+    boxShadow: elevation.dialog,
   };
-  const floatingSurfaceOverrides = isDark
-    ? {
-        backgroundColor: semantics.background.app,
-        backgroundImage: "none",
-        border: `1px solid ${semantics.border.default}`,
-      }
-    : {};
+  // Menus and popovers float on a hairline border and a faint shadow, not on MUI's heavy elevation.
+  const floatingSurfaceOverrides = {
+    backgroundColor: semantics.background.surface,
+    backgroundImage: "none",
+    border: `1px solid ${semantics.border.default}`,
+    boxShadow: elevation.floating,
+  };
 
   const palette = {
     mode,
@@ -45,6 +45,10 @@ export function createMuiThemeOptions(mode: DesignTokenThemeMode) {
       main: semantics.secondary,
       contrastText: semantics.text.accent,
     },
+    error: { main: semantics.status.error },
+    warning: { main: semantics.status.warning },
+    success: { main: semantics.status.success },
+    info: { main: semantics.status.info },
     background: {
       default: semantics.background.app,
       paper: semantics.background.surface,

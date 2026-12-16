@@ -3,6 +3,7 @@
 import { useMediaQuery } from "@mui/material";
 import { CODE_THEME_FAMILIES, type CodeThemeFamilyId, resolveCodeTheme } from "@renderer/ui/codeThemes";
 import { renderHook, waitFor } from "@testing-library/react";
+import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seedPreference } from "../preference.testUtils";
 import { editorPreference } from "../queries/editorPreference";
@@ -34,7 +35,7 @@ describe("useCodeTheme", () => {
 
     expect(result.current.mode).toBe("light");
     expect(result.current.themeName).toBe("yishan-light");
-    expect(result.current.palette.background).toBe("#ffffff");
+    expect(result.current.palette.background).toBe(SEMANTIC_COLOR_TOKENS.light.background.editor);
   });
 
   it("resolves the yishan-dark palette when system prefers dark", () => {
@@ -44,7 +45,7 @@ describe("useCodeTheme", () => {
 
     expect(result.current.mode).toBe("dark");
     expect(result.current.themeName).toBe("yishan-dark");
-    expect(result.current.palette.background).toBe("#292e36");
+    expect(result.current.palette.background).toBe(SEMANTIC_COLOR_TOKENS.dark.background.editor);
   });
 
   it.each(CODE_THEME_FAMILIES.map((f) => [f.id, "light"] as const))(

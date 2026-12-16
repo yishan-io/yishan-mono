@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens/v1";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
@@ -59,11 +58,10 @@ afterEach(() => {
 });
 
 describe("getUsageSummaryColor", () => {
-  it("uses a darker yellow in light theme and a lighter yellow in dark theme", () => {
+  it("uses the theme's warning color past 70% and its error color past 90%", () => {
     expect(getUsageSummaryColor(70)).toBe("text.disabled");
-    expect(getUsageSummaryColor(71, "dark")).toBe(COLOR_PRIMITIVES.brand.amber300);
-    expect(getUsageSummaryColor(71, "light")).toBe(COLOR_PRIMITIVES.brand.amber700);
-    expect(getUsageSummaryColor(91, "light")).toBe("error.dark");
+    expect(getUsageSummaryColor(71)).toBe("warning.main");
+    expect(getUsageSummaryColor(91)).toBe("error.main");
   });
 });
 

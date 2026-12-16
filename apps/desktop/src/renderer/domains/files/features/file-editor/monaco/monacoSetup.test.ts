@@ -1,3 +1,4 @@
+import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import { describe, expect, it, vi } from "vitest";
 
 const typescriptDefaults = {
@@ -90,9 +91,10 @@ describe("monacoSetup", () => {
     const rules = (yishanDarkCall?.[1] as { rules: unknown[] }).rules;
     const defaultRule = (rules as Array<{ token: string; foreground?: string }>).find((r) => r.token === "");
     const regexpRule = (rules as Array<{ token: string; foreground?: string }>).find((r) => r.token === "regexp");
-    // Dark yishan palette: foreground #d4dbe8, string #a7d56d (hex without "#" in Monaco rules).
-    expect(defaultRule?.foreground).toBe("d4dbe8");
-    expect(regexpRule?.foreground).toBe("a7d56d");
+    // Dark yishan palette: editor foreground and string color, hex without "#" in Monaco rules.
+    const dark = SEMANTIC_COLOR_TOKENS.dark;
+    expect(defaultRule?.foreground).toBe(dark.editor.foreground.slice(1));
+    expect(regexpRule?.foreground).toBe(dark.syntax.string.slice(1));
     const themeDefinition = yishanDarkCall?.[1] as { base: string; inherit: boolean };
     expect(themeDefinition.base).toBe("vs-dark");
     expect(themeDefinition.inherit).toBe(true);
