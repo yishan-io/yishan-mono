@@ -1,6 +1,6 @@
 import type { SideQuestion, SideQuestionExchange } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
-import { hasNewsSince, toComposerText } from "./sideQuestions";
+import { hasNewsSince, quoteToComposerText, toComposerText } from "./sideQuestions";
 
 const exchange = (changes: Partial<SideQuestionExchange> = {}): SideQuestionExchange => ({
   id: "e1",
@@ -40,5 +40,21 @@ describe("hasNewsSince", () => {
     ["a panel that was never closed", exchange(), undefined, false],
   ])("tells %s", (_, last, since, expected) => {
     expect(hasNewsSince([item({ exchanges: [last] })], since)).toBe(expected);
+  });
+});
+
+describe("quoteToComposerText", () => {
+  it("quotes text of the chat as a block quote, with an empty line after it", () => {
+    expect(quoteToComposerText({ text: " one\n\ntwo \n", messageId: "m1" })).toBe("> one\n>\n> two\n\n");
+  });
+
+  it("gives lines of a diff with their place, in a diff block", () => {
+    const file = { path: "src/a.ts", side: "new" as const, startLine: 2, endLine: 3 };
+    expect(quoteToComposerText({ text: "+a\n-b", file })).toBe("src/a.ts:2-3\n```diff\n+a\n-b\n```\n\n");
+  });
+
+  it("makes the fence longer than backticks in the lines", () => {
+    const file = { path: "README.md", side: "new" as const, startLine: 4, endLine: 4 };
+    expect(quoteToComposerText({ text: "+```ts", file })).toBe("README.md:4\n````diff\n+```ts\n````\n\n");
   });
 });

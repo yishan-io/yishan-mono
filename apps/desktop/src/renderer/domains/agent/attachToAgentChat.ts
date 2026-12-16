@@ -35,14 +35,31 @@ export function pickAgentChat(choice: ChatChoice, workspaceId: string): AgentSes
  * unless it is already on screen. Returns the chat's session id.
  */
 export function attachToAgentChat(input: AttachToAgentChatInput): string {
+  const sessionId = showAgentChat(input);
+  composerInboxStore.getState().push(sessionId, input.attachments.map(toComposerAttachment));
+  return sessionId;
+}
+
+export type ShowAgentChatInput = {
+  workspaceId: string;
+  /** Working directory for a chat that has to be opened. */
+  cwd: string;
+  /** The chat to prefer, when it is open; otherwise the workspace's chat is picked. */
+  sessionId?: string;
+};
+
+/**
+ * The chat that should take something from outside its composer: the preferred
+ * one while it is live, else the workspace's chat (see `pickAgentChat`), else a
+ * new chat. Shows it unless it is already on screen; returns its session id.
+ */
+export function showAgentChat(input: ShowAgentChatInput): string {
   const sessions = agentSessionStore.getState();
   const preferred = input.sessionId ? sessions.sessions[input.sessionId] : undefined;
   const target = preferred && isLiveChat(preferred) ? preferred : pickAgentChat(sessions, input.workspaceId);
-  const sessionId = target
+  return target
     ? revealChat(target, sessions.viewedSessionIds[target.id] === true)
     : sessions.open({ workspaceId: input.workspaceId, cwd: input.cwd });
-  composerInboxStore.getState().push(sessionId, input.attachments.map(toComposerAttachment));
-  return sessionId;
 }
 
 /** Selects the chat's tab unless the chat is on screen already. */

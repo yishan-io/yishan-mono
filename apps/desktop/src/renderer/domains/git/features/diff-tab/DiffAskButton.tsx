@@ -12,11 +12,12 @@ type Props = {
   container: HTMLElement;
   /** Changes with each selection, so the button finds its line again. */
   selection: unknown;
-  onAsk: () => void;
+  onAskInChat: () => void;
+  onAskAside: () => void;
 };
 
-/** The "Ask" button above the lines selected in a diff; nothing until the selected line is drawn. */
-export function DiffAskButton({ container, selection, onAsk }: Props) {
+/** The Ask buttons above the lines selected in a diff; nothing until the selected line is drawn. */
+export function DiffAskButton({ container, selection, onAskInChat, onAskAside }: Props) {
   const [line, setLine] = useState<Element | null>(null);
 
   useEffect(() => {
@@ -25,10 +26,10 @@ export function DiffAskButton({ container, selection, onAsk }: Props) {
     return () => cancelAnimationFrame(frame);
   }, [container, selection]);
 
-  return line ? <AskButton anchorEl={line} onAsk={onAsk} /> : null;
+  return line ? <AskButton anchorEl={line} onAskInChat={onAskInChat} onAskAside={onAskAside} /> : null;
 }
 
-/** The selected line the button stands above: its code, after its line number. */
+/** The selected line the buttons stand above: its code, after its line number. */
 function findSelectedLine(container: HTMLElement): Element | null {
   let found: Element | null = null;
   for (const diff of container.querySelectorAll(DIFF_ELEMENT_TAG)) {

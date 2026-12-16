@@ -19,6 +19,11 @@ export type ComposerInboxStoreState = {
   pushText: (sessionId: string, text: string) => void;
   /** The composer took the session's text. */
   clearText: (sessionId: string) => void;
+  /** Sessions whose composer should take the focus, with the caret at the end, once it has its text. */
+  focusRequested: Record<string, true>;
+  requestFocus: (sessionId: string) => void;
+  /** The composer took the focus. */
+  clearFocus: (sessionId: string) => void;
 };
 
 export const composerInboxStore = create<ComposerInboxStoreState>()(
@@ -44,6 +49,17 @@ export const composerInboxStore = create<ComposerInboxStoreState>()(
     clearText: (sessionId) => {
       set((state) => {
         delete state.pendingText[sessionId];
+      });
+    },
+    focusRequested: {},
+    requestFocus: (sessionId) => {
+      set((state) => {
+        state.focusRequested[sessionId] = true;
+      });
+    },
+    clearFocus: (sessionId) => {
+      set((state) => {
+        delete state.focusRequested[sessionId];
       });
     },
   })),

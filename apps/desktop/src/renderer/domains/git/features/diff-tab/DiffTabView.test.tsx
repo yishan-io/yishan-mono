@@ -76,7 +76,7 @@ function renderTab(key: string, questions: DiffQuestions | null) {
 
 function fakeQuestions() {
   const Panel = vi.fn(({ diffKey }: DiffQuestionTarget) => <aside>panel of {diffKey}</aside>);
-  return { Panel, ask: vi.fn() };
+  return { Panel, ask: vi.fn(), askInChat: vi.fn() };
 }
 
 async function nextFrame() {
@@ -93,19 +93,33 @@ describe("DiffTabView", () => {
   it.each([
     ["single-file", undefined, "file"],
     ["multi-file", [{ path: "src/a.ts" }, { path: "src/b.ts" }], "files"],
-  ])("asks about lines selected in a %s diff, and shows the panel beside it", async (_kind, files, label) => {
+  ])("asks aside about lines selected in a %s diff, and shows the panel beside it", async (_kind, files, label) => {
     const key = openDiff(files);
     const questions = fakeQuestions();
     renderTab(key, questions);
     expect(screen.getByText(`panel of ${key}`)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "common.actions.ask" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "common.actions.askAside" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: `select ${label}` }));
     await nextFrame();
-    fireEvent.click(screen.getByRole("button", { name: "common.actions.ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.askAside" }));
 
     expect(questions.ask).toHaveBeenCalledWith({ diffKey: key, workspaceId: "w1" }, quote);
-    expect(screen.queryByRole("button", { name: "common.actions.ask" })).toBeNull();
+    expect(questions.askInChat).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "common.actions.askAside" })).toBeNull();
+  });
+
+  it("quotes the selected lines into the chat", async () => {
+    const key = openDiff();
+    const questions = fakeQuestions();
+    renderTab(key, questions);
+    fireEvent.click(screen.getByRole("button", { name: "select file" }));
+    await nextFrame();
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.askInChat" }));
+
+    expect(questions.askInChat).toHaveBeenCalledWith({ diffKey: key, workspaceId: "w1" }, quote);
+    expect(questions.ask).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "common.actions.askInChat" })).toBeNull();
   });
 
   it("hides Ask when the lines are unselected", async () => {
@@ -115,7 +129,8 @@ describe("DiffTabView", () => {
     fireEvent.click(screen.getByRole("button", { name: "unselect" }));
     await nextFrame();
 
-    expect(screen.queryByRole("button", { name: "common.actions.ask" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "common.actions.askAside" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "common.actions.askInChat" })).toBeNull();
   });
 
   it("offers no line selection without diff questions", () => {

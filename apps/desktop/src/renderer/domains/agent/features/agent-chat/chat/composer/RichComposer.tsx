@@ -4,7 +4,13 @@ import type { SlashCommand } from "@yishan-io/core/agentChat";
 import type { ClipboardEvent, SyntheticEvent } from "react";
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from "react";
 import { ComposerSuggestionMenu } from "./ComposerSuggestionMenu";
-import { focusComposer, getComposerCaretOffset, getComposerText, insertComposerPlainText } from "./composerDom";
+import {
+  focusComposer,
+  getComposerCaretOffset,
+  getComposerText,
+  insertComposerPlainText,
+  setComposerCaretOffset,
+} from "./composerDom";
 import { useComposerFileDrop } from "./useComposerFileDrop";
 import { useComposerSubmit } from "./useComposerSubmit";
 import { useComposerSync } from "./useComposerSync";
@@ -14,6 +20,8 @@ import { useSuggestions } from "./useSuggestions";
 export type RichComposerHandle = {
   /** Focuses the composer text input. */
   focus: () => void;
+  /** Focuses the composer text input with the caret after all its text. */
+  focusAtEnd: () => void;
   /** Submits what is typed, as Enter does. */
   submit: () => void;
 };
@@ -106,6 +114,12 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
       if (composerRef.current) {
         focusComposer(composerRef.current);
       }
+    },
+    focusAtEnd: () => {
+      const editable = composerRef.current;
+      if (!editable) return;
+      focusComposer(editable);
+      setComposerCaretOffset(editable, getComposerText(editable).length);
     },
     submit: () => void submit(),
   }));
