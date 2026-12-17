@@ -18,7 +18,6 @@ import { GROUP_ROW_HEIGHT, TaskGroupRow } from "./TaskGroupRow";
 
 const TASK_ROW_ESTIMATE = 44;
 const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";
-const TASK_LIST_ROW_COLUMNS = `${TASK_LIST_DATA_COLUMNS} auto`;
 type ProjectDisplay = { name: string; icon: string; color: string };
 
 type Props = {
@@ -129,7 +128,7 @@ export function TaskList({
                   px: 1.5,
                   py: 0.5,
                   display: "grid",
-                  gridTemplateColumns: TASK_LIST_ROW_COLUMNS,
+                  gridTemplateColumns: TASK_LIST_DATA_COLUMNS,
                   alignItems: "center",
                   columnGap: 0.5,
                   color: "inherit",
@@ -213,11 +212,17 @@ export function TaskList({
                     ) : null}
                   </Box>
                 </Box>
-                <Box component="td" sx={{ p: 0 }}>
-                  {canCreateWorkspace ? (
+                {canCreateWorkspace ? (
+                  // Rarely used: shown over the row's right end on hover, so it takes no column.
+                  <Box
+                    component="td"
+                    sx={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", p: 0 }}
+                  >
                     <Button
                       className="task-row-action"
                       size="small"
+                      // Opaque, so the tags and project under it do not show through.
+                      sx={{ bgcolor: "background.default", "&:hover": { bgcolor: "background.default" } }}
                       disabled={isWorkspaceCreationDisabled}
                       aria-label={t("localTask.actions.startWorkspaceForTask", { title: task.title })}
                       onClick={(event) => {
@@ -227,8 +232,8 @@ export function TaskList({
                     >
                       {t("localTask.actions.createWorkspace")}
                     </Button>
-                  ) : null}
-                </Box>
+                  </Box>
+                ) : null}
               </Paper>
             );
           })}
