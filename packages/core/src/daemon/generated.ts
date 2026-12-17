@@ -1435,6 +1435,29 @@ export type OverviewClosedWorkspaceItem = {
   totalCostUsd: number;
 };
 
+export type OverviewMemoryUsageResult = {
+  weeks: OverviewMemoryWeek[];
+};
+
+export type OverviewMemoryWeek = {
+  weekStartUtc: string;
+  agent: string;
+  renders: number;
+  sessions: number;
+  injectedTokens: number;
+  pinnedTokens: number;
+  userTokens: number;
+  projectTokens: number;
+  entriesShown: number;
+  entriesOmitted: number;
+  searches: number;
+  zeroHitSearches: number;
+  searchesThenRead: number;
+  reads: number;
+  saves: number;
+  failedCalls: number;
+};
+
 export type OverviewModelBreakdownItem = {
   modelNormalized: string;
   agentKind: string;
@@ -2535,6 +2558,7 @@ export type DaemonMethods = {
   "memory.supersede": { params: MemorySupersedeParams; result: MemoryEntryView };
   "memory.undo": { params: MemoryUndoParams; result: MemoryUndoResult };
   "memory.updateConfig": { params: MemoryUpdateConfigParams; result: OKResult };
+  "overview.memoryUsage": { params: OverviewQueryParams; result: OverviewMemoryUsageResult };
   "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
   "overview.projects": { params: OverviewQueryParams; result: OverviewProjectsResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };

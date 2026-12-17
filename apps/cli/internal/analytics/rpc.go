@@ -8,4 +8,5 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodOverviewModelBreakdown, s.ModelBreakdown)
 	rpc.Register(router, rpc.MethodOverviewWorkspaceInsights, s.WorkspaceInsights)
 	rpc.Register(router, rpc.MethodOverviewProjects, s.Projects)
+	rpc.Register(router, rpc.MethodOverviewMemoryUsage, s.MemoryUsage)
 }

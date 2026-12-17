@@ -20,6 +20,7 @@ type Store interface {
 	GetModelBreakdown(context.Context, OverviewFilter) (OverviewModelBreakdownResult, error)
 	GetWorkspaceInsights(context.Context, OverviewFilter) (OverviewWorkspaceInsightsResult, error)
 	ListProjectsWithUsage(context.Context, OverviewFilter) (OverviewProjectsResult, error)
+	GetMemoryUsage(context.Context, OverviewFilter) (OverviewMemoryUsageResult, error)
 }
 
 // Deps are the explicit dependencies of the overview service. Now defaults to
@@ -91,6 +92,17 @@ func (s *Service) Projects(
 		return OverviewProjectsResult{}, err
 	}
 	return s.deps.Store.ListProjectsWithUsage(ctx, filter)
+}
+
+// MemoryUsage returns the weekly memory use for the requested scope.
+func (s *Service) MemoryUsage(
+	ctx context.Context, request rpc.OverviewQueryParams,
+) (OverviewMemoryUsageResult, error) {
+	filter, err := s.filter(request)
+	if err != nil {
+		return OverviewMemoryUsageResult{}, err
+	}
+	return s.deps.Store.GetMemoryUsage(ctx, filter)
 }
 
 func (s *Service) filter(request rpc.OverviewQueryParams) (OverviewFilter, error) {

@@ -56,6 +56,12 @@ func (f *fakeStore) ListProjectsWithUsage(
 	return OverviewProjectsResult{}, nil
 }
 
+func (f *fakeStore) GetMemoryUsage(_ context.Context, filter OverviewFilter) (OverviewMemoryUsageResult, error) {
+	f.filter = filter
+	f.calls = append(f.calls, "memoryUsage")
+	return OverviewMemoryUsageResult{}, nil
+}
+
 func newTestRouter() (*rpc.Router, *fakeStore) {
 	store := &fakeStore{}
 	service := NewService(Deps{Store: store, Now: func() time.Time { return testNow }})
@@ -114,8 +120,8 @@ func TestOverview_GranularityDefaultsToDay(t *testing.T) {
 func TestOverview_RoutesEveryMethod(t *testing.T) {
 	router, store := newTestRouter()
 	methods := router.Methods()
-	if len(methods) != 4 {
-		t.Fatalf("registered methods = %d, want 4", len(methods))
+	if len(methods) != 5 {
+		t.Fatalf("registered methods = %d, want 5", len(methods))
 	}
 	for _, method := range methods {
 		if method.Params == nil || method.Result == nil {
@@ -127,13 +133,14 @@ func TestOverview_RoutesEveryMethod(t *testing.T) {
 		rpc.MethodOverviewModelBreakdown,
 		rpc.MethodOverviewWorkspaceInsights,
 		rpc.MethodOverviewProjects,
+		rpc.MethodOverviewMemoryUsage,
 	} {
 		if err := call(t, router, method, `{"range":"90d"}`); err != nil {
 			t.Fatalf("%s: %v", method, err)
 		}
 	}
-	if len(store.calls) != 4 || store.calls[1] != "modelBreakdown" || store.calls[2] != "workspaceInsights" ||
-		store.calls[3] != "projects" {
+	if len(store.calls) != 5 || store.calls[1] != "modelBreakdown" || store.calls[2] != "workspaceInsights" ||
+		store.calls[3] != "projects" || store.calls[4] != "memoryUsage" {
 		t.Fatalf("calls = %v", store.calls)
 	}
 }

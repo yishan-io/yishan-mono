@@ -5,6 +5,7 @@ const (
 	MethodOverviewModelBreakdown    = "overview.modelBreakdown"
 	MethodOverviewWorkspaceInsights = "overview.workspaceInsights"
 	MethodOverviewProjects          = "overview.projects"
+	MethodOverviewMemoryUsage       = "overview.memoryUsage"
 )
 
 // OverviewQueryParams scopes a local Overview aggregate. Range is one of

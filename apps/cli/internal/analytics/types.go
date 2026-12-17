@@ -108,3 +108,39 @@ type OverviewWorkspaceInsightsResult struct {
 type OverviewProjectsResult struct {
 	ProjectIDs []string `json:"projectIds"`
 }
+
+// ─── Memory Usage ───────────────────────────────────────────────────────────────
+
+// OverviewMemoryWeek is one agent's memory use in one UTC week (from Monday).
+// Sums, not averages: the desktop divides by Sessions or Renders. Agent is
+// "ys", "claude", or "extraction" for the saves of extraction passes.
+type OverviewMemoryWeek struct {
+	WeekStartUtc string `json:"weekStartUtc"`
+	Agent        string `json:"agent"`
+	// Renders counts session starts (a Claude resume, clear or compact is a
+	// start too); Sessions the distinct sessions among them.
+	Renders        int64 `json:"renders"`
+	Sessions       int64 `json:"sessions"`
+	InjectedTokens int64 `json:"injectedTokens"`
+	PinnedTokens   int64 `json:"pinnedTokens"`
+	UserTokens     int64 `json:"userTokens"`
+	ProjectTokens  int64 `json:"projectTokens"`
+	EntriesShown   int64 `json:"entriesShown"`
+	EntriesOmitted int64 `json:"entriesOmitted"`
+	// Searches counts memory_search calls; ZeroHitSearches those that found
+	// nothing, SearchesThenRead those a memory_read followed in the session.
+	Searches         int64 `json:"searches"`
+	ZeroHitSearches  int64 `json:"zeroHitSearches"`
+	SearchesThenRead int64 `json:"searchesThenRead"`
+	Reads            int64 `json:"reads"`
+	// Saves counts saved entries: one per memory_save, and what each
+	// extraction pass saved.
+	Saves       int64 `json:"saves"`
+	FailedCalls int64 `json:"failedCalls"`
+}
+
+// OverviewMemoryUsageResult is the memory usage response, ordered by week and
+// agent.
+type OverviewMemoryUsageResult struct {
+	Weeks []OverviewMemoryWeek `json:"weeks"`
+}
