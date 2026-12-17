@@ -1,5 +1,5 @@
 import { Alert, Box, Typography } from "@mui/material";
-import { RightPaneActions } from "@renderer/app/contracts/rightPanels";
+import { RightPaneActions, RightPaneOverlay } from "@renderer/app/contracts/rightPanels";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
@@ -100,7 +100,12 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
         </Alert>
       ) : null}
       {detailTaskId ? (
-        <DetailPane taskId={detailTaskId} onBack={handleBack} />
+        // Covers the whole Progress tab: one task's detail needs the room, and the back arrow returns.
+        <RightPaneOverlay>
+          <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", px: 1, py: 0.5 }}>
+            <DetailPane taskId={detailTaskId} onBack={handleBack} />
+          </Box>
+        </RightPaneOverlay>
       ) : (
         <>
           {/* In the step's name row when the pane gives one, else in place. */}

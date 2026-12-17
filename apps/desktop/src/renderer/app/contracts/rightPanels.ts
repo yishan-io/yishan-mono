@@ -45,3 +45,12 @@ export function RightPaneActions({ children }: { children: ReactNode }) {
   const slot = useContext(RightPaneActionsSlot);
   return slot ? createPortal(children, slot) : children;
 }
+
+/** Where a panel puts a view that covers its whole tab, such as one item's detail. */
+export const RightPaneOverlaySlot = createContext<HTMLElement | null>(null);
+
+/** Shows its content over the whole tab, under the tab row; in place when the panel is shown anywhere else. */
+export function RightPaneOverlay({ children }: { children: ReactNode }) {
+  const slot = useContext(RightPaneOverlaySlot);
+  return slot ? createPortal(children, slot) : children;
+}

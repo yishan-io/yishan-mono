@@ -1,5 +1,5 @@
 import { Box, ButtonBase } from "@mui/material";
-import { RightPaneActionsSlot, type RightPanel } from "@renderer/app/contracts/rightPanels";
+import { RightPaneActionsSlot, type RightPanel, RightPaneOverlaySlot } from "@renderer/app/contracts/rightPanels";
 import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
@@ -136,8 +136,9 @@ export function RightPane() {
 
 type TabBodyProps = { visible: boolean; actionsSlot?: HTMLElement | null; children: ReactNode };
 
-/** One tab's panels; their header actions go to the tab's slot in the tab row. */
+/** One tab's panels; their header actions go to the tab's slot in the tab row, a full view over all of them. */
 function TabBody({ visible, actionsSlot = null, children }: TabBodyProps) {
+  const [overlaySlot, setOverlaySlot] = useState<HTMLElement | null>(null);
   return (
     <Box
       sx={{
@@ -152,7 +153,24 @@ function TabBody({ visible, actionsSlot = null, children }: TabBodyProps) {
         overflow: "hidden",
       }}
     >
-      <RightPaneActionsSlot.Provider value={actionsSlot}>{children}</RightPaneActionsSlot.Provider>
+      <RightPaneOverlaySlot.Provider value={overlaySlot}>
+        <RightPaneActionsSlot.Provider value={actionsSlot}>{children}</RightPaneActionsSlot.Provider>
+      </RightPaneOverlaySlot.Provider>
+      {/* Hidden while no panel puts anything in it. */}
+      <Box
+        ref={setOverlaySlot}
+        data-testid="right-pane-overlay"
+        sx={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 2,
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
+          bgcolor: "background.default",
+          "&:empty": { display: "none" },
+        }}
+      />
     </Box>
   );
 }
