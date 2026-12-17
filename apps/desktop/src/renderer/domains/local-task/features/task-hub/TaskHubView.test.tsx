@@ -494,6 +494,15 @@ describe("TaskHubView", () => {
     expect(screen.getByText("Task 0")).toBeTruthy();
     expect(screen.queryByRole("navigation")).toBeNull();
   });
+
+  it("starts the groups over when the daemon returns a new filtered list", async () => {
+    render(<TaskHubView />);
+    const heading = () => screen.getByRole("button", { name: /localTask\.status\.progressing ·/ });
+    fireEvent.click(heading());
+    expect(heading().getAttribute("aria-expanded")).toBe("false");
+    setMockHubFilters({ status: ["progressing"] });
+    await waitFor(() => expect(heading().getAttribute("aria-expanded")).toBe("true"));
+  });
 });
 
 function getRequestedFilters() {

@@ -56,7 +56,7 @@ export function getTaskHubProjectFilterOptions(
 export function TaskHubView() {
   const { t } = useTranslation();
   const hub = useTaskHub();
-  const { tasks, filters, loadState, error, projectDisplayById } = hub;
+  const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const projects = useProjects();
   // A folder project has one workspace, so a task there cannot get a workspace of its own.
@@ -136,6 +136,8 @@ export function TaskHubView() {
             <EmptyState icon={<LuListTodo size={24} />} title={t("localTask.states.empty")} />
           ) : (
             <TaskList
+              // The daemon filters and searches: a new query is a new list, so its folds and Done page start over.
+              key={JSON.stringify([filters, searchQuery])}
               tasks={tasks}
               onSelect={handleSelectTask}
               projectDisplayById={projectDisplayById}
