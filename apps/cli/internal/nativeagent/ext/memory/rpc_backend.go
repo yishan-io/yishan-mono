@@ -29,9 +29,23 @@ func call[Out any](ctx context.Context, b RPCBackend, method string, params any)
 // RenderContent asks for the rendered block and strips its <memory> tag.
 func (b RPCBackend) RenderContent(ctx context.Context, req memory.RenderRequest) (string, error) {
 	result, err := call[memory.RenderResult](ctx, b, rpc.MethodMemoryRender, memory.RenderParams{
-		ProjectID: req.ProjectID, RemoteHost: req.RemoteHost, Budget: req.Budget,
+		CallerParams: callerParams(req.Caller),
+		ProjectID:    req.ProjectID, RemoteHost: req.RemoteHost, Budget: req.Budget,
 	})
 	return unwrapRendered(result.Text), err
+}
+
+// RecordToolUse sends one tool call to the daemon's usage log.
+func (b RPCBackend) RecordToolUse(ctx context.Context, use memory.ToolUse) error {
+	_, err := call[rpc.OKResult](ctx, b, rpc.MethodMemoryRecordToolUse, memory.RecordToolUseParams{
+		CallerParams: callerParams(use.Caller), ProjectID: use.ProjectID, Tool: use.Tool,
+		ResultCount: use.ResultCount, Failed: use.Failed,
+	})
+	return err
+}
+
+func callerParams(c memory.Caller) memory.CallerParams {
+	return memory.CallerParams{Agent: c.Agent, SessionID: c.SessionID}
 }
 
 func (b RPCBackend) Search(ctx context.Context, req memory.SearchRequest) ([]index.SearchResult, error) {

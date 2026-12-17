@@ -9,6 +9,7 @@ import (
 	webhookstore "yishan/apps/cli/internal/automation/sources/webhook/store"
 	eventhubstore "yishan/apps/cli/internal/eventhub/store"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	"yishan/apps/cli/internal/memory/usagelog"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
 	projectstore "yishan/apps/cli/internal/project/store"
@@ -43,6 +44,9 @@ type stores struct {
 	SandboxWrites *sandboxstore.Writes
 	// SandboxDomains holds the domains agents reached or were refused.
 	SandboxDomains *sandboxstore.Domains
+	// MemoryUsage logs what memory each session start injected and each
+	// memory tool call.
+	MemoryUsage *usagelog.Store
 }
 
 // newStores builds the stores over the account database.
@@ -63,5 +67,6 @@ func newStores(database *sql.DB) stores {
 		SideQuestions:    sidequestionstore.NewSideQuestions(database),
 		SandboxWrites:    sandboxstore.NewWrites(database),
 		SandboxDomains:   sandboxstore.NewDomains(database),
+		MemoryUsage:      usagelog.New(database),
 	}
 }

@@ -46,28 +46,40 @@ func (r *runner) newRenderCommand() *cobra.Command {
 		Short: "Print the memory a session starts with",
 		Long: `Print the <memory> block injected at the start of a session: pinned entries
 and user preferences in full, then one line per project entry. Prints
-nothing when there is no memory. --remote-host leaves out the user scope.`,
+nothing when there is no memory. --remote-host leaves out the user scope.
+--claude-hook reads a Claude Code SessionStart hook's input from stdin, so the
+daemon records what the session started with.`,
 		Example: `  yishan memory render --project-id proj_abc123`,
 		Args:    cobra.NoArgs,
-		RunE: func(command *cobra.Command, _ []string) error {
-			params := memory.RenderParams{ProjectID: memoryProject(command)}
-			params.RemoteHost, _ = command.Flags().GetBool("remote-host")
-			params.Budget, _ = command.Flags().GetInt("budget")
-			var result memory.RenderResult
-			if err := r.callMemory(rpc.MethodMemoryRender, params, &result); err != nil {
-				return err
-			}
-			if output.IsJSON() {
-				return output.PrintAny(result)
-			}
-			fmt.Print(result.Text)
-			return nil
-		},
+		RunE:    r.runMemoryRender,
 	}
 	addMemoryProjectFlags(command)
 	addRemoteHostFlag(command)
 	command.Flags().Int("budget", 0, "size limit in characters (default 8000)")
+	command.Flags().Bool("claude-hook", false, "read a Claude Code hook's input from stdin")
 	return command
+}
+
+func (r *runner) runMemoryRender(command *cobra.Command, _ []string) error {
+	params := memory.RenderParams{ProjectID: memoryProject(command)}
+	if hook, _ := command.Flags().GetBool("claude-hook"); hook {
+		input, err := readClaudeHookInput()
+		if err != nil {
+			return err
+		}
+		params.Agent, params.SessionID = memory.AgentClaude, input.SessionID
+	}
+	params.RemoteHost, _ = command.Flags().GetBool("remote-host")
+	params.Budget, _ = command.Flags().GetInt("budget")
+	var result memory.RenderResult
+	if err := r.callMemory(rpc.MethodMemoryRender, params, &result); err != nil {
+		return err
+	}
+	if output.IsJSON() {
+		return output.PrintAny(result)
+	}
+	fmt.Print(result.Text)
+	return nil
 }
 
 func (r *runner) newHistoryCommand() *cobra.Command {

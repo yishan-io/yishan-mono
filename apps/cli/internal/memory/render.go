@@ -27,10 +27,12 @@ const renderIntro = "Durable memory saved by Yishan. Each item names its scope a
 // RenderRequest selects the memory a session starts with: the user scope
 // (left out for a remote host) and the session's project. Budget
 // bounds the block without its tag, in characters; zero means DefaultRenderBudget.
+// Caller names the session, whose start is then recorded in the usage log.
 type RenderRequest struct {
 	ProjectID  string
 	RemoteHost bool
 	Budget     int
+	Caller     Caller
 }
 
 // scopedEntry is an entry with the scope it was read from.
@@ -60,9 +62,13 @@ func (s *Service) RenderContent(ctx context.Context, req RenderRequest) (string,
 	}
 	sel := s.renderSelection(ctx, req)
 	if sel.size() == 0 {
+		s.recordRender(ctx, RenderUse{Caller: req.Caller, ProjectID: req.ProjectID, Budget: req.Budget})
 		return "", nil
 	}
-	return sel.render(req.Budget), nil
+	text, use := sel.render(req.Budget)
+	use.Caller, use.ProjectID, use.Budget = req.Caller, req.ProjectID, req.Budget
+	s.recordRender(ctx, use)
+	return text, nil
 }
 
 // renderSelection reads the active entries of every scope the session sees
@@ -125,7 +131,8 @@ func (sel selection) size() int {
 // render writes the selection within budget. The user's preferences may take
 // 1/userShare of what the pinned entries leave, and more when the project's
 // entries do not need the rest; the project's entries take all that is left.
-func (sel selection) render(budget int) string {
+// It also measures what each section holds.
+func (sel selection) render(budget int) (string, RenderUse) {
 	room := budget - utf8.RuneCountInString(renderIntro) - utf8.RuneCountInString(omittedNote(sel.size()))
 	pinned := fullSection(sel.pinned, room)
 	room -= pinned.size
@@ -137,7 +144,10 @@ func (sel selection) render(budget int) string {
 	if omitted := pinned.omitted + user.omitted + project.omitted; omitted > 0 {
 		text += omittedNote(omitted)
 	}
-	return text
+	return text, RenderUse{
+		Chars: utf8.RuneCountInString(text), Tokens: EstimateTokens(text),
+		Pinned: pinned.use(), User: user.use(), Project: project.use(),
+	}
 }
 
 func omittedNote(count int) string {
@@ -149,8 +159,9 @@ type section struct {
 	full, lines strings.Builder
 	// size is the length of the text in characters.
 	size int
-	// omitted counts the entries that did not even fit as a line.
-	omitted int
+	// fullCount and lineCount count the entries written in full and as a
+	// line; omitted counts those that did not even fit as a line.
+	fullCount, lineCount, omitted int
 }
 
 func (s *section) text() string { return s.full.String() + s.lines.String() }
@@ -158,6 +169,15 @@ func (s *section) text() string { return s.full.String() + s.lines.String() }
 func (s *section) write(b *strings.Builder, text string) {
 	b.WriteString(text)
 	s.size += utf8.RuneCountInString(text)
+	if b == &s.full {
+		s.fullCount++
+	} else {
+		s.lineCount++
+	}
+}
+
+func (s *section) use() SectionUse {
+	return SectionUse{Tokens: EstimateTokens(s.text()), Full: s.fullCount, Listed: s.lineCount, Omitted: s.omitted}
 }
 
 // fullSection shows entries in full as long as room is left to list all the

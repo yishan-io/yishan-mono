@@ -16,6 +16,7 @@ func (s *Service) registerEntries(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodMemoryDelete, s.deleteRPC)
 	rpc.Register(router, rpc.MethodMemorySearch, s.searchRPC)
 	rpc.Register(router, rpc.MethodMemoryRender, s.renderRPC)
+	rpc.Register(router, rpc.MethodMemoryRecordToolUse, s.recordToolUseRPC)
 	rpc.Register(router, rpc.MethodMemoryHistory, s.historyRPC)
 	rpc.Register(router, rpc.MethodMemoryUndo, s.undoRPC)
 	rpc.RegisterNoParams(router, rpc.MethodMemoryReconcile, s.reconcileRPC)
@@ -95,9 +96,19 @@ func (s *Service) renderRPC(ctx context.Context, p RenderParams) (RenderResult, 
 		return RenderResult{}, errUnavailable
 	}
 	text, err := s.Render(ctx, RenderRequest{
-		ProjectID: p.ProjectID, RemoteHost: p.RemoteHost, Budget: p.Budget,
+		ProjectID: p.ProjectID, RemoteHost: p.RemoteHost, Budget: p.Budget, Caller: p.caller(),
 	})
 	return RenderResult{Text: text}, err
+}
+
+func (s *Service) recordToolUseRPC(ctx context.Context, p RecordToolUseParams) (rpc.OKResult, error) {
+	if s == nil {
+		return rpc.OKResult{}, errUnavailable
+	}
+	err := s.RecordToolUse(ctx, ToolUse{
+		Caller: p.caller(), ProjectID: p.ProjectID, Tool: p.Tool, ResultCount: p.ResultCount, Failed: p.Failed,
+	})
+	return rpc.OKResult{OK: err == nil}, err
 }
 
 func (s *Service) historyRPC(ctx context.Context, p HistoryParams) ([]ChangeView, error) {

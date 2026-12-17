@@ -28,6 +28,17 @@ func (p OriginParams) origin() Origin {
 	return Origin{Actor: p.Actor, BatchID: p.BatchID}
 }
 
+// CallerParams names the agent session that makes a call, so the call is
+// recorded in the usage log; empty for a call outside a session.
+type CallerParams struct {
+	Agent     string `json:"agent,omitempty"`
+	SessionID string `json:"sessionId,omitempty"`
+}
+
+func (p CallerParams) caller() Caller {
+	return Caller{Agent: p.Agent, SessionID: p.SessionID}
+}
+
 // ListParams lists the entries of one directory.
 type ListParams struct {
 	TargetParams
@@ -78,6 +89,7 @@ type SearchParams struct {
 
 // RenderParams selects the memory a session starts with; see RenderRequest.
 type RenderParams struct {
+	CallerParams
 	ProjectID  string `json:"projectId,omitempty"`
 	RemoteHost bool   `json:"remoteHost,omitempty"`
 	Budget     int    `json:"budget,omitempty"`
@@ -86,6 +98,15 @@ type RenderParams struct {
 // RenderResult is the rendered memory block; empty when there is no memory.
 type RenderResult struct {
 	Text string `json:"text"`
+}
+
+// RecordToolUseParams records one memory tool call of an agent session.
+type RecordToolUseParams struct {
+	CallerParams
+	ProjectID   string `json:"projectId,omitempty"`
+	Tool        string `json:"tool"`
+	ResultCount int    `json:"resultCount"`
+	Failed      bool   `json:"failed,omitempty"`
 }
 
 // HistoryParams pages back through the changes of one directory.

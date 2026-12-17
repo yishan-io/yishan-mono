@@ -1339,6 +1339,8 @@ export type MemoryReconcileResult = {
 };
 
 export type MemoryRenderParams = {
+  agent?: string;
+  sessionId?: string;
   projectId?: string;
   remoteHost?: boolean;
   budget?: number;
@@ -1699,6 +1701,15 @@ export type RecentSessionList = {
 export type RecentSessionListParams = {
   cwd: string;
   limit?: number;
+};
+
+export type RecordToolUseParams = {
+  agent?: string;
+  sessionId?: string;
+  projectId?: string;
+  tool: string;
+  resultCount: number;
+  failed?: boolean;
 };
 
 export type RefreshPullRequestRequest = {
@@ -2517,6 +2528,7 @@ export type DaemonMethods = {
   "memory.history": { params: MemoryHistoryParams; result: MemoryChangeView[] };
   "memory.list": { params: MemoryListParams; result: MemoryEntryView[] };
   "memory.reconcile": { params: undefined; result: MemoryReconcileResult };
+  "memory.recordToolUse": { params: RecordToolUseParams; result: OKResult };
   "memory.render": { params: MemoryRenderParams; result: MemoryRenderResult };
   "memory.save": { params: MemorySaveParams; result: MemoryEntryView };
   "memory.search": { params: MemorySearchParams; result: MemorySearchResult[] };

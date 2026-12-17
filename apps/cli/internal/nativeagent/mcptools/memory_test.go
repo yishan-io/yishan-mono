@@ -137,3 +137,15 @@ func TestInstructionsTeachTheMemoryToolsButLeaveOutTheMemory(t *testing.T) {
 		t.Fatal("instructions repeat the memory the SessionStart hook injects")
 	}
 }
+
+func TestMCPMemoryToolCallsAreRecordedForTheClaudeSession(t *testing.T) {
+	t.Setenv(claudeSessionEnvKey, "claude-session")
+	daemon := &fakeMemoryDaemon{params: map[string]any{}}
+	session := connectMemoryServer(t, daemon, "p1")
+	callMemoryTool(t, session, "memory_search", map[string]any{"query": "bun"})
+	use := daemon.params[rpc.MethodMemoryRecordToolUse].(memory.RecordToolUseParams)
+	if use.Agent != memory.AgentClaude || use.SessionID != "claude-session" || use.ProjectID != "p1" ||
+		use.Tool != memory.ToolSearch || use.ResultCount != 1 {
+		t.Fatalf("record params = %+v", use)
+	}
+}

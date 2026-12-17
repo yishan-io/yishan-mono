@@ -39,17 +39,26 @@ func (r *runner) runMemoryExtract(command *cobra.Command, _ []string) error {
 	if hook, _ := command.Flags().GetBool("claude-hook"); !hook {
 		return cmdutil.NewUsageError("pass --claude-hook and the hook input on stdin")
 	}
-	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
+	input, err := readClaudeHookInput()
 	if err != nil {
-		return fmt.Errorf("read hook input: %w", err)
-	}
-	var input claudeHookInput
-	if err := json.Unmarshal(raw, &input); err != nil {
-		return cmdutil.NewUsageError("decode hook input: %v", err)
+		return err
 	}
 	params := extract.ClaudeParams{
 		SessionID: input.SessionID, TranscriptPath: input.TranscriptPath, ProjectID: memoryProject(command),
 	}
 	var result rpc.OKResult
 	return r.callMemory(rpc.MethodMemoryExtract, params, &result)
+}
+
+// readClaudeHookInput reads a Claude Code hook's JSON input from stdin.
+func readClaudeHookInput() (claudeHookInput, error) {
+	var input claudeHookInput
+	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
+	if err != nil {
+		return input, fmt.Errorf("read hook input: %w", err)
+	}
+	if err := json.Unmarshal(raw, &input); err != nil {
+		return input, cmdutil.NewUsageError("decode hook input: %v", err)
+	}
+	return input, nil
 }

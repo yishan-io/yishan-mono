@@ -119,7 +119,7 @@ func TestSelectionRender_SharesTheBudget(t *testing.T) {
 				pinned: testEntries(ScopeProject, tt.pinned, true), user: testEntries(ScopeUser, tt.user, false),
 				project: testEntries(ScopeProject, tt.project, false),
 			}
-			text := sel.render(budget)
+			text, use := sel.render(budget)
 			if size := utf8.RuneCountInString(text); size > budget {
 				t.Errorf("the block has %d characters, budget %d", size, budget)
 			}
@@ -129,6 +129,10 @@ func TestSelectionRender_SharesTheBudget(t *testing.T) {
 			project := strings.Count(text, "(project: ")
 			if pinned != tt.pinned {
 				t.Errorf("%d of %d pinned entries in full", pinned, tt.pinned)
+			}
+			if use.Pinned.Full != pinned || use.User.Full != userFull || use.User.Listed != userLines ||
+				use.Project.Listed != project {
+				t.Errorf("use = %+v", use)
 			}
 			for _, c := range []struct {
 				what      string
@@ -152,10 +156,13 @@ func TestSelectionRender_SharesTheBudget(t *testing.T) {
 
 // A pinned entry that does not fit in full is listed.
 func TestSelectionRender_ListsPinnedEntriesOverTheBudget(t *testing.T) {
-	text := selection{pinned: testEntries(ScopeProject, 10, true)}.render(1500)
+	text, use := selection{pinned: testEntries(ScopeProject, 10, true)}.render(1500)
 	full := strings.Count(text, "\n### ")
 	if full == 0 || full == 10 || strings.Count(text, "\n- ") != 10-full {
 		t.Fatalf("render:\n%s", text)
+	}
+	if use.Pinned.Full != full || use.Pinned.Listed != 10-full {
+		t.Fatalf("use = %+v", use.Pinned)
 	}
 }
 
@@ -163,5 +170,84 @@ func TestRender_EmptyWithoutMemory(t *testing.T) {
 	f := newServiceFixture(t)
 	if text := render(t, f, RenderRequest{ProjectID: "p1"}); text != "" {
 		t.Fatalf("render = %q, want empty", text)
+	}
+}
+
+// usageLog keeps what the service records.
+type usageLog struct {
+	renders []RenderUse
+	tools   []ToolUse
+}
+
+func (u *usageLog) RecordRender(_ context.Context, use RenderUse) error {
+	u.renders = append(u.renders, use)
+	return nil
+}
+
+func (u *usageLog) RecordToolUse(_ context.Context, use ToolUse) error {
+	u.tools = append(u.tools, use)
+	return nil
+}
+
+func TestRender_RecordsWhatTheSessionStartedWith(t *testing.T) {
+	f := newServiceFixture(t)
+	log := &usageLog{}
+	f.svc.usage = log
+	ctx := context.Background()
+	_, _ = f.svc.Save(ctx, saveRequest(userTarget, "Reply in Chinese"))
+	for _, title := range []string{"First rule", "Second rule", "Third rule"} {
+		_, _ = f.svc.Save(ctx, saveRequest(projectTarget, title))
+	}
+	caller := Caller{Agent: AgentClaude, SessionID: "s1"}
+
+	text := render(t, f, RenderRequest{ProjectID: "p1", Budget: 400, Caller: caller})
+	_ = render(t, f, RenderRequest{ProjectID: "p1"}) // no session: not recorded
+	if len(log.renders) != 1 {
+		t.Fatalf("renders = %+v", log.renders)
+	}
+	use := log.renders[0]
+	if use.Caller != caller || use.ProjectID != "p1" || use.Budget != 400 || !use.At.Equal(f.today) {
+		t.Fatalf("use = %+v", use)
+	}
+	content := strings.TrimSuffix(strings.TrimPrefix(text, "<memory>\n"), "\n</memory>\n")
+	if use.Chars != utf8.RuneCountInString(content) || use.Tokens != EstimateTokens(content) {
+		t.Fatalf("chars %d tokens %d for %d chars", use.Chars, use.Tokens, utf8.RuneCountInString(content))
+	}
+	if use.User.Full != 1 || use.User.Tokens == 0 || use.Project.Listed+use.Project.Omitted != 3 ||
+		use.Project.Omitted == 0 || use.Pinned != (SectionUse{}) {
+		t.Fatalf("sections = %+v", use)
+	}
+}
+
+func TestRender_RecordsAnEmptyStart(t *testing.T) {
+	f := newServiceFixture(t)
+	log := &usageLog{}
+	f.svc.usage = log
+	req := RenderRequest{ProjectID: "p1", Caller: Caller{Agent: AgentYishan, SessionID: "s"}}
+	if text := render(t, f, req); text != "" {
+		t.Fatalf("text = %q", text)
+	}
+	if len(log.renders) != 1 || log.renders[0].Tokens != 0 {
+		t.Fatalf("renders = %+v", log.renders)
+	}
+}
+
+func TestEstimateTokens(t *testing.T) {
+	for text, want := range map[string]int{"": 0, "abcd": 1, "abcde": 2, "中文": 2, "ab中": 2} {
+		if got := EstimateTokens(text); got != want {
+			t.Errorf("EstimateTokens(%q) = %d, want %d", text, got, want)
+		}
+	}
+}
+
+func TestRecordToolUse_NeedsAnAgent(t *testing.T) {
+	f := newServiceFixture(t)
+	log := &usageLog{}
+	f.svc.usage = log
+	ctx := context.Background()
+	_ = f.svc.RecordToolUse(ctx, ToolUse{Tool: ToolSearch})
+	_ = f.svc.RecordToolUse(ctx, ToolUse{Caller: Caller{Agent: AgentClaude}, Tool: ToolRead, ResultCount: 1})
+	if len(log.tools) != 1 || log.tools[0].Tool != ToolRead || !log.tools[0].At.Equal(f.today) {
+		t.Fatalf("tools = %+v", log.tools)
 	}
 }
