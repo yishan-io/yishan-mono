@@ -47,7 +47,8 @@ export function PermissionModeControl({ tabId }: { tabId: string }) {
         aria-haspopup="menu"
         title={accessibleLabel}
         onClick={(event: MouseEvent<HTMLElement>) => setMenuAnchor(event.currentTarget)}
-        sx={{ minWidth: 24, minHeight: 24, px: 0, py: 0, color: "text.secondary" }}
+        // Hover fill with room around the text; the negative margin keeps the text in line.
+        sx={{ minWidth: 24, minHeight: 24, px: 0.75, py: 0.25, mx: -0.75, borderRadius: 1, color: "text.secondary" }}
       >
         <Box aria-hidden="true" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
           <LuShield size={12} />

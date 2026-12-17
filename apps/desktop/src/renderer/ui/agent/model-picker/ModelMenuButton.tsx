@@ -91,7 +91,8 @@ export function ModelMenuButton({
             justifyContent: "flex-start",
             maxWidth: fullWidth ? undefined : BUTTON_MAX_WIDTH,
             minWidth: 0,
-            p: 0,
+            // The compact trigger's hover fill gets room around the text; the negative margin keeps the text in line.
+            ...(detail !== undefined ? { px: 0.75, py: 0.25, mx: -0.75, borderRadius: 1 } : { p: 0 }),
             fontSize: 12,
             lineHeight: 1.5,
             color: "text.secondary",
