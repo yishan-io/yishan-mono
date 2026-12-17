@@ -1,6 +1,7 @@
 import { openLink } from "@renderer/domains/browser";
 import { BranchFlow } from "@renderer/ui/git/BranchFlow";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PullRequestRecord } from "../../queries/pullRequestQueries";
 import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
@@ -10,9 +11,10 @@ interface Props {
   showTopDivider: boolean;
 }
 
-/** The workspace's earlier pull requests, newest first: each row opens its page. */
+/** The workspace's earlier pull requests, newest first, folded under their heading until asked for: each row opens its page. */
 export default function PullRequestHistory({ pastPullRequests, showTopDivider }: Props) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
 
   if (pastPullRequests.length === 0) {
     return null;
@@ -24,6 +26,8 @@ export default function PullRequestHistory({ pastPullRequests, showTopDivider }:
       count={pastPullRequests.length}
       level="pane"
       divided={showTopDivider}
+      open={open}
+      onToggle={() => setOpen((value) => !value)}
     >
       {pastPullRequests.map((pr) => (
         <PullRequestRow
