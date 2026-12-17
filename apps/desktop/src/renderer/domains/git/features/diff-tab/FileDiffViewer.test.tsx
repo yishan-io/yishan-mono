@@ -59,27 +59,15 @@ afterEach(() => {
 });
 
 describe("FileDiffViewer", () => {
-  it("uses the responsive mode until the toolbar mode selection is changed", () => {
+  it("starts inline even when wide and switches to side by side from the toolbar", () => {
     rootWidth = 1200;
     renderWithAppTheme(
       <FileDiffViewer filePath="src/example.ts" oldContent="const oldValue = 1;" newContent="const newValue = 2;" />,
     );
 
-    expect(lastFileDiffOptions?.diffStyle).toBe("split");
-
-    rootWidth = 600;
-    act(() => {
-      MockResizeObserver.instances[0]?.trigger();
-    });
     expect(lastFileDiffOptions?.diffStyle).toBe("unified");
 
     fireEvent.click(screen.getByRole("button", { name: "Switch to side-by-side view" }));
-    expect(lastFileDiffOptions?.diffStyle).toBe("split");
-
-    rootWidth = 600;
-    act(() => {
-      MockResizeObserver.instances[0]?.trigger();
-    });
     expect(lastFileDiffOptions?.diffStyle).toBe("split");
   });
 

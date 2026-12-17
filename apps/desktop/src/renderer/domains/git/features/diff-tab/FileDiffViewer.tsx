@@ -22,7 +22,6 @@ import {
 import { isBinaryPath } from "./binaryExtensions";
 import { quoteDiffLines } from "./diffLineQuote";
 import { findDiffMatches } from "./diffSearch";
-import { useResponsiveDiffViewMode } from "./useResponsiveDiffViewMode";
 
 type FileDiffViewerProps = {
   filePath: string;
@@ -40,7 +39,9 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile, o
   const diffLineHeight = Math.round(editorFontSize * 1.5);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const { rootRef, isSplitView, toggleDiffViewMode } = useResponsiveDiffViewMode();
+  // Inline by default; the toolbar switches to side by side for this view.
+  const [isSplitView, setIsSplitView] = useState(false);
+  const toggleDiffViewMode = () => setIsSplitView((split) => !split);
   const [changesOnly, setChangesOnly] = useState(true);
 
   const [searchActive, setSearchActive] = useState(false);
@@ -138,7 +139,6 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile, o
 
   return (
     <Box
-      ref={rootRef}
       sx={{
         height: "100%",
         minHeight: 0,

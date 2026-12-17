@@ -3,7 +3,7 @@
 import { editorPreference } from "@renderer/domains/preferences";
 import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useImperativeHandle, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileDiffEntry } from "../../state/diffSessionStore";
@@ -122,25 +122,13 @@ const files: FileDiffEntry[] = [
 ];
 
 describe("MultiFileDiffViewer", () => {
-  it("uses the responsive mode until the toolbar mode selection is changed", () => {
+  it("starts inline even when wide and switches to side by side from the toolbar", () => {
     rootWidth = 1200;
     renderWithAppTheme(<MultiFileDiffViewer files={files} />);
 
-    expect(lastCodeViewOptions?.diffStyle).toBe("split");
-
-    rootWidth = 600;
-    act(() => {
-      MockResizeObserver.instances[0]?.trigger();
-    });
     expect(lastCodeViewOptions?.diffStyle).toBe("unified");
 
     fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.toggleSideBySide" }));
-    expect(lastCodeViewOptions?.diffStyle).toBe("split");
-
-    rootWidth = 600;
-    act(() => {
-      MockResizeObserver.instances[0]?.trigger();
-    });
     expect(lastCodeViewOptions?.diffStyle).toBe("split");
   });
 
