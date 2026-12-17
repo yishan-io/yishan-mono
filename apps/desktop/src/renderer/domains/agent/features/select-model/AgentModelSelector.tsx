@@ -108,13 +108,19 @@ export function AgentModelSelector({
       defaultModel={defaultModel}
       onSetDefault={onSetDefault}
       menuFooter={
-        canPickThinking ? (
-          <ThinkingLevelChoices
-            thinkingLevel={thinkingLevel}
-            options={thinkingOptions}
-            onSelect={onThinkingLevelSelect}
-          />
-        ) : null
+        canPickThinking
+          ? (close) => (
+              // The level is the menu's last choice, so picking it closes the menu; picking a model does not.
+              <ThinkingLevelChoices
+                thinkingLevel={thinkingLevel}
+                options={thinkingOptions}
+                onSelect={(level) => {
+                  onThinkingLevelSelect(level);
+                  close();
+                }}
+              />
+            )
+          : undefined
       }
     />
   );

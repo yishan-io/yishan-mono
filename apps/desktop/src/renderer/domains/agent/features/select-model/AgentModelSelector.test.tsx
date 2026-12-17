@@ -350,7 +350,7 @@ describe("AgentModelSelector", () => {
     expect(screen.queryByRole("button", { name: "Set default" })).toBeNull();
   });
 
-  it("in compact form shows the model with its level and picks levels at the foot of the menu", () => {
+  it("in compact form shows the model with its level, keeps the menu open after a model pick, and closes it on a level", () => {
     const model: AgentModel = {
       id: "anthropic/claude-sonnet-4",
       provider: "anthropic",
@@ -380,8 +380,11 @@ describe("AgentModelSelector", () => {
     expect(
       within(levels).getByRole("radio", { name: "agentChat.thinkingLevel.levels.high" }).getAttribute("aria-checked"),
     ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "claude-sonnet-4" }));
+    expect(screen.getByRole("radiogroup", { name: "agentChat.thinkingLevel.options" })).toBeTruthy();
     fireEvent.click(within(levels).getByRole("radio", { name: "agentChat.thinkingLevel.levels.max" }));
 
     expect(onThinkingLevelSelect).toHaveBeenCalledWith("max");
+    expect(screen.queryByRole("radiogroup", { name: "agentChat.thinkingLevel.options" })).toBeNull();
   });
 });

@@ -26,8 +26,11 @@ type Props = {
   fieldSx?: SxProps<Theme>;
   /** Compact text trigger: the model name and this detail ("Opus · High"), without the provider. */
   detail?: string;
-  /** Shown under the menu's columns. */
-  menuFooter?: ReactNode;
+  /**
+   * Shown under the menu's columns, given a way to close the menu. With a footer, picking a model keeps the menu
+   * open, so the footer's choice can follow.
+   */
+  menuFooter?: (close: () => void) => ReactNode;
 };
 
 const BUTTON_MAX_WIDTH = "min(48ch, calc(100vw - 120px))";
@@ -143,7 +146,7 @@ export function ModelMenuButton({
         onProviderChange={setBrowsedProviderId}
         onModelSelect={(option) => {
           onSelect(option);
-          close();
+          if (!menuFooter) close();
         }}
         clearSelectionLabel={clear?.label}
         onClearSelection={
@@ -164,7 +167,7 @@ export function ModelMenuButton({
         }
         defaultModel={defaultModel}
         onSetDefaultModel={onSetDefault}
-        footer={menuFooter}
+        footer={menuFooter?.(close)}
       />
     </>
   );
