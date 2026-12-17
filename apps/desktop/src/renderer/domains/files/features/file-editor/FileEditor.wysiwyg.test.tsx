@@ -166,10 +166,6 @@ vi.mock("./vditor/VditorFileEditor", () => ({
   }),
 }));
 
-vi.mock("@renderer/ui/file/fileIcons", () => ({
-  getFileIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
-}));
-
 afterEach(() => {
   cleanup();
   capturedExcalidrawProps.current = {};

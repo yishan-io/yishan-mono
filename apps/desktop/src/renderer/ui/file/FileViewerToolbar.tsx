@@ -2,10 +2,9 @@ import { Box, Typography } from "@mui/material";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCopy, LuExternalLink } from "react-icons/lu";
-import { getFileIcon } from "./fileIcons";
+import { FileIcon } from "./FileIcon";
 
 export type FileViewerToolbarProps = {
   /** Relative file path displayed as a caption in the toolbar. */
@@ -53,8 +52,6 @@ export function FileViewerToolbar({
   const { t } = useTranslation();
   const openExternalAppLabel = externalAppLabel ?? t("files.preview.openExternal");
 
-  const fileIcon = useMemo(() => (showFileIcon ? getFileIcon(path, false) : null), [path, showFileIcon]);
-
   return (
     <Box
       sx={{
@@ -68,8 +65,10 @@ export function FileViewerToolbar({
           muiTheme.palette.mode === "dark" ? "background.default" : muiTheme.palette.background.paper,
       }}
     >
-      {fileIcon ? (
-        <Box component="img" src={fileIcon} alt="" sx={{ width: 14, height: 14, mr: 0.75, flexShrink: 0 }} />
+      {showFileIcon ? (
+        <Box sx={{ display: "inline-flex", mr: 0.75 }}>
+          <FileIcon path={path} />
+        </Box>
       ) : null}
       <Typography
         variant="caption"

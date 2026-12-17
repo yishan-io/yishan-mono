@@ -1,5 +1,5 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { getFileIcon } from "@renderer/ui/file/fileIcons";
+import { FileIcon } from "@renderer/ui/file/FileIcon";
 import { useTranslation } from "react-i18next";
 import { LuClipboard, LuMousePointer2, LuX } from "react-icons/lu";
 
@@ -45,11 +45,10 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
   const { t } = useTranslation();
 
   if (attachment.kind === "file") {
-    const icon = getFileIcon(attachment.path, attachment.isDirectory);
     return (
       <Tooltip title={attachment.path} placement="top">
         <Box sx={CHIP_SX}>
-          <Box component="img" src={icon} alt="" sx={{ width: 14, height: 14, flexShrink: 0 }} />
+          <FileIcon path={attachment.path} isDirectory={attachment.isDirectory} />
           <Typography variant="caption" noWrap sx={{ ...LABEL_SX, maxWidth: 160 }}>
             {attachment.name}
           </Typography>

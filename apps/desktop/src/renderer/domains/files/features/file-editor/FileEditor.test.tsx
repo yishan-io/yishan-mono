@@ -166,10 +166,6 @@ vi.mock("./vditor/VditorFileEditor", () => ({
   }),
 }));
 
-vi.mock("@renderer/ui/file/fileIcons", () => ({
-  getFileIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
-}));
-
 afterEach(() => {
   cleanup();
   capturedExcalidrawProps.current = {};
@@ -335,7 +331,7 @@ describe("FileEditor", () => {
   it("displays the file icon before the path in the header", () => {
     const { container } = renderWithAppTheme(<FileEditor path="src/components/App.tsx" content="initial" />);
 
-    const icon = container.querySelector('img[src="/icons/App.tsx.svg"]');
+    const icon = container.querySelector('[aria-hidden="true"] svg');
     expect(icon).toBeTruthy();
   });
 
