@@ -51,29 +51,34 @@ export const en = {
     title: "Every step, right in front of you",
     body: "Yishan works on your own computer. Every line it changes stays in your git history, ready to compare, keep or throw away. Everything it remembers is a file you can open. What leaves this machine is up to you.",
     plate: "Every change, laid out in front of you",
+    specimen: { boundary: "this computer", request: "Connect to github.com?", options: ["Allow", "Deny"] },
   },
   careful: {
     eyebrow: "With care",
-    title: "Before it acts, it asks",
+    title: "It stays where you agreed",
     body: "A real repository deserves care. Each piece of work happens on its own branch, away from your main line, and a new tool runs only once you've said yes. It agrees on the goal before it starts, and asks before stepping outside it.",
-    rulesLabel: "from the rules the Yishan agent keeps",
-    // Quoted verbatim from apps/cli/internal/nativeagent/prompt/instructions.md.
-    rules: [
-      "Before editing a file that is not needed by the stated Goal, or before adding a new dependency, abstraction, or file, stop and ask. State the file, the reason, and the alternative. Do not do it first and report later.",
-      "Continue routine implementation, tests, and debugging inside the agreed scope without asking. Ask before leaving the scope or taking a risky or hard-to-reverse action.",
-    ],
+    plate: "A branch of its own, the main line untouched",
+    specimen: { main: "main", scope: "agreed scope" },
   },
   memory: {
     eyebrow: "It remembers",
     title: "What you've told it, it keeps",
     body: "The decisions you've made, the conventions you've settled on, the lessons learned the hard way: it picks them up as you go and tidies them each day. Next time you sit down, there's no need to start from the beginning.",
     plate: "Each memory is a page you can read and change",
+    // Titles of real yishan-mono memories; the first lies on top of the pile.
+    specimen: {
+      titles: ["The relay keeps nothing", "Diffs open inline", "One project, one place"],
+    },
   },
   away: {
     eyebrow: "Away from the desk",
     title: "Go take a walk",
     body: "So much of the work no longer needs you watching over it. Hand it over, and go see the people and places you've been meaning to. If it isn't sure, it will catch up with you to ask. Some things it has already started before you say a word.",
     plate: "Out on a walk, still in the loop",
+    specimen: {
+      question: "Tests pass. Merge now?",
+      options: ["Merge", "Later"],
+    },
   },
   cta: {
     title: "Spend your time on the calls only you can make",

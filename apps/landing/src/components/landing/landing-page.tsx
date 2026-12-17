@@ -3,7 +3,8 @@ import { DownloadButton } from "../download-button";
 import { SiteFooter } from "../site-footer";
 import { GITHUB_URL, GitHubIcon, SiteHeader } from "../site-header";
 import { Mountains, Seal, Sky, Wisps } from "./shanshui";
-import { Plate, RulesQuote, ScreenshotPlaceholder } from "./visuals";
+import { DiffSpecimen, MemorySpecimen, QuestionSpecimen, ScopeSpecimen } from "./specimens";
+import { HeroScreenshot } from "./visuals";
 
 function Actions({ text, align = "center" }: { text: Dictionary; align?: "start" | "center" }) {
   return (
@@ -53,7 +54,7 @@ function Hero({ text }: { text: Dictionary }) {
         <Mountains />
       </div>
       <div className="relative z-10 mx-auto -mt-16 max-w-6xl px-6 pb-24 md:-mt-28 md:pb-32">
-        <ScreenshotPlaceholder slot="hero-workspace" label={text.hero.screenshot} tall />
+        <HeroScreenshot label={text.hero.screenshot} />
       </div>
     </section>
   );
@@ -177,14 +178,14 @@ export function LandingPage({ locale }: { locale: Locale }) {
             eyebrow={text.local.eyebrow}
             title={text.local.title}
             body={text.local.body}
-            visual={<Plate slot="principle-local-diff" caption={text.local.plate} />}
+            visual={<DiffSpecimen text={text.local.specimen} caption={text.local.plate} />}
           />
           <Principle
             numeral={numerals[1]}
             eyebrow={text.careful.eyebrow}
             title={text.careful.title}
             body={text.careful.body}
-            visual={<RulesQuote rules={text.careful.rules} source={text.careful.rulesLabel} />}
+            visual={<ScopeSpecimen text={text.careful.specimen} caption={text.careful.plate} />}
             reverse
           />
           <Principle
@@ -192,14 +193,14 @@ export function LandingPage({ locale }: { locale: Locale }) {
             eyebrow={text.memory.eyebrow}
             title={text.memory.title}
             body={text.memory.body}
-            visual={<Plate slot="principle-memory-file" caption={text.memory.plate} />}
+            visual={<MemorySpecimen text={text.memory.specimen} caption={text.memory.plate} />}
           />
           <Principle
             numeral={numerals[3]}
             eyebrow={text.away.eyebrow}
             title={text.away.title}
             body={text.away.body}
-            visual={<Plate slot="principle-away-phone" caption={text.away.plate} phone />}
+            visual={<QuestionSpecimen text={text.away.specimen} caption={text.away.plate} />}
             reverse
           />
         </div>
