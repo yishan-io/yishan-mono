@@ -27,4 +27,15 @@ describe("groupTaskRows", () => {
     ]);
     expect(items.at(-1)).toEqual({ kind: "task", task: tasks[1] });
   });
+
+  it("shows Done a page at a time, with a row offering more and, past the first page, fewer", () => {
+    const done = Array.from({ length: 45 }, (_, index) => task(`d${index}`, "done"));
+    const open = new Set<Task["status"]>(["done"]);
+    const first = groupTaskRows(done, open);
+    expect(first.filter((item) => item.kind === "task")).toHaveLength(20);
+    expect(first.at(-1)).toEqual({ kind: "more", status: "done", remaining: 25, canFold: false });
+    const all = groupTaskRows(done, open, 60);
+    expect(all.filter((item) => item.kind === "task")).toHaveLength(45);
+    expect(all.at(-1)).toEqual({ kind: "more", status: "done", remaining: 0, canFold: true });
+  });
 });

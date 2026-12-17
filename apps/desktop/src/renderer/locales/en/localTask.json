@@ -144,6 +144,10 @@
       "clearHint": "Leave empty to remove the link.",
       "add": "Add link",
       "edit": "Edit link"
+    },
+    "groups": {
+      "showMore": "Show {{count}} more · {{remaining}} left",
+      "showFewer": "Show fewer"
     }
   }
 }

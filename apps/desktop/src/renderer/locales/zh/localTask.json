@@ -144,6 +144,10 @@
       "clearHint": "留空即可移除链接。",
       "add": "添加链接",
       "edit": "编辑链接"
+    },
+    "groups": {
+      "showMore": "再显示 {{count}} 条 · 还有 {{remaining}} 条",
+      "showFewer": "收起"
     }
   }
 }

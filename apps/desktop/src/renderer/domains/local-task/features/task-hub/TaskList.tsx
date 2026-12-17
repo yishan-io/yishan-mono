@@ -1,4 +1,4 @@
-import { Box, Button, ButtonBase, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
@@ -9,15 +9,14 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Task } from "@yishan-io/core/daemon/generated";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuChevronRight } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { updateLocalTask } from "../../mutations/taskMutations";
-import { groupTaskRows } from "./groupTasks";
+import { DONE_PAGE_SIZE, groupTaskRows } from "./groupTasks";
+import { GROUP_ROW_HEIGHT, TaskGroupRow } from "./TaskGroupRow";
 
 const TASK_ROW_ESTIMATE = 44;
-const GROUP_ROW_HEIGHT = 36;
 const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";
 const TASK_LIST_ROW_COLUMNS = `${TASK_LIST_DATA_COLUMNS} auto`;
 type ProjectDisplay = { name: string; icon: string; color: string };
@@ -64,7 +63,9 @@ export function TaskList({
 
   // The groups the user opened or folded against their default.
   const [toggledGroups, setToggledGroups] = useState<ReadonlySet<Task["status"]>>(() => new Set());
-  const items = useMemo(() => groupTaskRows(tasks, toggledGroups), [tasks, toggledGroups]);
+  // How many finished tasks the opened Done group shows: a page at first, a page more each time.
+  const [doneShown, setDoneShown] = useState(DONE_PAGE_SIZE);
+  const items = useMemo(() => groupTaskRows(tasks, toggledGroups, doneShown), [tasks, toggledGroups, doneShown]);
   const toggleGroup = (status: Task["status"]) =>
     setToggledGroups((current) => {
       const next = new Set(current);
@@ -75,7 +76,7 @@ export function TaskList({
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => (items[index]?.kind === "group" ? GROUP_ROW_HEIGHT : TASK_ROW_ESTIMATE),
+    estimateSize: (index) => (items[index]?.kind === "task" ? TASK_ROW_ESTIMATE : GROUP_ROW_HEIGHT),
     measureElement: (element) => element.getBoundingClientRect().height,
     overscan: 8,
   });
@@ -87,46 +88,18 @@ export function TaskList({
           {virtualizer.getVirtualItems().map((virtualRow) => {
             const item = items[virtualRow.index];
             if (!item) return null;
-            if (item.kind === "group") {
+            if (item.kind !== "task") {
               return (
-                <Box
-                  component="tr"
-                  key={`group-${item.status}`}
-                  ref={virtualizer.measureElement}
-                  data-index={virtualRow.index}
-                  style={{ transform: `translateY(${virtualRow.start}px)` }}
-                  sx={{ position: "absolute", top: 0, left: 0, width: "100%", display: "flex", alignItems: "flex-end" }}
-                >
-                  <Box component="td" sx={{ p: 0, height: GROUP_ROW_HEIGHT, display: "flex", alignItems: "flex-end" }}>
-                    {/* A status heading in small grey capitals, as the PR pane's History: click to fold. */}
-                    <ButtonBase
-                      aria-expanded={item.open}
-                      onClick={() => toggleGroup(item.status)}
-                      sx={{
-                        typography: "overline",
-                        fontWeight: 600,
-                        color: "text.secondary",
-                        gap: 0.5,
-                        px: 0.5,
-                        mb: 0.25,
-                        borderRadius: 0.5,
-                        "&:hover": { color: "text.primary" },
-                      }}
-                    >
-                      {t(`localTask.status.${item.status}`)} · {item.count}
-                      <Box
-                        component="span"
-                        sx={{
-                          display: "flex",
-                          transform: item.open ? "rotate(90deg)" : "none",
-                          transition: "transform 120ms",
-                        }}
-                      >
-                        <LuChevronRight size={12} />
-                      </Box>
-                    </ButtonBase>
-                  </Box>
-                </Box>
+                <TaskGroupRow
+                  key={`${item.kind}-${item.status}`}
+                  item={item}
+                  rowRef={virtualizer.measureElement}
+                  index={virtualRow.index}
+                  start={virtualRow.start}
+                  onToggle={toggleGroup}
+                  onShowMore={() => setDoneShown((shown) => shown + DONE_PAGE_SIZE)}
+                  onShowFewer={() => setDoneShown(DONE_PAGE_SIZE)}
+                />
               );
             }
             const task = item.task;
