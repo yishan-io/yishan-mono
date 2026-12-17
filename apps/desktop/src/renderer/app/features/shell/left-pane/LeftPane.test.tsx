@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../state/layoutStore";
 import { LeftPane } from "./LeftPane";
 
-const snapshotMock = vi.hoisted(() => vi.fn(async () => {}));
 const progressingCount = vi.hoisted(() => ({ value: 0 }));
 vi.mock("@renderer/domains/local-task", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/local-task")>()),
@@ -97,7 +95,6 @@ vi.mock("react-i18next", () => ({
       const translations: Record<string, string> = {
         "workspace.actions.delete": "Delete workspace",
         "workspace.delete.confirm": `Delete workspace '${params?.name ?? ""}'?`,
-        "project.refreshFailed": `Could not refresh projects: ${params?.message ?? ""}`,
         "project.actions.delete": "Delete project",
         "project.delete.confirm": `Delete project '${params?.name ?? ""}' and all child workspaces?`,
         "project.filter.placeholder": "Filter by project, path, workspace, or branch",
@@ -135,7 +132,6 @@ vi.mock("../../../../domains/workspace/queries/projectLookups", async () =>
 );
 vi.mock("../../../../domains/workspace/queries/workspaceCache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../domains/workspace/queries/workspaceCache")>()),
-  refreshWorkspaceLists: snapshotMock,
   refreshProjects: vi.fn(),
   updateCachedProjects: (recipe: (draft: Array<{ id: string; hidden?: boolean }>) => void) => {
     const draft = mocked.stateRef.current.projects.map((project) => ({ ...project }));
@@ -201,49 +197,8 @@ describe("LeftPane deletion", () => {
 
   afterEach(() => {
     progressingCount.value = 0;
-    toastStore.setState({ queue: [] });
     cleanup();
     vi.clearAllMocks();
-  });
-
-  it("refreshes the workspace lists when manual refresh is clicked", async () => {
-    render(<LeftPane />);
-    expect(snapshotMock).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "project.actions.refresh" }));
-    });
-    expect(snapshotMock).toHaveBeenCalledOnce();
-    expect(toastStore.getState().queue).toEqual([]);
-  });
-
-  it("reports a failed refresh as a toast and enables the button again", async () => {
-    snapshotMock.mockRejectedValueOnce(new Error("Daemon is offline"));
-    render(<LeftPane />);
-    const refresh = screen.getByRole("button", { name: "project.actions.refresh" });
-    await act(async () => {
-      fireEvent.click(refresh);
-    });
-    expect(toastStore.getState().queue).toMatchObject([
-      { severity: "error", message: "Could not refresh projects: Daemon is offline" },
-    ]);
-    expect(refresh.hasAttribute("disabled")).toBe(false);
-
-    let resolve!: () => void;
-    snapshotMock.mockImplementationOnce(
-      () =>
-        new Promise<void>((done) => {
-          resolve = done;
-        }),
-    );
-    await act(async () => {
-      fireEvent.click(refresh);
-    });
-    expect(refresh.hasAttribute("disabled")).toBe(true);
-    await act(async () => {
-      resolve();
-    });
-    expect(refresh.hasAttribute("disabled")).toBe(false);
-    expect(toastStore.getState().queue).toHaveLength(1);
   });
 
   it("supports toggling individual projects and select-all in the filter popover", async () => {

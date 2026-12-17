@@ -1,5 +1,4 @@
 import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import { keyframes } from "@mui/material/styles";
 import { WorkspaceChangeTotals, WorkspaceGitInfo, WorkspacePullRequestMark } from "@renderer/domains/git";
 import { usePreference } from "@renderer/domains/preferences";
 import { UsageMonitor, usageMonitorPreference } from "@renderer/domains/subscription-usage";
@@ -7,27 +6,21 @@ import {
   CreateProjectDialog,
   NavigatorView,
   ProjectFilter,
-  refreshWorkspaceLists,
   useIsProjectsLoaded,
   useVisibleProjects,
 } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { showToast } from "@renderer/toast/toastStore";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
+import { LuPanelLeft, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { AppMenu } from "../../app-menu/AppMenu";
 import { DaemonVersionWarning } from "./DaemonVersionWarning";
 import { OverlayNav } from "./OverlayNav";
-
-const spin = keyframes({ to: { transform: "rotate(360deg)" } });
-const REFRESHING_SX = { "& svg": { animation: `${spin} 1s linear infinite` } };
 
 type LeftPaneProps = {
   onToggleLeftPane?: () => void;
@@ -49,18 +42,6 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
   // Switched in Settings; the widget waits for its switch to load, so a hidden one never fetches.
   const usageMonitor = usePreference(usageMonitorPreference);
   const [isCreatingProject, setIsCreatingProject] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const handleRefreshProjects = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
-      await refreshWorkspaceLists();
-    } catch (error) {
-      showToast({ severity: "error", message: t("project.refreshFailed", { message: getErrorMessage(error) }) });
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [t]);
 
   return (
     <Box
@@ -114,17 +95,6 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
           className="electron-webkit-app-region-no-drag"
           sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, mr: -0.5 }}
         >
-          <Tooltip title={t("project.actions.refresh")}>
-            <IconButton
-              size="xs"
-              aria-label={t("project.actions.refresh")}
-              onClick={handleRefreshProjects}
-              disabled={isRefreshing}
-              sx={isRefreshing ? REFRESHING_SX : undefined}
-            >
-              <LuRefreshCw size={14} />
-            </IconButton>
-          </Tooltip>
           <ProjectFilter />
           <Tooltip title={t("project.actions.addRepository")}>
             <IconButton
