@@ -91,6 +91,7 @@ func (o *operations) runSearch(ctx context.Context, raw json.RawMessage) (string
 		Query: in.Query, ProjectID: o.scope.ProjectID,
 		RemoteHost: o.scope.RemoteHost, IncludeSuperseded: in.IncludeSuperseded, Limit: in.Limit,
 	})
+	o.record(ctx, memory.ToolSearch, len(results), err)
 	if err != nil {
 		return "", nil, err
 	}
@@ -112,6 +113,7 @@ func (o *operations) runRead(ctx context.Context, raw json.RawMessage) (string, 
 		return "", nil, err
 	}
 	found, err := o.backend.Get(ctx, target, in.Slug)
+	o.record(ctx, memory.ToolRead, readCount(err), err)
 	if err != nil {
 		return "", nil, err
 	}
@@ -144,8 +146,10 @@ func (o *operations) runSave(ctx context.Context, raw json.RawMessage) (string, 
 		Source: "agent",
 	})
 	if err != nil {
+		o.record(ctx, memory.ToolSave, 0, err)
 		return "", nil, err
 	}
+	o.record(ctx, memory.ToolSave, 1, nil)
 	details := entryDetails(target.Scope, saved)
 	text := fmt.Sprintf("Saved %s entry %s.", target.Scope, saved.Slug)
 	if in.Supersedes != "" {
@@ -195,10 +199,19 @@ func decode[T any](raw json.RawMessage) (T, error) {
 // shows them; they are not for running.
 func Definitions() []extension.ToolDefinition { return (&operations{}).tools() }
 
-// Tools are the memory tools over backend for a session working in sc: its
-// project and, unless it runs on a remote host, the user's own scope.
-func Tools(backend Backend, sc scope.Scope) []extension.ToolDefinition {
-	return (&operations{backend: backend, scope: sc}).tools()
+// Tools are the memory tools over backend for a session of agent working in
+// sc: its project and, unless it runs on a remote host, the user's own scope.
+// The usage log names agent and sc's session.
+func Tools(backend Backend, sc scope.Scope, agent string) []extension.ToolDefinition {
+	return (&operations{backend: backend, scope: sc, agent: agent}).tools()
+}
+
+// readCount is a read's result count: 1 when it found the entry.
+func readCount(err error) int {
+	if err != nil {
+		return 0
+	}
+	return 1
 }
 
 // Guide is the tools' prompt snippets and guidelines, for a client that gets

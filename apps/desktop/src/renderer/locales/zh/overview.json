@@ -58,6 +58,27 @@
       "cost": "总成本",
       "turns": "轮次",
       "toolCalls": "工具调用"
+    },
+    "memory": {
+      "title": "记忆",
+      "summary": "平均值按每次会话开始计算，工具调用按每个会话计算 · token 为估算",
+      "loading": "加载中...",
+      "noData": "还没有记忆使用记录",
+      "week": "周",
+      "day": "日",
+      "agent": "智能体",
+      "sessions": "会话",
+      "injected": "平均注入",
+      "personal": "平均个人",
+      "project": "平均项目",
+      "leftOut": "平均未放入",
+      "callsPerSession": "平均工具调用",
+      "zeroHit": "无结果",
+      "searchThenRead": "搜索后读取",
+      "saves": "保存",
+      "extraction": "提取",
+      "injectedTrend": "每次会话开始平均注入",
+      "callsTrend": "每个会话平均工具调用"
     }
   }
 }

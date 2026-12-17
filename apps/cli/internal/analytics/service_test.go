@@ -56,6 +56,14 @@ func (f *fakeStore) ListProjectsWithUsage(
 	return OverviewProjectsResult{}, nil
 }
 
+func (f *fakeStore) GetMemoryUsage(
+	_ context.Context, filter OverviewFilter, granularity OverviewGranularity,
+) (OverviewMemoryUsageResult, error) {
+	f.filter, f.granularity = filter, granularity
+	f.calls = append(f.calls, "memoryUsage")
+	return OverviewMemoryUsageResult{}, nil
+}
+
 func newTestRouter() (*rpc.Router, *fakeStore) {
 	store := &fakeStore{}
 	service := NewService(Deps{Store: store, Now: func() time.Time { return testNow }})
@@ -111,11 +119,27 @@ func TestOverview_GranularityDefaultsToDay(t *testing.T) {
 	}
 }
 
+func TestOverview_MemoryUsageIsWeeklyUnlessDaily(t *testing.T) {
+	router, store := newTestRouter()
+	if err := call(t, router, rpc.MethodOverviewMemoryUsage, `{"range":"30d"}`); err != nil {
+		t.Fatal(err)
+	}
+	if store.granularity != OverviewGranularityWeek {
+		t.Fatalf("granularity = %s", store.granularity)
+	}
+	if err := call(t, router, rpc.MethodOverviewMemoryUsage, `{"range":"7d","granularity":"day"}`); err != nil {
+		t.Fatal(err)
+	}
+	if store.granularity != OverviewGranularityDay {
+		t.Fatalf("granularity = %s", store.granularity)
+	}
+}
+
 func TestOverview_RoutesEveryMethod(t *testing.T) {
 	router, store := newTestRouter()
 	methods := router.Methods()
-	if len(methods) != 4 {
-		t.Fatalf("registered methods = %d, want 4", len(methods))
+	if len(methods) != 5 {
+		t.Fatalf("registered methods = %d, want 5", len(methods))
 	}
 	for _, method := range methods {
 		if method.Params == nil || method.Result == nil {
@@ -127,13 +151,14 @@ func TestOverview_RoutesEveryMethod(t *testing.T) {
 		rpc.MethodOverviewModelBreakdown,
 		rpc.MethodOverviewWorkspaceInsights,
 		rpc.MethodOverviewProjects,
+		rpc.MethodOverviewMemoryUsage,
 	} {
 		if err := call(t, router, method, `{"range":"90d"}`); err != nil {
 			t.Fatalf("%s: %v", method, err)
 		}
 	}
-	if len(store.calls) != 4 || store.calls[1] != "modelBreakdown" || store.calls[2] != "workspaceInsights" ||
-		store.calls[3] != "projects" {
+	if len(store.calls) != 5 || store.calls[1] != "modelBreakdown" || store.calls[2] != "workspaceInsights" ||
+		store.calls[3] != "projects" || store.calls[4] != "memoryUsage" {
 		t.Fatalf("calls = %v", store.calls)
 	}
 }
@@ -165,6 +190,7 @@ func TestOverview_RejectsInvalidParams(t *testing.T) {
 	}{
 		{rpc.MethodOverviewTokenUsage, `{"range":"1d"}`, rpc.CodeInvalidParams},
 		{rpc.MethodOverviewTokenUsage, `{"range":"7d","granularity":"week"}`, rpc.CodeInvalidParams},
+		{rpc.MethodOverviewMemoryUsage, `{"range":"7d","granularity":"hour"}`, rpc.CodeInvalidParams},
 		{rpc.MethodOverviewModelBreakdown, `{}`, rpc.CodeInvalidParams},
 		{rpc.MethodOverviewWorkspaceInsights, `not json`, rpc.CodeInvalidParams},
 		{"overview.agentKindBreakdown", `{"range":"7d"}`, rpc.CodeMethodNotFound},

@@ -101,9 +101,23 @@ func (r *Runner) extract(ctx context.Context, job Job, text string) error {
 		return err
 	}
 	applied := apply(ctx, r.deps.Memory, sc, ops, memory.ActorExtraction, sourceLabel(job))
+	r.recordSaves(ctx, job, sc, applied)
 	log.Info().Str("source", job.Source).Str("key", job.Key).Int("operations", len(ops)).Int("applied", applied).
 		Msg("memory extraction")
 	return nil
+}
+
+// recordSaves logs a pass's saves beside the agents' own: a conversation's
+// under its session, other sources under none.
+func (r *Runner) recordSaves(ctx context.Context, job Job, sc scopes, applied int) {
+	caller := memory.Caller{Agent: memory.AgentExtraction}
+	if job.Source == SourceYs || job.Source == SourceClaude {
+		caller.SessionID = job.Key
+	}
+	_ = r.deps.Memory.RecordToolUse(ctx, memory.ToolUse{
+		Caller: caller, ProjectID: sc.targets[memory.ScopeProject].ProjectID, Tool: memory.ToolSave,
+		ResultCount: applied,
+	}) // recording never fails the extraction
 }
 
 // digest identifies a text in a mark: a task outcome is read again only when

@@ -45,6 +45,9 @@ type Deps struct {
 	// .my-context can link into another Yishan home, such as the default
 	// home seen from a development home. Nil owns every root.
 	OwnsContextRoot func(contextRoot string) bool
+	// Usage keeps the usage log of session starts and tool calls; nil keeps
+	// none.
+	Usage UsageRecorder
 }
 
 // Service is the only writer of memory entries. It owns the entry files of
@@ -61,6 +64,7 @@ type Service struct {
 	now         func() time.Time
 	sources     func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
 	ownsRoot    func(string) bool
+	usage       UsageRecorder
 
 	configMu sync.RWMutex
 	config   Config
@@ -95,7 +99,7 @@ func NewService(deps Deps) (*Service, error) {
 	return &Service{
 		preferences: deps.Preferences, db: db, history: history, marks: marks,
 		userDir: deps.UserDir, projectsDir: deps.ProjectsDir, projects: deps.Projects,
-		now: now, sources: deps.Sources, ownsRoot: deps.OwnsContextRoot,
+		now: now, sources: deps.Sources, ownsRoot: deps.OwnsContextRoot, usage: deps.Usage,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
 }

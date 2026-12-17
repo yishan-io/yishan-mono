@@ -28,6 +28,12 @@ type fakeBackend struct {
 		origin   memory.Origin
 		slug, by string
 	}
+	uses []memory.ToolUse
+}
+
+func (f *fakeBackend) RecordToolUse(_ context.Context, use memory.ToolUse) error {
+	f.uses = append(f.uses, use)
+	return nil
 }
 
 func (f *fakeBackend) RenderContent(_ context.Context, req memory.RenderRequest) (string, error) {
@@ -200,5 +206,42 @@ func TestMemorySectionIsRenderedOnce(t *testing.T) {
 	}
 	if backend.renders != 2 || backend.render != (memory.RenderRequest{ProjectID: "p1"}) {
 		t.Fatalf("renders = %d, last = %+v", backend.renders, backend.render)
+	}
+}
+
+func TestToolCallsAreRecordedForTheSession(t *testing.T) {
+	backend := &fakeBackend{}
+	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1", SessionID: "s1"}, agent: "ys"}
+	_, _, _ = run(t, o, "memory_search", map[string]any{"query": "bun"})
+	_, _, _ = run(t, o, "memory_read", map[string]any{"slug": "missing"})
+	_, _, _ = run(t, o, "memory_save", map[string]any{"type": "decision", "title": "Use bun", "body": "b"})
+	caller := memory.Caller{Agent: "ys", SessionID: "s1"}
+	want := []memory.ToolUse{
+		{Caller: caller, ProjectID: "p1", Tool: memory.ToolSearch, ResultCount: 2},
+		{Caller: caller, ProjectID: "p1", Tool: memory.ToolRead, Failed: true},
+		{Caller: caller, ProjectID: "p1", Tool: memory.ToolSave, ResultCount: 1},
+	}
+	if len(backend.uses) != len(want) {
+		t.Fatalf("uses = %+v", backend.uses)
+	}
+	for i := range want {
+		if backend.uses[i] != want[i] {
+			t.Errorf("use %d = %+v, want %+v", i, backend.uses[i], want[i])
+		}
+	}
+
+	_, _, _ = run(t, &operations{backend: backend, scope: scope.Scope{ProjectID: "p1"}}, "memory_search",
+		map[string]any{"query": "bun"})
+	if len(backend.uses) != len(want) {
+		t.Fatalf("a session without an agent was recorded: %+v", backend.uses[len(want):])
+	}
+}
+
+func TestTheMemorySectionNamesItsSession(t *testing.T) {
+	backend := &fakeBackend{}
+	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1", SessionID: "s1"}, agent: "ys"}
+	_ = o.memorySection(t.Context())
+	if backend.render.Caller != (memory.Caller{Agent: "ys", SessionID: "s1"}) {
+		t.Fatalf("render = %+v", backend.render)
 	}
 }

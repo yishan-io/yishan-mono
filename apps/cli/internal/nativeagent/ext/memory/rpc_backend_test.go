@@ -39,14 +39,17 @@ func TestTheRPCBackendCallsTheMemoryMethods(t *testing.T) {
 	project := memory.Target{Scope: memory.ScopeProject, ProjectID: "p1"}
 	origin := memory.Origin{Actor: memory.ActorAgent, BatchID: "b1"}
 
-	rendered, _ := b.RenderContent(ctx, memory.RenderRequest{ProjectID: "p1"})
+	sessionCaller := memory.Caller{Agent: memory.AgentClaude, SessionID: "s1"}
+	rendered, _ := b.RenderContent(ctx, memory.RenderRequest{ProjectID: "p1", Caller: sessionCaller})
 	results, _ := b.Search(ctx, memory.SearchRequest{Query: "bun", ProjectID: "p1", Limit: 5})
 	got, _ := b.Get(ctx, project, "use-bun")
 	_, _ = b.Save(ctx, memory.SaveRequest{Origin: origin, Target: project, Title: "Use bun", Source: "agent"})
 	_, _ = b.Supersede(ctx, origin, project, "use-npm", "use-bun")
+	_ = b.RecordToolUse(ctx, memory.ToolUse{Caller: sessionCaller, ProjectID: "p1", Tool: memory.ToolSearch,
+		ResultCount: 3})
 
 	want := []string{rpc.MethodMemoryRender, rpc.MethodMemorySearch, rpc.MethodMemoryGet, rpc.MethodMemorySave,
-		rpc.MethodMemorySupersede}
+		rpc.MethodMemorySupersede, rpc.MethodMemoryRecordToolUse}
 	if !slices.Equal(caller.methods, want) {
 		t.Fatalf("methods = %v, want %v", caller.methods, want)
 	}
@@ -63,6 +66,13 @@ func TestTheRPCBackendCallsTheMemoryMethods(t *testing.T) {
 	if saved.Actor != memory.ActorAgent || saved.BatchID != "b1" || saved.ProjectID != "p1" ||
 		saved.Scope != memory.ScopeProject || saved.Source != "agent" {
 		t.Fatalf("save params = %+v", saved)
+	}
+	if render := caller.params[0].(memory.RenderParams); render.Agent != "claude" || render.SessionID != "s1" {
+		t.Fatalf("render params = %+v", render)
+	}
+	use := caller.params[5].(memory.RecordToolUseParams)
+	if use.Agent != "claude" || use.SessionID != "s1" || use.Tool != "search" || use.ResultCount != 3 {
+		t.Fatalf("record params = %+v", use)
 	}
 	superseded := caller.params[4].(memory.SupersedeParams)
 	if superseded.Slug != "use-npm" || superseded.By != "use-bun" || superseded.Actor != memory.ActorAgent {

@@ -29,12 +29,14 @@ type Backend interface {
 	Save(ctx context.Context, req memory.SaveRequest) (entry.Entry, error)
 	Supersede(ctx context.Context, origin memory.Origin, t memory.Target, slug string, by string) (entry.Entry,
 		error)
+	// RecordToolUse logs one memory tool call in the usage log.
+	RecordToolUse(ctx context.Context, use memory.ToolUse) error
 }
 
 // Extension adds the memory section and registers the memory tools for a
-// session working in sc.
+// Yishan agent session working in sc.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
-	ops := &operations{backend: backend, scope: sc}
+	ops := &operations{backend: backend, scope: sc, agent: memory.AgentYishan}
 	return extension.NamedInlineExtension{
 		Name:   "memory",
 		Hidden: true,
@@ -48,11 +50,13 @@ func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
 	}
 }
 
-// operations carries a session's memory: the backend, its scope and the
-// memory rendered for its prompt.
+// operations carries a session's memory: the backend, its scope, the agent
+// the usage log names and the memory rendered for its prompt.
 type operations struct {
 	backend Backend
 	scope   scope.Scope
+	// agent names the session's agent in the usage log; empty records nothing.
+	agent string
 
 	mu       sync.Mutex
 	rendered bool
@@ -92,7 +96,7 @@ func (o *operations) memorySection(ctx context.Context) string {
 		return o.section
 	}
 	content, err := o.backend.RenderContent(ctx, memory.RenderRequest{
-		ProjectID: o.scope.ProjectID, RemoteHost: o.scope.RemoteHost,
+		ProjectID: o.scope.ProjectID, RemoteHost: o.scope.RemoteHost, Caller: o.caller(),
 	})
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent: memory is left out of the prompt")
@@ -100,4 +104,20 @@ func (o *operations) memorySection(ctx context.Context) string {
 	}
 	o.rendered, o.section = true, content
 	return content
+}
+
+// caller names the session in the usage log.
+func (o *operations) caller() memory.Caller {
+	return memory.Caller{Agent: o.agent, SessionID: o.scope.SessionID}
+}
+
+// record logs one tool call: count is its number of results, err its
+// failure. A failure to record is the backend's to log.
+func (o *operations) record(ctx context.Context, tool string, count int, err error) {
+	if o.agent == "" {
+		return
+	}
+	_ = o.backend.RecordToolUse(ctx, memory.ToolUse{
+		Caller: o.caller(), ProjectID: o.scope.ProjectID, Tool: tool, ResultCount: count, Failed: err != nil,
+	}) // recording never fails the tool call
 }

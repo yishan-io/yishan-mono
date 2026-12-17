@@ -20,6 +20,12 @@ type fakeMemory struct {
 	entries    map[memory.Scope][]entry.Entry
 	saved      []memory.SaveRequest
 	superseded []string
+	uses       []memory.ToolUse
+}
+
+func (f *fakeMemory) RecordToolUse(_ context.Context, use memory.ToolUse) error {
+	f.uses = append(f.uses, use)
+	return nil
 }
 
 func (f *fakeMemory) Config() memory.Config { return f.config }
@@ -123,6 +129,11 @@ func TestRunAppliesTheModelsOperationsAndMovesTheMark(t *testing.T) {
 	if !strings.Contains(prompt, "scope=project slug=old-writer type=decision: Agents write memory files") ||
 		!strings.Contains(prompt, "### user\n"+strings.TrimSpace(longUserText)) {
 		t.Fatalf("prompt = %s", prompt)
+	}
+	wantUse := memory.ToolUse{Caller: memory.Caller{Agent: memory.AgentExtraction, SessionID: "s1"},
+		ProjectID: "p1", Tool: memory.ToolSave, ResultCount: 1}
+	if len(mem.uses) != 1 || mem.uses[0] != wantUse {
+		t.Fatalf("uses = %+v", mem.uses)
 	}
 	if marks["ys:s1"] != "e3" {
 		t.Fatalf("mark = %q", marks["ys:s1"])

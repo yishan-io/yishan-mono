@@ -53,6 +53,8 @@ type Memory interface {
 	Save(ctx context.Context, req memory.SaveRequest) (entry.Entry, error)
 	Supersede(ctx context.Context, origin memory.Origin, t memory.Target, slug string, by string) (entry.Entry,
 		error)
+	// RecordToolUse logs the entries a pass saved in the usage log.
+	RecordToolUse(ctx context.Context, use memory.ToolUse) error
 }
 
 // Completer sends one prompt to a model: model is "provider/id", empty for

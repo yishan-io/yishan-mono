@@ -22,6 +22,11 @@ export function useOverviewModelBreakdown() {
   return useQuery(overviewQueries.modelBreakdown(useQueryScope(), useOverviewFilters()));
 }
 
+/** Daily or weekly memory use per agent for the current filters. */
+export function useOverviewMemoryUsage() {
+  return useQuery(overviewQueries.memoryUsage(useQueryScope(), useOverviewFilters()));
+}
+
 /** Workspace insights with project names resolved from the project list. */
 export function useOverviewWorkspaceInsights() {
   const query = useQuery(overviewQueries.workspaceInsights(useQueryScope(), useOverviewFilters()));

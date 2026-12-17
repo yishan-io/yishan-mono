@@ -32,6 +32,7 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		Sources:     memorySources(st, svc),
 
 		OwnsContextRoot: ownsContextRoot,
+		Usage:           memoryUsage(st),
 	})
 	if err != nil {
 		log.Warn().Err(err).Msg("memory service initialization failed, memory features disabled")
@@ -43,6 +44,15 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		}
 	})
 	return mem
+}
+
+// memoryUsage is the usage log, or nil without a database; a nil store must
+// not become a non-nil interface.
+func memoryUsage(st stores) memory.UsageRecorder {
+	if st.MemoryUsage == nil {
+		return nil
+	}
+	return st.MemoryUsage
 }
 
 // ownsContextRoot reports whether this daemon's curation may distill the

@@ -5,6 +5,7 @@ const (
 	MethodOverviewModelBreakdown    = "overview.modelBreakdown"
 	MethodOverviewWorkspaceInsights = "overview.workspaceInsights"
 	MethodOverviewProjects          = "overview.projects"
+	MethodOverviewMemoryUsage       = "overview.memoryUsage"
 )
 
 // OverviewQueryParams scopes a local Overview aggregate. Range is one of
@@ -13,6 +14,12 @@ const (
 type OverviewQueryParams struct {
 	Range     string `json:"range"`
 	ProjectID string `json:"projectId,omitempty"`
+}
+
+// OverviewMemoryUsageParams adds the bucket size (day|week, default week).
+type OverviewMemoryUsageParams struct {
+	OverviewQueryParams
+	Granularity string `json:"granularity,omitempty"`
 }
 
 // OverviewTokenUsageParams adds the series bucket size (hour|day, default day).

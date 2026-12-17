@@ -44,14 +44,25 @@ func TestMemoryHookCallsTheDaemonCLI(t *testing.T) {
 
 	got := runScript(t, "assets/memory_hook.sh", "YISHAN_WORKSPACE_ID=ws",
 		agentenv.CLIPathKey+"="+daemonCLI, "YISHAN_CLI_PATH="+manualCLI)
-	if got != "daemon-cli memory render" {
+	if got != "daemon-cli memory render --claude-hook" {
 		t.Fatalf("the daemon CLI must win over YISHAN_CLI_PATH, got %q", got)
 	}
 
 	// A terminal from a daemon that still exports only YISHAN_CLI_PATH.
 	got = runScript(t, "assets/memory_hook.sh", "YISHAN_WORKSPACE_ID=ws", "YISHAN_CLI_PATH="+manualCLI)
-	if got != "manual-cli memory render" {
+	if got != "manual-cli memory render --claude-hook" {
 		t.Fatalf("expected the YISHAN_CLI_PATH fallback, got %q", got)
+	}
+
+	// An older CLI refuses --claude-hook: the hook renders without it.
+	oldCLI := filepath.Join(dir, "old-cli")
+	script := "#!/bin/sh\n[ \"$3\" = --claude-hook ] && exit 1\necho old-cli \"$@\"\n"
+	if err := os.WriteFile(oldCLI, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got = runScript(t, "assets/memory_hook.sh", "YISHAN_WORKSPACE_ID=ws", agentenv.CLIPathKey+"="+oldCLI)
+	if got != "old-cli memory render" {
+		t.Fatalf("expected a render without --claude-hook, got %q", got)
 	}
 }
 

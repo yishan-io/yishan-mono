@@ -55,6 +55,7 @@ type OverviewGranularity string
 const (
 	OverviewGranularityHour OverviewGranularity = "hour"
 	OverviewGranularityDay  OverviewGranularity = "day"
+	OverviewGranularityWeek OverviewGranularity = "week"
 )
 
 // OverviewFilter scopes every Overview aggregate. Since/Until bound usage
@@ -107,4 +108,41 @@ type OverviewWorkspaceInsightsResult struct {
 // OverviewProjectsResult lists the projects with usage in range.
 type OverviewProjectsResult struct {
 	ProjectIDs []string `json:"projectIds"`
+}
+
+// ─── Memory Usage ───────────────────────────────────────────────────────────────
+
+// OverviewMemoryBucket is one agent's memory use in one UTC day, or one UTC
+// week from Monday. Sums, not averages: the desktop divides by Sessions or
+// Renders. Agent is "ys", "claude", or "extraction" for the saves of
+// extraction passes.
+type OverviewMemoryBucket struct {
+	BucketStartUtc string `json:"bucketStartUtc"`
+	Agent          string `json:"agent"`
+	// Renders counts session starts (a Claude resume, clear or compact is a
+	// start too); Sessions the distinct sessions among them.
+	Renders        int64 `json:"renders"`
+	Sessions       int64 `json:"sessions"`
+	InjectedTokens int64 `json:"injectedTokens"`
+	PinnedTokens   int64 `json:"pinnedTokens"`
+	UserTokens     int64 `json:"userTokens"`
+	ProjectTokens  int64 `json:"projectTokens"`
+	EntriesShown   int64 `json:"entriesShown"`
+	EntriesOmitted int64 `json:"entriesOmitted"`
+	// Searches counts memory_search calls; ZeroHitSearches those that found
+	// nothing, SearchesThenRead those a memory_read followed in the session.
+	Searches         int64 `json:"searches"`
+	ZeroHitSearches  int64 `json:"zeroHitSearches"`
+	SearchesThenRead int64 `json:"searchesThenRead"`
+	Reads            int64 `json:"reads"`
+	// Saves counts saved entries: one per memory_save, and what each
+	// extraction pass saved.
+	Saves       int64 `json:"saves"`
+	FailedCalls int64 `json:"failedCalls"`
+}
+
+// OverviewMemoryUsageResult is the memory usage response, ordered by bucket
+// and agent.
+type OverviewMemoryUsageResult struct {
+	Buckets []OverviewMemoryBucket `json:"buckets"`
 }
