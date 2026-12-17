@@ -26,15 +26,18 @@ const portScanTailSize = 256
 type portsChangedListener func([]DetectedPort)
 
 type Manager struct {
-	mu                   sync.RWMutex
-	nextSubID            atomic.Uint64
-	sessions             map[string]*session
-	portsListenerMu      sync.RWMutex
-	onPortsChanged       portsChangedListener
-	portLoopMu           sync.Mutex
-	portLoopRunning      bool
-	portSnapshotMu       sync.Mutex
-	lastPortSnapshotKey  string
+	mu                  sync.RWMutex
+	nextSubID           atomic.Uint64
+	sessions            map[string]*session
+	portsListenerMu     sync.RWMutex
+	onPortsChanged      portsChangedListener
+	portLoopMu          sync.Mutex
+	portLoopRunning     bool
+	portSnapshotMu      sync.Mutex
+	lastPortSnapshotKey string
+	// publishedPortPIDs are the PIDs of the ports last published; the scan
+	// loop rescans once one of them exits (port_liveness.go).
+	publishedPortPIDs    []int
 	portScopeWorkspaceID string
 	portScanHintCh       chan struct{}
 	// portScanOff is whether the user switched the ports control off: then
@@ -45,6 +48,10 @@ type Manager struct {
 	sessionEnv         func([]string, StartRequest) []string
 	bashRCFile         string
 	exitedRetention    time.Duration
+	// portLivenessInterval and isProcessAlive drive the published-ports
+	// liveness check; tests shorten or fake them.
+	portLivenessInterval time.Duration
+	isProcessAlive       func(pid int) bool
 }
 
 type session struct {
@@ -118,9 +125,11 @@ func (m *Manager) SessionIDForTab(tabID string) (string, bool) {
 
 func NewManager() *Manager {
 	return &Manager{
-		sessions:        make(map[string]*session),
-		portScanHintCh:  make(chan struct{}, 1),
-		exitedRetention: exitedSessionRetention,
+		sessions:             make(map[string]*session),
+		portScanHintCh:       make(chan struct{}, 1),
+		exitedRetention:      exitedSessionRetention,
+		portLivenessInterval: portLivenessInterval,
+		isProcessAlive:       processAlive,
 	}
 }
 

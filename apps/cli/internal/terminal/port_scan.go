@@ -154,34 +154,12 @@ func (m *Manager) runPortScanLoop() {
 		m.portLoopMu.Unlock()
 	}()
 
-	debounce := time.NewTimer(0)
-	if !debounce.Stop() {
-		<-debounce.C
-	}
-	debouncing := false
-
+	debounce := time.NewTimer(portScanHintDebounce)
+	stopTimer(debounce)
 	idleCheck := time.NewTicker(30 * time.Second)
 	defer idleCheck.Stop()
-
-	scan := func() bool {
-		debouncing = false
-		if !m.hasActiveSessions() {
-			m.publishPortsIfChanged(nil)
-			return false
-		}
-		if m.portScanOff.Load() { // a hint queued before the switch
-			return true
-		}
-		recentWindow := time.Duration(0)
-		workspaceScopeID := m.currentPortScopeWorkspaceID()
-		if m.hasRecentlyActiveSessions(portScanActivityWindow) {
-			recentWindow = portScanActivityWindow
-		}
-		ports := m.collectDetectedPortsForWindow(context.Background(), recentWindow, workspaceScopeID)
-		log.Debug().Int("count", len(ports)).Str("workspaceScopeID", workspaceScopeID).Msg("[ports] scan complete")
-		m.publishPortsIfChanged(ports)
-		return true
-	}
+	liveness := time.NewTicker(m.portLivenessInterval)
+	defer liveness.Stop()
 
 	for {
 		select {
@@ -190,25 +168,52 @@ func (m *Manager) runPortScanLoop() {
 				m.publishPortsIfChanged(nil)
 				return
 			}
-
-		case <-m.portScanHintCh:
-			if debouncing {
-				if !debounce.Stop() {
-					select {
-					case <-debounce.C:
-					default:
-					}
-				}
+		case <-liveness.C:
+			if m.publishedPortOwnerGone() && !m.scanAndPublishPorts() {
+				return
 			}
+		case <-m.portScanHintCh:
+			stopTimer(debounce)
 			debounce.Reset(portScanHintDebounce)
-			debouncing = true
-
 		case <-debounce.C:
-			if !scan() {
+			if !m.scanAndPublishPorts() {
 				return
 			}
 		}
 	}
+}
+
+// stopTimer stops t and drains a fire that was not received, so Reset starts
+// a fresh wait.
+func stopTimer(t *time.Timer) {
+	if !t.Stop() {
+		select {
+		case <-t.C:
+		default:
+		}
+	}
+}
+
+// scanAndPublishPorts scans the running sessions' ports and publishes them
+// when they changed. It returns false once no session is running, so the
+// loop can exit.
+func (m *Manager) scanAndPublishPorts() bool {
+	if !m.hasActiveSessions() {
+		m.publishPortsIfChanged(nil)
+		return false
+	}
+	if m.portScanOff.Load() { // a hint queued before the switch
+		return true
+	}
+	recentWindow := time.Duration(0)
+	workspaceScopeID := m.currentPortScopeWorkspaceID()
+	if m.hasRecentlyActiveSessions(portScanActivityWindow) {
+		recentWindow = portScanActivityWindow
+	}
+	ports := m.collectDetectedPortsForWindow(context.Background(), recentWindow, workspaceScopeID)
+	log.Debug().Int("count", len(ports)).Str("workspaceScopeID", workspaceScopeID).Msg("[ports] scan complete")
+	m.publishPortsIfChanged(ports)
+	return true
 }
 
 // publishPortsIfChanged sends a ports-changed event when ports differ from the
@@ -291,6 +296,7 @@ func (m *Manager) shouldPublishPortsUpdate(ports []DetectedPort) bool {
 		return false
 	}
 	m.lastPortSnapshotKey = key
+	m.rememberPublishedPortPIDs(ports)
 	return true
 }
 
