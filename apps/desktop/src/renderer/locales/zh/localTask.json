@@ -73,7 +73,6 @@
       "uuidKeyPending": "UUID：{{taskId}} · 任务键等待回填"
     },
     "workspace": {
-      "title": "工作区任务",
       "noLinks": "此工作区没有任务关联。",
       "details": "任务详情",
       "selectTask": "选择一个工作区任务以查看详情。"

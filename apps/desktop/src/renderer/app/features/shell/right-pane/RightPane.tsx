@@ -6,6 +6,7 @@ import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PanelDots } from "./PanelDots";
+import { ProgressStep } from "./ProgressStep";
 import { panelsOfTab, pickPanelId, RIGHT_PANE_TABS, type RightPaneTabId, rightPanels, tabOfPanel } from "./rightPanels";
 
 /**
@@ -106,11 +107,12 @@ export function RightPane() {
       <Box sx={{ position: "relative", flex: 1, minHeight: 0 }}>
         <TabBody visible={activeTab === "progress"} actionsSlot={actionSlots.progress}>
           {progressPanels.map((panel, index) => (
-            <Section
+            <ProgressStep
               key={panel.id}
               panel={panel}
               size={progressPanels.length === 1 ? FILL : (PROGRESS_SECTION_SIZE[panel.id] ?? FILL)}
-              divided={index > 0}
+              first={index === 0}
+              last={index === progressPanels.length - 1}
               workspaceId={workspaceId}
               active={activeTab === "progress"}
             />
@@ -122,7 +124,6 @@ export function RightPane() {
               key={panel.id}
               panel={panel}
               size={FILL}
-              divided={false}
               workspaceId={workspaceId}
               active={activeTab === "files"}
             />
@@ -159,13 +160,12 @@ function TabBody({ visible, actionsSlot = null, children }: TabBodyProps) {
 type SectionProps = {
   panel: RightPanel;
   size: { flex: string; maxHeight?: string };
-  divided: boolean;
   workspaceId: string;
   active: boolean;
 };
 
-/** One panel in a tab's column, with a hairline above it when it follows another. */
-function Section({ panel, size, divided, workspaceId, active }: SectionProps) {
+/** One panel filling a tab's column. */
+function Section({ panel, size, workspaceId, active }: SectionProps) {
   return (
     <Box
       data-testid={`right-panel-${panel.id}`}
@@ -176,7 +176,6 @@ function Section({ panel, size, divided, workspaceId, active }: SectionProps) {
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
-        ...(divided ? { borderTop: 1, borderColor: "divider" } : {}),
       }}
     >
       {panel.render({ workspaceId, active })}

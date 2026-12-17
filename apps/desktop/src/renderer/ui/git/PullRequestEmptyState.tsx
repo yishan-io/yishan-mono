@@ -1,7 +1,6 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { LuGitPullRequest } from "react-icons/lu";
 
 interface PullRequestEmptyStateProps {
   actionError: string | null;
@@ -26,9 +25,8 @@ export default function PullRequestEmptyState({
   const { t } = useTranslation();
 
   return (
-    <Stack spacing={1} sx={{ px: 1.75, py: 0.75 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary", minHeight: 28 }}>
-        <LuGitPullRequest size={14} />
+    <Stack spacing={1} sx={{ px: 1, pb: 0.5 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary", minHeight: 24 }}>
         <Typography sx={{ flex: 1, minWidth: 0, fontSize: 12 }}>{t("workspace.pr.empty")}</Typography>
         <Button
           size="small"

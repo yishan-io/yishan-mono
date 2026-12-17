@@ -11,6 +11,11 @@
       "right": "\u8c03\u6574\u53f3\u4fa7\u8fb9\u680f"
     },
     "shortcuts": "\u5feb\u6377\u952e\uff1aCtrl/Cmd+B \u5207\u6362\u5de6\u4fa7\u8fb9\u680f\uff0cCtrl/Cmd+L \u5207\u6362\u53f3\u4fa7\u8fb9\u680f\u3002",
+    "progressSteps": {
+      "tasks": "\u4efb\u52a1",
+      "changes": "\u6539\u52a8",
+      "pr": "PR"
+    },
     "rightTabs": {
       "details": "\u8be6\u60c5",
       "integrations": "\u96c6\u6210",

@@ -60,7 +60,7 @@ const workspaceStoreState: { current: Record<string, unknown> } = {
   },
 };
 
-vi.mock("./PanelDots", () => ({ PanelDots: () => null }));
+vi.mock("./PanelDots", () => ({ PanelDots: () => null, StepDot: () => null }));
 
 vi.mock("../../../../domains/local-task/features/workspace-tasks/WorkspaceTasksView", () => ({
   WorkspaceTasksView: ({ workspaceId }: { workspaceId: string }) => (

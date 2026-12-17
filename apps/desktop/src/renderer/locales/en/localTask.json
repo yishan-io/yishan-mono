@@ -73,7 +73,6 @@
       "uuidKeyPending": "UUID: {{taskId}} · Key pending backfill"
     },
     "workspace": {
-      "title": "Workspace tasks",
       "noLinks": "No task links for this workspace.",
       "details": "Task details",
       "selectTask": "Select a workspace task to view its details."

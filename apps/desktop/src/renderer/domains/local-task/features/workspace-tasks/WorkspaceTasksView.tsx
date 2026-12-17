@@ -1,7 +1,7 @@
 import { Alert, Box, Typography } from "@mui/material";
+import { RightPaneActions } from "@renderer/app/contracts/rightPanels";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
-import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { WorkspaceLink } from "@yishan-io/core/daemon/generated";
@@ -103,10 +103,8 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
         <DetailPane taskId={detailTaskId} onBack={handleBack} />
       ) : (
         <>
-          <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, pl: 0.75, color: "text.secondary" }}>
-            <Typography sx={{ flex: 1, fontSize: 12, color: "text.secondary" }}>
-              {t("localTask.workspace.title")}
-            </Typography>
+          {/* In the step's name row when the pane gives one, else in place. */}
+          <RightPaneActions>
             <RowActionsMenu
               label={t("localTask.actions.workspaceMenu")}
               disabled={isMutationLoading}
@@ -125,7 +123,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
                 },
               ]}
             />
-          </Box>
+          </RightPaneActions>
           {linkedLinks.length > 0 ? (
             <TaskLinks
               links={linkedLinks}

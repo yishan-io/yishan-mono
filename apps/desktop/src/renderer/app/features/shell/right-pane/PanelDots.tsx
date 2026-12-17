@@ -39,3 +39,29 @@ export function PanelDots({ panels, workspaceId }: { panels: readonly RightPanel
     </Box>
   );
 }
+
+/**
+ * One step's dot on the Progress rail: filled green when the panel has something (red when it waits for the user),
+ * a hollow ring when it has nothing yet, and plain grey for a panel without a state.
+ */
+export function StepDot({ panel, workspaceId }: { panel: RightPanel; workspaceId: string }) {
+  const { count, isAlert } = (panel.useBadge ?? useNoBadge)(workspaceId);
+  const tone = !panel.useBadge ? "text.disabled" : isAlert ? "error.main" : "primary.main";
+  const filled = !panel.useBadge || count > 0;
+  return (
+    <Box
+      component="span"
+      data-testid={`progress-step-dot-${panel.id}`}
+      data-state={!panel.useBadge ? "plain" : filled ? (isAlert ? "alert" : "on") : "empty"}
+      sx={{
+        width: 9,
+        height: 9,
+        borderRadius: "50%",
+        boxSizing: "border-box",
+        bgcolor: filled ? tone : "background.default",
+        border: filled ? 0 : "1.5px solid",
+        borderColor: "text.disabled",
+      }}
+    />
+  );
+}
