@@ -19,9 +19,37 @@ type Props = {
   onSelect: (scope: ChangeScope) => void;
 };
 
-type ScopeRowProps = { label: string; count?: number; title?: string; selected?: boolean; onClick: () => void };
+/** ◇ the whole branch, ● the working tree, ○ one commit; none keeps the label aligned. */
+type ScopeMarkKind = "all" | "uncommitted" | "commit" | "none";
 
-function ScopeRow({ label, count, title, selected = false, onClick }: ScopeRowProps) {
+const MARK_SIZE_PX = 7;
+
+function ScopeMark({ kind }: { kind: ScopeMarkKind }) {
+  const shape =
+    kind === "all"
+      ? { border: "1.25px solid currentColor", transform: "rotate(45deg) scale(0.9)" }
+      : kind === "uncommitted"
+        ? { borderRadius: "50%", bgcolor: "currentColor" }
+        : kind === "commit"
+          ? { borderRadius: "50%", border: "1.25px solid currentColor" }
+          : {};
+  return (
+    <Box aria-hidden sx={{ width: 10, flexShrink: 0, display: "flex", justifyContent: "center" }}>
+      <Box sx={{ width: MARK_SIZE_PX, height: MARK_SIZE_PX, boxSizing: "border-box", ...shape }} />
+    </Box>
+  );
+}
+
+type ScopeRowProps = {
+  label: string;
+  mark: ScopeMarkKind;
+  count?: number;
+  title?: string;
+  selected?: boolean;
+  onClick: () => void;
+};
+
+function ScopeRow({ label, mark, count, title, selected = false, onClick }: ScopeRowProps) {
   return (
     <ButtonBase
       aria-pressed={selected}
@@ -39,6 +67,7 @@ function ScopeRow({ label, count, title, selected = false, onClick }: ScopeRowPr
         "&:hover": { bgcolor: selected ? "action.selected" : "action.hover" },
       }}
     >
+      <ScopeMark kind={mark} />
       <Typography
         noWrap
         sx={{ flex: 1, minWidth: 0, fontSize: 12, textAlign: "left", fontWeight: selected ? 500 : 400 }}
@@ -80,15 +109,21 @@ export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, se
           {branchLine}
         </Typography>
       ) : null}
-      <Box role="group" aria-label={t("files.git.changeScope")} sx={{ minHeight: 0, maxHeight: SCOPE_MAX_HEIGHT_PX, overflowY: "auto" }}>
+      <Box
+        role="group"
+        aria-label={t("files.git.changeScope")}
+        sx={{ minHeight: 0, maxHeight: SCOPE_MAX_HEIGHT_PX, overflowY: "auto" }}
+      >
         <ScopeRow
           label={t("files.git.allChanges")}
+          mark="all"
           count={countPaths(comparison.allChangedFiles)}
           selected={selected === "all"}
           onClick={() => onSelect("all")}
         />
         <ScopeRow
           label={t("files.git.uncommitted")}
+          mark="uncommitted"
           count={uncommittedCount}
           selected={selected === "uncommitted"}
           onClick={() => onSelect("uncommitted")}
@@ -97,6 +132,7 @@ export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, se
           <ScopeRow
             key={commit.hash}
             label={commit.subject}
+            mark="commit"
             title={`${commit.shortHash} ${commit.subject}`}
             count={countPaths(commit.changedFiles)}
             selected={selected === commit.hash}
@@ -106,6 +142,7 @@ export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, se
         {folds ? (
           <ScopeRow
             label={t("files.git.earlierCommits", { count: commits.length - RECENT_COMMITS })}
+            mark="none"
             onClick={() => setShowEarlier(true)}
           />
         ) : null}
