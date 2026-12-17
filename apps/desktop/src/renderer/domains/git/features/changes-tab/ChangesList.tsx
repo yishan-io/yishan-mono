@@ -105,7 +105,8 @@ export function ChangesList({
     <ChangesListContext.Provider value={contextValue}>
       <Box
         data-testid="changes-list-root"
-        sx={{ flex: 1, minWidth: 0, minHeight: 0, px: 1, pb: 1, overflowY: "auto", overflowX: "hidden" }}
+        // Keeps a few rows in view however long the scope list above grows.
+        sx={{ flex: 1, minWidth: 0, minHeight: 96, px: 1, pb: 1, overflowY: "auto", overflowX: "hidden" }}
       >
         {visibleSections.map((section) => {
           // A whole-branch or one-commit view has one section, already named by the selected scope.

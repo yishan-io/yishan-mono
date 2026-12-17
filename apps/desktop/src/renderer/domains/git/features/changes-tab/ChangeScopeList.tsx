@@ -8,6 +8,8 @@ export type ChangeScope = "uncommitted" | "all" | string;
 
 /** Commits listed before the rest fold into one "earlier commits" row. */
 const RECENT_COMMITS = 3;
+// About nine rows; past that the scope list scrolls so the files below stay in view.
+const SCOPE_MAX_HEIGHT_PX = 240;
 
 type Props = {
   comparison: GitCommitComparison;
@@ -66,7 +68,8 @@ export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, se
   const branchLine = [comparison.currentBranch, targetBranch.trim()].filter(Boolean).join(" → ");
 
   return (
-    <Box sx={{ px: 1, pt: 0.5, minWidth: 0 }}>
+    // Shrinks and scrolls when every commit is listed, so the files below keep their room.
+    <Box sx={{ px: 1, pt: 0.5, minWidth: 0, flex: "0 1 auto", minHeight: 0, display: "flex", flexDirection: "column" }}>
       {branchLine ? (
         <Typography
           noWrap
@@ -77,7 +80,7 @@ export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, se
           {branchLine}
         </Typography>
       ) : null}
-      <Box role="group" aria-label={t("files.git.changeScope")}>
+      <Box role="group" aria-label={t("files.git.changeScope")} sx={{ minHeight: 0, maxHeight: SCOPE_MAX_HEIGHT_PX, overflowY: "auto" }}>
         <ScopeRow
           label={t("files.git.allChanges")}
           count={countPaths(comparison.allChangedFiles)}
