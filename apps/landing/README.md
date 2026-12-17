@@ -1,7 +1,6 @@
 # Yishan Landing
 
-The marketing site at `yishan.io`: home, docs, about and privacy pages, in English and Chinese (`/zh`).
-Next.js with `output: "export"`, so it builds to static files served by Cloudflare Workers.
+The `yishan.io` marketing site (home, docs, about, privacy; English and Chinese at `/zh`), a static Next.js export served by Cloudflare Workers.
 
 - Pages: `src/app/(en)` and `src/app/(zh)`; copy in `src/i18n` and `src/content`
 - Docs: Markdown in `content/docs`, one page per file, loaded by `src/docs/load.ts`
