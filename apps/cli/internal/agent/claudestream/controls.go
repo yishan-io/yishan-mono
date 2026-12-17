@@ -56,13 +56,31 @@ type initReply struct {
 func (r initReply) models() []Model {
 	out := make([]Model, 0, len(r.Models))
 	for _, m := range r.Models {
-		model := Model{Value: m.Value, Resolved: m.ResolvedModel, Name: m.DisplayName, Description: m.Description}
+		name := m.DisplayName
+		if m.Value == defaultModel {
+			name = defaultModelName(m.DisplayName, m.Description)
+		}
+		model := Model{Value: m.Value, Resolved: m.ResolvedModel, Name: name, Description: m.Description}
 		if m.SupportsEffort {
 			model.EffortLevels = m.SupportedEffortLevels
 		}
 		out = append(out, model)
 	}
 	return out
+}
+
+// defaultModelName names the CLI's default after the model it runs, as the
+// description starts with it: "Default (recommended)" with "Opus 5.5 · Best for
+// everyday, complex tasks" is "Default · Opus 5.5". Without such a description
+// the CLI's own name stays.
+func defaultModelName(displayName, description string) string {
+	runs, _, found := strings.Cut(description, " · ")
+	runs = strings.TrimSpace(runs)
+	if !found || runs == "" {
+		return displayName
+	}
+	base, _, _ := strings.Cut(displayName, " (")
+	return strings.TrimSpace(base) + " · " + runs
 }
 
 // appliedSettings is what get_settings reports in effect: the resolved model

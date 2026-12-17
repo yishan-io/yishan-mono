@@ -17,6 +17,15 @@ func TestSession_listsTheModelsTheCLIOffers(t *testing.T) {
 	if got := strings.Join(models[1].EffortLevels, ","); got != "low,medium,high,xhigh,max" {
 		t.Fatalf("effort levels = %s", got)
 	}
+	if models[0].Value != "default" || models[0].Name != "Default · Opus 5.5" {
+		t.Fatalf("default model = %+v", models[0])
+	}
+}
+
+func TestDefaultModelName_keepsTheCLINameWithoutAModelInTheDescription(t *testing.T) {
+	if got := defaultModelName("Default (recommended)", ""); got != "Default (recommended)" {
+		t.Fatalf("name = %q", got)
+	}
 }
 
 func TestSession_setModelRunsTheNextTurnAndSurvivesARespawn(t *testing.T) {
