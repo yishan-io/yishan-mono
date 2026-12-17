@@ -156,9 +156,11 @@ function AgentChoice({ label, active, onClick }: { label: string; active: boolea
         px: 0.75,
         borderRadius: 1,
         fontSize: 12,
+        // The picked agent sits on a soft fill, so the choice reads at a glance.
         color: active ? "text.primary" : "text.secondary",
         fontWeight: active ? 500 : 400,
-        "&:hover": { bgcolor: "action.hover" },
+        bgcolor: active ? "action.selected" : "transparent",
+        "&:hover": { bgcolor: active ? "action.selected" : "action.hover", color: "text.primary" },
       }}
     >
       {label}
