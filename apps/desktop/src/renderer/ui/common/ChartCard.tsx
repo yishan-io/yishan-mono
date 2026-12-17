@@ -17,7 +17,11 @@ export function ChartCard({ title, isLoading, loadingLabel, isEmpty, emptyLabel,
 
   return (
     <Box>
-      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+      <Typography
+        variant="overline"
+        component="h3"
+        sx={{ m: 0, mb: 1, display: "block", color: "text.secondary", fontWeight: 600 }}
+      >
         {title}
       </Typography>
       {/* No fixed height: the chart's legend sits above its plot, outside the chart's own height. */}

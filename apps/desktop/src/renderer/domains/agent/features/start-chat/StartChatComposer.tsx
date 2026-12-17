@@ -1,5 +1,6 @@
-import { Box, ButtonBase, InputBase } from "@mui/material";
+import { Box, InputBase } from "@mui/material";
 import { splitModelId } from "@renderer/domains/model";
+import { QuietChoices } from "@renderer/ui/common/QuietChoices";
 import { findThinkingLevelOption, getThinkingLevelOptions } from "@yishan-io/core/agentChat";
 import { type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -110,18 +111,15 @@ export function StartChatComposer({ workspaceId, cwd }: Props) {
         sx={{ fontSize: 15, px: 0.5 }}
       />
       <Box sx={{ display: "flex", alignItems: "center", gap: 2, minHeight: 30 }}>
-        <Box role="radiogroup" aria-label={t("launch.start.agent")} sx={{ display: "flex", gap: 0.25 }}>
-          <AgentChoice
-            label={t("launch.start.yishanAgent")}
-            active={agent === "yishan"}
-            onClick={() => chooseAgent("yishan")}
-          />
-          <AgentChoice
-            label={t("launch.start.claudeCode")}
-            active={agent === "claude"}
-            onClick={() => chooseAgent("claude")}
-          />
-        </Box>
+        <QuietChoices
+          label={t("launch.start.agent")}
+          choices={[
+            { value: "yishan", label: t("launch.start.yishanAgent") },
+            { value: "claude", label: t("launch.start.claudeCode") },
+          ]}
+          value={agent}
+          onChange={chooseAgent}
+        />
         {models.length > 0 ? (
           <Box sx={{ color: "text.secondary", minWidth: 0 }}>
             <CompactModelSelector
@@ -142,28 +140,5 @@ export function StartChatComposer({ workspaceId, cwd }: Props) {
         </RoundButton>
       </Box>
     </Box>
-  );
-}
-
-function AgentChoice({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <ButtonBase
-      role="radio"
-      aria-checked={active}
-      onClick={onClick}
-      sx={{
-        height: 26,
-        px: 0.75,
-        borderRadius: 1,
-        fontSize: 12,
-        // The picked agent sits on a soft fill, so the choice reads at a glance.
-        color: active ? "text.primary" : "text.secondary",
-        fontWeight: active ? 500 : 400,
-        bgcolor: active ? "action.selected" : "transparent",
-        "&:hover": { bgcolor: active ? "action.selected" : "action.hover", color: "text.primary" },
-      }}
-    >
-      {label}
-    </ButtonBase>
   );
 }

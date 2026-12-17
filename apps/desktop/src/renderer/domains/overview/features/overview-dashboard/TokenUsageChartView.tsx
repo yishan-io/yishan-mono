@@ -1,4 +1,4 @@
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartCard } from "@renderer/ui/common/ChartCard";
 import type { OverviewTokenUsageSeriesItem } from "@yishan-io/core/daemon/generated";
@@ -65,7 +65,8 @@ export function TokenUsageChartView() {
             dataKey: "cachedTokens",
             stack: "total",
             label: t("overview.tokenUsage.cached"),
-            color: theme.palette.success.main,
+            // Cached tokens are the cheap part: a faint shade of the accent under the full one.
+            color: alpha(theme.palette.primary.main, 0.35),
             valueFormatter: formatTokens,
           },
           {
@@ -73,7 +74,7 @@ export function TokenUsageChartView() {
             dataKey: "uncachedTokens",
             stack: "total",
             label: t("overview.tokenUsage.uncached"),
-            color: theme.palette.warning.main,
+            color: theme.palette.primary.main,
             valueFormatter: formatTokens,
           },
         ]}

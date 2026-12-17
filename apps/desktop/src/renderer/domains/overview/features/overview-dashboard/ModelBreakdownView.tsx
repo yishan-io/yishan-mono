@@ -5,6 +5,7 @@ import { isAgentKind } from "@yishan-io/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useOverviewModelBreakdown } from "../../hooks/useOverviewData";
+import { SECTION_TITLE_SX } from "./sectionTitle";
 import { formatTokens } from "./tokenFormatting";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
@@ -28,7 +29,7 @@ export function ModelBreakdownView() {
   if (isPending) {
     return (
       <Box>
-        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+        <Typography variant="overline" component="h3" sx={SECTION_TITLE_SX}>
           {t("overview.modelBreakdown.title")}
         </Typography>
         <Typography variant="body2" color="textSecondary">
@@ -40,7 +41,7 @@ export function ModelBreakdownView() {
 
   return (
     <Box>
-      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+      <Typography variant="overline" component="h3" sx={SECTION_TITLE_SX}>
         {t("overview.modelBreakdown.title")}
       </Typography>
       {models.length === 0 ? (
