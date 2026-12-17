@@ -37,8 +37,9 @@ export function OverviewFiltersView() {
           fontSize: 12,
           color: "text.secondary",
           "&:hover": { color: "text.primary" },
-          "& .MuiSelect-select": { py: 0.5, display: "flex", alignItems: "center" },
-          "& .MuiSelect-icon": { color: "inherit" },
+          // Doubled class: beats MUI's own right padding, so the text stops short of the arrow.
+          "& .MuiSelect-select.MuiSelect-select": { py: 0.5, pr: 2.75, display: "flex", alignItems: "center" },
+          "& .MuiSelect-icon": { color: "inherit", right: 0, top: "calc(50% - 8px)" },
         }}
       >
         <MenuItem value="">{t("overview.filters.allProjects")}</MenuItem>
