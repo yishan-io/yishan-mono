@@ -1,4 +1,4 @@
-import { Box, Button, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { Box, Button, ButtonBase, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
@@ -7,14 +7,17 @@ import { TaskStatusMenu } from "@renderer/ui/task/TaskStatusMenu";
 import { TaskTagLabels } from "@renderer/ui/task/TaskTagLabels";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Task } from "@yishan-io/core/daemon/generated";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LuChevronRight } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { updateLocalTask } from "../../mutations/taskMutations";
+import { groupTaskRows } from "./groupTasks";
 
 const TASK_ROW_ESTIMATE = 44;
+const GROUP_ROW_HEIGHT = 36;
 const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";
 const TASK_LIST_ROW_COLUMNS = `${TASK_LIST_DATA_COLUMNS} auto`;
 type ProjectDisplay = { name: string; icon: string; color: string };
@@ -29,7 +32,7 @@ type Props = {
   onCreateWorkspace: (task: Task) => void;
 };
 
-/** Renders a virtualized Local Task result list. */
+/** Renders the virtualized Local Task list under status headings: in hand, new, then the folded finished ones. */
 export function TaskList({
   tasks,
   onSelect,
@@ -58,10 +61,21 @@ export function TaskList({
   const handleStatusChange = (status: Task["status"]) => {
     if (statusMenuTask) updateTask({ taskId: statusMenuTask.id, input: { status } });
   };
+
+  // The groups the user opened or folded against their default.
+  const [toggledGroups, setToggledGroups] = useState<ReadonlySet<Task["status"]>>(() => new Set());
+  const items = useMemo(() => groupTaskRows(tasks, toggledGroups), [tasks, toggledGroups]);
+  const toggleGroup = (status: Task["status"]) =>
+    setToggledGroups((current) => {
+      const next = new Set(current);
+      if (next.has(status)) next.delete(status);
+      else next.add(status);
+      return next;
+    });
   const virtualizer = useVirtualizer({
-    count: tasks.length,
+    count: items.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => TASK_ROW_ESTIMATE,
+    estimateSize: (index) => (items[index]?.kind === "group" ? GROUP_ROW_HEIGHT : TASK_ROW_ESTIMATE),
     measureElement: (element) => element.getBoundingClientRect().height,
     overscan: 8,
   });
@@ -71,8 +85,51 @@ export function TaskList({
       <Box component="table" aria-label={t("localTask.title")} sx={{ width: "100%", tableLayout: "fixed" }}>
         <Box component="tbody" sx={{ display: "block", height: virtualizer.getTotalSize(), position: "relative" }}>
           {virtualizer.getVirtualItems().map((virtualRow) => {
-            const task = tasks[virtualRow.index];
-            if (!task) return null;
+            const item = items[virtualRow.index];
+            if (!item) return null;
+            if (item.kind === "group") {
+              return (
+                <Box
+                  component="tr"
+                  key={`group-${item.status}`}
+                  ref={virtualizer.measureElement}
+                  data-index={virtualRow.index}
+                  style={{ transform: `translateY(${virtualRow.start}px)` }}
+                  sx={{ position: "absolute", top: 0, left: 0, width: "100%", display: "flex", alignItems: "flex-end" }}
+                >
+                  <Box component="td" sx={{ p: 0, height: GROUP_ROW_HEIGHT, display: "flex", alignItems: "flex-end" }}>
+                    {/* A status heading in small grey capitals, as the PR pane's History: click to fold. */}
+                    <ButtonBase
+                      aria-expanded={item.open}
+                      onClick={() => toggleGroup(item.status)}
+                      sx={{
+                        typography: "overline",
+                        fontWeight: 600,
+                        color: "text.secondary",
+                        gap: 0.5,
+                        px: 0.5,
+                        mb: 0.25,
+                        borderRadius: 0.5,
+                        "&:hover": { color: "text.primary" },
+                      }}
+                    >
+                      {t(`localTask.status.${item.status}`)} · {item.count}
+                      <Box
+                        component="span"
+                        sx={{
+                          display: "flex",
+                          transform: item.open ? "rotate(90deg)" : "none",
+                          transition: "transform 120ms",
+                        }}
+                      >
+                        <LuChevronRight size={12} />
+                      </Box>
+                    </ButtonBase>
+                  </Box>
+                </Box>
+              );
+            }
+            const task = item.task;
             const project = task.projectId ? projectDisplayById[task.projectId] : undefined;
             const canCreateWorkspace =
               task.projectId &&
