@@ -70,6 +70,8 @@ export function FilterChips({ filters, projects, tagCatalog }: Props) {
   );
   const handleClearAll = useCallback(() => void setLocalTaskHubFilters({}), [setLocalTaskHubFilters]);
 
+  if (filterChips.length === 0) return null;
+
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.5 }}>
       {filterChips.map((chip) => {
@@ -158,11 +160,9 @@ export function FilterChips({ filters, projects, tagCatalog }: Props) {
           </Box>
         );
       })}
-      {filterChips.length > 0 ? (
-        <Button size="small" onClick={handleClearAll} sx={{ minWidth: 0, px: 0.75 }}>
-          {t("localTask.filters.clearAll")}
-        </Button>
-      ) : null}
+      <Button size="small" onClick={handleClearAll} sx={{ minWidth: 0, px: 0.75 }}>
+        {t("localTask.filters.clearAll")}
+      </Button>
     </Box>
   );
 }

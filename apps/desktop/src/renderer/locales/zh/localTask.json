@@ -20,13 +20,6 @@
     "search": {
       "label": "搜索任务"
     },
-    "pagination": {
-      "label": "任务列表分页",
-      "page": "转到第 {{page}} 页",
-      "selectedPage": "第 {{page}} 页",
-      "previous": "转到上一页",
-      "next": "转到下一页"
-    },
     "filters": {
       "allProjects": "所有项目",
       "allStatuses": "所有状态",
@@ -53,7 +46,6 @@
       "create": "创建任务",
       "workspaceMenu": "工作区任务操作",
       "taskMenu": "任务卡片操作",
-      "refresh": "刷新",
       "filter": "筛选",
       "link": "关联任务",
       "retryLink": "重试关联",

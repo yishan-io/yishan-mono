@@ -20,13 +20,6 @@
     "search": {
       "label": "Search tasks"
     },
-    "pagination": {
-      "label": "Task list pagination",
-      "page": "Go to page {{page}}",
-      "selectedPage": "Page {{page}}",
-      "previous": "Go to previous page",
-      "next": "Go to next page"
-    },
     "filters": {
       "allProjects": "All projects",
       "allStatuses": "All statuses",
@@ -53,7 +46,6 @@
       "create": "Create task",
       "workspaceMenu": "Workspace task actions",
       "taskMenu": "Task card actions",
-      "refresh": "Refresh",
       "filter": "Filters",
       "link": "Link task",
       "retryLink": "Retry link",

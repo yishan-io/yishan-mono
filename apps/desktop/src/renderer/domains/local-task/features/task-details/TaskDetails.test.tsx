@@ -232,7 +232,7 @@ describe("TaskDetails", () => {
     expect(screen.queryByText("outcome.md")).toBeNull();
   });
 
-  it("centers the entire detail surface at 1200px without overflowing the pane", () => {
+  it("centers the entire detail surface at 1080px without overflowing the pane", () => {
     renderDetails();
 
     const detailSurface = screen.getByTestId("local-task-detail-layout").parentElement;
@@ -241,7 +241,7 @@ describe("TaskDetails", () => {
     }
 
     const styles = getComputedStyle(detailSurface);
-    expect(styles.width).toBe("1200px");
+    expect(styles.width).toBe("1080px");
     expect(styles.maxWidth).toBe("100%");
     expect(styles.marginLeft).toBe("auto");
     expect(styles.marginRight).toBe("auto");

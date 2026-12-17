@@ -1,10 +1,10 @@
-import { Box, Button, Chip, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import { TaskStatusMenu } from "@renderer/ui/task/TaskStatusMenu";
-import { TaskTags } from "@renderer/ui/task/TaskTags";
+import { TaskTagLabels } from "@renderer/ui/task/TaskTagLabels";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Task } from "@yishan-io/core/daemon/generated";
 import { useCallback, useRef, useState } from "react";
@@ -67,7 +67,7 @@ export function TaskList({
   });
 
   return (
-    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, mx: 2, overflow: "auto" }}>
+    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
       <Box component="table" aria-label={t("localTask.title")} sx={{ width: "100%", tableLayout: "fixed" }}>
         <Box component="tbody" sx={{ display: "block", height: virtualizer.getTotalSize(), position: "relative" }}>
           {virtualizer.getVirtualItems().map((virtualRow) => {
@@ -106,6 +106,9 @@ export function TaskList({
                   bgcolor: "transparent",
                   boxShadow: "none",
                   "&:hover": { bgcolor: "action.hover" },
+                  // Start a workspace is a rare action: it shows on the row under the pointer or keyboard focus.
+                  "& .task-row-action": { opacity: 0 },
+                  "&:hover .task-row-action, &:focus-within .task-row-action": { opacity: 1 },
                 }}
               >
                 <Box component="td" sx={{ p: 0 }}>
@@ -150,8 +153,7 @@ export function TaskList({
                       p: 0,
                       display: "flex",
                       alignItems: "center",
-                      gap: 0.5,
-                      flexWrap: "wrap",
+                      gap: 1.5,
                       textAlign: "left",
                       color: "inherit",
                       bgcolor: "transparent",
@@ -162,42 +164,29 @@ export function TaskList({
                     <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.8125rem" }} noWrap>
                       {task.title}
                     </Typography>
-                    {project ? (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        icon={
-                          <Box
-                            sx={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              color: project.color,
-                            }}
-                          >
-                            {renderProjectIcon(project.icon, 14)}
+                    <TaskTagLabels tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
+                    {project || task.projectId ? (
+                      // The project as grey words after the title, its icon in the project's color: no chip.
+                      <Box
+                        component="span"
+                        sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, minWidth: 0, flexShrink: 0 }}
+                      >
+                        {project ? (
+                          <Box component="span" sx={{ display: "inline-flex", color: project.color }}>
+                            {renderProjectIcon(project.icon, 12)}
                           </Box>
-                        }
-                        label={project.name}
-                        sx={{
-                          "& .MuiChip-icon": { ml: 0.75 },
-                          "& .MuiChip-label": { px: 1.25 },
-                        }}
-                      />
-                    ) : task.projectId ? (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        label={task.projectId}
-                        sx={{ "& .MuiChip-label": { px: 1.25 } }}
-                      />
+                        ) : null}
+                        <Typography component="span" variant="caption" color="textSecondary" noWrap>
+                          {project?.name ?? task.projectId}
+                        </Typography>
+                      </Box>
                     ) : null}
-                    <TaskTags tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
                   </Box>
                 </Box>
                 <Box component="td" sx={{ p: 0 }}>
                   {canCreateWorkspace ? (
                     <Button
+                      className="task-row-action"
                       size="small"
                       disabled={isWorkspaceCreationDisabled}
                       aria-label={t("localTask.actions.startWorkspaceForTask", { title: task.title })}

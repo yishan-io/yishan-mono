@@ -15,7 +15,6 @@ import {
 } from "../../hooks/localTaskDetailHooks.testUtils";
 import {
   getMockHubFilters,
-  refetchHubMock,
   resetMockTaskHub,
   setMockHubError,
   setMockHubFilters,
@@ -246,9 +245,6 @@ describe("TaskHubView", () => {
     render(<TaskHubView />);
     const searchInput = screen.getByRole("textbox", { name: "localTask.search.label" }) as HTMLInputElement;
     expect(searchInput.placeholder).toBe("localTask.search.label");
-    expect(
-      searchInput.closest(".MuiOutlinedInput-root")?.querySelector(".MuiInputAdornment-positionStart svg"),
-    ).toBeTruthy();
     fireEvent.change(searchInput, { target: { value: "ship" } });
     expect(localTaskStore.getState().hubSearchQuery).toBe("ship");
     const filterButton = screen.getByRole("button", { name: "localTask.actions.filter" });
@@ -260,8 +256,6 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.new" }));
     expect(getRequestedFilters()).toEqual({ status: ["new"] });
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.refresh" }));
-    expect(refetchHubMock).toHaveBeenCalledTimes(1);
     expect(filterButton.getAttribute("aria-expanded")).toBe("false");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
@@ -406,7 +400,7 @@ describe("TaskHubView", () => {
       },
     ]);
     render(<TaskHubView />);
-    expect(screen.getByText(longTag).parentElement?.querySelector("[data-tag-chip-dot]")).toBeTruthy();
+    expect(screen.getByText(longTag).parentElement?.querySelector("[data-tag-dot]")).toBeTruthy();
     expect(screen.getByText("+1").parentElement?.querySelector("svg")).toBeNull();
   });
 
@@ -434,7 +428,9 @@ describe("TaskHubView", () => {
     expect(screen.queryByText("localTask.priority.high")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ship Task Hub" }));
     expect(screen.getByText("Desktop UX")).toBeTruthy();
-    expect(screen.getAllByText("Ship Task Hub")).toHaveLength(2);
+    // The task's title is its page's heading; the header keeps the list's name beside the back button.
+    expect(screen.getAllByText("Ship Task Hub")).toHaveLength(1);
+    expect(screen.getByTestId("local-task-hub-title").textContent).toContain("localTask.title");
     expect(screen.queryByRole("textbox", { name: "localTask.search.label" })).toBeNull();
     expect(screen.queryByRole("button", { name: "localTask.actions.create" })).toBeNull();
     const detailTitleBar = screen.getByTestId("local-task-hub-title");
@@ -456,14 +452,14 @@ describe("TaskHubView", () => {
     expect(screen.getByText("Workspace Two")).toBeTruthy();
   });
 
-  it("groups the header icon and title, keeps create in the header, and puts filter and refresh after search", () => {
+  it("groups the header icon and title, keeps create in the header, and puts the filter after search", () => {
     render(<TaskHubView />);
     const titleGroup = screen.getByTestId("local-task-hub-title");
     expect(titleGroup.querySelector("svg")).toBeTruthy();
     expect(screen.getByText("localTask.title").parentElement).toBe(titleGroup);
     expect(screen.getByRole("button", { name: "localTask.actions.create" })).toBeTruthy();
     const searchInput = screen.getByRole("textbox", { name: "localTask.search.label" });
-    for (const name of ["localTask.actions.filter", "localTask.actions.refresh"]) {
+    for (const name of ["localTask.actions.filter"]) {
       expect(
         searchInput.compareDocumentPosition(screen.getByRole("button", { name })) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -491,23 +487,12 @@ describe("TaskHubView", () => {
     expect(screen.getByTestId("create-local-task-dialog")).toBeTruthy();
   });
 
-  it("paginates task lists and resets or clamps the page when results change", async () => {
+  it("lists every task in one scrolling list, without pages", () => {
     const tasks = Array.from({ length: 60 }, (_, index) => ({ ...task, id: `task-${index}`, title: `Task ${index}` }));
     setMockHubTasks(tasks);
     render(<TaskHubView />);
-    expect(screen.getByRole("navigation", { name: "localTask.pagination.label" })).toBeTruthy();
     expect(screen.getByText("Task 0")).toBeTruthy();
-    expect(screen.queryByText("Task 20")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "localTask.pagination.page 3" }));
-    expect(screen.getByText("Task 40")).toBeTruthy();
-    setMockHubFilters({ status: ["progressing"] });
-    await waitFor(() => expect(screen.getByText("Task 0")).toBeTruthy());
-    expect(screen.queryByText("Task 40")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "localTask.pagination.page 2" }));
-    expect(screen.getByText("Task 20")).toBeTruthy();
-    setMockHubTasks(tasks.slice(0, 1));
-    await waitFor(() => expect(screen.getByText("Task 0")).toBeTruthy());
-    expect(screen.queryByRole("navigation", { name: "localTask.pagination.label" })).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 });
 
