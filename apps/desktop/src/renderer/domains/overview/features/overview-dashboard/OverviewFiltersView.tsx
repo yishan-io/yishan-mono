@@ -13,7 +13,7 @@ const TIME_RANGE_OPTIONS: { value: OverviewTimeRange; label: string }[] = [
   { value: "90d", label: "90D" },
 ];
 
-/** The page's filters on one quiet line: the range as text choices, the project as a plain dropdown, the UTC note. */
+/** The page's filters, in its header: the UTC note, the project as a plain dropdown, then the range as text choices. */
 export function OverviewFiltersView() {
   const { t } = useTranslation();
   const projects = useOverviewProjectOptions();
@@ -21,13 +21,10 @@ export function OverviewFiltersView() {
   const selectedProjectId = overviewStore((state) => state.selectedProjectId);
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
-      <QuietChoices
-        label={t("overview.filters.timeRange")}
-        choices={TIME_RANGE_OPTIONS}
-        value={timeRange}
-        onChange={(value) => overviewStore.getState().setTimeRange(value)}
-      />
+    <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+      <Typography variant="caption" sx={{ color: "text.disabled", whiteSpace: "nowrap" }}>
+        {t("overview.filters.utcNote")}
+      </Typography>
       <Select
         variant="standard"
         disableUnderline
@@ -51,9 +48,12 @@ export function OverviewFiltersView() {
           </MenuItem>
         ))}
       </Select>
-      <Typography variant="caption" sx={{ ml: "auto", color: "text.disabled" }}>
-        {t("overview.filters.utcNote")}
-      </Typography>
+      <QuietChoices
+        label={t("overview.filters.timeRange")}
+        choices={TIME_RANGE_OPTIONS}
+        value={timeRange}
+        onChange={(value) => overviewStore.getState().setTimeRange(value)}
+      />
     </Box>
   );
 }

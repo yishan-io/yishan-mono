@@ -36,7 +36,8 @@ export function PageHeader({ icon, title, onBack, backLabel, actions, "data-test
   const back = backLabel ?? t("common.actions.back");
 
   return (
-    <PaneHeader showMacInset={platform === "darwin" && leftCollapsed && !isFullscreen}>
+    // No fill of its own: the header sits on the page's fill, so no band parts it from the body.
+    <PaneHeader showMacInset={platform === "darwin" && leftCollapsed && !isFullscreen} bgcolor="transparent">
       <Box data-testid={testId} sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
         {leftCollapsed ? (
           <PaneToggleButton

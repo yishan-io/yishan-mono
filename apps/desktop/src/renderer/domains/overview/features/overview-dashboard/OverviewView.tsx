@@ -52,12 +52,10 @@ export function OverviewView(_props: OverviewViewProps = {}) {
         overflow: "hidden",
       }}
     >
-      <PageHeader icon={<LuChartBar size={16} />} title={t("overview.title")} />
+      <PageHeader icon={<LuChartBar size={16} />} title={t("overview.title")} actions={<OverviewFiltersView />} />
 
       <Box sx={{ flex: 1, overflow: "auto", px: 3, py: 2.5 }}>
         <Box sx={{ maxWidth: 1080, mx: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
-          <OverviewFiltersView />
-
           {isLoading ? <CenteredSpinner /> : null}
 
           {hasAnyError ? (
