@@ -2,10 +2,12 @@ import { Box, ButtonBase, Typography } from "@mui/material";
 import { RecentAgentSessions, StartChatComposer } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { createNewWhiteboard, quickOpenStore } from "@renderer/domains/files";
+import { useCurrentBranch } from "@renderer/domains/git";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { useProject, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
+import { LuGitBranch } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { LaunchHills } from "./LaunchHills";
 import { PreparingWorkspace } from "./PreparingWorkspace";
@@ -26,6 +28,7 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
   const createSteps = workspaceStore((state) => state.createStepsByWorkspaceId[workspaceId]);
   const platform = getRendererPlatform();
   const cwd = workspace?.localPath ?? "";
+  const branch = useCurrentBranch(workspace && !workspace.nonGit && cwd ? workspaceId : undefined);
 
   if (workspace?.status === "provisioning" && createSteps) {
     return <PreparingWorkspace steps={createSteps} />;
@@ -57,7 +60,9 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       onClick: () => void createNewWhiteboard(workspaceId),
     },
   ];
-  const place = [project?.name, workspace?.branch || workspace?.name].filter(Boolean).join(" · ");
+  const place = [project?.name, workspace?.name].filter(Boolean).join(" · ");
+  // The branch checked out now; left out when it only repeats the workspace's name.
+  const shownBranch = branch && branch !== workspace?.name ? branch : "";
 
   return (
     <Box
@@ -90,7 +95,20 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
           >
             {t("launch.start.heading")}
           </Typography>
-          {place ? <Typography sx={{ fontSize: 14, color: "text.secondary" }}>{place}</Typography> : null}
+          {place || shownBranch ? (
+            <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 1.5, rowGap: 0.25 }}>
+              {place ? <Typography sx={{ fontSize: 14, color: "text.secondary" }}>{place}</Typography> : null}
+              {shownBranch ? (
+                <Typography
+                  title={t("workspace.info.branch")}
+                  sx={{ display: "flex", alignItems: "center", gap: 0.5, fontSize: 13, color: "text.disabled" }}
+                >
+                  <LuGitBranch size={12} aria-hidden />
+                  {shownBranch}
+                </Typography>
+              ) : null}
+            </Box>
+          ) : null}
         </Box>
         <StartChatComposer workspaceId={workspaceId} cwd={cwd} />
         <RecentAgentSessions workspaceId={workspaceId} cwd={cwd || undefined} />

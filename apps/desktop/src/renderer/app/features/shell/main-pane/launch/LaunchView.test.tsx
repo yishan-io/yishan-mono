@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   workspaces: [] as Array<{ id: string; status?: "active" | "closed" | "provisioning"; localPath?: string }>,
   createStepsByWorkspaceId: {} as Record<string, unknown>,
   fetchSessionHistory: vi.fn(),
+  currentBranch: "",
 }));
 
 vi.mock("react-i18next", () => ({
@@ -56,6 +57,8 @@ vi.mock("@renderer/transport/daemon", () =>
     "preferences.get": async () => ({ found: false }),
   })),
 );
+
+vi.mock("@renderer/domains/git", () => ({ useCurrentBranch: () => mocks.currentBranch }));
 
 vi.mock("@renderer/domains/files", () => ({
   createNewWhiteboard: mocks.createNewWhiteboard,
@@ -102,6 +105,18 @@ describe("LaunchView", () => {
     browserSessionStore.setState(initialBrowserSessionState, true);
     mocks.workspaces = [];
     mocks.createStepsByWorkspaceId = {};
+    mocks.currentBranch = "";
+  });
+
+  it("names the workspace and the branch it has checked out", () => {
+    mocks.workspaces = [
+      { id: "workspace-1", status: "active", localPath: "/tmp/project", name: "autofix-test" } as never,
+    ];
+    mocks.currentBranch = "auto/fix-check";
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
+
+    expect(screen.getByText("auto/fix-check")).toBeTruthy();
+    expect(screen.getByText(/autofix-test/)).toBeTruthy();
   });
 
   it("starts a Yishan agent chat with the typed message", () => {
