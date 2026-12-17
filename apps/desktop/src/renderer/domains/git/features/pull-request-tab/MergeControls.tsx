@@ -1,4 +1,4 @@
-import { Alert, Box, Button, ButtonGroup, Divider, Menu, MenuItem, Stack } from "@mui/material";
+import { Alert, Box, Button, Divider, Menu, MenuItem, Stack } from "@mui/material";
 import { MenuCheck } from "@renderer/ui/common/MenuCheck";
 import { useMutation } from "@tanstack/react-query";
 import type { WorkspacePullRequest } from "@yishan-io/core/daemon/generated";
@@ -46,6 +46,7 @@ export function MergeControls({ workspaceId, pullRequest, state, trailing }: Pro
     mutationFn: () => mergePullRequest({ ...target, method: mergeMethod, deleteBranch }),
   });
   const close = useMutation({ networkMode: "always", mutationFn: () => closePullRequest(target) });
+  const mergeDisabled = !state.mergeEnabled || merge.isPending;
   const error = merge.error ?? close.error;
   const clearErrors = () => {
     merge.reset();
@@ -55,20 +56,37 @@ export function MergeControls({ workspaceId, pullRequest, state, trailing }: Pro
   return (
     <>
       <Stack direction="row" spacing={1} sx={{ pl: PULL_REQUEST_INSET, alignItems: "center" }}>
-        <ButtonGroup variant="text" color="inherit" size="small">
-          <Button onClick={() => merge.mutate()} disabled={!state.mergeEnabled || merge.isPending}>
+        {/* One split control in the primary colour, outlined: the pane's solid button stays the trailing action. */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "stretch",
+            border: 1,
+            borderColor: mergeDisabled ? "divider" : "primary.main",
+            borderRadius: 1,
+            overflow: "hidden",
+            "& .MuiButton-root": { borderRadius: 0 },
+          }}
+        >
+          <Button size="small" color="primary" onClick={() => merge.mutate()} disabled={mergeDisabled}>
             {merge.isPending ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
           </Button>
+          <Divider
+            orientation="vertical"
+            flexItem
+            sx={{ my: 0.75, borderColor: mergeDisabled ? "divider" : "primary.main", opacity: mergeDisabled ? 1 : 0.4 }}
+          />
           <Button
+            size="small"
+            color="primary"
             onClick={(event) => setAnchorEl(event.currentTarget)}
-            disabled={!state.mergeEnabled || merge.isPending}
+            disabled={mergeDisabled}
             aria-label={t("workspace.pr.mergeMethod")}
-            // The group gives every button a 40px minimum; the chevron needs only its icon's width.
-            sx={{ "&.MuiButtonGroup-grouped": { minWidth: 0 }, px: 0.5 }}
+            sx={{ minWidth: 0, px: 0.75 }}
           >
             <LuChevronDown size={14} />
           </Button>
-        </ButtonGroup>
+        </Box>
         <Menu
           anchorEl={anchorEl}
           open={Boolean(anchorEl)}
