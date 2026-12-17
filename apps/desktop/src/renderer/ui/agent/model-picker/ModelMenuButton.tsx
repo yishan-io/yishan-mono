@@ -1,5 +1,5 @@
 import { Box, Button, type SxProps, type Theme } from "@mui/material";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
 import { ProviderMark } from "../ProviderMark";
 import { ModelFieldTrigger } from "./ModelFieldTrigger";
@@ -24,6 +24,10 @@ type Props = {
   variant?: "text" | "field";
   fieldLabel?: string;
   fieldSx?: SxProps<Theme>;
+  /** Compact text trigger: the model name and this detail ("Opus · High"), without the provider. */
+  detail?: string;
+  /** Shown under the menu's columns. */
+  menuFooter?: ReactNode;
 };
 
 const BUTTON_MAX_WIDTH = "min(48ch, calc(100vw - 120px))";
@@ -43,6 +47,8 @@ export function ModelMenuButton({
   variant = "text",
   fieldLabel,
   fieldSx,
+  detail,
+  menuFooter,
 }: Props) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [browsedProviderId, setBrowsedProviderId] = useState<string | null>(null);
@@ -95,7 +101,18 @@ export function ModelMenuButton({
             component="span"
             sx={{ display: "inline-flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}
           >
-            {selected ? (
+            {selected && detail !== undefined ? (
+              <>
+                <Box component="span" sx={{ color: "text.primary", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {selected.name}
+                </Box>
+                {detail ? (
+                  <Box component="span" sx={{ ml: 0.75, flexShrink: 0 }}>
+                    · {detail}
+                  </Box>
+                ) : null}
+              </>
+            ) : selected ? (
               <>
                 <ProviderMark providerId={selected.providerId} isCustom={selected.isCustomProvider} size={14} />
                 <Box component="span" sx={{ ml: 0.5 }}>
@@ -146,6 +163,7 @@ export function ModelMenuButton({
         }
         defaultModel={defaultModel}
         onSetDefaultModel={onSetDefault}
+        footer={menuFooter}
       />
     </>
   );

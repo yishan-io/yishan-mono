@@ -1,7 +1,7 @@
 import { Box, ClickAwayListener, Popper, Typography } from "@mui/material";
 import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ClearModelButton } from "./ClearModelButton";
 import { ModelRow } from "./ModelRow";
@@ -25,6 +25,8 @@ type ModelMenuProps = {
   /** Opt-in future-chat preference UI. */
   defaultModel?: DefaultModel;
   onSetDefaultModel?: (option: ModelPickerOption) => void;
+  /** Shown under both columns, such as the chat's thinking level. */
+  footer?: ReactNode;
 };
 
 const MODEL_COLUMN_WIDTH_PX = 280;
@@ -48,6 +50,7 @@ export function ModelMenu({
   onAddProvider,
   defaultModel,
   onSetDefaultModel,
+  footer,
 }: ModelMenuProps) {
   const { t } = useTranslation();
   const defaultProviderId = defaultModel?.provider.trim().toLowerCase();
@@ -255,6 +258,7 @@ export function ModelMenu({
               )}
             </Box>
           </Box>
+          {footer ? <Box sx={{ borderTop: 1, borderColor: "divider" }}>{footer}</Box> : null}
         </FloatingSurface>
       </ClickAwayListener>
     </Popper>

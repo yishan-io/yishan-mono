@@ -47,6 +47,7 @@ export function SessionModelSelector({ tabId }: { tabId: string }) {
     <>
       {models.length > 0 ? (
         <AgentModelSelector
+          compact
           models={models}
           currentModel={currentModel}
           thinkingLevel={thinkingLevel}

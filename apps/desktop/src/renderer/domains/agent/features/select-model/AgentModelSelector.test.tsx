@@ -349,4 +349,39 @@ describe("AgentModelSelector", () => {
     expect(screen.queryByText("Default")).toBeNull();
     expect(screen.queryByRole("button", { name: "Set default" })).toBeNull();
   });
+
+  it("in compact form shows the model with its level and picks levels at the foot of the menu", () => {
+    const model: AgentModel = {
+      id: "anthropic/claude-sonnet-4",
+      provider: "anthropic",
+      name: "claude-sonnet-4",
+      reasoning: true,
+      thinkingLevelMap: { minimal: null, low: null, medium: null, high: "high", max: "max" },
+    };
+    const onThinkingLevelSelect = vi.fn();
+
+    render(
+      <AgentModelSelector
+        compact
+        models={[model]}
+        currentModel={model}
+        thinkingLevel="high"
+        onModelChange={vi.fn()}
+        onThinkingLevelSelect={onThinkingLevelSelect}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Anthropic/claude-sonnet-4" });
+    expect(trigger.textContent).toBe("claude-sonnet-4· agentChat.thinkingLevel.levels.high");
+    expect(screen.queryByLabelText("agentChat.thinkingLevel.current")).toBeNull();
+
+    fireEvent.click(trigger);
+    const levels = screen.getByRole("radiogroup", { name: "agentChat.thinkingLevel.options" });
+    expect(
+      within(levels).getByRole("radio", { name: "agentChat.thinkingLevel.levels.high" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(within(levels).getByRole("radio", { name: "agentChat.thinkingLevel.levels.max" }));
+
+    expect(onThinkingLevelSelect).toHaveBeenCalledWith("max");
+  });
 });

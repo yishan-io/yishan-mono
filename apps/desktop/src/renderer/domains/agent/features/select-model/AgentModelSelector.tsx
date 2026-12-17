@@ -2,12 +2,13 @@ import { Box } from "@mui/material";
 import { toModelOption } from "@renderer/domains/model";
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
-import { getThinkingLevelOptions } from "@yishan-io/core/agentChat";
+import { findThinkingLevelOption, getThinkingLevelOptions } from "@yishan-io/core/agentChat";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/types";
 import type { DefaultModel } from "../../queries/defaultModelQueries";
-import { ThinkingLevelControl } from "./ThinkingLevelControl";
+import { ThinkingLevelChoices } from "./ThinkingLevelChoices";
+import { ThinkingLevelControl, thinkingLevelText } from "./ThinkingLevelControl";
 
 type AgentModelSelectorProps = {
   models: AgentModel[];
@@ -22,9 +23,11 @@ type AgentModelSelectorProps = {
   defaultModel?: DefaultModel;
   /** Updates future-chat preference without selecting a live-session model. */
   onSetDefaultModel?: (model: DefaultModel) => void;
+  /** One "model · level" trigger with the levels in the menu (the composer); else two controls side by side. */
+  compact?: boolean;
 };
 
-/** Model selector dropdown with thinking level picker. */
+/** Picks a model and its thinking level. */
 export function AgentModelSelector({
   models,
   currentModel,
@@ -34,6 +37,7 @@ export function AgentModelSelector({
   onAddProvider,
   defaultModel,
   onSetDefaultModel,
+  compact = false,
 }: AgentModelSelectorProps) {
   const { t } = useTranslation();
   const thinkingOptions = useMemo(() => getThinkingLevelOptions(currentModel), [currentModel]);
@@ -49,6 +53,11 @@ export function AgentModelSelector({
   const modelLabel = currentOption
     ? `${currentOption.providerName}/${currentOption.name}`
     : t("agentChat.composer.selectModel");
+
+  // A model with one level or none has nothing to pick, so the trigger shows its name alone.
+  const canPickThinking = thinkingOptions.length > 1;
+  const currentThinking = findThinkingLevelOption(thinkingOptions, thinkingLevel);
+  const thinkingDetail = canPickThinking && currentThinking ? thinkingLevelText(t, currentThinking.label) : "";
 
   const selectModel = (option: ModelPickerOption) => {
     const model = models.find(
@@ -66,18 +75,47 @@ export function AgentModelSelector({
     if (model?.provider) onSetDefaultModel?.({ provider: model.provider, modelId: model.id });
   };
 
+  const onSetDefault = onSetDefaultModel ? setDefaultModel : undefined;
+  if (!compact) {
+    return (
+      <Box sx={{ display: "flex", alignItems: "center", columnGap: 3, rowGap: 1, flexWrap: "wrap" }}>
+        <ModelMenuButton
+          options={modelOptions}
+          selected={selectedOption}
+          label={modelLabel}
+          onSelect={selectModel}
+          onAddProvider={onAddProvider}
+          defaultModel={defaultModel}
+          onSetDefault={onSetDefault}
+        />
+        <ThinkingLevelControl
+          thinkingLevel={thinkingLevel}
+          onSelect={onThinkingLevelSelect}
+          options={thinkingOptions}
+        />
+      </Box>
+    );
+  }
+
   return (
-    <Box sx={{ display: "flex", alignItems: "center", columnGap: 3, rowGap: 1, flexWrap: "wrap" }}>
-      <ModelMenuButton
-        options={modelOptions}
-        selected={selectedOption}
-        label={modelLabel}
-        onSelect={selectModel}
-        onAddProvider={onAddProvider}
-        defaultModel={defaultModel}
-        onSetDefault={onSetDefaultModel ? setDefaultModel : undefined}
-      />
-      <ThinkingLevelControl thinkingLevel={thinkingLevel} onSelect={onThinkingLevelSelect} options={thinkingOptions} />
-    </Box>
+    <ModelMenuButton
+      options={modelOptions}
+      selected={selectedOption}
+      label={modelLabel}
+      detail={thinkingDetail}
+      onSelect={selectModel}
+      onAddProvider={onAddProvider}
+      defaultModel={defaultModel}
+      onSetDefault={onSetDefault}
+      menuFooter={
+        canPickThinking ? (
+          <ThinkingLevelChoices
+            thinkingLevel={thinkingLevel}
+            options={thinkingOptions}
+            onSelect={onThinkingLevelSelect}
+          />
+        ) : null
+      }
+    />
   );
 }

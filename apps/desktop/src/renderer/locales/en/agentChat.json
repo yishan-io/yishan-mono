@@ -366,7 +366,8 @@
         "max": "Max"
       },
       "current": "Thinking level: {{level}}",
-      "options": "Thinking level options"
+      "options": "Thinking level options",
+    "title": "Thinking"
     },
     "history": {
       "loadFailed": "Failed to load history",

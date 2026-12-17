@@ -359,7 +359,8 @@
         "max": "最高"
       },
       "current": "思考级别：{{level}}",
-      "options": "思考级别选项"
+      "options": "思考级别选项",
+    "title": "思考"
     },
     "history": {
       "loadFailed": "加载历史失败",
