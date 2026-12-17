@@ -6,10 +6,11 @@ import { terminalSessionStore } from "@renderer/domains/terminal";
 import { AddCommandDialog, useProjectCommands, useWorkspace } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
+import { YishanMark } from "@renderer/ui/agent/YishanMark";
 import { Kbd } from "@renderer/ui/common/Kbd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuGlobe, LuMessageCircle, LuPencil, LuPlay, LuPlus, LuSquareTerminal } from "react-icons/lu";
+import { LuGlobe, LuPencil, LuPlay, LuPlus, LuSquareTerminal } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 
 /** Opens a new chat, whiteboard, terminal or browser page in the workspace, or runs a project command in a terminal. */
@@ -25,7 +26,7 @@ export function CreateTabButton({ workspaceId }: { workspaceId: string }) {
     {
       shortcutId: "open-agent-chat",
       label: t("agentChat.title"),
-      icon: <LuMessageCircle size={14} />,
+      icon: <YishanMark size={14} />,
       open: () => agentSessionStore.getState().open({ workspaceId, title: t("agentChat.title"), cwd }),
     },
     {
