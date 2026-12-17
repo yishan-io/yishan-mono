@@ -22,7 +22,6 @@
     },
     "runs": {
       "title": "运行历史",
-      "refresh": "刷新",
       "empty": "暂无运行记录。",
       "resizeLabel": "调整运行历史面板大小",
       "nextRun": "下次运行",

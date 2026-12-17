@@ -1,4 +1,4 @@
-import { Box, Divider, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import { useProject } from "@renderer/domains/workspace";
 import { AutomationStatusIndicator } from "@renderer/ui/automation/AutomationStatusIndicator";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
@@ -36,8 +36,9 @@ export function AutomationFields({ automation }: Props) {
   const project = useProject(automation.projectId);
   const { source, schedule, filters } = automation.trigger;
   return (
-    <Box sx={{ height: "100%", overflow: "auto", px: 2.5, py: 1.5 }}>
-      <Stack divider={<Divider sx={{ borderStyle: "dashed" }} />}>
+    <Box sx={{ height: "100%", overflow: "auto", px: 3, py: 2 }}>
+      {/* No rules between the rows: the grey labels in one column part them. */}
+      <Stack spacing={0.25} sx={{ maxWidth: 720 }}>
         <FieldRow label={t("automation.detail.fields.name")}>
           <Typography variant="body2">{automation.name}</Typography>
         </FieldRow>

@@ -1,10 +1,9 @@
-import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { RunStatusIcon } from "@renderer/ui/automation/RunStatusIcon";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { Automation, AutomationRun } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
-import { LuRefreshCw } from "react-icons/lu";
 import { useAutomationRunsQuery } from "../../hooks/useAutomations";
 
 type Props = {
@@ -68,44 +67,30 @@ function RunSidebarItem({ run, isSelected, onSelect }: RunSidebarItemProps) {
         color: "inherit",
         border: 0,
         cursor: "pointer",
-        px: 1.5,
-        py: 1,
-        borderBottom: "1px solid",
-        borderColor: "divider",
+        px: 1,
+        py: 0.75,
+        borderRadius: 1,
         bgcolor: isSelected ? "action.selected" : "transparent",
         opacity: isSkipped && !isSelected ? 0.6 : 1,
         "&:hover": { bgcolor: isSelected ? "action.selected" : "action.hover" },
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
-        <RunStatusIcon status={run.status} size={13} />
-        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+      {/* One line a run: its state, when it happened and how long it took; where it came from at the end. */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
+        <RunStatusIcon status={run.status} size={14} />
+        <Typography variant="body2" sx={{ fontWeight: 500, flexShrink: 0 }}>
           {t(`automation.runs.status.${run.status}`)}
         </Typography>
-        <Typography variant="caption" sx={{ color: "text.disabled", ml: "auto" }}>
+        <Typography variant="caption" color="textSecondary" noWrap>
+          {formatShortDate(occurredAt)} {formatShortTime(occurredAt)}
+          {run.finishedAt && run.startedAt
+            ? ` · ${Math.round((new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime()) / 1000)}s`
+            : ""}
+        </Typography>
+        <Typography variant="caption" color="textDisabled" noWrap sx={{ ml: "auto", flexShrink: 0 }}>
           {t(`automation.event.source.${run.event.source}`, { defaultValue: run.event.source })}
         </Typography>
       </Box>
-      <Typography
-        variant="caption"
-        sx={{
-          color: "text.secondary",
-          display: "block",
-        }}
-      >
-        {formatShortDate(occurredAt)} {formatShortTime(occurredAt)}
-      </Typography>
-      {run.finishedAt && run.startedAt ? (
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.disabled",
-            display: "block",
-          }}
-        >
-          {Math.round((new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime()) / 1000)}s
-        </Typography>
-      ) : null}
       {run.skipReason ? (
         <Typography variant="caption" sx={{ display: "block", mt: 0.25, color: "text.secondary" }}>
           {t(`automation.runs.skipReason.${run.skipReason}`, { defaultValue: run.skipReason })}
@@ -115,7 +100,7 @@ function RunSidebarItem({ run, isSelected, onSelect }: RunSidebarItemProps) {
         <Typography
           variant="caption"
           color="error"
-          sx={{ display: "block", mt: 0.25, wordBreak: "break-word", whiteSpace: "pre-wrap" }}
+          sx={{ display: "block", mt: 0.25, pl: 2.75, wordBreak: "break-word", whiteSpace: "pre-wrap" }}
         >
           {run.errorMessage}
         </Typography>
@@ -128,15 +113,7 @@ function RunSidebarItem({ run, isSelected, onSelect }: RunSidebarItemProps) {
 function NextRun({ automation }: { automation: Automation }) {
   const { t } = useTranslation();
   return (
-    <Box
-      sx={{
-        px: 1.5,
-        py: 1,
-        borderBottom: "1px solid",
-        borderColor: "divider",
-        bgcolor: "background.paper",
-      }}
-    >
+    <Box sx={{ px: 1, pb: 1.5 }}>
       <Typography
         variant="caption"
         sx={{
@@ -170,32 +147,15 @@ export function RunsSidebar({ automation, selectedRunId, onSelectRun }: Props) {
         overflow: "hidden",
       }}
     >
-      <Box
-        sx={{
-          px: 1.5,
-          py: 0.75,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          bgcolor: "background.paper",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
+      {/* The runs follow the daemon's automation events, so the list needs no refresh button. */}
+      <Typography
+        variant="overline"
+        component="h3"
+        sx={{ m: 0, px: 2, pt: 1.5, pb: 0.5, display: "block", color: "text.secondary", fontWeight: 600 }}
       >
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {t("automation.runs.title")}
-        </Typography>
-        <Tooltip title={t("automation.runs.refresh")}>
-          <IconButton
-            onClick={() => runsQuery.refetch()}
-            disabled={runsQuery.isFetching}
-            aria-label={t("automation.runs.refresh")}
-          >
-            <LuRefreshCw size={14} />
-          </IconButton>
-        </Tooltip>
-      </Box>
-      <Box sx={{ flex: 1, overflow: "auto" }}>
+        {t("automation.runs.title")}
+      </Typography>
+      <Box sx={{ flex: 1, overflow: "auto", px: 1, pb: 1 }}>
         {automation.trigger.schedule ? <NextRun automation={automation} /> : null}
         {runsQuery.isLoading ? (
           <CenteredSpinner />
