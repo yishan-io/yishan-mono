@@ -3,12 +3,11 @@ import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
-import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
+import { LuLink, LuPlus } from "react-icons/lu";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
 import { localTaskStore } from "../../state/localTaskStore";
@@ -108,14 +107,6 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
             <Typography sx={{ flex: 1, fontSize: 12, color: "text.secondary" }}>
               {t("localTask.workspace.title")}
             </Typography>
-            <TooltipIconButton
-              label={t("localTask.actions.refresh")}
-              size="small"
-              disabled={isMutationLoading}
-              onClick={handleRetry}
-            >
-              <LuRefreshCw size={14} />
-            </TooltipIconButton>
             <RowActionsMenu
               label={t("localTask.actions.workspaceMenu")}
               disabled={isMutationLoading}

@@ -18,7 +18,6 @@ import {
 import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import {
   refetchLinkCandidatesMock,
-  refetchWorkspaceTasksMock,
   resetMockWorkspaceLocalTasks,
   setMockLinkCandidateError,
   setMockLinkCandidateLoadState,
@@ -278,13 +277,12 @@ describe("WorkspaceTasksView", () => {
     expect(screen.queryByLabelText("localTask.link.unlinked")).toBeNull();
   });
 
-  it("keeps refresh beside one compact workspace action menu", () => {
+  it("keeps create and link in one compact workspace action menu, with no refresh", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     expect(screen.queryByRole("button", { name: "localTask.actions.createLocal" })).toBeNull();
     expect(screen.queryByRole("button", { name: "localTask.actions.link" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.refresh" }));
-    expect(refetchWorkspaceTasksMock).toHaveBeenCalledWith("workspace-1");
+    expect(screen.queryByRole("button", { name: "localTask.actions.refresh" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.workspaceMenu" }));
     expect(screen.queryByRole("menuitem", { name: "localTask.actions.refresh" })).toBeNull();
