@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StepDot } from "./PanelDots";
 
-/** The rail's width; the line runs down its middle. */
-const RAIL_WIDTH_PX = 28;
+/** The rail's width; the line runs down its middle, far enough from the pane's edge not to pass for it. */
+const RAIL_WIDTH_PX = 36;
 
 const LINE_X_PX = RAIL_WIDTH_PX / 2;
 
@@ -59,8 +59,9 @@ export function ProgressStep({ panel, size, first, last, workspaceId, active }: 
           sx={{
             position: "absolute",
             left: LINE_X_PX,
-            width: "1px",
-            bgcolor: "divider",
+            // Dashed, so it never passes for the pane's edge, the line to drag.
+            borderLeft: "1px dashed",
+            borderColor: "divider",
             top: first ? dotTop : 0,
             bottom: last ? `calc(100% - ${dotTop}px)` : 0,
           }}
