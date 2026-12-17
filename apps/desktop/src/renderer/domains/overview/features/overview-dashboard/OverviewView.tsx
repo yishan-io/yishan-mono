@@ -14,6 +14,7 @@ import {
 } from "../../hooks/useOverviewData";
 import { overviewKeys } from "../../queries/overviewQueries";
 import { DailyCostChartView } from "./DailyCostChartView";
+import { MemoryUsageView } from "./MemoryUsageView";
 import { ModelBreakdownView } from "./ModelBreakdownView";
 import { OverviewFiltersView } from "./OverviewFiltersView";
 import { OverviewStats } from "./OverviewStats";
@@ -95,6 +96,9 @@ export function OverviewView(_props: OverviewViewProps = {}) {
               </Box>
               <Box sx={sectionSx}>
                 <ModelBreakdownView />
+              </Box>
+              <Box sx={sectionSx}>
+                <MemoryUsageView />
               </Box>
               <Box sx={sectionSx}>
                 <ClosedWorkspacesView />

@@ -59,6 +59,24 @@
       "cost": "Total Cost",
       "turns": "Turns",
       "toolCalls": "Tool Calls"
+    },
+    "memory": {
+      "title": "Memory",
+      "summary": "Injected, personal, project and left out: average per session start · tool calls: per session · tokens are estimates",
+      "loading": "Loading...",
+      "noData": "No memory use recorded yet",
+      "week": "Week",
+      "agent": "Agent",
+      "sessions": "Sessions",
+      "injected": "Injected",
+      "personal": "Personal",
+      "project": "Project",
+      "leftOut": "Left out",
+      "callsPerSession": "Tool calls",
+      "zeroHit": "No hits",
+      "searchThenRead": "Search → read",
+      "saves": "Saves",
+      "extraction": "Extraction"
     }
   }
 }

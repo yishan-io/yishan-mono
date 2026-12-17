@@ -21,6 +21,8 @@ export const overviewKeys = {
     [...overviewKeys.all(scope), "model-breakdown", filters] as const,
   workspaceInsights: (scope: QueryScope, filters: OverviewFilters) =>
     [...overviewKeys.all(scope), "workspace-insights", filters] as const,
+  memoryUsage: (scope: QueryScope, filters: OverviewFilters) =>
+    [...overviewKeys.all(scope), "memory-usage", filters] as const,
   projects: (scope: QueryScope, range: OverviewTimeRange) => [...overviewKeys.all(scope), "projects", range] as const,
 };
 
@@ -51,6 +53,12 @@ export const overviewQueries = {
     queryOptions({
       queryKey: overviewKeys.workspaceInsights(scope, filters),
       queryFn: () => daemonClient.call("overview.workspaceInsights", toDaemonQuery(filters)),
+    }),
+  /** Memory injected at session starts and memory tool calls, per week and agent. */
+  memoryUsage: (scope: QueryScope, filters: OverviewFilters) =>
+    queryOptions({
+      queryKey: overviewKeys.memoryUsage(scope, filters),
+      queryFn: () => daemonClient.call("overview.memoryUsage", toDaemonQuery(filters)),
     }),
   /** IDs of the projects with usage in range. */
   projects: (scope: QueryScope, range: OverviewTimeRange) =>
