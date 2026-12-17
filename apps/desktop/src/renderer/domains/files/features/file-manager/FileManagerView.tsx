@@ -5,7 +5,7 @@ import { fileTreeStore } from "../../state/fileTreeStore";
 import { DeleteEntriesDialog } from "./DeleteEntriesDialog";
 import { FileMenu } from "./FileMenu";
 import { FileOperationStatus } from "./FileOperationStatus";
-import { FileTreeToolbar } from "./FileTreeToolbar";
+import { FileTreeMenu } from "./FileTreeMenu";
 import { FileTree } from "./file-tree";
 import type { FileTreeContextMenuRequest, FileTreeGitChangeKind } from "./file-tree/types";
 import { useFileOperations } from "./operations/useFileOperations";
@@ -15,7 +15,7 @@ import { useReveal } from "./useReveal";
 /** How each changed file of a workspace changed, by path. */
 export type UseChangeKinds = (workspaceId: string) => Record<string, FileTreeGitChangeKind>;
 
-/** The workspace's file tree with its toolbar, menu and dialogs. */
+/** The workspace's file tree with its ⋯ menu, context menu and dialogs. */
 export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeKinds }) {
   const ops = useFileOperations();
   const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
@@ -90,7 +90,7 @@ export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeK
       }}
     >
       <FileOperationStatus runningMode={ops.runningMode} error={ops.error} onDismissError={ops.dismissError} />
-      <FileTreeToolbar
+      <FileTreeMenu
         onCreate={(kind) =>
           setCreateEntryRequest((previous) => ({
             kind,

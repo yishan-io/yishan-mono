@@ -1,4 +1,4 @@
-import { Box, ButtonBase, Card, Tooltip, Typography } from "@mui/material";
+import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
@@ -37,33 +37,33 @@ export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
   }, [link.id, unlink]);
 
   return (
-    <Card
-      variant="outlined"
+    <Box
       sx={{
-        mb: 0.5,
-        p: 1.25,
-        overflow: "visible",
-        bgcolor: "background.paper",
-        transition: (theme) =>
-          theme.transitions.create("background-color", { duration: theme.transitions.duration.shortest }),
         position: "relative",
-        "&:hover": { bgcolor: "action.hover" },
+        display: "flex",
+        alignItems: "flex-start",
+        borderRadius: 1,
+        bgcolor: selected ? "action.selected" : undefined,
+        "&:hover": { bgcolor: selected ? "action.selected" : "action.hover" },
+        "& .task-row-actions": { opacity: 0 },
+        "&:hover .task-row-actions, &:focus-within .task-row-actions": { opacity: 1 },
       }}
     >
       <ButtonBase
         onClick={handleSelect}
         aria-pressed={selected}
         sx={{
-          width: "100%",
-          p: 0,
-          pr: isUnlinked ? 0 : 3.5,
+          flex: 1,
+          minWidth: 0,
+          px: 0.75,
+          py: 0.5,
           display: "flex",
           flexDirection: "column",
           alignItems: "stretch",
           textAlign: "left",
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, minHeight: 20 }}>
           {task ? (
             <Tooltip title={t(`localTask.priority.${task.priority}`)}>
               <TaskPriorityIcon
@@ -74,30 +74,31 @@ export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
           ) : null}
           <TaskStatusIcon status={displayedStatus} label={displayedStatusLabel} />
           {task ? <TaskKey task={task} /> : null}
-          <Typography variant="body2" sx={{ fontSize: "0.875rem" }} noWrap>
+          <Typography variant="body2" sx={{ fontSize: 13 }} noWrap>
             {task?.title ?? link.localTaskId}
           </Typography>
         </Box>
-        {task ? (
-          <Box data-testid="workspace-task-card-tags" sx={{ mt: 1.5, minWidth: 0 }}>
+        {task?.tagRefs?.length ? (
+          <Box data-testid="workspace-task-card-tags" sx={{ mt: 0.5, minWidth: 0 }}>
             <TaskTags tagRefs={task.tagRefs} dense tagCatalog={tagCatalog} />
           </Box>
         ) : null}
       </ButtonBase>
       {!isUnlinked ? (
-        <RowActionsMenu
-          label={t("localTask.actions.taskMenu")}
-          disabled={isMutationLoading}
-          sx={{ position: "absolute", top: 6, right: 6 }}
-          items={[
-            {
-              key: "unlink",
-              label: t("localTask.actions.unlink"),
-              destructive: true,
-              onClick: () => setIsConfirmingUnlink(true),
-            },
-          ]}
-        />
+        <Box className="task-row-actions" sx={{ flexShrink: 0, mt: 0.25, mr: 0.25 }}>
+          <RowActionsMenu
+            label={t("localTask.actions.taskMenu")}
+            disabled={isMutationLoading}
+            items={[
+              {
+                key: "unlink",
+                label: t("localTask.actions.unlink"),
+                destructive: true,
+                onClick: () => setIsConfirmingUnlink(true),
+              },
+            ]}
+          />
+        </Box>
       ) : null}
       <ConfirmDialog
         open={isConfirmingUnlink}
@@ -109,6 +110,6 @@ export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
         onCancel={() => setIsConfirmingUnlink(false)}
         onConfirm={handleConfirmUnlink}
       />
-    </Card>
+    </Box>
   );
 }

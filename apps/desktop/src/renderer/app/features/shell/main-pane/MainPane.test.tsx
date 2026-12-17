@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
 import { SidePanesProvider } from "@renderer/app/contracts/sidePanes";
-import { inertTabsApi, TabsProvider } from "@renderer/app/contracts/tabs";
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render as renderUi, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../../domains/files/state/fileSessionStore";
@@ -312,6 +311,17 @@ function buildStoreState(isInitializing: boolean) {
   };
 }
 
+/** The project and workspace selectors lead the top row only while the sidebar is hidden. */
+function renderWithSidebarHidden() {
+  return render(
+    <SidePanesProvider
+      value={{ leftCollapsed: true, rightCollapsed: true, onToggleLeftPane: vi.fn(), onToggleRightPane: vi.fn() }}
+    >
+      <MainPane />
+    </SidePanesProvider>,
+  );
+}
+
 describe("MainPane", () => {
   it.each([
     { reason: "type", path: "data/main.sqlite", title: "main.sqlite" },
@@ -480,37 +490,24 @@ describe("MainPane", () => {
     expect(screen.queryAllByTestId("terminal-view")).toHaveLength(1);
   });
 
-  it("registers a selectable Tasks tab without a count badge", () => {
+  it("leads the top row while the sidebar is hidden and ends it with the right pane toggle", () => {
     const onToggleLeftPane = vi.fn();
+    const onToggleRightPane = vi.fn();
     mocked.stateRef.current = buildStoreState(false);
     mocked.getMainWindowFullscreenState.mockResolvedValue(false);
 
     render(
-      <SidePanesProvider
-        value={{
-          leftCollapsed: true,
-          rightCollapsed: true,
-          onToggleLeftPane,
-          onToggleRightPane: vi.fn(),
-        }}
-      >
+      <SidePanesProvider value={{ leftCollapsed: true, rightCollapsed: true, onToggleLeftPane, onToggleRightPane }}>
         <MainPane />
       </SidePanesProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "layout.toggleLeftSidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "layout.toggleRightSidebar" }));
 
-    expect(screen.getByTestId("main-pane-macos-controls-inset")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "files.files" })).toBeTruthy();
-    const tasksTab = screen.getByRole("button", { name: "localTask.title" });
-    expect(tasksTab).toBeTruthy();
-    expect(within(tasksTab).queryByText("4")).toBeNull();
-    expect(tasksTab.querySelector(".MuiBadge-badge")).toBeNull();
-    fireEvent.click(tasksTab);
-    expect(layoutStore.getState().rightPaneTabByWorkspaceId["workspace-1"]).toBe("tasks");
-    expect(screen.getByRole("button", { name: "files.changes" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "workspace.pr.tab" })).toBeTruthy();
+    expect(screen.getByTestId("window-lead-macos-inset")).toBeTruthy();
     expect(onToggleLeftPane).toHaveBeenCalledTimes(1);
+    expect(onToggleRightPane).toHaveBeenCalledTimes(1);
   });
 
   it("shows the error state view and hides the right pane and tab bar for a broken workspace", () => {
@@ -574,7 +571,7 @@ describe("MainPane", () => {
     );
 
     await waitFor(() => {
-      expect(screen.queryByTestId("main-pane-macos-controls-inset")).toBeNull();
+      expect(screen.queryByTestId("window-lead-macos-inset")).toBeNull();
     });
   });
 
@@ -612,7 +609,7 @@ describe("MainPane", () => {
       activateWorkspace,
     };
 
-    render(<MainPane />);
+    renderWithSidebarHidden();
 
     fireEvent.click(screen.getByRole("button", { name: "project.selected" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Repo Two" }));
@@ -637,7 +634,7 @@ describe("MainPane", () => {
       },
     };
 
-    render(<MainPane />);
+    renderWithSidebarHidden();
 
     fireEvent.click(screen.getByRole("button", { name: "workspace.column" }));
     const workspaceMenuItem = screen.getByRole("menuitem", { name: "Workspace 1" });
@@ -675,7 +672,7 @@ describe("MainPane", () => {
       ],
     };
 
-    render(<MainPane />);
+    renderWithSidebarHidden();
 
     fireEvent.click(screen.getByRole("button", { name: "project.selected" }));
     fireEvent.change(screen.getByRole("textbox", { name: "org.menu.search.repo" }), {
@@ -704,7 +701,7 @@ describe("MainPane", () => {
       selectedProjectId: "repo-1",
     };
 
-    render(<MainPane />);
+    renderWithSidebarHidden();
 
     fireEvent.click(screen.getByRole("button", { name: "project.selected" }));
 
@@ -716,65 +713,6 @@ describe("MainPane", () => {
     });
 
     expect(screen.queryByRole("menuitem", { name: "Repo Two" })).toBeNull();
-  });
-
-  it("shows workspace ports summary and popup entries", async () => {
-    terminalSessionStore.getState().add({
-      id: "terminal-tab-1",
-      workspaceId: "workspace-1",
-      title: "Terminal",
-      daemonSessionId: "session-1",
-    });
-    const activateWorkspace = vi.fn();
-    const selectTab = vi.fn();
-    mocked.stateRef.current = {
-      ...buildStoreState(false),
-      tabs: [
-        {
-          id: "terminal-tab-1",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-        },
-      ],
-      activateWorkspace,
-      selectTab,
-      listDetectedPorts: vi.fn().mockResolvedValue([
-        {
-          sessionId: "session-1",
-          workspaceId: "workspace-1",
-          port: 3000,
-          pid: 12345,
-          processName: "node",
-          address: "127.0.0.1",
-        },
-        {
-          sessionId: "session-2",
-          workspaceId: "workspace-2",
-          port: 9000,
-          pid: 99999,
-          processName: "node",
-          address: "127.0.0.1",
-        },
-      ]),
-    };
-
-    render(
-      <TabsProvider value={{ ...inertTabsApi, select: selectTab }}>
-        <MainPane />
-      </TabsProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "terminal.ports.toggleLabel" })).toBeTruthy();
-      expect(screen.getByText("terminal.ports.single")).toBeTruthy();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "terminal.ports.toggleLabel" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /node.*3000.*12345/ }));
-    expect(activateWorkspace).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(selectTab).toHaveBeenCalledWith("terminal-tab-1");
   });
 
   it("skips port polling when selected workspace has no terminal tabs", async () => {

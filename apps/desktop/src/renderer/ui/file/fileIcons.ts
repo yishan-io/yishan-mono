@@ -1,98 +1,154 @@
+import type { IconType } from "react-icons";
 import {
-  MATERIAL_DEFAULT_FILE_ICON,
-  MATERIAL_DEFAULT_FOLDER_EXPANDED_ICON,
-  MATERIAL_DEFAULT_FOLDER_ICON,
-  MATERIAL_FILE_EXTENSIONS,
-  MATERIAL_FILE_NAMES,
-  MATERIAL_FOLDER_NAMES,
-  MATERIAL_FOLDER_NAMES_EXPANDED,
-  MATERIAL_ICON_FILES,
-} from "../../generated/materialIconThemeMap";
-
-const MATERIAL_ICON_BASE_PATH = `${import.meta.env.BASE_URL}material-icons`;
+  LuFile,
+  LuFileArchive,
+  LuFileAudio,
+  LuFileCode,
+  LuFileCog,
+  LuFileImage,
+  LuFileJson,
+  LuFileLock,
+  LuFileSpreadsheet,
+  LuFileTerminal,
+  LuFileText,
+  LuFileType,
+  LuFileVideo,
+  LuFolder,
+  LuFolderDot,
+  LuFolderOpen,
+  LuFolderOpenDot,
+} from "react-icons/lu";
 
 /**
- * App-specific folder icon overrides for folder names not covered by the
- * upstream Material icon theme. These take priority over the generated maps.
+ * File and folder icons are single-color line glyphs, like every other icon in the app: a folder is a folder, a file
+ * shows only its broad kind (code, text, data, config, image…). The name beside it says the rest.
  */
-const APP_FOLDER_OVERRIDES: Record<string, string> = {
-  ".my-context": "folder-context",
-  ".dev-context": "folder-context",
-};
 
-const APP_FOLDER_OVERRIDES_EXPANDED: Record<string, string> = {
-  ".my-context": "folder-context-open",
-  ".dev-context": "folder-context-open",
-};
+/** Folders that hold a task's context: a folder with a dot, so they stand out among plain ones. */
+const CONTEXT_FOLDER_NAMES = new Set([".my-context", ".dev-context", ".context"]);
 
-function resolveIconUrl(iconId: string): string | undefined {
-  const iconFileName = MATERIAL_ICON_FILES[iconId];
-  if (!iconFileName) {
-    return undefined;
-  }
+const CODE_EXTENSIONS = [
+  "ts",
+  "tsx",
+  "js",
+  "jsx",
+  "mjs",
+  "cjs",
+  "go",
+  "rs",
+  "py",
+  "rb",
+  "java",
+  "kt",
+  "kts",
+  "swift",
+  "c",
+  "h",
+  "cc",
+  "cpp",
+  "hpp",
+  "cs",
+  "php",
+  "scala",
+  "lua",
+  "dart",
+  "ex",
+  "exs",
+  "erl",
+  "hs",
+  "clj",
+  "vue",
+  "svelte",
+  "astro",
+  "html",
+  "htm",
+  "css",
+  "scss",
+  "sass",
+  "less",
+  "sql",
+  "graphql",
+  "gql",
+  "proto",
+  "zig",
+  "nim",
+  "r",
+  "m",
+  "mm",
+  "tex",
+];
+const TEXT_EXTENSIONS = ["md", "mdx", "markdown", "txt", "rst", "adoc", "org", "log", "rtf", "doc", "docx", "pdf"];
+const DATA_EXTENSIONS = ["json", "jsonc", "json5", "geojson", "ndjson"];
+const CONFIG_EXTENSIONS = [
+  "yaml",
+  "yml",
+  "toml",
+  "ini",
+  "cfg",
+  "conf",
+  "env",
+  "properties",
+  "xml",
+  "plist",
+  "mod",
+  "sum",
+];
+const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "ico", "bmp", "tif", "tiff", "avif", "heic"];
+const SHEET_EXTENSIONS = ["csv", "tsv", "xls", "xlsx", "numbers"];
+const SHELL_EXTENSIONS = ["sh", "bash", "zsh", "fish", "ps1", "bat", "cmd"];
+const ARCHIVE_EXTENSIONS = ["zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar", "dmg", "jar"];
+const VIDEO_EXTENSIONS = ["mp4", "mov", "webm", "mkv", "avi", "m4v"];
+const AUDIO_EXTENSIONS = ["mp3", "wav", "ogg", "flac", "m4a", "aac"];
+const FONT_EXTENSIONS = ["ttf", "otf", "woff", "woff2"];
+const LOCK_EXTENSIONS = ["lock", "lockb"];
 
-  return `${MATERIAL_ICON_BASE_PATH}/${iconFileName}`;
-}
+const ICON_BY_EXTENSION = new Map<string, IconType>([
+  ...CODE_EXTENSIONS.map((extension) => [extension, LuFileCode] as const),
+  ...TEXT_EXTENSIONS.map((extension) => [extension, LuFileText] as const),
+  ...DATA_EXTENSIONS.map((extension) => [extension, LuFileJson] as const),
+  ...CONFIG_EXTENSIONS.map((extension) => [extension, LuFileCog] as const),
+  ...IMAGE_EXTENSIONS.map((extension) => [extension, LuFileImage] as const),
+  ...SHEET_EXTENSIONS.map((extension) => [extension, LuFileSpreadsheet] as const),
+  ...SHELL_EXTENSIONS.map((extension) => [extension, LuFileTerminal] as const),
+  ...ARCHIVE_EXTENSIONS.map((extension) => [extension, LuFileArchive] as const),
+  ...VIDEO_EXTENSIONS.map((extension) => [extension, LuFileVideo] as const),
+  ...AUDIO_EXTENSIONS.map((extension) => [extension, LuFileAudio] as const),
+  ...FONT_EXTENSIONS.map((extension) => [extension, LuFileType] as const),
+  ...LOCK_EXTENSIONS.map((extension) => [extension, LuFileLock] as const),
+]);
 
-function lookupIconId(map: Record<string, string>, key: string): string | undefined {
-  return map[key] ?? map[key.toLowerCase()];
-}
+/** Whole names whose extension says nothing (or that have none): settings files and build files. */
+const ICON_BY_NAME = new Map<string, IconType>([
+  ["dockerfile", LuFileCog],
+  ["makefile", LuFileCog],
+  ["justfile", LuFileCog],
+  ["procfile", LuFileCog],
+  ["license", LuFileText],
+  ["readme", LuFileText],
+  ["changelog", LuFileText],
+  ["package-lock.json", LuFileLock],
+  ["tsconfig.json", LuFileCog],
+]);
 
-function resolveFileIconId(fileName: string): string {
-  const byName = lookupIconId(MATERIAL_FILE_NAMES, fileName);
-  if (byName) {
-    return byName;
-  }
-
-  const parts = fileName.split(".");
-  if (parts.length > 1) {
-    for (let index = 1; index < parts.length; index += 1) {
-      const extension = parts.slice(index).join(".");
-      const byExtension = lookupIconId(MATERIAL_FILE_EXTENSIONS, extension);
-
-      if (byExtension) {
-        return byExtension;
-      }
-    }
-  }
-
-  return MATERIAL_DEFAULT_FILE_ICON;
-}
-
-function resolveFolderIconId(folderName: string, isExpanded: boolean): string {
-  if (isExpanded) {
-    const appOverride =
-      lookupIconId(APP_FOLDER_OVERRIDES_EXPANDED, folderName) ?? lookupIconId(APP_FOLDER_OVERRIDES, folderName);
-    if (appOverride) {
-      return appOverride;
-    }
-
-    const expanded =
-      lookupIconId(MATERIAL_FOLDER_NAMES_EXPANDED, folderName) ?? lookupIconId(MATERIAL_FOLDER_NAMES, folderName);
-
-    if (expanded) {
-      return expanded;
-    }
-
-    return MATERIAL_DEFAULT_FOLDER_EXPANDED_ICON;
-  }
-
-  const appOverride = lookupIconId(APP_FOLDER_OVERRIDES, folderName);
-  if (appOverride) {
-    return appOverride;
-  }
-
-  return lookupIconId(MATERIAL_FOLDER_NAMES, folderName) ?? MATERIAL_DEFAULT_FOLDER_ICON;
-}
-
-/** Resolves the icon URL for one file-tree or quick-open path. */
-export function getFileIcon(path: string, isFolder: boolean, isExpanded = false): string {
+function fileNameOf(path: string): string {
   const normalizedPath = path.replace(/\\/g, "/");
-  const fileName = normalizedPath.split("/").pop() ?? normalizedPath;
+  return normalizedPath.split("/").pop() ?? normalizedPath;
+}
 
-  const iconId = isFolder ? resolveFolderIconId(fileName, isExpanded) : resolveFileIconId(fileName);
+function fileIconFor(fileName: string): IconType {
+  const lowerName = fileName.toLowerCase();
+  const byName = ICON_BY_NAME.get(lowerName);
+  if (byName) return byName;
+  // A dotfile (.gitignore, .env, .editorconfig) is a setting.
+  if (lowerName.startsWith(".") && lowerName.indexOf(".", 1) === -1) return LuFileCog;
+  const extension = lowerName.includes(".") ? lowerName.slice(lowerName.lastIndexOf(".") + 1) : "";
+  return ICON_BY_EXTENSION.get(extension) ?? ICON_BY_NAME.get(lowerName.split(".")[0] ?? "") ?? LuFile;
+}
 
-  return (
-    resolveIconUrl(iconId) ?? resolveIconUrl(isFolder ? MATERIAL_DEFAULT_FOLDER_ICON : MATERIAL_DEFAULT_FILE_ICON) ?? ""
-  );
+/** The line icon for one file-tree, quick-open, tab or attachment path. */
+export function getFileIcon(path: string, isFolder: boolean, isExpanded = false): IconType {
+  const fileName = fileNameOf(path);
+  if (!isFolder) return fileIconFor(fileName);
+  if (CONTEXT_FOLDER_NAMES.has(fileName.toLowerCase())) return isExpanded ? LuFolderOpenDot : LuFolderDot;
+  return isExpanded ? LuFolderOpen : LuFolder;
 }

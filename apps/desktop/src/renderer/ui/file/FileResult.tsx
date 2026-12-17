@@ -1,5 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import { getFileIcon } from "./fileIcons";
+import { FileIcon } from "./FileIcon";
 import { buildHighlightedPathSegments, splitFilePathForDisplay } from "./filePathDisplay";
 
 type Props = {
@@ -23,7 +23,7 @@ export function FileResult({ path, isDirectory, highlightedIndexes }: Props) {
 
   return (
     <>
-      <Box component="img" src={getFileIcon(path, isDirectory)} alt="" sx={{ width: 16, height: 16, flexShrink: 0 }} />
+      <FileIcon path={path} isDirectory={isDirectory} size={16} />
       <Box sx={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 0.75 }}>
         <Typography component="span" variant="body2" noWrap sx={{ minWidth: 0 }}>
           {filenameSegments.map((segment, index) => (

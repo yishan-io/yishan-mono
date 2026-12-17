@@ -125,6 +125,7 @@ vi.mock("react-i18next", () => ({
         "files.search.title": "Search files",
         "files.search.placeholder": "Search files...",
         "files.search.empty": "No matching files.",
+        "files.actions.menu": "File actions",
         "files.actions.createFile": "Create File",
         "files.actions.createFolder": "Create Folder",
         "files.actions.rename": "Rename",

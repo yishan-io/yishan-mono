@@ -5,13 +5,11 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { formatAgentSessionTitle } from "@yishan-io/core/agentChat";
 import { useTranslation } from "react-i18next";
-import { LuHistory } from "react-icons/lu";
 import { sessionQueries } from "../../../queries/sessionQueries";
-import { ClaudeOpenOtherWayButton } from "./ClaudeOpenOtherWayButton";
 import { openRecentAgentChat } from "./openRecentAgentChat";
 import { RecentAgentChatIcon } from "./RecentAgentChatIcon";
 
-const RECENT_SESSION_LIMIT = 10;
+const RECENT_SESSION_LIMIT = 5;
 
 type RecentAgentSessionsProps = {
   workspaceId: string;
@@ -32,17 +30,8 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
   }
 
   return (
-    <Box
-      sx={{
-        flex: 1,
-        minWidth: 0,
-        p: 1.5,
-      }}
-    >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 1, color: "text.secondary" }}>
-        <LuHistory size={16} aria-hidden />
-        <Typography variant="body2">{t("launch.recent.title")}</Typography>
-      </Box>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography sx={{ fontSize: 12, color: "text.secondary", pb: 0.5 }}>{t("launch.recent.title")}</Typography>
       {isLoading ? <CircularProgress size={18} /> : null}
       {error ? (
         <Typography
@@ -60,7 +49,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
         </Typography>
       ) : null}
       {!isLoading && !error && sessions.length > 0 ? (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+        <Box sx={{ display: "flex", flexDirection: "column", mx: -1 }}>
           {sessions.map((session) => {
             const title =
               formatAgentSessionTitle(
@@ -74,7 +63,17 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                   variant="text"
                   color="inherit"
                   onClick={() => openRecentAgentChat({ chat: session, workspaceId, cwd, title })}
-                  sx={{ flex: 1, minWidth: 0, justifyContent: "space-between", textAlign: "left", gap: 1 }}
+                  sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    justifyContent: "space-between",
+                    textAlign: "left",
+                    gap: 1,
+                    px: 1,
+                    color: "text.secondary",
+                    fontWeight: 400,
+                    "&:hover": { color: "text.primary" },
+                  }}
                 >
                   <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
                     <RecentAgentChatIcon agentKind={session.agentKind} />
@@ -93,11 +92,6 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                     {formatTimeAgo(session.timestamp, t)}
                   </Typography>
                 </Button>
-                {session.agentKind === "claude" ? (
-                  <ClaudeOpenOtherWayButton
-                    onOpen={(openIn) => openRecentAgentChat({ chat: session, workspaceId, cwd, title, openIn })}
-                  />
-                ) : null}
               </Box>
             );
           })}

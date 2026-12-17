@@ -11,7 +11,14 @@ import { getFileSelectionKey, getRestoreAction, getTrackAction } from "./changes
 type Props = {
   file: GitChangeFile;
   section: ChangesSection;
+  /** Tree depth, for the indent. */
+  depth?: number;
+  /** The parent folder, shown faintly after the name in the flat list. */
+  dir?: string;
 };
+
+/** Pixels each tree level is indented by. */
+export const ROW_INDENT = 14;
 
 /** Returns one icon/color pair for one git change kind badge. */
 function getChangeColors(kind: GitChangeKind, sectionId: string) {
@@ -39,7 +46,7 @@ function getChangeColors(kind: GitChangeKind, sectionId: string) {
 }
 
 /** Renders a single file row in a git changes section with indicator badge, name, stats and action buttons. */
-export function ChangeRow({ file, section }: Props) {
+export function ChangeRow({ file, section, depth = 0, dir = "" }: Props) {
   const { t } = useTranslation();
   const { readOnly, interactions, toggleStaged, revert, openMenu } = useChangesListContext();
   const { action: trackAction, Icon: TrackIcon } = getTrackAction(section.id);
@@ -59,7 +66,7 @@ export function ChangeRow({ file, section }: Props) {
       onDragStart={readOnly ? undefined : (event) => interactions.handleFileDragStart(event, file, section.id)}
       onDragEnd={readOnly ? undefined : interactions.handleFileDragEnd}
       sx={{
-        minHeight: 30,
+        minHeight: 26,
         minWidth: 0,
         display: "flex",
         alignItems: "center",
@@ -75,12 +82,13 @@ export function ChangeRow({ file, section }: Props) {
       <ButtonBase
         onClick={(event) => interactions.handleFileClick(event, file, section)}
         sx={{
-          minHeight: 30,
+          minHeight: 26,
           flex: 1,
           minWidth: 0,
           display: "flex",
           alignItems: "center",
-          px: 0.75,
+          pl: `${6 + depth * ROW_INDENT}px`,
+          pr: 0.75,
           justifyContent: "flex-start",
         }}
       >
@@ -88,16 +96,10 @@ export function ChangeRow({ file, section }: Props) {
           <Box
             data-testid={`changes-file-indicator-${section.id}-${file.path}`}
             sx={{
-              width: 14,
-              height: 14,
-              border: 1,
-              borderColor: indicator.color,
-              borderRadius: 0.5,
+              width: 12,
               color: indicator.color,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 10,
+              fontFamily: "monospace",
+              fontSize: 11,
               mr: 1,
               flexShrink: 0,
             }}
@@ -117,7 +119,12 @@ export function ChangeRow({ file, section }: Props) {
               textAlign: "left",
             }}
           >
-            {fileName}
+            <span>{fileName}</span>
+            {dir ? (
+              <Box component="span" sx={{ ml: 0.75, color: "text.secondary" }}>
+                {dir}
+              </Box>
+            ) : null}
           </Typography>
 
           {file.kind !== "renamed" && (file.additions > 0 || file.deletions > 0) ? (

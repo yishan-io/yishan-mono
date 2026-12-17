@@ -60,6 +60,8 @@ const workspaceStoreState: { current: Record<string, unknown> } = {
   },
 };
 
+vi.mock("./PanelDots", () => ({ PanelDots: () => null, StepDot: () => null }));
+
 vi.mock("../../../../domains/local-task/features/workspace-tasks/WorkspaceTasksView", () => ({
   WorkspaceTasksView: ({ workspaceId }: { workspaceId: string }) => (
     <div data-testid="workspace-tasks-view">{workspaceId}</div>
@@ -257,10 +259,10 @@ describe("RightPane", () => {
     render(<RightPane />);
 
     layoutStore.getState().setRightPaneTab("workspace-1", "changes");
-    const fileManager = screen.getByTestId("mock-file-manager");
-    expect(fileManager.parentElement && window.getComputedStyle(fileManager.parentElement).visibility).toBe("visible");
-    const changesTab = screen.getByTestId("mock-changes-tab");
-    expect(changesTab.parentElement && window.getComputedStyle(changesTab.parentElement).visibility).toBe("hidden");
+    const filesBody = screen.getByTestId("right-panel-files").parentElement;
+    expect(filesBody && window.getComputedStyle(filesBody).visibility).toBe("visible");
+    // A folder project has no git panels at all.
+    expect(screen.queryByTestId("mock-changes-tab")).toBeNull();
 
     workspaceStoreState.current.projects = previousProjects;
     workspaceStoreState.current.workspaces = previousWorkspaces;

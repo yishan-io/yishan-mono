@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentModel } from "../../chat/types";
 import { AgentModelSelector } from "./AgentModelSelector";
+import { CompactModelSelector } from "./CompactModelSelector";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -348,5 +349,42 @@ describe("AgentModelSelector", () => {
     await userEvent.click(screen.getByRole("button", { name: "Anthropic/claude-sonnet-4" }));
     expect(screen.queryByText("Default")).toBeNull();
     expect(screen.queryByRole("button", { name: "Set default" })).toBeNull();
+  });
+
+  it("in compact form shows the model with its level, keeps the menu open after a model pick, and closes it on a level", () => {
+    const model: AgentModel = {
+      id: "anthropic/claude-sonnet-4",
+      provider: "anthropic",
+      name: "claude-sonnet-4",
+      reasoning: true,
+      thinkingLevelMap: { minimal: null, low: null, medium: null, high: "high", max: "max" },
+    };
+    const onThinkingLevelSelect = vi.fn();
+
+    render(
+      <CompactModelSelector
+        models={[model]}
+        currentModel={model}
+        thinkingLevel="high"
+        onModelChange={vi.fn()}
+        onThinkingLevelSelect={onThinkingLevelSelect}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Anthropic/claude-sonnet-4" });
+    expect(trigger.textContent).toBe("claude-sonnet-4· agentChat.thinkingLevel.levels.high");
+    expect(screen.queryByLabelText("agentChat.thinkingLevel.current")).toBeNull();
+
+    fireEvent.click(trigger);
+    const levels = screen.getByRole("radiogroup", { name: "agentChat.thinkingLevel.options" });
+    expect(
+      within(levels).getByRole("radio", { name: "agentChat.thinkingLevel.levels.high" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "claude-sonnet-4" }));
+    expect(screen.getByRole("radiogroup", { name: "agentChat.thinkingLevel.options" })).toBeTruthy();
+    fireEvent.click(within(levels).getByRole("radio", { name: "agentChat.thinkingLevel.levels.max" }));
+
+    expect(onThinkingLevelSelect).toHaveBeenCalledWith("max");
+    expect(screen.queryByRole("radiogroup", { name: "agentChat.thinkingLevel.options" })).toBeNull();
   });
 });

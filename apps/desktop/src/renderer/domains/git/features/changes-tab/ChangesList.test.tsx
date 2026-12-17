@@ -215,6 +215,7 @@ describe("ChangesList", () => {
 
     render(
       <TestList
+        view="tree"
         sections={[
           {
             id: "unstaged",
@@ -525,9 +526,10 @@ describe("ChangesList", () => {
     expect(uriListCall?.[1]).toBe("file:///workspace/repo/docs/my%20file%231.md");
   });
 
-  it("allows folding and expanding folders in untracked section", () => {
+  it("folds and expands folders in the tree view", () => {
     render(
       <TestList
+        view="tree"
         sections={[
           {
             id: "untracked",
@@ -556,5 +558,22 @@ describe("ChangesList", () => {
 
     expect(screen.getByText("a.json")).toBeTruthy();
     expect(screen.getByText("todo.md")).toBeTruthy();
+  });
+
+  it("shows each file's folder beside its name in the list view", () => {
+    render(
+      <TestList
+        sections={[
+          {
+            id: "unstaged",
+            label: "Unstaged",
+            files: [{ path: "src/app/main.ts", kind: "modified", additions: 1, deletions: 0 }],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByTestId("changes-file-name-unstaged-src/app/main.ts").textContent).toBe("main.tssrc/app");
+    expect(screen.queryByRole("button", { name: "Collapse folder src/app" })).toBeNull();
   });
 });

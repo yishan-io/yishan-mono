@@ -3,7 +3,6 @@ import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { SIDEBAR_ICON_SIZE, sidebarIconSlotSx } from "@renderer/ui/common/sidebarItem";
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
-import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
 import type { ReactNode } from "react";
 import type { TreeProject, TreeWorkspace } from "./types";
 
@@ -28,18 +27,12 @@ export function ProjectRowIcon({ project }: { project: TreeProject }) {
   );
 }
 
-/** A workspace row's icon: a tinted cube for the primary workspace; an outlined cube otherwise. */
+/**
+ * A workspace row's icon slot shows only its state: a spinner while it is created or its agent runs, a dot
+ * for an unread notification, otherwise nothing. The name says which workspace it is.
+ */
 export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
-  const id = workspace.id;
-  return (
-    <WorkspaceStateIcon workspace={workspace}>
-      {workspace.kind === "local" ? (
-        <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${id}`} />
-      ) : (
-        <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${id}`} />
-      )}
-    </WorkspaceStateIcon>
-  );
+  return <WorkspaceStateIcon workspace={workspace} />;
 }
 
 /**
@@ -47,7 +40,7 @@ export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
  * workspace is being created or its agent runs, a spinner takes the icon's
  * place, where the eye finds it first; an unread notification is a badge.
  */
-function WorkspaceStateIcon({ workspace, children }: { workspace: TreeWorkspace; children: ReactNode }) {
+function WorkspaceStateIcon({ workspace, children }: { workspace: TreeWorkspace; children?: ReactNode }) {
   const id = workspace.id;
   if (workspace.isCreating) {
     return (
@@ -68,13 +61,16 @@ function WorkspaceStateIcon({ workspace, children }: { workspace: TreeWorkspace;
   return (
     <Box component="span" sx={{ ...sidebarIconSlotSx, position: "relative" }}>
       {children}
-      <NotificationBadge workspace={workspace} />
+      <NotificationBadge workspace={workspace} onIcon={Boolean(children)} />
     </Box>
   );
 }
 
-/** An unread notification: a dot in its tone's color on the icon's top-right corner; none while the agent runs. */
-function NotificationBadge({ workspace }: { workspace: TreeWorkspace }) {
+/**
+ * An unread notification: a dot in its tone's color, on the icon's top-right corner when there is an icon,
+ * else in the middle of the slot; none while the agent runs.
+ */
+function NotificationBadge({ workspace, onIcon }: { workspace: TreeWorkspace; onIcon: boolean }) {
   const tone = workspace.notificationTone ?? "none";
   if (tone === "none" || workspace.runtimeStatus === "running") return null;
   const badgeName = tone === "waiting_input" ? "waiting-input" : tone;
@@ -83,15 +79,13 @@ function NotificationBadge({ workspace }: { workspace: TreeWorkspace }) {
       component="span"
       data-testid={`workspace-status-${badgeName}-badge-${workspace.id}`}
       sx={{
-        position: "absolute",
-        top: 1,
-        right: 1,
-        width: BADGE_SIZE,
-        height: BADGE_SIZE,
+        ...(onIcon ? { position: "absolute", top: 1, right: 1 } : {}),
+        width: onIcon ? BADGE_SIZE : BADGE_SIZE + 1,
+        height: onIcon ? BADGE_SIZE : BADGE_SIZE + 1,
         borderRadius: "50%",
         bgcolor: getNotificationColor(tone),
         // A ring in the sidebar's color keeps the dot apart from the icon's lines.
-        boxShadow: (theme) => `0 0 0 1.5px ${theme.palette.background.paper}`,
+        boxShadow: onIcon ? (theme) => `0 0 0 1.5px ${theme.palette.background.paper}` : undefined,
       }}
     />
   );

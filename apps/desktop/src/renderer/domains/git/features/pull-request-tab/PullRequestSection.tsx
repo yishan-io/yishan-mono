@@ -1,5 +1,6 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
 import type { ReactNode } from "react";
+import { LuChevronRight } from "react-icons/lu";
 
 /** How far a pull request's own parts sit in: past its icon, in line with its title. */
 export const PULL_REQUEST_INSET = 3;
@@ -15,12 +16,24 @@ type SectionProps = {
   level: "pull-request" | "pane";
   /** For a "pane" section: false when nothing is above it to part it from. */
   divided?: boolean;
+  /** Given with onToggle, the heading folds the rows away: false shows only the heading. */
+  open?: boolean;
+  onToggle?: () => void;
   children: ReactNode;
 };
 
 /** One part of the PR pane: a small heading with the count, then its rows. */
-export function PullRequestSection({ title, count, level, divided = true, children }: SectionProps) {
+export function PullRequestSection({
+  title,
+  count,
+  level,
+  divided = true,
+  open = true,
+  onToggle,
+  children,
+}: SectionProps) {
   const isPullRequestPart = level === "pull-request";
+  const heading = `${title} · ${count}`;
 
   return (
     <Box
@@ -39,9 +52,32 @@ export function PullRequestSection({ title, count, level, divided = true, childr
         component="h3"
         sx={{ m: 0, mb: 0.25, display: "block", color: "text.secondary", fontWeight: 600 }}
       >
-        {title} · {count}
+        {onToggle ? (
+          <ButtonBase
+            aria-expanded={open}
+            onClick={onToggle}
+            sx={{
+              font: "inherit",
+              letterSpacing: "inherit",
+              color: "inherit",
+              gap: 0.5,
+              borderRadius: 0.5,
+              "&:hover": { color: "text.primary" },
+            }}
+          >
+            {heading}
+            <Box
+              component="span"
+              sx={{ display: "flex", transform: open ? "rotate(90deg)" : "none", transition: "transform 120ms" }}
+            >
+              <LuChevronRight size={12} />
+            </Box>
+          </ButtonBase>
+        ) : (
+          heading
+        )}
       </Typography>
-      <Box sx={{ mx: -1 }}>{children}</Box>
+      {open && <Box sx={{ mx: -1 }}>{children}</Box>}
     </Box>
   );
 }

@@ -1,6 +1,9 @@
 import { Box } from "@mui/material";
 import { useCallback, useRef, useState } from "react";
 
+/** How far past each side of the line the separator can still be grabbed. */
+const GRAB_SLACK_PX = 4;
+
 type ColumnSeparatorProps = {
   ariaLabel: string;
   orientation?: "horizontal" | "vertical";
@@ -73,6 +76,11 @@ export function ColumnSeparator({
     ? { left: 0, right: 0, top: "50%", transform: "translateY(-50%)", height: hoverWidth }
     : { top: 0, bottom: 0, left: "50%", transform: "translateX(-50%)", width: hoverWidth };
 
+  // The line is thin, so the pointer may also take it a few pixels to either side.
+  const grabArea = isVertical
+    ? { left: 0, right: 0, top: -GRAB_SLACK_PX, bottom: -GRAB_SLACK_PX }
+    : { top: 0, bottom: 0, left: -GRAB_SLACK_PX, right: -GRAB_SLACK_PX };
+
   return (
     <Box
       ref={separatorRef}
@@ -84,6 +92,7 @@ export function ColumnSeparator({
       sx={{
         ...sizeProp,
         flexShrink: 0,
+        zIndex: 2,
         cursor,
         borderRadius: 999,
         position: "relative",
@@ -122,6 +131,8 @@ export function ColumnSeparator({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-    />
+    >
+      <Box aria-hidden sx={{ position: "absolute", ...grabArea }} />
+    </Box>
   );
 }

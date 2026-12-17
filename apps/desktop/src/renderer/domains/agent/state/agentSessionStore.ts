@@ -39,7 +39,13 @@ export type AgentSession = {
   readOnly?: boolean;
   /** Sent as the chat's first prompt once its session has started; cleared when sent. */
   initialPrompt?: string;
+  /** Applied before the first prompt: the model and thinking level picked before the chat opened. */
+  initialModel?: InitialModel;
+  initialThinkingLevel?: string;
 };
+
+/** A model picked before its chat exists. */
+export type InitialModel = { provider: string; id: string };
 
 export const DEFAULT_AGENT_CHAT_TITLE = "Agent Chat";
 
@@ -57,6 +63,9 @@ export type OpenAgentSessionInput = {
   readOnly?: boolean;
   /** A new chat's first prompt, sent once its session has started. */
   initialPrompt?: string;
+  /** Applied before the first prompt. */
+  initialModel?: InitialModel;
+  initialThinkingLevel?: string;
 };
 
 export type AgentSessionState = {
@@ -98,6 +107,8 @@ export const agentSessionStore = create<AgentSessionState>()(
           ...(input.agent === "claude" ? { agent: "claude" as const } : {}),
           ...(input.readOnly ? { readOnly: true } : {}),
           ...(input.initialPrompt ? { initialPrompt: input.initialPrompt } : {}),
+          ...(input.initialModel ? { initialModel: input.initialModel } : {}),
+          ...(input.initialThinkingLevel ? { initialThinkingLevel: input.initialThinkingLevel } : {}),
           view: input.view ?? "full",
           parentSessionId: input.parentSessionId,
           status: "live",

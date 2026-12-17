@@ -16,6 +16,7 @@ export { SkillsSettingsView } from "./features/customize/SkillsSettingsView";
 export { diffQuestions } from "./features/diff-questions/diffQuestions";
 export { AgentProviderSettingsView } from "./features/providers/AgentProviderSettingsView";
 export { AgentLimitsSettingsView } from "./features/sandbox/AgentLimitsSettingsView";
+export { StartChatComposer } from "./features/start-chat/StartChatComposer";
 export { handOffToAgent } from "./handOffToAgent";
 export { openClaudeChatInTerminal, openClaudeCode } from "./openClaudeCode";
 export { claudePreference } from "./queries/claudePreference";

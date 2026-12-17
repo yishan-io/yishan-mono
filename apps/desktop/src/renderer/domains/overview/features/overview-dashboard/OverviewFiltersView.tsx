@@ -1,6 +1,6 @@
-import type { SelectChangeEvent } from "@mui/material";
-import { Box, FormControl, MenuItem, Select, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
-import { useCallback } from "react";
+import { Box, MenuItem, Select, Typography } from "@mui/material";
+import { QuietChoices } from "@renderer/ui/common/QuietChoices";
+import { SelectChevron } from "@renderer/ui/common/SelectChevron";
 import { useTranslation } from "react-i18next";
 import { useOverviewProjectOptions } from "../../hooks/useOverviewData";
 import type { OverviewTimeRange } from "../../overviewTypes";
@@ -13,56 +13,48 @@ const TIME_RANGE_OPTIONS: { value: OverviewTimeRange; label: string }[] = [
   { value: "90d", label: "90D" },
 ];
 
+/** The page's filters, in its header: the UTC note, the project as a plain dropdown, then the range as text choices. */
 export function OverviewFiltersView() {
   const { t } = useTranslation();
   const projects = useOverviewProjectOptions();
   const timeRange = overviewStore((state) => state.timeRange);
   const selectedProjectId = overviewStore((state) => state.selectedProjectId);
 
-  const handleTimeRangeChange = useCallback(
-    (_event: React.MouseEvent<HTMLElement>, value: OverviewTimeRange | null) => {
-      if (value) {
-        overviewStore.getState().setTimeRange(value);
-      }
-    },
-    [],
-  );
-
-  const handleProjectChange = useCallback((event: SelectChangeEvent<string>) => {
-    const value = event.target.value;
-    overviewStore.getState().setSelectedProjectId(value || undefined);
-  }, []);
-
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2, flexWrap: "wrap" }}>
-      <Typography variant="body2" sx={{ fontWeight: 500, color: "text.secondary" }}>
-        {t("overview.filters.timeRange")}
-      </Typography>
-      <ToggleButtonGroup value={timeRange} exclusive onChange={handleTimeRangeChange} size="small" sx={{ mr: 2 }}>
-        {TIME_RANGE_OPTIONS.map((option) => (
-          <ToggleButton key={option.value} value={option.value} sx={{ px: 1.5 }}>
-            {option.label}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-
-      <Typography variant="body2" sx={{ fontWeight: 500, color: "text.secondary" }}>
-        {t("overview.filters.project")}
-      </Typography>
-      <FormControl size="small" sx={{ minWidth: 180 }}>
-        <Select value={selectedProjectId ?? ""} onChange={handleProjectChange} displayEmpty>
-          <MenuItem value="">{t("overview.filters.allProjects")}</MenuItem>
-          {projects.map((project) => (
-            <MenuItem key={project.id} value={project.id}>
-              <OverviewProjectLabel projectId={project.id} name={project.name} />
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
-
-      <Typography variant="caption" sx={{ ml: "auto", color: "text.disabled" }}>
+    <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+      <Typography variant="caption" sx={{ color: "text.disabled", whiteSpace: "nowrap" }}>
         {t("overview.filters.utcNote")}
       </Typography>
+      <Select
+        variant="standard"
+        disableUnderline
+        value={selectedProjectId ?? ""}
+        onChange={(event) => overviewStore.getState().setSelectedProjectId(event.target.value || undefined)}
+        displayEmpty
+        IconComponent={SelectChevron}
+        inputProps={{ "aria-label": t("overview.filters.project") }}
+        sx={{
+          fontSize: 12,
+          color: "text.secondary",
+          "&:hover": { color: "text.primary" },
+          // Doubled class: beats MUI's own right padding, so the text stops short of the arrow.
+          "& .MuiSelect-select.MuiSelect-select": { py: 0.5, pr: 2.75, display: "flex", alignItems: "center" },
+          "& .MuiSelect-icon": { color: "inherit", right: 0, top: "calc(50% - 8px)" },
+        }}
+      >
+        <MenuItem value="">{t("overview.filters.allProjects")}</MenuItem>
+        {projects.map((project) => (
+          <MenuItem key={project.id} value={project.id}>
+            <OverviewProjectLabel projectId={project.id} name={project.name} />
+          </MenuItem>
+        ))}
+      </Select>
+      <QuietChoices
+        label={t("overview.filters.timeRange")}
+        choices={TIME_RANGE_OPTIONS}
+        value={timeRange}
+        onChange={(value) => overviewStore.getState().setTimeRange(value)}
+      />
     </Box>
   );
 }

@@ -26,7 +26,7 @@ describe("buildTreeRows", () => {
     expect(rows.map((row) => row.id)).toEqual(["project:project-1", "workspace:workspace-1", "project:notes"]);
   });
 
-  it("hides the children of a folded project", () => {
+  it("hides the children of a folded project and keeps their count", () => {
     const rows = build(
       [{ id: "workspace-1", name: "Workspace 1", projectId: "project-1" }],
       [{ id: "project-1", name: "Project 1" }],
@@ -34,6 +34,6 @@ describe("buildTreeRows", () => {
     );
 
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ hasChildren: true, isExpanded: false });
+    expect(rows[0]).toMatchObject({ hasChildren: true, isExpanded: false, workspaceCount: 1 });
   });
 });

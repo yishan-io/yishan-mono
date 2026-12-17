@@ -1,6 +1,5 @@
 {
   "project": {
-    "refreshFailed": "Could not refresh projects: {{message}}",
     "list": {
       "title": "Projects",
       "workspaces": "Workspaces",
@@ -28,7 +27,6 @@
       "addRepository": "Add project",
       "filter": "Filter",
       "pin": "Pin projects",
-      "refresh": "Refresh projects",
       "config": "Config",
       "collapse": "Collapse project",
       "expand": "Expand project",
@@ -111,10 +109,7 @@
     "missingHint": "Project path is unavailable. Re-link to continue workspace actions.",
     "relink": "Re-link",
     "commands": {
-      "title": "Project commands",
-      "runAria": "Run project command",
-      "empty": "No commands yet",
-      "add": "+ Add command",
+      "add": "Add a command…",
       "dialogTitle": "Add project command",
       "nameLabel": "Name",
       "namePlaceholder": "Start Dev Server",

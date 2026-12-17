@@ -1,5 +1,5 @@
 import { Box, Button, type SxProps, type Theme } from "@mui/material";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
 import { ProviderMark } from "../ProviderMark";
 import { ModelFieldTrigger } from "./ModelFieldTrigger";
@@ -24,6 +24,13 @@ type Props = {
   variant?: "text" | "field";
   fieldLabel?: string;
   fieldSx?: SxProps<Theme>;
+  /** Compact text trigger: the model name and this detail ("Opus · High"), without the provider. */
+  detail?: string;
+  /**
+   * Shown under the menu's columns, given a way to close the menu. With a footer, picking a model keeps the menu
+   * open, so the footer's choice can follow.
+   */
+  menuFooter?: (close: () => void) => ReactNode;
 };
 
 const BUTTON_MAX_WIDTH = "min(48ch, calc(100vw - 120px))";
@@ -43,6 +50,8 @@ export function ModelMenuButton({
   variant = "text",
   fieldLabel,
   fieldSx,
+  detail,
+  menuFooter,
 }: Props) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [browsedProviderId, setBrowsedProviderId] = useState<string | null>(null);
@@ -85,7 +94,8 @@ export function ModelMenuButton({
             justifyContent: "flex-start",
             maxWidth: fullWidth ? undefined : BUTTON_MAX_WIDTH,
             minWidth: 0,
-            p: 0,
+            // The compact trigger's hover fill gets room around the text; the negative margin keeps the text in line.
+            ...(detail !== undefined ? { px: 0.75, py: 0.25, mx: -0.75, borderRadius: 1 } : { p: 0 }),
             fontSize: 12,
             lineHeight: 1.5,
             color: "text.secondary",
@@ -95,7 +105,18 @@ export function ModelMenuButton({
             component="span"
             sx={{ display: "inline-flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}
           >
-            {selected ? (
+            {selected && detail !== undefined ? (
+              <>
+                <Box component="span" sx={{ color: "text.primary", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {selected.name}
+                </Box>
+                {detail ? (
+                  <Box component="span" sx={{ ml: 0.75, flexShrink: 0 }}>
+                    · {detail}
+                  </Box>
+                ) : null}
+              </>
+            ) : selected ? (
               <>
                 <ProviderMark providerId={selected.providerId} isCustom={selected.isCustomProvider} size={14} />
                 <Box component="span" sx={{ ml: 0.5 }}>
@@ -125,7 +146,7 @@ export function ModelMenuButton({
         onProviderChange={setBrowsedProviderId}
         onModelSelect={(option) => {
           onSelect(option);
-          close();
+          if (!menuFooter) close();
         }}
         clearSelectionLabel={clear?.label}
         onClearSelection={
@@ -146,6 +167,7 @@ export function ModelMenuButton({
         }
         defaultModel={defaultModel}
         onSetDefaultModel={onSetDefault}
+        footer={menuFooter?.(close)}
       />
     </>
   );

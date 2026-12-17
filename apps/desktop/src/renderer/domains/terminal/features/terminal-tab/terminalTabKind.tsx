@@ -2,6 +2,7 @@ import { Box } from "@mui/material";
 import type { TabKind } from "@renderer/app/contracts/tabs";
 import { LuSquareTerminal } from "react-icons/lu";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
+import { TerminalTabPorts } from "../ports/TerminalTabPorts";
 import { closeSession } from "./closeSession";
 import { TerminalView } from "./TerminalView";
 
@@ -26,6 +27,7 @@ export const terminalTabKind: TabKind = {
       </Box>
     ) : null,
   renderIcon: () => <LuSquareTerminal size={14} />,
+  renderTrailing: (tab) => <TerminalTabPorts tabId={tab.key} />,
   onClose: closeSession,
   onRevealed: (key) => terminalSessionStore.getState().update(key, { shouldSelect: false }),
 };

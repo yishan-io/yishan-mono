@@ -14,28 +14,28 @@
 /* ---- Base custom properties (light default) ---------------------------- */
 
 .vditor-app-editor {
-  --vditor-app-bg: #fbf9f4;
-  --vditor-app-surface: #fbf9f4;
-  --vditor-app-foreground: #23211c;
-  --vditor-app-text-primary: #23211c;
-  --vditor-app-text-secondary: #5b564c;
-  --vditor-app-border: #e5dfd2;
+  --vditor-app-bg: #fafaf8;
+  --vditor-app-surface: #fafaf8;
+  --vditor-app-foreground: #1e2327;
+  --vditor-app-text-primary: #1e2327;
+  --vditor-app-text-secondary: #525a60;
+  --vditor-app-border: #dfe0da;
   --vditor-app-selection: #d3e3da;
-  --vditor-app-line-highlight: #f2eee4;
-  --vditor-app-cursor: #23211c;
-  --vditor-app-code-bg: rgba(35, 33, 28, 0.06);
-  --vditor-app-code-text: #23211c;
-  --vditor-app-blockquote-bg: #f5f1e8;
-  --vditor-app-blockquote-border: #ddd5c4;
-  --vditor-app-blockquote-text: #5b564c;
-  --vditor-app-table-border: #ddd5c4;
-  --vditor-app-table-header-bg: #f0ebe0;
-  --vditor-app-table-stripe-bg: #f5f1e8;
+  --vditor-app-line-highlight: #f0f1ec;
+  --vditor-app-cursor: #1e2327;
+  --vditor-app-code-bg: rgba(30, 35, 39, 0.06);
+  --vditor-app-code-text: #1e2327;
+  --vditor-app-blockquote-bg: #f3f3ef;
+  --vditor-app-blockquote-border: #d5d6cf;
+  --vditor-app-blockquote-text: #525a60;
+  --vditor-app-table-border: #d5d6cf;
+  --vditor-app-table-header-bg: #ebebe6;
+  --vditor-app-table-stripe-bg: #f3f3ef;
   --vditor-app-link-color: #2f6b5a;
-  --vditor-app-hr-color: #ddd5c4;
-  --vditor-app-diagram-loading-color: #6e695c;
+  --vditor-app-hr-color: #d5d6cf;
+  --vditor-app-diagram-loading-color: #646c72;
   --vditor-app-diagram-error-color: #b03a27;
-  --vditor-app-task-checkbox-border: #c9c0ad;
+  --vditor-app-task-checkbox-border: #c3c5be;
   /* Base editor font size; scaled by the settings view's markdown preview
    * font-size setting via [data-font-size] (matches the preview's 14/16/18). */
   --vditor-app-font-size: 14px;

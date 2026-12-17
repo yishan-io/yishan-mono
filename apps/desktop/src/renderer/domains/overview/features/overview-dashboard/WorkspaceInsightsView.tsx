@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useOverviewWorkspaceInsights } from "../../hooks/useOverviewData";
 import { formatUsd } from "./DailyCostChartView";
 import { OverviewProjectLabel } from "./OverviewProjectLabel";
+import { SECTION_TITLE_SX } from "./sectionTitle";
 import { formatTokens } from "./tokenFormatting";
 
 function formatHours(hours: number): string {
@@ -32,7 +33,7 @@ function InsightsCard({ title, summary, children }: CardProps) {
   return (
     <Box>
       <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5, mb: 1, flexWrap: "wrap" }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+        <Typography variant="overline" component="h3" sx={{ ...SECTION_TITLE_SX, mb: 0 }}>
           {title}
         </Typography>
         {data ? (

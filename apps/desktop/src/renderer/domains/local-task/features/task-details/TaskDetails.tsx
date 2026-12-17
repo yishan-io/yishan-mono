@@ -20,7 +20,7 @@ export function TaskDetails({ task, layout }: Props) {
   const isStacked = layout === "stacked";
 
   return (
-    <Box sx={{ width: 1200, maxWidth: "100%", mx: "auto", mt: 2, containerType: "inline-size" }}>
+    <Box sx={{ width: 1080, maxWidth: "100%", mx: "auto", mt: 2, containerType: "inline-size" }}>
       <Box
         data-testid="local-task-detail-layout"
         sx={{

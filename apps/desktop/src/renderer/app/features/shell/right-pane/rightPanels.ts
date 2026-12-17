@@ -21,3 +21,23 @@ export function pickPanelId(panels: readonly RightPanel[], selectedId: string, g
   const available = availableRightPanels(panels, gitCapable);
   return available.find((panel) => panel.id === selectedId)?.id ?? available[0]?.id ?? selectedId;
 }
+
+/** The right pane's two tabs: Progress follows a workspace from task to changes to pull request; Files browses. */
+export type RightPaneTabId = "progress" | "files";
+
+export const RIGHT_PANE_TABS: readonly { id: RightPaneTabId; labelKey: string; panelIds: readonly string[] }[] = [
+  { id: "progress", labelKey: "layout.rightTabs.progress", panelIds: ["tasks", "changes", "pr"] },
+  { id: "files", labelKey: "files.files", panelIds: ["files"] },
+];
+
+/** The tab that shows a panel: the stored selection stays a panel id, so shortcuts that open a panel still work. */
+export function tabOfPanel(panelId: string): RightPaneTabId {
+  return panelId === "files" ? "files" : "progress";
+}
+
+/** The panels of one tab that a workspace has, in the tab's order. */
+export function panelsOfTab(tabId: RightPaneTabId, gitCapable: boolean): readonly RightPanel[] {
+  const tab = RIGHT_PANE_TABS.find((item) => item.id === tabId);
+  const available = availableRightPanels(rightPanels, gitCapable);
+  return (tab?.panelIds ?? []).flatMap((id) => available.filter((panel) => panel.id === id));
+}

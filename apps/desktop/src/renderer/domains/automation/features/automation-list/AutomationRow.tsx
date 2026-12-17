@@ -65,8 +65,10 @@ export function AutomationRow({ automation, onOpenDetails }: Props) {
     <Box
       component="tr"
       sx={{
-        bgcolor: "background.paper",
         "&:hover": { bgcolor: "action.hover" },
+        // Pause and resume are rare: they show on the row under the pointer or keyboard focus.
+        "& .automation-row-action": { opacity: 0 },
+        "&:hover .automation-row-action, &:focus-within .automation-row-action": { opacity: 1 },
         cursor: onOpenDetails ? "pointer" : "default",
       }}
       onClick={onOpenDetails ? handleOpenDetails : undefined}
@@ -133,7 +135,7 @@ export function AutomationRow({ automation, onOpenDetails }: Props) {
             <CircularProgress size={14} />
           </Box>
         ) : (
-          <>
+          <Box component="span" className="automation-row-action">
             {canPause ? (
               <Tooltip title={t("automation.actions.pause")}>
                 <IconButton onClick={handlePause} aria-label={t("automation.actions.pause")}>
@@ -148,7 +150,7 @@ export function AutomationRow({ automation, onOpenDetails }: Props) {
                 </IconButton>
               </Tooltip>
             ) : null}
-          </>
+          </Box>
         )}
       </Box>
     </Box>

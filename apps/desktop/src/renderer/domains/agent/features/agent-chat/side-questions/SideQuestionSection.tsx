@@ -4,7 +4,7 @@ import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import type { SideQuestion } from "@yishan-io/core/daemon/generated";
 import { useTranslation } from "react-i18next";
-import { LuPanelRightClose, LuPlus } from "react-icons/lu";
+import { LuPlus, LuX } from "react-icons/lu";
 import { selectSideQuestionPanel, sideQuestionPanelStore } from "../../../state/sideQuestionPanelStore";
 import { NewQuestion } from "./NewQuestion";
 import { SideQuestionItem } from "./SideQuestionItem";
@@ -25,7 +25,7 @@ export function SideQuestionSection({ sessionId, items, cwd }: Props) {
   return (
     <Box component="section" sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, pl: 1.5, pr: 1, py: 0.5 }}>
-        <Typography variant="overline" color="textSecondary" sx={{ flex: 1 }}>
+        <Typography color="textSecondary" sx={{ flex: 1, fontSize: 12 }}>
           {t("agentChat.sideQuestions.title")}
         </Typography>
         <TooltipIconButton
@@ -35,8 +35,8 @@ export function SideQuestionSection({ sessionId, items, cwd }: Props) {
         >
           <LuPlus size={14} />
         </TooltipIconButton>
-        <TooltipIconButton size="small" label={t("agentChat.sideQuestions.collapse")} onClick={() => close(sessionId)}>
-          <LuPanelRightClose size={14} />
+        <TooltipIconButton size="small" label={t("common.actions.close")} onClick={() => close(sessionId)}>
+          <LuX size={14} />
         </TooltipIconButton>
       </Box>
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1.5 }}>

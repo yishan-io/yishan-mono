@@ -1,5 +1,5 @@
 import { Box, IconButton, Typography } from "@mui/material";
-import { getFileIcon } from "@renderer/ui/file/fileIcons";
+import { FileIcon } from "@renderer/ui/file/FileIcon";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuExternalLink } from "react-icons/lu";
 
@@ -46,7 +46,7 @@ export function DiffFileHeader({
         {isCollapsed ? <LuChevronRight size={14} /> : <LuChevronDown size={14} />}
       </Box>
 
-      <Box component="img" src={getFileIcon(fileName, false)} alt="" sx={{ width: 14, height: 14, flexShrink: 0 }} />
+      <FileIcon path={fileName} />
 
       <Typography
         noWrap

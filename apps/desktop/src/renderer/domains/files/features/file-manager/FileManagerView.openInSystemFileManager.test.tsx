@@ -265,6 +265,7 @@ vi.mock("react-i18next", () => ({
         "files.search.title": "Search files",
         "files.search.placeholder": "Search files...",
         "files.search.empty": "No matching files.",
+        "files.actions.menu": "File actions",
         "files.actions.createFile": "Create File",
         "files.actions.createFolder": "Create Folder",
         "files.actions.rename": "Rename",
@@ -489,7 +490,7 @@ describe("FileManagerView open in system file manager", () => {
     expect(screen.getByRole("menuitem", { name: "JetBrains" })).toBeTruthy();
   });
 
-  it("keeps the toolbar primary action on the file manager when no external app was used yet", async () => {
+  it("opens the workspace in the file manager from the file actions menu", async () => {
     mocks.listDetectedExternalAppIds.mockResolvedValue(["cursor"]);
     render(<FileManagerView useChangeKinds={() => ({})} />);
 
@@ -498,7 +499,9 @@ describe("FileManagerView open in system file manager", () => {
       expect(mocks.listDetectedExternalAppIds).toHaveBeenCalled();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Open in Finder" }));
+    fireEvent.click(screen.getByRole("button", { name: "File actions" }));
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Open in Finder" }));
 
     await waitFor(() => {
       expect(mocks.openEntryInExternalApp).toHaveBeenCalledWith({

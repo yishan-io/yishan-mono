@@ -23,6 +23,7 @@
     },
     "composer": {
       "focusShortcut": "{{shortcut}} to focus",
+      "more": "More",
       "stop": "Stop",
       "submit": "Submit",
       "compact": "Compact context",
@@ -44,7 +45,6 @@
       "open_other": "{{count}} side questions",
       "openWithNews_one": "{{count}} side question, with a new answer",
       "openWithNews_other": "{{count}} side questions, with a new answer",
-      "collapse": "Collapse",
       "resize": "Resize side questions",
       "delete": "Delete",
       "empty": "Select text in the chat, or type /btw, to ask about it here.",
@@ -327,16 +327,22 @@
       "thinking": "Thinking: {{value}}",
       "renameFailed": "Failed to rename agent chat"
     },
+    "running": {
+      "subagents_one": "{{count}} subagent",
+      "subagents_other": "{{count}} subagents",
+      "commands_one": "{{count}} command",
+      "commands_other": "{{count}} commands",
+      "summary": "{{what}} running"
+    },
     "backgroundCommands": {
-      "title": "Background commands",
       "running": "Running in background",
       "untitled": "Background command",
+      "more": "More",
       "stop": "Stop",
       "stopNamed": "Stop {{name}}",
       "stopFailed": "Could not stop the command: {{error}}"
     },
     "subagent": {
-      "title": "Sub-agents",
       "running": "Sub-agent running",
       "cancelNamed": "Cancel sub-agent {{name}}",
       "states": {
@@ -360,7 +366,8 @@
         "max": "Max"
       },
       "current": "Thinking level: {{level}}",
-      "options": "Thinking level options"
+      "options": "Thinking level options",
+    "title": "Thinking"
     },
     "history": {
       "loadFailed": "Failed to load history",

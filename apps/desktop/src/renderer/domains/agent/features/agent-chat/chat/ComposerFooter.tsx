@@ -6,7 +6,7 @@ import { isAgentSessionBusy } from "../../../chat/types";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";
-import { OpenInTerminalButton } from "./OpenInTerminalButton";
+import { ComposerMoreMenu } from "./ComposerMoreMenu";
 import { PermissionModeControl } from "./PermissionModeControl";
 import { RoundButton } from "./RoundButton";
 import { SessionModelSelector } from "./SessionModelSelector";
@@ -20,7 +20,7 @@ type Props = {
   onSubmit: () => void;
 };
 
-/** The composer action bar: model selector, Claude's permission mode and terminal hand-off, usage, stop/submit. */
+/** The composer's footer of faint text: model, Claude's permission mode, then usage, ⋯ and the one solid button. */
 export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCompact, onSubmit }: Props) {
   const { t } = useTranslation();
   const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
@@ -38,8 +38,8 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
   };
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1, minHeight: 18 }}>
-      {/* Wraps in a narrow chat, so stop and submit always stay in view. */}
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1, minHeight: 18, color: "text.secondary" }}>
+      {/* Wraps in a narrow chat, so usage, more and send always stay in view. */}
       <Box
         sx={{
           flex: 1,
@@ -47,29 +47,29 @@ export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCo
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
-          columnGap: 4,
+          columnGap: 2,
           rowGap: 0.5,
         }}
       >
         <SessionModelSelector tabId={tabId} />
         <PermissionModeControl tabId={tabId} />
+      </Box>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
         <UsageSummary
           tabId={tabId}
           compactDisabled={sessionState !== "idle" || !sessionId || isManualCompactPending}
           {...(canCompact ? { onCompact } : {})}
         />
-      </Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0 }}>
-        <OpenInTerminalButton tabId={tabId} />
+        <ComposerMoreMenu tabId={tabId} />
         {isAgentSessionBusy(sessionState) ? (
-          <RoundButton label={t("agentChat.composer.stop")} tone="error" size={34} onClick={() => void handleAbort()}>
-            <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: "currentColor" }} />
+          <RoundButton label={t("agentChat.composer.stop")} tone="ink" size={30} onClick={() => void handleAbort()}>
+            <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: "currentColor" }} />
           </RoundButton>
         ) : (
           <RoundButton
             label={t("agentChat.composer.submit")}
             tone="primary"
-            size={34}
+            size={30}
             disabled={sessionState === "starting" || isManualCompactPending || !hasContent}
             onClick={onSubmit}
           >

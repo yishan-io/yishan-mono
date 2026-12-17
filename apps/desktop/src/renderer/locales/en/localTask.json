@@ -20,13 +20,6 @@
     "search": {
       "label": "Search tasks"
     },
-    "pagination": {
-      "label": "Task list pagination",
-      "page": "Go to page {{page}}",
-      "selectedPage": "Page {{page}}",
-      "previous": "Go to previous page",
-      "next": "Go to next page"
-    },
     "filters": {
       "allProjects": "All projects",
       "allStatuses": "All statuses",
@@ -53,7 +46,6 @@
       "create": "Create task",
       "workspaceMenu": "Workspace task actions",
       "taskMenu": "Task card actions",
-      "refresh": "Refresh",
       "filter": "Filters",
       "link": "Link task",
       "retryLink": "Retry link",
@@ -73,7 +65,6 @@
       "uuidKeyPending": "UUID: {{taskId}} · Key pending backfill"
     },
     "workspace": {
-      "title": "Workspace tasks",
       "noLinks": "No task links for this workspace.",
       "details": "Task details",
       "selectTask": "Select a workspace task to view its details."
@@ -153,6 +144,10 @@
       "clearHint": "Leave empty to remove the link.",
       "add": "Add link",
       "edit": "Edit link"
+    },
+    "groups": {
+      "showMore": "Show {{count}} more · {{remaining}} left",
+      "showFewer": "Show fewer"
     }
   }
 }

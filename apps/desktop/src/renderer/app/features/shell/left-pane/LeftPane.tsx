@@ -1,30 +1,26 @@
-import { Box, Button, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import { keyframes } from "@mui/material/styles";
+import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { WorkspaceChangeTotals, WorkspaceGitInfo, WorkspacePullRequestMark } from "@renderer/domains/git";
+import { usePreference } from "@renderer/domains/preferences";
+import { UsageMonitor, usageMonitorPreference } from "@renderer/domains/subscription-usage";
 import {
   CreateProjectDialog,
   NavigatorView,
   ProjectFilter,
-  refreshWorkspaceLists,
   useIsProjectsLoaded,
   useVisibleProjects,
 } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { showToast } from "@renderer/toast/toastStore";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
+import { LuPanelLeft, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { AppMenu } from "../../app-menu/AppMenu";
+import { DaemonVersionWarning } from "./DaemonVersionWarning";
 import { OverlayNav } from "./OverlayNav";
-
-const spin = keyframes({ to: { transform: "rotate(360deg)" } });
-const REFRESHING_SX = { "& svg": { animation: `${spin} 1s linear infinite` } };
 
 type LeftPaneProps = {
   onToggleLeftPane?: () => void;
@@ -43,19 +39,9 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
       })
     : t("layout.toggleLeftSidebar");
 
+  // Switched in Settings; the widget waits for its switch to load, so a hidden one never fetches.
+  const usageMonitor = usePreference(usageMonitorPreference);
   const [isCreatingProject, setIsCreatingProject] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const handleRefreshProjects = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
-      await refreshWorkspaceLists();
-    } catch (error) {
-      showToast({ severity: "error", message: t("project.refreshFailed", { message: getErrorMessage(error) }) });
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [t]);
 
   return (
     <Box
@@ -109,18 +95,16 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
           className="electron-webkit-app-region-no-drag"
           sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, mr: -0.5 }}
         >
-          <Tooltip title={t("project.actions.refresh")}>
+          <ProjectFilter />
+          <Tooltip title={t("project.actions.addRepository")}>
             <IconButton
               size="xs"
-              aria-label={t("project.actions.refresh")}
-              onClick={handleRefreshProjects}
-              disabled={isRefreshing}
-              sx={isRefreshing ? REFRESHING_SX : undefined}
+              aria-label={t("project.actions.addRepository")}
+              onClick={() => setIsCreatingProject(true)}
             >
-              <LuRefreshCw size={14} />
+              <LuPlus size={14} />
             </IconButton>
           </Tooltip>
-          <ProjectFilter />
         </Box>
       </Box>
       {!isProjectsLoaded ? (
@@ -141,37 +125,12 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
           </>
         )}
       />
-      <Box
-        sx={{
-          mt: "auto",
-          display: "flex",
-          alignItems: "center",
-          borderTop: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        <Button
-          variant="outlined"
-          startIcon={<LuPlus size={14} />}
-          onClick={() => setIsCreatingProject(true)}
-          aria-label={t("project.actions.addRepository")}
-          sx={{
-            flex: 1,
-
-            color: "text.secondary",
-            bgcolor: "transparent",
-            borderRadius: 0,
-            border: 0,
-            borderRight: "1px solid",
-            borderColor: "divider",
-            ":hover": {
-              bgcolor: "action.hover",
-            },
-          }}
-        >
-          {t("project.actions.addRepository")}
-        </Button>
+      <Box sx={{ mt: "auto", display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.75, minWidth: 0 }}>
         <AppMenu iconOnly />
+        <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 0.5 }}>
+          {usageMonitor?.isEnabled ? <UsageMonitor /> : null}
+        </Box>
+        <DaemonVersionWarning />
       </Box>
       <CreateProjectDialog open={isCreatingProject} onClose={() => setIsCreatingProject(false)} />
     </Box>

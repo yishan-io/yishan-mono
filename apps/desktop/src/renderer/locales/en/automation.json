@@ -22,7 +22,6 @@
     },
     "runs": {
       "title": "Run History",
-      "refresh": "Refresh",
       "empty": "No runs yet.",
       "resizeLabel": "Resize run history panel",
       "nextRun": "Next run",

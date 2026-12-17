@@ -22,7 +22,6 @@ const thSx = {
   borderBottom: "1px solid",
   borderColor: "divider",
   whiteSpace: "nowrap" as const,
-  bgcolor: "background.paper",
 } as const;
 
 const EMPTY_AUTOMATIONS: Automation[] = [];
@@ -98,34 +97,50 @@ export function AutomationView() {
           {isEmpty ? <EmptyState icon={<LuZap size={24} />} title={t("automation.empty")} /> : null}
 
           {hasAutomations ? (
-            <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", tableLayout: "auto" }}>
-              <Box component="thead">
-                <Box component="tr">
-                  <Box component="th" sx={thSx}>
-                    {t("automation.columns.name")}
+            // One column as wide as the other pages': open rows on the page's fill, the edges in line with the header.
+            <Box sx={{ maxWidth: 1080, mx: "auto", px: 2, pt: 1 }}>
+              <Box
+                component="table"
+                sx={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  tableLayout: "auto",
+                  "& th:first-of-type, & td:first-of-type": { pl: 0 },
+                  "& tbody tr:last-of-type td": { borderBottom: 0 },
+                }}
+              >
+                <Box component="thead">
+                  <Box component="tr">
+                    <Box component="th" sx={thSx}>
+                      {t("automation.columns.name")}
+                    </Box>
+                    <Box component="th" sx={thSx}>
+                      {t("automation.columns.project")}
+                    </Box>
+                    <Box component="th" sx={thSx}>
+                      {t("automation.columns.trigger")}
+                    </Box>
+                    <Box component="th" sx={thSx}>
+                      {t("automation.columns.status")}
+                    </Box>
+                    <Box component="th" sx={thSx}>
+                      {t("automation.columns.lastRun")}
+                    </Box>
+                    <Box component="th" sx={thSx}>
+                      {t("automation.columns.nextRun")}
+                    </Box>
+                    <Box component="th" sx={{ ...thSx, width: 28, px: 0.5 }} />
                   </Box>
-                  <Box component="th" sx={thSx}>
-                    {t("automation.columns.project")}
-                  </Box>
-                  <Box component="th" sx={thSx}>
-                    {t("automation.columns.trigger")}
-                  </Box>
-                  <Box component="th" sx={thSx}>
-                    {t("automation.columns.status")}
-                  </Box>
-                  <Box component="th" sx={thSx}>
-                    {t("automation.columns.lastRun")}
-                  </Box>
-                  <Box component="th" sx={thSx}>
-                    {t("automation.columns.nextRun")}
-                  </Box>
-                  <Box component="th" sx={{ ...thSx, width: 28, px: 0.5 }} />
                 </Box>
-              </Box>
-              <Box component="tbody">
-                {automations.map((automation) => (
-                  <AutomationRow key={automation.id} automation={automation} onOpenDetails={setSelectedAutomationId} />
-                ))}
+                <Box component="tbody">
+                  {automations.map((automation) => (
+                    <AutomationRow
+                      key={automation.id}
+                      automation={automation}
+                      onOpenDetails={setSelectedAutomationId}
+                    />
+                  ))}
+                </Box>
               </Box>
             </Box>
           ) : null}

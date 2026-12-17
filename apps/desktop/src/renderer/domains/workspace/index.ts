@@ -41,7 +41,8 @@ export { DeleteProjectDialog } from "./features/delete-project/DeleteProjectDial
 export { NavigatorView } from "./features/navigator/NavigatorView";
 export { ProjectFilter } from "./features/navigator/ProjectFilter";
 export { openCreateWorkspace } from "./features/navigator/popups/navigatorPopupStore";
-export { CommandsMenu } from "./features/project-commands/CommandsMenu";
+export { AddCommandDialog } from "./features/project-commands/AddCommandDialog";
+export { useProjectCommands } from "./features/project-commands/useProjectCommands";
 export { ProjectSelector } from "./features/select-workspace/ProjectSelector";
 export { WorkspaceSelector } from "./features/select-workspace/WorkspaceSelector";
 export { useExternalAppMenu } from "./hooks/useExternalAppMenu";

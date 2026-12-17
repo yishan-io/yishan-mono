@@ -173,7 +173,7 @@ describe("FileManagerView external file tree refresh", () => {
     expect(screen.getByTestId("repo-file-tree").textContent).toBe("2");
   });
 
-  it("refreshes all files on refresh button click", async () => {
+  it("refreshes all files from the file actions menu", async () => {
     mocks.listFiles.mockResolvedValue({ files: asEntries(["src/a.ts"]) });
     mocks.listFiles.mockResolvedValueOnce({ files: asEntries(["src/a.ts"]) });
 
@@ -189,7 +189,9 @@ describe("FileManagerView external file tree refresh", () => {
       files: asEntries(["src/a.ts", "src/b.ts"]),
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    fireEvent.click(screen.getByRole("button", { name: "File actions" }));
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Refresh" }));
 
     await waitFor(() => {
       expect(mocks.listFiles.mock.calls.length).toBeGreaterThan(callCountBeforeRefresh);

@@ -120,7 +120,8 @@
       },
       "sendToAgent": {
         "reviews": "Send the review comments to the agent for suggestions",
-        "checks": "Send the failed checks to the agent to fix"
+        "checks": "Send the failed checks to the agent to fix",
+        "reviewsShort": "Send comments to agent"
       },
       "attention": {
         "checks-failed": "Checks failed",

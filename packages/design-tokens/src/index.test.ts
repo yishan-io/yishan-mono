@@ -42,7 +42,7 @@ describe("token version exports", () => {
 });
 
 describe("ink-and-paper palette", () => {
-  it("puts light mode on warm paper with mineral green as the one accent", () => {
+  it("puts light mode on cool rice paper with mineral green as the one accent", () => {
     expect(SEMANTIC_COLOR_TOKENS.light.background.app).toBe(COLOR_PRIMITIVES.paper.canvas);
     expect(SEMANTIC_COLOR_TOKENS.light.text.primary).toBe(COLOR_PRIMITIVES.ink[900]);
     expect(SEMANTIC_COLOR_TOKENS.light.primary).toBe(COLOR_PRIMITIVES.brand.leaf600);

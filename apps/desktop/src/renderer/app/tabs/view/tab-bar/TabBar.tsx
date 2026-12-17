@@ -59,6 +59,7 @@ export function TabBar({ workspaceId, pane, focused }: Props) {
       }}
       tab={tab}
       icon={findTabKind(tab.kind)?.renderIcon?.({ key: tab.id, title: tab.title, icon: tab.icon })}
+      trailing={findTabKind(tab.kind)?.renderTrailing?.({ key: tab.id })}
       active={tab.id === selectedTabId}
       focused={focused}
       onSelect={() => select(tab)}
@@ -83,6 +84,7 @@ export function TabBar({ workspaceId, pane, focused }: Props) {
             minWidth: 0,
             overflowX: "auto",
             overflowY: "hidden",
+            gap: 0.25,
             pr: 0.5,
             height: "100%",
             scrollbarWidth: "none",
@@ -92,10 +94,11 @@ export function TabBar({ workspaceId, pane, focused }: Props) {
         >
           {tabs.filter((tab) => !tab.pinned).map(renderTab)}
         </Box>
-        <CreateTabButton workspaceId={workspaceId} />
+        {focused ? <CreateTabButton workspaceId={workspaceId} /> : null}
       </Box>
-      <HistoryButton workspaceId={workspaceId} />
-      <SplitButton workspaceId={workspaceId} pane={pane} />
+      {/* Only the focused pane offers new tabs, history and split; a click on another pane focuses it first. */}
+      {focused ? <HistoryButton workspaceId={workspaceId} /> : null}
+      {focused ? <SplitButton workspaceId={workspaceId} pane={pane} /> : null}
       {menu ? <TabMenu {...menu} onClose={() => setMenu(null)} /> : null}
       {renamingChat ? <RenameChatDialog tab={renamingChat} onClose={() => setRenamingChat(null)} /> : null}
     </Box>

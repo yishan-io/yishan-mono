@@ -1,14 +1,14 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
 import type { GitChangeFile } from "@yishan-io/core/git";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
 import { ChangeMenu } from "./ChangeMenu";
-import { ChangeRow } from "./ChangeRow";
+import { ChangeRow, ROW_INDENT } from "./ChangeRow";
 import { ChangesListContext, type ChangesListContextValue, type ChangesMenuState } from "./ChangesListContext";
 import { ChangesSectionHeader } from "./ChangesSectionHeader";
+import { buildChangeRows, type ChangesView, orderFiles } from "./changeRows";
 import type { ChangesSection } from "./changesSections";
-import { getFolderCollapseKey, groupByFolder } from "./changesSections";
 import { useChangesInteractions } from "./useChangesInteractions";
 
 type Props = {
@@ -16,28 +16,72 @@ type Props = {
   /** Absolute worktree root used to build attachable drag payloads (e.g. for the chat composer). */
   worktreePath?: string;
   readOnly?: boolean;
+  view?: ChangesView;
   onSelectFile: (file: GitChangeFile) => void;
   onStage: (paths: string[]) => void;
   onUnstage: (paths: string[]) => void;
   onRevert: (paths: string[]) => void;
 };
 
-/** Renders grouped git sections and supports selecting one diff row. */
+function toggleIn(previous: Set<string>, key: string) {
+  const next = new Set(previous);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}
+
+type FolderRowProps = { name: string; depth: number; count: number; collapsed: boolean; onToggle: () => void };
+
+/** One folder of the tree: a chevron and its name, with the file count while folded. */
+function FolderRow({ name, depth, count, collapsed, onToggle }: FolderRowProps) {
+  const { t } = useTranslation();
+  return (
+    <ButtonBase
+      onClick={onToggle}
+      aria-label={collapsed ? t("files.git.expandFolder", { name }) : t("files.git.collapseFolder", { name })}
+      sx={{
+        width: "100%",
+        minHeight: 26,
+        display: "flex",
+        alignItems: "center",
+        gap: 0.5,
+        justifyContent: "flex-start",
+        pl: `${6 + depth * ROW_INDENT}px`,
+        pr: 0.75,
+        borderRadius: 1,
+        color: "text.secondary",
+        "&:hover": { bgcolor: "action.hover" },
+      }}
+    >
+      {collapsed ? <LuChevronRight size={12} /> : <LuChevronDown size={12} />}
+      <Typography noWrap title={name} sx={{ flex: 1, minWidth: 0, fontSize: 12, textAlign: "left" }}>
+        {name}
+      </Typography>
+      {collapsed ? <Typography sx={{ fontSize: 12, flexShrink: 0 }}>{count}</Typography> : null}
+    </ButtonBase>
+  );
+}
+
+/** Renders grouped git sections as a flat list or a folder tree, and supports selecting diff rows. */
 export function ChangesList({
   sections,
   worktreePath,
   readOnly = false,
+  view = "list",
   onSelectFile,
   onStage,
   onUnstage,
   onRevert,
 }: Props) {
-  const { t } = useTranslation();
   const [collapsedSectionIds, setCollapsedSectionIds] = useState<Set<string>>(new Set());
   const [collapsedFolderKeys, setCollapsedFolderKeys] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<ChangesMenuState | null>(null);
+  const orderedSections = useMemo(
+    () => sections.map((section) => ({ ...section, files: orderFiles(section.files, view) })),
+    [sections, view],
+  );
   const interactions = useChangesInteractions({
-    sections,
+    sections: orderedSections,
     worktreePath,
     onSelectFile,
     onStage,
@@ -52,47 +96,21 @@ export function ChangesList({
     revert: onRevert,
     openMenu: setMenu,
   };
-  const visibleSections = sections.filter((section) => section.files.length > 0);
+  const visibleSections = orderedSections.filter((section) => section.files.length > 0);
 
-  const toggleSection = useCallback((sectionId: string) => {
-    setCollapsedSectionIds((previous) => {
-      const next = new Set(previous);
-
-      if (next.has(sectionId)) {
-        next.delete(sectionId);
-      } else {
-        next.add(sectionId);
-      }
-
-      return next;
-    });
-  }, []);
-
-  const toggleFolder = useCallback((sectionId: string, folder: string) => {
-    const folderCollapseKey = getFolderCollapseKey(sectionId, folder);
-    setCollapsedFolderKeys((previous) => {
-      const next = new Set(previous);
-
-      if (next.has(folderCollapseKey)) {
-        next.delete(folderCollapseKey);
-      } else {
-        next.add(folderCollapseKey);
-      }
-
-      return next;
-    });
-  }, []);
+  const toggleSection = useCallback((id: string) => setCollapsedSectionIds((previous) => toggleIn(previous, id)), []);
+  const toggleFolder = useCallback((key: string) => setCollapsedFolderKeys((previous) => toggleIn(previous, key)), []);
 
   return (
     <ChangesListContext.Provider value={contextValue}>
       <Box
         data-testid="changes-list-root"
-        sx={{ flex: 1, minWidth: 0, minHeight: 0, px: 1.5, py: 1, overflowY: "auto", overflowX: "hidden" }}
+        // Keeps a few rows in view however long the scope list above grows.
+        sx={{ flex: 1, minWidth: 0, minHeight: 96, px: 1, pb: 1, overflowY: "auto", overflowX: "hidden" }}
       >
         {visibleSections.map((section) => {
-          const groupedFolders = groupByFolder(section.files);
-          const isCollapsed = collapsedSectionIds.has(section.id);
-
+          // A whole-branch or one-commit view has one section, already named by the selected scope.
+          const isCollapsed = !readOnly && collapsedSectionIds.has(section.id);
           return (
             <Box
               key={section.id}
@@ -100,90 +118,41 @@ export function ChangesList({
               onDragOver={readOnly ? undefined : (event) => handleSectionDragOver(event, section.id)}
               onDrop={readOnly ? undefined : (event) => handleSectionDrop(event, section.id)}
               sx={{
-                mb: 1.5,
+                mb: readOnly ? 0 : 1,
                 borderRadius: 1,
                 outline: !readOnly && dragOverSectionId === section.id ? 1 : 0,
                 outlineColor: "primary.main",
               }}
             >
-              <ChangesSectionHeader
-                section={section}
-                isCollapsed={isCollapsed}
-                onToggle={() => toggleSection(section.id)}
-              />
-
+              {readOnly ? null : (
+                <ChangesSectionHeader
+                  section={section}
+                  isCollapsed={isCollapsed}
+                  onToggle={() => toggleSection(section.id)}
+                />
+              )}
               {isCollapsed
                 ? null
-                : groupedFolders.map((group) => {
-                    const canFoldFolder = section.id === "untracked" && group.folder !== ".";
-                    const folderCollapseKey = getFolderCollapseKey(section.id, group.folder);
-                    const isFolderCollapsed = canFoldFolder && collapsedFolderKeys.has(folderCollapseKey);
-
-                    return (
-                      <Box key={`${section.id}-${group.folder}`} sx={{ mb: 0.5 }}>
-                        {group.folder === "." ? null : (
-                          <Box
-                            sx={{
-                              height: 30,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              color: "text.secondary",
-                              minWidth: 0,
-                            }}
-                          >
-                            <Box sx={{ display: "flex", alignItems: "center", minWidth: 0, flex: 1 }}>
-                              {canFoldFolder ? (
-                                <ButtonBase
-                                  onClick={() => toggleFolder(section.id, group.folder)}
-                                  aria-label={
-                                    isFolderCollapsed
-                                      ? t("files.git.expandFolder", { name: group.folder })
-                                      : t("files.git.collapseFolder", { name: group.folder })
-                                  }
-                                  sx={{
-                                    width: 18,
-                                    height: 18,
-                                    mr: 0.5,
-                                    color: "text.secondary",
-                                    borderRadius: 0.5,
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  {isFolderCollapsed ? <LuChevronRight size={12} /> : <LuChevronDown size={12} />}
-                                </ButtonBase>
-                              ) : null}
-                              <Typography
-                                noWrap
-                                variant="body2"
-                                title={group.folder}
-                                sx={{
-                                  fontSize: 12,
-                                  flex: 1,
-                                  minWidth: 0,
-                                }}
-                              >
-                                {group.folder}
-                              </Typography>
-                            </Box>
-                            <Typography variant="body2" sx={{ ml: 1, flexShrink: 0, fontSize: 12 }}>
-                              {group.files.length}
-                            </Typography>
-                          </Box>
-                        )}
-
-                        {isFolderCollapsed ? null : (
-                          <Box
-                            sx={group.folder === "." ? undefined : { borderLeft: 1, borderColor: "divider", ml: 0.75 }}
-                          >
-                            {group.files.map((file) => (
-                              <ChangeRow key={`${section.id}-${file.path}`} file={file} section={section} />
-                            ))}
-                          </Box>
-                        )}
-                      </Box>
-                    );
-                  })}
+                : buildChangeRows(section.files, view, section.id, collapsedFolderKeys).map((row) =>
+                    row.kind === "dir" ? (
+                      <FolderRow
+                        key={row.key}
+                        name={row.name}
+                        depth={row.depth}
+                        count={row.count}
+                        collapsed={row.collapsed}
+                        onToggle={() => toggleFolder(row.key)}
+                      />
+                    ) : (
+                      <ChangeRow
+                        key={`${section.id}-${row.file.path}`}
+                        file={row.file}
+                        section={section}
+                        depth={row.depth}
+                        dir={row.dir}
+                      />
+                    ),
+                  )}
             </Box>
           );
         })}

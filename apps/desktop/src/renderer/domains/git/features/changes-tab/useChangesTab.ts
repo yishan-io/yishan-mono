@@ -1,5 +1,4 @@
 import { projectPrimaryWorkspace, useProject, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
-import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { createEmptyGitChangeSections, hasGit, mergeUncommittedFiles, toRemoteBranch } from "@yishan-io/core/git";
@@ -7,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { changeQueries } from "../../queries/changeQueries";
 import type { DiffSource } from "../../state/diffSessionStore";
+import type { ChangeScope } from "./ChangeScopeList";
 import type { ChangesSection } from "./changesSections";
 import { buildAllChangesSection, buildCommitChangesSection } from "./commitSections";
 
@@ -32,10 +32,10 @@ export function useChangesTab() {
   const commits = (enabled && commitsQuery.data) || NO_COMMITS;
 
   // A selection belongs to the target branch it was made for, and a commit to the commits listed.
-  const [selection, setSelection] = useState<{ targetBranch: string; value: CommitComparisonSelection }>();
+  const [selection, setSelection] = useState<{ targetBranch: string; value: ChangeScope }>();
   const selected = selection?.targetBranch === targetBranch ? selection.value : "uncommitted";
   const selectedCommit = commits.commits.find((commit) => commit.hash === selected);
-  const comparison: CommitComparisonSelection = selected === "all" || selectedCommit ? selected : "uncommitted";
+  const comparison: ChangeScope = selected === "all" || selectedCommit ? selected : "uncommitted";
 
   const allChangedFiles = useMemo(
     () => mergeUncommittedFiles(commits.allChangedFiles, sections),
@@ -67,9 +67,10 @@ export function useChangesTab() {
     error: enabled && list.error && !isWorkspaceNotFoundError(list.error) ? list.error : null,
     comparison,
     commits: mergedCommits,
+    uncommittedCount: new Set([...sections.staged, ...sections.unstaged, ...sections.untracked].map((f) => f.path))
+      .size,
     sections: shownSections,
     source,
-    select: (value: CommitComparisonSelection) =>
-      setSelection({ targetBranch, value: value === selectedCommit?.hash ? "uncommitted" : value }),
+    select: (value: ChangeScope) => setSelection({ targetBranch, value }),
   };
 }

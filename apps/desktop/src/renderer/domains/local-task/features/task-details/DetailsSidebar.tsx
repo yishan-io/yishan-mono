@@ -33,7 +33,7 @@ export function DetailsSidebar({ task, layout }: Props) {
   return (
     <Stack
       data-testid="local-task-details-sidebar"
-      spacing={3}
+      spacing={1}
       sx={{ minWidth: 0, position: isSideBySide ? "sticky" : "static", top: 0, alignSelf: "start" }}
     >
       <MetadataField label={t("localTask.fields.key")}>

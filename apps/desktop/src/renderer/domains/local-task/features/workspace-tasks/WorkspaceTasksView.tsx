@@ -1,14 +1,13 @@
 import { Alert, Box, Typography } from "@mui/material";
+import { RightPaneActions, RightPaneOverlay } from "@renderer/app/contracts/rightPanels";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
-import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
-import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
+import { LuLink, LuPlus } from "react-icons/lu";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
 import { localTaskStore } from "../../state/localTaskStore";
@@ -84,28 +83,33 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
   }
 
   return (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden", p: 1.5 }}>
+    <Box
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 0,
+        overflow: "hidden",
+        px: 1,
+        py: 0.5,
+      }}
+    >
       {mutationError ? (
         <Alert severity="error" sx={{ mb: 1 }}>
           {mutationError}
         </Alert>
       ) : null}
       {detailTaskId ? (
-        <DetailPane taskId={detailTaskId} onBack={handleBack} />
+        // Covers the whole Progress tab: one task's detail needs the room, and the back arrow returns.
+        <RightPaneOverlay>
+          <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", px: 1, py: 0.5 }}>
+            <DetailPane taskId={detailTaskId} onBack={handleBack} />
+          </Box>
+        </RightPaneOverlay>
       ) : (
         <>
-          <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, mb: 1 }}>
-            <Typography variant="subtitle2" sx={{ flex: 1, fontWeight: 700 }}>
-              {t("localTask.workspace.title")}
-            </Typography>
-            <TooltipIconButton
-              label={t("localTask.actions.refresh")}
-              size="small"
-              disabled={isMutationLoading}
-              onClick={handleRetry}
-            >
-              <LuRefreshCw size={16} />
-            </TooltipIconButton>
+          {/* In the step's name row when the pane gives one, else in place. */}
+          <RightPaneActions>
             <RowActionsMenu
               label={t("localTask.actions.workspaceMenu")}
               disabled={isMutationLoading}
@@ -124,7 +128,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
                 },
               ]}
             />
-          </Box>
+          </RightPaneActions>
           {linkedLinks.length > 0 ? (
             <TaskLinks
               links={linkedLinks}
@@ -133,7 +137,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
               onSelect={handleSelectTask}
             />
           ) : (
-            <Typography color="textSecondary" sx={{ py: 2 }}>
+            <Typography color="textSecondary" sx={{ px: 0.75, pb: 1, fontSize: 12 }}>
               {t("localTask.workspace.noLinks")}
             </Typography>
           )}

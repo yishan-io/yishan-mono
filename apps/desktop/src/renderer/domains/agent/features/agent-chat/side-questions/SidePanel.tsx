@@ -56,6 +56,8 @@ export function SidePanel({ onClose, children }: Props) {
         flexShrink: 0,
         outline: "none",
         bgcolor: "background.default",
+        borderLeft: 1,
+        borderColor: "divider",
         boxShadow: 3,
         [`@container (min-width: ${MIN_DOCKED_CHAT_WIDTH_PX}px)`]: {
           position: "relative",

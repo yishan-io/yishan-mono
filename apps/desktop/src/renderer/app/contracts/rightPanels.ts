@@ -1,4 +1,5 @@
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, createContext, type ReactNode, useContext } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * The right pane follows Domain panels. Each Domain defines one
@@ -35,3 +36,21 @@ export type RightPanel = {
   useBadge?: (workspaceId: string) => RightPanelBadge;
   render: (view: RightPanelView) => ReactNode;
 };
+
+/** Where a right-pane panel puts its header actions: the pane's tab row, while the panel's tab shows. */
+export const RightPaneActionsSlot = createContext<HTMLElement | null>(null);
+
+/** Shows a panel's actions in the pane's tab row; in place when the panel is shown anywhere else. */
+export function RightPaneActions({ children }: { children: ReactNode }) {
+  const slot = useContext(RightPaneActionsSlot);
+  return slot ? createPortal(children, slot) : children;
+}
+
+/** Where a panel puts a view that covers its whole tab, such as one item's detail. */
+export const RightPaneOverlaySlot = createContext<HTMLElement | null>(null);
+
+/** Shows its content over the whole tab, under the tab row; in place when the panel is shown anywhere else. */
+export function RightPaneOverlay({ children }: { children: ReactNode }) {
+  const slot = useContext(RightPaneOverlaySlot);
+  return slot ? createPortal(children, slot) : children;
+}

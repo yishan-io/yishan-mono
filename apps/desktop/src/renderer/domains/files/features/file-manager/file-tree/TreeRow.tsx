@@ -1,5 +1,5 @@
 import { Box, CircularProgress, TextField } from "@mui/material";
-import { getFileIcon } from "@renderer/ui/file/fileIcons";
+import { FileIcon } from "@renderer/ui/file/FileIcon";
 import type { MouseEvent } from "react";
 import { LuChevronRight } from "react-icons/lu";
 import { useFileTreeContext } from "./FileTreeContext";
@@ -40,12 +40,9 @@ function EditRow({ row }: Props) {
       }}
     >
       <Box sx={{ width: 16, flexShrink: 0 }} />
-      <Box
-        component="img"
-        src={getFileIcon(editing.editingName || row.path, row.isDirectory)}
-        alt=""
-        sx={{ width: 16, height: 16, flexShrink: 0, ml: 0.25 }}
-      />
+      <Box sx={{ display: "inline-flex", ml: 0.25 }}>
+        <FileIcon path={editing.editingName || row.path} isDirectory={row.isDirectory} size={16} />
+      </Box>
       <TextField
         autoFocus
         inputRef={editing.editingInputRef}
@@ -184,12 +181,9 @@ function EntryRow({ row }: Props) {
       ) : (
         <Box sx={{ width: 16, flexShrink: 0 }} />
       )}
-      <Box
-        component="img"
-        src={getFileIcon(row.path, row.isDirectory, isExpanded)}
-        alt=""
-        sx={{ width: 16, height: 16, flexShrink: 0, ml: 0.25 }}
-      />
+      <Box sx={{ display: "inline-flex", ml: 0.25 }}>
+        <FileIcon path={row.path} isDirectory={row.isDirectory} isExpanded={isExpanded} size={16} />
+      </Box>
       <Box
         component="span"
         data-ignored={isIgnored ? "true" : "false"}

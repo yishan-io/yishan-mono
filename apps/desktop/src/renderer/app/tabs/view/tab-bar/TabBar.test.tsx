@@ -61,7 +61,11 @@ vi.mock("@renderer/domains/files", () => ({ createNewWhiteboard: mocks.createNew
 vi.mock("@renderer/domains/terminal", () => ({
   terminalSessionStore: { getState: () => ({ open: mocks.openTerminal }) },
 }));
-vi.mock("@renderer/domains/workspace", () => ({ useWorkspace: () => ({ localPath: "/repo" }) }));
+vi.mock("@renderer/domains/workspace", () => ({
+  AddCommandDialog: () => null,
+  useProjectCommands: () => null,
+  useWorkspace: () => ({ localPath: "/repo" }),
+}));
 
 type MockDataTransfer = {
   effectAllowed: string;
@@ -134,13 +138,13 @@ function getPane() {
   return root;
 }
 
-function Harness() {
+function Harness({ focused }: { focused: boolean }) {
   const root = splitPaneStore((state) => selectLayout(state, "w1")?.root);
   const pane = root?.kind === "leaf" ? root : undefined;
-  return pane ? <TabBar workspaceId="w1" pane={pane} focused /> : null;
+  return pane ? <TabBar workspaceId="w1" pane={pane} focused={focused} /> : null;
 }
 
-function renderTabBar(tabs: Tab[] = [tab("a"), tab("b"), tab("c")], selectedTabId = tabs[0]?.id ?? "") {
+function renderTabBar(tabs: Tab[] = [tab("a"), tab("b"), tab("c")], selectedTabId = tabs[0]?.id ?? "", focused = true) {
   const root = createLeaf(
     PANE_ID,
     tabs.map((item) => item.id),
@@ -148,7 +152,7 @@ function renderTabBar(tabs: Tab[] = [tab("a"), tab("b"), tab("c")], selectedTabI
   );
   tabStore.setState({ tabs, selectedTabId });
   splitPaneStore.setState({ layoutByWorkspaceId: { w1: { root, activePaneId: PANE_ID } } });
-  render(<Harness />);
+  render(<Harness focused={focused} />);
 }
 
 function openTabMenu(title: string) {
@@ -165,6 +169,15 @@ afterEach(() => {
   tabStore.setState(initialTabs, true);
   splitPaneStore.setState(initialPanes, true);
   dragStore.setState({ draggedTabId: "" });
+});
+
+describe("TabBar focus", () => {
+  it("offers new tabs, history and split only in the focused pane", () => {
+    renderTabBar(undefined, undefined, false);
+
+    expect(screen.queryByLabelText("tabs.new")).toBeNull();
+    expect(screen.queryByLabelText("tabs.history")).toBeNull();
+  });
 });
 
 describe("TabBar dragging", () => {

@@ -1,18 +1,20 @@
-import { Box, Button, Chip, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import { TaskStatusMenu } from "@renderer/ui/task/TaskStatusMenu";
-import { TaskTags } from "@renderer/ui/task/TaskTags";
+import { TaskTagLabels } from "@renderer/ui/task/TaskTagLabels";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Task } from "@yishan-io/core/daemon/generated";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { updateLocalTask } from "../../mutations/taskMutations";
+import { DONE_PAGE_SIZE, groupTaskRows } from "./groupTasks";
+import { GROUP_ROW_HEIGHT, TaskGroupRow } from "./TaskGroupRow";
 
 const TASK_ROW_ESTIMATE = 44;
 const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";
@@ -29,7 +31,7 @@ type Props = {
   onCreateWorkspace: (task: Task) => void;
 };
 
-/** Renders a virtualized Local Task result list. */
+/** Renders the virtualized Local Task list under status headings: in hand, new, then the folded finished ones. */
 export function TaskList({
   tasks,
   onSelect,
@@ -58,21 +60,49 @@ export function TaskList({
   const handleStatusChange = (status: Task["status"]) => {
     if (statusMenuTask) updateTask({ taskId: statusMenuTask.id, input: { status } });
   };
+
+  // The groups the user opened or folded against their default.
+  const [toggledGroups, setToggledGroups] = useState<ReadonlySet<Task["status"]>>(() => new Set());
+  // How many finished tasks the opened Done group shows: a page at first, a page more each time.
+  const [doneShown, setDoneShown] = useState(DONE_PAGE_SIZE);
+  const items = useMemo(() => groupTaskRows(tasks, toggledGroups, doneShown), [tasks, toggledGroups, doneShown]);
+  const toggleGroup = (status: Task["status"]) =>
+    setToggledGroups((current) => {
+      const next = new Set(current);
+      if (next.has(status)) next.delete(status);
+      else next.add(status);
+      return next;
+    });
   const virtualizer = useVirtualizer({
-    count: tasks.length,
+    count: items.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => TASK_ROW_ESTIMATE,
+    estimateSize: (index) => (items[index]?.kind === "task" ? TASK_ROW_ESTIMATE : GROUP_ROW_HEIGHT),
     measureElement: (element) => element.getBoundingClientRect().height,
     overscan: 8,
   });
 
   return (
-    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, mx: 2, overflow: "auto" }}>
+    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
       <Box component="table" aria-label={t("localTask.title")} sx={{ width: "100%", tableLayout: "fixed" }}>
         <Box component="tbody" sx={{ display: "block", height: virtualizer.getTotalSize(), position: "relative" }}>
           {virtualizer.getVirtualItems().map((virtualRow) => {
-            const task = tasks[virtualRow.index];
-            if (!task) return null;
+            const item = items[virtualRow.index];
+            if (!item) return null;
+            if (item.kind !== "task") {
+              return (
+                <TaskGroupRow
+                  key={`${item.kind}-${item.status}`}
+                  item={item}
+                  rowRef={virtualizer.measureElement}
+                  index={virtualRow.index}
+                  start={virtualRow.start}
+                  onToggle={toggleGroup}
+                  onShowMore={() => setDoneShown((shown) => shown + DONE_PAGE_SIZE)}
+                  onShowFewer={() => setDoneShown(DONE_PAGE_SIZE)}
+                />
+              );
+            }
+            const task = item.task;
             const project = task.projectId ? projectDisplayById[task.projectId] : undefined;
             const canCreateWorkspace =
               task.projectId &&
@@ -106,6 +136,9 @@ export function TaskList({
                   bgcolor: "transparent",
                   boxShadow: "none",
                   "&:hover": { bgcolor: "action.hover" },
+                  // Start a workspace is a rare action: it shows on the row under the pointer or keyboard focus.
+                  "& .task-row-action": { opacity: 0 },
+                  "&:hover .task-row-action, &:focus-within .task-row-action": { opacity: 1 },
                 }}
               >
                 <Box component="td" sx={{ p: 0 }}>
@@ -150,8 +183,7 @@ export function TaskList({
                       p: 0,
                       display: "flex",
                       alignItems: "center",
-                      gap: 0.5,
-                      flexWrap: "wrap",
+                      gap: 1.5,
                       textAlign: "left",
                       color: "inherit",
                       bgcolor: "transparent",
@@ -162,42 +194,29 @@ export function TaskList({
                     <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.8125rem" }} noWrap>
                       {task.title}
                     </Typography>
-                    {project ? (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        icon={
-                          <Box
-                            sx={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              color: project.color,
-                            }}
-                          >
-                            {renderProjectIcon(project.icon, 14)}
+                    <TaskTagLabels tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
+                    {project || task.projectId ? (
+                      // The project as grey words after the title, its icon in the project's color: no chip.
+                      <Box
+                        component="span"
+                        sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, minWidth: 0, flexShrink: 0 }}
+                      >
+                        {project ? (
+                          <Box component="span" sx={{ display: "inline-flex", color: project.color }}>
+                            {renderProjectIcon(project.icon, 12)}
                           </Box>
-                        }
-                        label={project.name}
-                        sx={{
-                          "& .MuiChip-icon": { ml: 0.75 },
-                          "& .MuiChip-label": { px: 1.25 },
-                        }}
-                      />
-                    ) : task.projectId ? (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        label={task.projectId}
-                        sx={{ "& .MuiChip-label": { px: 1.25 } }}
-                      />
+                        ) : null}
+                        <Typography component="span" variant="caption" color="textSecondary" noWrap>
+                          {project?.name ?? task.projectId}
+                        </Typography>
+                      </Box>
                     ) : null}
-                    <TaskTags tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
                   </Box>
                 </Box>
                 <Box component="td" sx={{ p: 0 }}>
                   {canCreateWorkspace ? (
                     <Button
+                      className="task-row-action"
                       size="small"
                       disabled={isWorkspaceCreationDisabled}
                       aria-label={t("localTask.actions.startWorkspaceForTask", { title: task.title })}

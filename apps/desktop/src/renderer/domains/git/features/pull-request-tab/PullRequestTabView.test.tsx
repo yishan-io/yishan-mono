@@ -434,6 +434,9 @@ describe("PullRequestTabView", () => {
 
     expect(screen.queryByText("workspace.pr.empty")).toBeNull();
     const history = screen.getByRole("region", { name: "workspace.pr.history" });
+    // History starts folded: only its heading shows until it is opened.
+    expect(within(history).queryByText("#44 Done")).toBeNull();
+    fireEvent.click(within(history).getByRole("button", { name: /workspace\.pr\.history/ }));
     expect(within(history).getByText("#44 Done")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "workspace.pr.merge" })).toBeNull();
   });
@@ -458,6 +461,7 @@ describe("PullRequestTabView", () => {
 
     expect(screen.getByText("#44 Current")).toBeTruthy();
     const history = screen.getByRole("region", { name: "workspace.pr.history" });
+    fireEvent.click(within(history).getByRole("button", { name: /workspace\.pr\.history/ }));
     expect(within(history).getByText("#43 Old branch PR")).toBeTruthy();
     expect(within(history).getByText("#41 Older merged PR")).toBeTruthy();
     expect(within(history).queryByText("#44 Current")).toBeNull();

@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Paper } from "@mui/material";
+import { Alert, Box, Button } from "@mui/material";
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useQueryScope } from "@renderer/domains/session";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
@@ -24,8 +24,8 @@ type OverviewViewProps = {
   onClose?: () => void;
 };
 
-/** Every overview card: flat and outlined, like the settings cards, never a raised paper. */
-const panelSx = { borderRadius: 2, p: 2, minWidth: 0 } as const;
+/** Every overview section after the first: no card, only a thin rule above it and room around it. */
+const sectionSx = { borderTop: 1, borderColor: "divider", pt: 2.5, minWidth: 0 } as const;
 
 export function OverviewView(_props: OverviewViewProps = {}) {
   const { t } = useTranslation();
@@ -52,57 +52,59 @@ export function OverviewView(_props: OverviewViewProps = {}) {
         overflow: "hidden",
       }}
     >
-      <PageHeader icon={<LuChartBar size={16} />} title={t("overview.title")} />
+      <PageHeader icon={<LuChartBar size={16} />} title={t("overview.title")} actions={<OverviewFiltersView />} />
 
-      <Box sx={{ flex: 1, overflow: "auto", px: 2, py: 2 }}>
-        <OverviewFiltersView />
+      <Box sx={{ flex: 1, overflow: "auto", px: 3, py: 2.5 }}>
+        <Box sx={{ maxWidth: 1080, mx: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
+          {isLoading ? <CenteredSpinner /> : null}
 
-        {isLoading ? <CenteredSpinner /> : null}
-
-        {hasAnyError ? (
-          <Box sx={{ mb: 2 }}>
-            <Alert
-              severity="error"
-              action={
-                <Button size="small" onClick={handleRetry}>
-                  {t("overview.retry")}
-                </Button>
-              }
-            >
-              {firstError ? getErrorMessage(firstError) : t("overview.loadError")}
-            </Alert>
-          </Box>
-        ) : null}
-
-        {!isLoading && !hasAnyError ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <OverviewStats />
-            {/* minmax(0, 1fr): a column never grows past its share for what it holds. */}
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
-                gap: 2,
-              }}
-            >
-              <Paper variant="outlined" sx={panelSx}>
-                <TokenUsageChartView />
-              </Paper>
-              <Paper variant="outlined" sx={panelSx}>
-                <DailyCostChartView />
-              </Paper>
+          {hasAnyError ? (
+            <Box>
+              <Alert
+                severity="error"
+                action={
+                  <Button size="small" onClick={handleRetry}>
+                    {t("overview.retry")}
+                  </Button>
+                }
+              >
+                {firstError ? getErrorMessage(firstError) : t("overview.loadError")}
+              </Alert>
             </Box>
-            <Paper variant="outlined" sx={panelSx}>
-              <ModelBreakdownView />
-            </Paper>
-            <Paper variant="outlined" sx={panelSx}>
-              <ClosedWorkspacesView />
-            </Paper>
-            <Paper variant="outlined" sx={panelSx}>
-              <PrimaryWorkspacesView />
-            </Paper>
-          </Box>
-        ) : null}
+          ) : null}
+
+          {!isLoading && !hasAnyError ? (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              <OverviewStats />
+              {/* minmax(0, 1fr): a column never grows past its share for what it holds. */}
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+                  columnGap: 4,
+                  rowGap: 3,
+                  ...sectionSx,
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <TokenUsageChartView />
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <DailyCostChartView />
+                </Box>
+              </Box>
+              <Box sx={sectionSx}>
+                <ModelBreakdownView />
+              </Box>
+              <Box sx={sectionSx}>
+                <ClosedWorkspacesView />
+              </Box>
+              <Box sx={sectionSx}>
+                <PrimaryWorkspacesView />
+              </Box>
+            </Box>
+          ) : null}
+        </Box>
       </Box>
     </Box>
   );

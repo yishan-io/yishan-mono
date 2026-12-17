@@ -5,6 +5,7 @@
     "changes": "Changes",
     "checks": "Checks",
     "actions": {
+      "menu": "File actions",
       "createFile": "Create File",
       "createFolder": "Create Folder",
       "rename": "Rename",
@@ -82,7 +83,15 @@
       "loadChangesFailed": "Failed to load the changes",
       "changePathsFailed": "The git action failed",
       "changesIn": "Changes in {{hash}}",
-      "changesInAll": "Changes in all"
+      "changesInAll": "Changes in all",
+      "fileCount_one": "{{count}} file",
+      "fileCount_other": "{{count}} files",
+      "earlierCommits_one": "{{count}} earlier commit",
+      "earlierCommits_other": "{{count}} earlier commits",
+      "fewerCommits": "Show fewer commits",
+      "filterFiles": "Filter files",
+      "showTree": "Show as a tree",
+      "showList": "Show as a list"
     },
     "operations": {
       "modes": {

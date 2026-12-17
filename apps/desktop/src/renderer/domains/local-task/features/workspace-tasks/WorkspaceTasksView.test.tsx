@@ -18,7 +18,6 @@ import {
 import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import {
   refetchLinkCandidatesMock,
-  refetchWorkspaceTasksMock,
   resetMockWorkspaceLocalTasks,
   setMockLinkCandidateError,
   setMockLinkCandidateLoadState,
@@ -235,11 +234,9 @@ describe("WorkspaceTasksView", () => {
   it("keeps card menus independent from task-details navigation", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     const relatedSelection = screen.getByRole("button", { name: /Related task/ });
-    const relatedCard = relatedSelection.closest(".MuiPaper-root");
+    const relatedCard = relatedSelection.closest("li");
     expect(relatedCard).toBeTruthy();
     if (!relatedCard) return;
-    expect(relatedCard.classList.contains("MuiCard-root")).toBe(true);
-    expect(relatedCard.classList.contains("MuiPaper-outlined")).toBe(true);
 
     const taskMenus = screen.getAllByRole("button", { name: "localTask.actions.taskMenu" });
     const relatedTaskMenu = taskMenus[1];
@@ -280,13 +277,12 @@ describe("WorkspaceTasksView", () => {
     expect(screen.queryByLabelText("localTask.link.unlinked")).toBeNull();
   });
 
-  it("keeps refresh beside one compact workspace action menu", () => {
+  it("keeps create and link in one compact workspace action menu, with no refresh", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     expect(screen.queryByRole("button", { name: "localTask.actions.createLocal" })).toBeNull();
     expect(screen.queryByRole("button", { name: "localTask.actions.link" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.refresh" }));
-    expect(refetchWorkspaceTasksMock).toHaveBeenCalledWith("workspace-1");
+    expect(screen.queryByRole("button", { name: "localTask.actions.refresh" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.workspaceMenu" }));
     expect(screen.queryByRole("menuitem", { name: "localTask.actions.refresh" })).toBeNull();
@@ -463,7 +459,7 @@ describe("WorkspaceTasksView", () => {
 
   it("supports explicit task pause interactions", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
-    const primaryCard = screen.getByRole("button", { name: /Primary task/ }).closest(".MuiPaper-root");
+    const primaryCard = screen.getByRole("button", { name: /Primary task/ }).closest("li");
     expect(primaryCard).toBeTruthy();
     if (!primaryCard) return;
     const cardQueries = within(primaryCard as HTMLElement);

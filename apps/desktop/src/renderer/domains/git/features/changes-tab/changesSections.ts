@@ -8,29 +8,6 @@ export type ChangesSection = {
   files: GitChangeFile[];
 };
 
-export type FolderGroup = {
-  folder: string;
-  files: GitChangeFile[];
-};
-
-/** Groups changed files by parent folder so list rows stay compact. */
-export function groupByFolder(files: GitChangeFile[]): FolderGroup[] {
-  const groups = new Map<string, GitChangeFile[]>();
-
-  for (const file of files) {
-    const pathParts = file.path.split("/");
-    const folder = pathParts.length > 1 ? pathParts.slice(0, -1).join("/") : ".";
-    const current = groups.get(folder) ?? [];
-    current.push(file);
-    groups.set(folder, current);
-  }
-
-  return [...groups.entries()].map(([folder, folderFiles]) => ({
-    folder,
-    files: folderFiles,
-  }));
-}
-
 /** Returns whether one drag/drop move between sections maps to a valid git action. */
 export function canMoveFileBetweenSections(sourceSectionId: string, targetSectionId: string) {
   if (sourceSectionId === targetSectionId) {

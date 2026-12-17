@@ -4,7 +4,7 @@ import type { Task, WorkspaceLink } from "@yishan-io/core/daemon/generated";
 import { useRef } from "react";
 import { TaskLinkRow } from "./TaskLinkRow";
 
-const LINK_ROW_ESTIMATED_HEIGHT = 44;
+const LINK_ROW_ESTIMATED_HEIGHT = 30;
 type Props = {
   links: WorkspaceLink[];
   taskById: Record<string, Task>;
@@ -23,7 +23,7 @@ export function TaskLinks({ links, taskById, selectedTaskId, onSelect }: Props) 
   });
 
   return (
-    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, mt: 1, overflow: "auto" }}>
+    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, mt: 0.25, overflow: "auto" }}>
       <Box
         component="ul"
         sx={{ height: virtualizer.getTotalSize(), position: "relative", p: 0, m: 0, listStyle: "none" }}

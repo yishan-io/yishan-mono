@@ -5,6 +5,7 @@
     "changes": "变更",
     "checks": "检查",
     "actions": {
+      "menu": "文件操作",
       "createFile": "创建文件",
       "createFolder": "创建文件夹",
       "rename": "重命名",
@@ -82,7 +83,15 @@
       "loadChangesFailed": "读取更改失败",
       "changePathsFailed": "Git 操作失败",
       "changesIn": "{{hash}} 中的更改",
-      "changesInAll": "全部更改"
+      "changesInAll": "全部更改",
+      "fileCount_one": "{{count}} 个文件",
+      "fileCount_other": "{{count}} 个文件",
+      "earlierCommits_one": "更早的 {{count}} 个提交",
+      "earlierCommits_other": "更早的 {{count}} 个提交",
+      "fewerCommits": "收起较早的提交",
+      "filterFiles": "筛选文件",
+      "showTree": "按文件夹显示",
+      "showList": "平铺显示"
     },
     "operations": {
       "modes": {

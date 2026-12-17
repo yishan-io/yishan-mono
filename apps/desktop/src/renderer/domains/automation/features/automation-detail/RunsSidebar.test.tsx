@@ -51,14 +51,14 @@ afterEach(() => {
 });
 
 describe("RunsSidebar", () => {
-  it("shows the translated run label beside a 13px icon without a status tooltip", async () => {
+  it("shows the translated run label beside a 14px icon without a status tooltip", async () => {
     mocked.listRuns.mockResolvedValueOnce([run]);
 
     renderWithQueryClient(<RunsSidebar automation={automation} selectedRunId={null} onSelectRun={vi.fn()} />);
 
     expect(await screen.findByText("automation.runs.status.failed")).toBeTruthy();
     const icon = screen.getByTestId("automation-run-status-icon");
-    expect(icon.getAttribute("data-size")).toBe("13");
+    expect(icon.getAttribute("data-size")).toBe("14");
     expect(icon.closest("[data-testid='tooltip']")).toBeNull();
     expect(mocked.listRuns).toHaveBeenCalledWith({ automationId: "a-1", limit: 20 });
   });

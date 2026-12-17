@@ -6,14 +6,15 @@ type FieldRowProps = { label: string; children: ReactNode };
 /** Renders one labelled field row in the detail view. */
 export function FieldRow({ label, children }: FieldRowProps) {
   return (
-    <Box sx={{ display: "flex", gap: 2, py: 1, alignItems: "flex-start" }}>
+    <Box sx={{ display: "flex", gap: 2, py: 0.75, alignItems: "flex-start" }}>
       <Typography
-        variant="body2"
+        variant="caption"
         sx={{
           color: "text.secondary",
-          minWidth: 120,
+          width: 120,
           flexShrink: 0,
-          pt: 0.1,
+          // Lines the small label up with the body-sized value beside it.
+          lineHeight: "20px",
         }}
       >
         {label}

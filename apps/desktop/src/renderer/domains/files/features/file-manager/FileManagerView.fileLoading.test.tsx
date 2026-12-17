@@ -273,6 +273,7 @@ vi.mock("react-i18next", () => ({
         "files.actions.paste": "Paste",
         "files.actions.copyPath": "Copy Path",
         "files.actions.copyRelativePath": "Copy Relative Path",
+        "files.actions.menu": "File actions",
         "files.actions.refresh": "Refresh",
         "files.actions.openInFinder": "Open in Finder",
         "files.actions.openInExplorer": "Open in Explorer",
@@ -483,7 +484,8 @@ describe("FileManagerView file loading", () => {
 
     phase = "refreshed";
     if (scenario.trigger.kind === "button") {
-      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+      fireEvent.click(screen.getByRole("button", { name: "File actions" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Refresh" }));
     } else {
       emitFilesChanged("workspace-1", scenario.trigger.changedPaths);
       rerender(<FileManagerView useChangeKinds={() => ({})} />);

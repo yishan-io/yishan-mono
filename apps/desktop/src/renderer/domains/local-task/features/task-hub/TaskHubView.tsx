@@ -1,4 +1,4 @@
-import { Alert, Box, Pagination, type PaginationProps } from "@mui/material";
+import { Alert, Box } from "@mui/material";
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { isGitProject, useProjects } from "@renderer/domains/workspace";
 import { AddButton } from "@renderer/ui/common/AddButton";
@@ -9,15 +9,19 @@ import type { ProjectWithWorkspaces } from "@yishan-io/core/daemon/generated";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuListTodo } from "react-icons/lu";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useTaskHub } from "../../hooks/useTaskHub";
 import { CreateTaskDialog } from "../task-create/CreateTaskDialog";
 import { TaskDetails } from "../task-details/TaskDetails";
+import { FilterChips } from "./FilterChips";
 import { SearchToolbar } from "./SearchToolbar";
 import { TaskList } from "./TaskList";
-import { usePagination } from "./usePagination";
 import { useWorkspaceCreation } from "./useWorkspaceCreation";
+
+/** The task list and a task's page share one width, as the overview's figures do. */
+const TASK_PAGE_MAX_WIDTH = 1080;
 
 type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
 
@@ -53,6 +57,7 @@ export function TaskHubView() {
   const { t } = useTranslation();
   const hub = useTaskHub();
   const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const projects = useProjects();
   // A folder project has one workspace, so a task there cannot get a workspace of its own.
   const folderProjectIds = useMemo(
@@ -61,7 +66,6 @@ export function TaskHubView() {
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const { paginatedTasks, pageCount, resolvedCurrentPage, setCurrentPage } = usePagination(tasks, filters, searchQuery);
   // The selected task stays open when a status change drops it from the filtered list.
   const selectedTask = useLocalTask(selectedTaskId).data;
   const { mutationError } = useLocalTaskMutationState();
@@ -76,18 +80,6 @@ export function TaskHubView() {
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSelectTask = useCallback((taskId: string) => setSelectedTaskId(taskId), []);
   const { creatingTaskIds, handleCreateWorkspace, unavailableTaskIds } = useWorkspaceCreation(tasks, projects);
-  const handlePageChange = useCallback(
-    (_event: React.ChangeEvent<unknown>, page: number) => setCurrentPage(page),
-    [setCurrentPage],
-  );
-  const getPaginationItemAriaLabel = useCallback<NonNullable<PaginationProps["getItemAriaLabel"]>>(
-    (type, page, selected) => {
-      if (type === "previous") return t("localTask.pagination.previous");
-      if (type === "next") return t("localTask.pagination.next");
-      return t(selected ? "localTask.pagination.selectedPage" : "localTask.pagination.page", { page });
-    },
-    [t],
-  );
   const handleBackToList = useCallback(() => setSelectedTaskId(null), []);
 
   return (
@@ -95,14 +87,20 @@ export function TaskHubView() {
       <PageHeader
         data-testid="local-task-hub-title"
         icon={<LuListTodo size={16} />}
-        title={selectedTask?.title ?? t("localTask.title")}
+        // A task's own title is the large heading on its page: the header keeps the list's name.
+        title={t("localTask.title")}
         onBack={selectedTask ? handleBackToList : undefined}
         actions={
-          selectedTask ? undefined : <AddButton label={t("localTask.actions.create")} onClick={handleOpenCreate} />
+          selectedTask ? undefined : (
+            <>
+              <SearchToolbar filters={filters} projects={filterProjects} />
+              <AddButton label={t("localTask.actions.create")} onClick={handleOpenCreate} />
+            </>
+          )
         }
       />
       {selectedTask ? (
-        <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2 }}>
+        <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", px: 2, pb: 2 }}>
           {mutationError ? (
             <Alert severity="error" sx={{ mb: 1 }}>
               {mutationError}
@@ -111,46 +109,45 @@ export function TaskHubView() {
           <TaskDetails task={selectedTask} layout="side-by-side" />
         </Box>
       ) : (
-        <>
-          <SearchToolbar filters={filters} projects={filterProjects} onRefresh={handleRetry} />
-          {mutationError ? (
-            <Alert severity="error" sx={{ mx: 2, mb: 1 }}>
-              {mutationError}
-            </Alert>
-          ) : null}
+        // One column as wide as the task page's: the list does not stretch across a wide window.
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            width: "100%",
+            maxWidth: TASK_PAGE_MAX_WIDTH,
+            mx: "auto",
+            px: 2,
+            pt: 1,
+            display: "flex",
+            flexDirection: "column",
+            gap: 1,
+          }}
+        >
+          <FilterChips filters={filters} projects={filterProjects} tagCatalog={tagCatalog} />
+          {mutationError ? <Alert severity="error">{mutationError}</Alert> : null}
           {loadState === "loading" ? (
             <CenteredSpinner label={t("localTask.states.loading")} />
           ) : loadState === "error" ? (
-            <Box sx={{ p: 3 }}>
+            <Box sx={{ p: 1 }}>
               <ErrorRetryAlert message={error} onRetry={handleRetry} />
             </Box>
           ) : tasks.length === 0 ? (
             <EmptyState icon={<LuListTodo size={24} />} title={t("localTask.states.empty")} />
           ) : (
-            <>
-              <TaskList
-                tasks={paginatedTasks}
-                onSelect={handleSelectTask}
-                projectDisplayById={projectDisplayById}
-                folderProjectIds={folderProjectIds}
-                unavailableTaskIds={unavailableTaskIds}
-                creatingTaskIds={creatingTaskIds}
-                onCreateWorkspace={handleCreateWorkspace}
-              />
-              {pageCount > 1 ? (
-                <Box sx={{ display: "flex", justifyContent: "center", p: 1 }}>
-                  <Pagination
-                    count={pageCount}
-                    page={resolvedCurrentPage}
-                    aria-label={t("localTask.pagination.label")}
-                    getItemAriaLabel={getPaginationItemAriaLabel}
-                    onChange={handlePageChange}
-                  />
-                </Box>
-              ) : null}
-            </>
+            <TaskList
+              // The daemon filters and searches: a new query is a new list, so its folds and Done page start over.
+              key={JSON.stringify([filters, searchQuery])}
+              tasks={tasks}
+              onSelect={handleSelectTask}
+              projectDisplayById={projectDisplayById}
+              folderProjectIds={folderProjectIds}
+              unavailableTaskIds={unavailableTaskIds}
+              creatingTaskIds={creatingTaskIds}
+              onCreateWorkspace={handleCreateWorkspace}
+            />
           )}
-        </>
+        </Box>
       )}
       <CreateTaskDialog open={isCreateOpen} onClose={handleCloseCreate} />
     </Box>

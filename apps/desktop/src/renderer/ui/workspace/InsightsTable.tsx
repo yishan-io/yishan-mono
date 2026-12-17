@@ -11,7 +11,6 @@ const thSx = {
   borderBottom: "1px solid",
   borderColor: "divider",
   whiteSpace: "nowrap" as const,
-  bgcolor: "background.paper",
 } as const;
 
 const tdSx = {
@@ -43,7 +42,7 @@ type Props<Row> = {
   getRowId: (row: Row) => string;
 };
 
-/** Table of usage figures. */
+/** Table of usage figures: open rows under a small-capitals header, parted by thin rules. */
 export function InsightsTable<Row>({ columns, rows, getRowId }: Props<Row>) {
   return (
     <Box
@@ -52,10 +51,10 @@ export function InsightsTable<Row>({ columns, rows, getRowId }: Props<Row>) {
         width: "100%",
         borderCollapse: "collapse",
         tableLayout: "auto",
-        border: "1px solid",
-        borderColor: "divider",
-        borderRadius: 1,
-        overflow: "hidden",
+        // Open rows, no frame: the first and last columns line up with the heading above.
+        "& th:first-of-type, & td:first-of-type": { pl: 0 },
+        "& th:last-of-type, & td:last-of-type": { pr: 0 },
+        "& tbody tr:last-of-type td": { borderBottom: 0 },
       }}
     >
       <Box component="thead">

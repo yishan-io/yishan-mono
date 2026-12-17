@@ -11,9 +11,15 @@
       "right": "Resize right sidebar"
     },
     "shortcuts": "Shortcuts: Ctrl/Cmd+B toggles left sidebar, Ctrl/Cmd+L toggles right sidebar.",
+    "progressSteps": {
+      "tasks": "Task",
+      "changes": "Changes",
+      "pr": "Pull request"
+    },
     "rightTabs": {
       "details": "Details",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "progress": "Progress"
     },
     "unavailable": "Unavailable"
   }
