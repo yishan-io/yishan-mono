@@ -1,10 +1,10 @@
-import type { OverviewMemoryWeek } from "@yishan-io/core/daemon/generated";
+import type { OverviewMemoryBucket } from "@yishan-io/core/daemon/generated";
 import { describe, expect, it } from "vitest";
-import { memoryUsageRows } from "./memoryUsageRows";
+import { memoryTrendPoints, memoryUsageRows } from "./memoryUsageRows";
 
-function week(overrides: Partial<OverviewMemoryWeek>): OverviewMemoryWeek {
+function bucket(overrides: Partial<OverviewMemoryBucket>): OverviewMemoryBucket {
   return {
-    weekStartUtc: "2026-12-07T00:00:00Z",
+    bucketStartUtc: "2026-12-07T00:00:00Z",
     agent: "ys",
     renders: 0,
     sessions: 0,
@@ -25,11 +25,11 @@ function week(overrides: Partial<OverviewMemoryWeek>): OverviewMemoryWeek {
 }
 
 describe("memoryUsageRows", () => {
-  it("averages per session start and per session, newest week first", () => {
+  it("averages per session start and per session, newest bucket first", () => {
     const rows = memoryUsageRows([
-      week({ weekStartUtc: "2026-11-30T00:00:00Z", renders: 1, sessions: 1, injectedTokens: 100 }),
-      week({ agent: "claude", renders: 4, sessions: 2, injectedTokens: 2000, userTokens: 800, entriesOmitted: 40 }),
-      week({ renders: 2, sessions: 2, searches: 4, zeroHitSearches: 1, searchesThenRead: 2, reads: 2, saves: 2 }),
+      bucket({ bucketStartUtc: "2026-11-30T00:00:00Z", renders: 1, sessions: 1, injectedTokens: 100 }),
+      bucket({ agent: "claude", renders: 4, sessions: 2, injectedTokens: 2000, userTokens: 800, entriesOmitted: 40 }),
+      bucket({ renders: 2, sessions: 2, searches: 4, zeroHitSearches: 1, searchesThenRead: 2, reads: 2, saves: 2 }),
     ]);
 
     expect(rows.map((row) => row.id)).toEqual([
@@ -42,8 +42,23 @@ describe("memoryUsageRows", () => {
   });
 
   it("leaves out what it cannot divide, and extraction saves are not tool calls", () => {
-    const [row] = memoryUsageRows([week({ agent: "extraction", sessions: 0, saves: 3 })]);
+    const [row] = memoryUsageRows([bucket({ agent: "extraction", sessions: 0, saves: 3 })]);
 
     expect(row).toMatchObject({ injectedTokens: null, toolCallsPerSession: null, zeroHitShare: null, saves: 3 });
+  });
+
+  it("gives every date key a point, with gaps where an agent has no data", () => {
+    const points = memoryTrendPoints(
+      [
+        bucket({ bucketStartUtc: "2026-12-14T00:00:00Z", renders: 2, sessions: 2, injectedTokens: 300, reads: 4 }),
+        bucket({ bucketStartUtc: "2026-12-14T00:00:00Z", agent: "extraction", saves: 5 }),
+      ],
+      ["2026-12-07", "2026-12-14"],
+    );
+
+    expect(points).toEqual([
+      { date: "2026-12-07", injected: { ys: null, claude: null }, calls: { ys: null, claude: null } },
+      { date: "2026-12-14", injected: { ys: 150, claude: null }, calls: { ys: 2, claude: null } },
+    ]);
   });
 });

@@ -65,6 +65,7 @@
       "loading": "加载中...",
       "noData": "还没有记忆使用记录",
       "week": "周",
+      "day": "日",
       "agent": "智能体",
       "sessions": "会话",
       "injected": "平均注入",
@@ -75,7 +76,9 @@
       "zeroHit": "无结果",
       "searchThenRead": "搜索后读取",
       "saves": "保存",
-      "extraction": "提取"
+      "extraction": "提取",
+      "injectedTrend": "每次会话开始平均注入",
+      "callsTrend": "每个会话平均工具调用"
     }
   }
 }

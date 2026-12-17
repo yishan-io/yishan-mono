@@ -22,7 +22,7 @@ export function useOverviewModelBreakdown() {
   return useQuery(overviewQueries.modelBreakdown(useQueryScope(), useOverviewFilters()));
 }
 
-/** Weekly memory use per agent for the current filters. */
+/** Daily or weekly memory use per agent for the current filters. */
 export function useOverviewMemoryUsage() {
   return useQuery(overviewQueries.memoryUsage(useQueryScope(), useOverviewFilters()));
 }

@@ -19,6 +19,17 @@ export function getRangeDateKeys(timeRange: OverviewTimeRange): string[] {
   );
 }
 
+/** The Monday of every UTC week the range touches, oldest first, as `YYYY-MM-DD`. */
+export function getRangeWeekKeys(timeRange: OverviewTimeRange): string[] {
+  const weeks = new Set<string>();
+  for (const dateKey of getRangeDateKeys(timeRange)) {
+    const day = new Date(`${dateKey}T00:00:00.000Z`);
+    const sinceMonday = (day.getUTCDay() + 6) % 7;
+    weeks.add(toUtcDateKey(new Date(day.getTime() - sinceMonday * 86_400_000)));
+  }
+  return [...weeks];
+}
+
 /** The UTC day a timestamp falls on, as `YYYY-MM-DD`. */
 export function toUtcDateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -46,6 +57,18 @@ export function dayAxis(timeRange: OverviewTimeRange) {
   return {
     dataKey: "date",
     scaleType: "band" as const,
+    valueFormatter: formatDayLabel,
+    tickLabelStyle: { fontSize: 11 },
+    tickLabelInterval: (_value: unknown, index: number) => index % step === 0,
+  };
+}
+
+/** A line chart's date axis over dateKeys: a label on every point, or every other one when there are many. */
+export function bucketAxis(dateKeys: string[]) {
+  const step = dateKeys.length > 8 ? 2 : 1;
+  return {
+    data: dateKeys,
+    scaleType: "point" as const,
     valueFormatter: formatDayLabel,
     tickLabelStyle: { fontSize: 11 },
     tickLabelInterval: (_value: unknown, index: number) => index % step === 0,

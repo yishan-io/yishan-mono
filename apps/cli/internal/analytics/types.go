@@ -55,6 +55,7 @@ type OverviewGranularity string
 const (
 	OverviewGranularityHour OverviewGranularity = "hour"
 	OverviewGranularityDay  OverviewGranularity = "day"
+	OverviewGranularityWeek OverviewGranularity = "week"
 )
 
 // OverviewFilter scopes every Overview aggregate. Since/Until bound usage
@@ -111,12 +112,13 @@ type OverviewProjectsResult struct {
 
 // ─── Memory Usage ───────────────────────────────────────────────────────────────
 
-// OverviewMemoryWeek is one agent's memory use in one UTC week (from Monday).
-// Sums, not averages: the desktop divides by Sessions or Renders. Agent is
-// "ys", "claude", or "extraction" for the saves of extraction passes.
-type OverviewMemoryWeek struct {
-	WeekStartUtc string `json:"weekStartUtc"`
-	Agent        string `json:"agent"`
+// OverviewMemoryBucket is one agent's memory use in one UTC day, or one UTC
+// week from Monday. Sums, not averages: the desktop divides by Sessions or
+// Renders. Agent is "ys", "claude", or "extraction" for the saves of
+// extraction passes.
+type OverviewMemoryBucket struct {
+	BucketStartUtc string `json:"bucketStartUtc"`
+	Agent          string `json:"agent"`
 	// Renders counts session starts (a Claude resume, clear or compact is a
 	// start too); Sessions the distinct sessions among them.
 	Renders        int64 `json:"renders"`
@@ -139,8 +141,8 @@ type OverviewMemoryWeek struct {
 	FailedCalls int64 `json:"failedCalls"`
 }
 
-// OverviewMemoryUsageResult is the memory usage response, ordered by week and
-// agent.
+// OverviewMemoryUsageResult is the memory usage response, ordered by bucket
+// and agent.
 type OverviewMemoryUsageResult struct {
-	Weeks []OverviewMemoryWeek `json:"weeks"`
+	Buckets []OverviewMemoryBucket `json:"buckets"`
 }

@@ -1435,12 +1435,8 @@ export type OverviewClosedWorkspaceItem = {
   totalCostUsd: number;
 };
 
-export type OverviewMemoryUsageResult = {
-  weeks: OverviewMemoryWeek[];
-};
-
-export type OverviewMemoryWeek = {
-  weekStartUtc: string;
+export type OverviewMemoryBucket = {
+  bucketStartUtc: string;
   agent: string;
   renders: number;
   sessions: number;
@@ -1456,6 +1452,16 @@ export type OverviewMemoryWeek = {
   reads: number;
   saves: number;
   failedCalls: number;
+};
+
+export type OverviewMemoryUsageParams = {
+  range: string;
+  projectId?: string;
+  granularity?: string;
+};
+
+export type OverviewMemoryUsageResult = {
+  buckets: OverviewMemoryBucket[];
 };
 
 export type OverviewModelBreakdownItem = {
@@ -2558,7 +2564,7 @@ export type DaemonMethods = {
   "memory.supersede": { params: MemorySupersedeParams; result: MemoryEntryView };
   "memory.undo": { params: MemoryUndoParams; result: MemoryUndoResult };
   "memory.updateConfig": { params: MemoryUpdateConfigParams; result: OKResult };
-  "overview.memoryUsage": { params: OverviewQueryParams; result: OverviewMemoryUsageResult };
+  "overview.memoryUsage": { params: OverviewMemoryUsageParams; result: OverviewMemoryUsageResult };
   "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
   "overview.projects": { params: OverviewQueryParams; result: OverviewProjectsResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };

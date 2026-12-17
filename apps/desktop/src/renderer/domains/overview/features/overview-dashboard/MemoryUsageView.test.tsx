@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { overviewStore } from "../../state/overviewStore";
 import { MemoryUsageView } from "./MemoryUsageView";
 
 vi.mock("react-i18next", () => ({
@@ -14,8 +15,10 @@ vi.mock("../../hooks/useOverviewData", () => ({
   useOverviewMemoryUsage: () => memoryQuery.current,
 }));
 
+vi.mock("./MemoryTrendChartsView", () => ({ MemoryTrendChartsView: () => <div>trend charts</div> }));
+
 const WEEK = {
-  weekStartUtc: "2026-12-14T00:00:00Z",
+  bucketStartUtc: "2026-12-14T00:00:00Z",
   agent: "ys",
   renders: 2,
   sessions: 2,
@@ -37,13 +40,16 @@ describe("MemoryUsageView", () => {
   afterEach(() => {
     cleanup();
     memoryQuery.current = { isPending: false, data: undefined };
+    overviewStore.getState().setTimeRange("7d");
   });
 
   it("lists each week's averages per session start and the tool shares", () => {
-    memoryQuery.current = { isPending: false, data: { weeks: [WEEK] } };
+    memoryQuery.current = { isPending: false, data: { buckets: [WEEK] } };
 
     render(<MemoryUsageView />);
 
+    expect(screen.getByText("trend charts")).toBeTruthy();
+    expect(screen.getByText("overview.memory.day")).toBeTruthy();
     expect(screen.getByText("Dec 14")).toBeTruthy();
     expect(screen.getByText("1.5K")).toBeTruthy();
     expect(screen.getByText("3.0")).toBeTruthy();
@@ -52,11 +58,21 @@ describe("MemoryUsageView", () => {
     expect(screen.getByText("50%")).toBeTruthy();
   });
 
+  it("names the column by week over longer ranges", () => {
+    overviewStore.getState().setTimeRange("30d");
+    memoryQuery.current = { isPending: false, data: { buckets: [WEEK] } };
+
+    render(<MemoryUsageView />);
+
+    expect(screen.getByText("overview.memory.week")).toBeTruthy();
+  });
+
   it("says when nothing is recorded", () => {
-    memoryQuery.current = { isPending: false, data: { weeks: [] } };
+    memoryQuery.current = { isPending: false, data: { buckets: [] } };
 
     render(<MemoryUsageView />);
 
     expect(screen.getByText("overview.memory.noData")).toBeTruthy();
+    expect(screen.queryByText("trend charts")).toBeNull();
   });
 });

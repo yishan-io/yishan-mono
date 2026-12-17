@@ -66,6 +66,7 @@
       "loading": "Loading...",
       "noData": "No memory use recorded yet",
       "week": "Week",
+      "day": "Day",
       "agent": "Agent",
       "sessions": "Sessions",
       "injected": "Avg injected",
@@ -76,7 +77,9 @@
       "zeroHit": "No hits",
       "searchThenRead": "Search → read",
       "saves": "Saves",
-      "extraction": "Extraction"
+      "extraction": "Extraction",
+      "injectedTrend": "Avg injected per session start",
+      "callsTrend": "Avg tool calls per session"
     }
   }
 }

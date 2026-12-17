@@ -13,6 +13,13 @@ export type OverviewFilters = {
 /** The dashboard shows daily buckets; the daemon also supports "hour". */
 const TOKEN_USAGE_GRANULARITY = "day";
 
+/** Memory use is read by the day over a week, and by the week over longer ranges. */
+export type MemoryGranularity = "day" | "week";
+
+export function memoryGranularity(range: OverviewTimeRange): MemoryGranularity {
+  return range === "7d" ? "day" : "week";
+}
+
 export const overviewKeys = {
   all: (scope: QueryScope) => [scope, "overview"] as const,
   tokenUsage: (scope: QueryScope, filters: OverviewFilters) =>
@@ -54,11 +61,15 @@ export const overviewQueries = {
       queryKey: overviewKeys.workspaceInsights(scope, filters),
       queryFn: () => daemonClient.call("overview.workspaceInsights", toDaemonQuery(filters)),
     }),
-  /** Memory injected at session starts and memory tool calls, per week and agent. */
+  /** Memory injected at session starts and memory tool calls, per day or week and agent. */
   memoryUsage: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.memoryUsage(scope, filters),
-      queryFn: () => daemonClient.call("overview.memoryUsage", toDaemonQuery(filters)),
+      queryFn: () =>
+        daemonClient.call("overview.memoryUsage", {
+          ...toDaemonQuery(filters),
+          granularity: memoryGranularity(filters.range),
+        }),
     }),
   /** IDs of the projects with usage in range. */
   projects: (scope: QueryScope, range: OverviewTimeRange) =>

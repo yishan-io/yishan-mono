@@ -16,6 +16,12 @@ type OverviewQueryParams struct {
 	ProjectID string `json:"projectId,omitempty"`
 }
 
+// OverviewMemoryUsageParams adds the bucket size (day|week, default week).
+type OverviewMemoryUsageParams struct {
+	OverviewQueryParams
+	Granularity string `json:"granularity,omitempty"`
+}
+
 // OverviewTokenUsageParams adds the series bucket size (hour|day, default day).
 type OverviewTokenUsageParams struct {
 	OverviewQueryParams

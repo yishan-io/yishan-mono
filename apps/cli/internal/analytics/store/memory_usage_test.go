@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"slices"
 	"testing"
 	"time"
 
@@ -46,18 +47,18 @@ func TestAnalyticsStore_MemoryUsageByWeekAndAgent(t *testing.T) {
 	insertMemoryToolUse(t, database, thisWeek, "s1", "extraction", "save", 2, false)
 
 	store := NewAnalytics(database)
-	result, err := store.GetMemoryUsage(t.Context(), analyticsFilter(30))
+	result, err := store.GetMemoryUsage(t.Context(), analyticsFilter(30), analytics.OverviewGranularityWeek)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Weeks) != 4 {
-		t.Fatalf("weeks = %+v", result.Weeks)
+	if len(result.Buckets) != 4 {
+		t.Fatalf("weeks = %+v", result.Buckets)
 	}
-	if w := result.Weeks[0]; w.WeekStartUtc != "2026-11-09T00:00:00Z" || w.Agent != "ys" || w.Renders != 1 {
+	if w := result.Buckets[0]; w.BucketStartUtc != "2026-11-09T00:00:00Z" || w.Agent != "ys" || w.Renders != 1 {
 		t.Fatalf("last week = %+v", w)
 	}
-	claude, extraction, ys := result.Weeks[1], result.Weeks[2], result.Weeks[3]
-	if claude.WeekStartUtc != "2026-11-16T00:00:00Z" || claude.Agent != "claude" || claude.Renders != 2 ||
+	claude, extraction, ys := result.Buckets[1], result.Buckets[2], result.Buckets[3]
+	if claude.BucketStartUtc != "2026-11-16T00:00:00Z" || claude.Agent != "claude" || claude.Renders != 2 ||
 		claude.Sessions != 1 || claude.InjectedTokens != 600 || claude.EntriesShown != 6 ||
 		claude.EntriesOmitted != 6 {
 		t.Fatalf("claude = %+v", claude)
@@ -65,8 +66,8 @@ func TestAnalyticsStore_MemoryUsageByWeekAndAgent(t *testing.T) {
 	if extraction.Agent != "extraction" || extraction.Saves != 2 || extraction.Renders != 0 {
 		t.Fatalf("extraction = %+v", extraction)
 	}
-	want := analytics.OverviewMemoryWeek{
-		WeekStartUtc: "2026-11-16T00:00:00Z", Agent: "ys", Renders: 1, Sessions: 1, InjectedTokens: 100,
+	want := analytics.OverviewMemoryBucket{
+		BucketStartUtc: "2026-11-16T00:00:00Z", Agent: "ys", Renders: 1, Sessions: 1, InjectedTokens: 100,
 		UserTokens: 50, ProjectTokens: 50, EntriesShown: 3, EntriesOmitted: 3, Searches: 3, ZeroHitSearches: 1,
 		SearchesThenRead: 2, Reads: 1, Saves: 1, FailedCalls: 1,
 	}
@@ -76,15 +77,37 @@ func TestAnalyticsStore_MemoryUsageByWeekAndAgent(t *testing.T) {
 
 	project, err := store.GetMemoryUsage(t.Context(), analytics.OverviewFilter{
 		Since: analyticsTestNow.Add(-30 * 24 * time.Hour), Until: analyticsTestNow, ProjectID: "p2",
-	})
-	if err != nil || len(project.Weeks) != 1 || project.Weeks[0].Renders != 1 {
+	}, analytics.OverviewGranularityWeek)
+	if err != nil || len(project.Buckets) != 1 || project.Buckets[0].Renders != 1 {
 		t.Fatalf("project p2 = %+v, %v", project, err)
 	}
 }
 
+func TestAnalyticsStore_MemoryUsageByDay(t *testing.T) {
+	database := openAnalyticsTestDB(t)
+	insertMemoryRender(t, database, analyticsTestNow.Add(-24*time.Hour), "s1", "ys", "p1", 100)
+	insertMemoryRender(t, database, analyticsTestNow.Add(-48*time.Hour), "s2", "ys", "p1", 100)
+	insertMemoryToolUse(t, database, analyticsTestNow, "s3", "claude", "read", 1, false)
+
+	result, err := NewAnalytics(database).GetMemoryUsage(t.Context(), analyticsFilter(7),
+		analytics.OverviewGranularityDay)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var starts []string
+	for _, bucket := range result.Buckets {
+		starts = append(starts, bucket.BucketStartUtc+" "+bucket.Agent)
+	}
+	want := []string{"2026-11-18T00:00:00Z ys", "2026-11-19T00:00:00Z ys", "2026-11-20T00:00:00Z claude"}
+	if !slices.Equal(starts, want) {
+		t.Fatalf("buckets = %v", starts)
+	}
+}
+
 func TestAnalyticsStore_MemoryUsageEmpty(t *testing.T) {
-	result, err := NewAnalytics(openAnalyticsTestDB(t)).GetMemoryUsage(t.Context(), analyticsFilter(7))
-	if err != nil || result.Weeks == nil || len(result.Weeks) != 0 {
+	result, err := NewAnalytics(openAnalyticsTestDB(t)).GetMemoryUsage(t.Context(), analyticsFilter(7),
+		analytics.OverviewGranularityWeek)
+	if err != nil || result.Buckets == nil || len(result.Buckets) != 0 {
 		t.Fatalf("result = %+v, %v", result, err)
 	}
 }

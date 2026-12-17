@@ -56,8 +56,10 @@ func (f *fakeStore) ListProjectsWithUsage(
 	return OverviewProjectsResult{}, nil
 }
 
-func (f *fakeStore) GetMemoryUsage(_ context.Context, filter OverviewFilter) (OverviewMemoryUsageResult, error) {
-	f.filter = filter
+func (f *fakeStore) GetMemoryUsage(
+	_ context.Context, filter OverviewFilter, granularity OverviewGranularity,
+) (OverviewMemoryUsageResult, error) {
+	f.filter, f.granularity = filter, granularity
 	f.calls = append(f.calls, "memoryUsage")
 	return OverviewMemoryUsageResult{}, nil
 }
@@ -117,6 +119,22 @@ func TestOverview_GranularityDefaultsToDay(t *testing.T) {
 	}
 }
 
+func TestOverview_MemoryUsageIsWeeklyUnlessDaily(t *testing.T) {
+	router, store := newTestRouter()
+	if err := call(t, router, rpc.MethodOverviewMemoryUsage, `{"range":"30d"}`); err != nil {
+		t.Fatal(err)
+	}
+	if store.granularity != OverviewGranularityWeek {
+		t.Fatalf("granularity = %s", store.granularity)
+	}
+	if err := call(t, router, rpc.MethodOverviewMemoryUsage, `{"range":"7d","granularity":"day"}`); err != nil {
+		t.Fatal(err)
+	}
+	if store.granularity != OverviewGranularityDay {
+		t.Fatalf("granularity = %s", store.granularity)
+	}
+}
+
 func TestOverview_RoutesEveryMethod(t *testing.T) {
 	router, store := newTestRouter()
 	methods := router.Methods()
@@ -172,6 +190,7 @@ func TestOverview_RejectsInvalidParams(t *testing.T) {
 	}{
 		{rpc.MethodOverviewTokenUsage, `{"range":"1d"}`, rpc.CodeInvalidParams},
 		{rpc.MethodOverviewTokenUsage, `{"range":"7d","granularity":"week"}`, rpc.CodeInvalidParams},
+		{rpc.MethodOverviewMemoryUsage, `{"range":"7d","granularity":"hour"}`, rpc.CodeInvalidParams},
 		{rpc.MethodOverviewModelBreakdown, `{}`, rpc.CodeInvalidParams},
 		{rpc.MethodOverviewWorkspaceInsights, `not json`, rpc.CodeInvalidParams},
 		{"overview.agentKindBreakdown", `{"range":"7d"}`, rpc.CodeMethodNotFound},
