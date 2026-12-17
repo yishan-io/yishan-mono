@@ -98,13 +98,13 @@ export function OverviewView(_props: OverviewViewProps = {}) {
                 <ModelBreakdownView />
               </Box>
               <Box sx={sectionSx}>
-                <MemoryUsageView />
-              </Box>
-              <Box sx={sectionSx}>
                 <ClosedWorkspacesView />
               </Box>
               <Box sx={sectionSx}>
                 <PrimaryWorkspacesView />
+              </Box>
+              <Box sx={sectionSx}>
+                <MemoryUsageView />
               </Box>
             </Box>
           ) : null}
