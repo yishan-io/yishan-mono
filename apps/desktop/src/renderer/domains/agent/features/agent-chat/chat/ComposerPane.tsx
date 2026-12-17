@@ -109,7 +109,8 @@ function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFoc
         flexDirection: "column",
         gap: 0.75,
         ...(isFixedWidth
-          ? { alignSelf: "center", maxWidth: AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX, width: "calc(100% - 32px)" }
+          ? // The card floats: room under it, as at its sides.
+            { alignSelf: "center", maxWidth: AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX, width: "calc(100% - 32px)", pb: 2 }
           : { width: "100%" }),
       }}
     >
