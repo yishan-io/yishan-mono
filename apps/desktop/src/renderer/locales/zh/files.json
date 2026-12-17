@@ -88,6 +88,7 @@
       "fileCount_other": "{{count}} 个文件",
       "earlierCommits_one": "更早的 {{count}} 个提交",
       "earlierCommits_other": "更早的 {{count}} 个提交",
+      "fewerCommits": "收起较早的提交",
       "filterFiles": "筛选文件",
       "showTree": "按文件夹显示",
       "showList": "平铺显示"

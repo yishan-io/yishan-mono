@@ -91,8 +91,10 @@ export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, se
   const { commits } = comparison;
   const selectedIndex = commits.findIndex((commit) => commit.hash === selected);
   const [showEarlier, setShowEarlier] = useState(false);
-  // One leftover commit takes a row either way, so it is listed rather than folded.
-  const folds = commits.length > RECENT_COMMITS + 1 && !showEarlier && selectedIndex < RECENT_COMMITS;
+  // One leftover commit takes a row either way, so it is listed rather than folded; a selected earlier commit stays
+  // in view.
+  const canFold = commits.length > RECENT_COMMITS + 1 && selectedIndex < RECENT_COMMITS;
+  const folds = canFold && !showEarlier;
   const shownCommits = folds ? commits.slice(0, RECENT_COMMITS) : commits;
   const branchLine = [comparison.currentBranch, targetBranch.trim()].filter(Boolean).join(" → ");
 
@@ -145,6 +147,9 @@ export function ChangeScopeList({ comparison, targetBranch, uncommittedCount, se
             mark="none"
             onClick={() => setShowEarlier(true)}
           />
+        ) : null}
+        {canFold && showEarlier ? (
+          <ScopeRow label={t("files.git.fewerCommits")} mark="none" onClick={() => setShowEarlier(false)} />
         ) : null}
       </Box>
     </Box>

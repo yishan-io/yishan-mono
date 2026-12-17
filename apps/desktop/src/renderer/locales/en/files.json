@@ -88,6 +88,7 @@
       "fileCount_other": "{{count}} files",
       "earlierCommits_one": "{{count}} earlier commit",
       "earlierCommits_other": "{{count}} earlier commits",
+      "fewerCommits": "Show fewer commits",
       "filterFiles": "Filter files",
       "showTree": "Show as a tree",
       "showList": "Show as a list"
