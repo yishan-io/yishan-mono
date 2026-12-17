@@ -6,6 +6,7 @@ import { useCurrentBranch } from "@renderer/domains/git";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { useProject, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { Kbd } from "@renderer/ui/common/Kbd";
 import { useTranslation } from "react-i18next";
 import { LuGitBranch } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
@@ -112,23 +113,16 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
         </Box>
         <StartChatComposer workspaceId={workspaceId} cwd={cwd} />
         <RecentAgentSessions workspaceId={workspaceId} cwd={cwd || undefined} />
-        {/* Other kinds of tab, quietly: the key first and fainter, as a hint. */}
+        {/* Other kinds of tab, quietly: each name, then its shortcut as the app shows it everywhere. */}
         <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 2.5, rowGap: 0.5 }}>
           {quickActions.map((action) => (
             <ButtonBase
               key={action.id}
               onClick={action.onClick}
-              sx={{
-                fontSize: 12,
-                gap: 0.75,
-                color: "text.secondary",
-                "& kbd": { font: "inherit", color: "text.disabled", letterSpacing: "0.04em" },
-                "&:hover": { color: "text.primary" },
-                "&:hover kbd": { color: "text.secondary" },
-              }}
+              sx={{ fontSize: 12, gap: 0.75, color: "text.secondary", "&:hover": { color: "text.primary" } }}
             >
-              {action.shortcutLabel ? <kbd>{action.shortcutLabel}</kbd> : null}
               {action.label}
+              {action.shortcutLabel ? <Kbd color="inherit">{action.shortcutLabel}</Kbd> : null}
             </ButtonBase>
           ))}
         </Box>
