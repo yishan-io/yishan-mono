@@ -30,7 +30,6 @@ import {
   getDiffTotals,
 } from "./multiFileDiffState";
 import { useDiffSearch } from "./useDiffSearch";
-import { useResponsiveDiffViewMode } from "./useResponsiveDiffViewMode";
 
 type MultiFileDiffViewerProps = {
   files: FileDiffEntry[];
@@ -55,7 +54,9 @@ export function MultiFileDiffViewer({ files, onOpenFile, onSelectLines }: MultiF
 
   const codeViewRef = useRef<CodeViewHandle<undefined>>(null);
   const [collapsedKeys, setCollapsedKeys] = useState<Set<string>>(() => createInitialCollapsedKeys(files));
-  const { rootRef, isSplitView, toggleDiffViewMode } = useResponsiveDiffViewMode();
+  // Inline by default; the toolbar switches to side by side for this view.
+  const [isSplitView, setIsSplitView] = useState(false);
+  const toggleDiffViewMode = () => setIsSplitView((split) => !split);
   const [changesOnly, setChangesOnly] = useState(true);
   const search = useDiffSearch(files, isSplitView, codeViewRef);
 
@@ -145,7 +146,6 @@ export function MultiFileDiffViewer({ files, onOpenFile, onSelectLines }: MultiF
 
   return (
     <Box
-      ref={rootRef}
       sx={{
         height: "100%",
         minHeight: 0,
