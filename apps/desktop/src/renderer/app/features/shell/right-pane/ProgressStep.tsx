@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StepDot } from "./PanelDots";
 
-/** The rail's width; the line runs down its middle, far enough from the pane's edge not to pass for it. */
-const RAIL_WIDTH_PX = 36;
+/** The rail's width: just past the dots; the steps' text keeps its own inset after it. */
+const RAIL_WIDTH_PX = 22;
 
-const LINE_X_PX = RAIL_WIDTH_PX / 2;
+/** Far enough from the pane's edge not to pass for it. */
+const LINE_X_PX = 18;
 
 const DOT_SIZE_PX = 9;
 
