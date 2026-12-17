@@ -310,6 +310,21 @@
   }
 }
 
+/* Product screenshots come in both themes; show the one that matches the site (dark by default). */
+@layer components {
+  .theme-screen-light {
+    display: none !important;
+  }
+
+  :root[data-theme="light"] .theme-screen-light {
+    display: block !important;
+  }
+
+  :root[data-theme="light"] .theme-screen-dark {
+    display: none !important;
+  }
+}
+
 /* The theme button shows the theme it switches to: a sun on dark, a moon on light. */
 @layer components {
   .theme-icon-moon {
