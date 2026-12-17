@@ -6,7 +6,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 import { agentSessionStore } from "@renderer/domains/agent";
 import { browserSessionStore } from "@renderer/domains/browser/state/browserSessionStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LaunchView } from "./LaunchView";
 
@@ -30,14 +30,16 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) => {
       const translations: Record<string, string> = {
-        "launch.title": "No tabs open",
-        "launch.hint": "Select an action to get started.",
-        "launch.actions.openAgentChat": "Agent Chat",
-        "launch.actions.openTerminal": "Open terminal",
-        "launch.actions.openBrowser": "Open browser tab",
-        "launch.actions.openWhiteboard": "New whiteboard",
-        "launch.actions.searchFiles": "Search files",
-        "launch.recent.title": "Recent agent sessions",
+        "launch.start.heading": "Where shall we start?",
+        "launch.start.message": "Message",
+        "launch.start.yishanAgent": "Yishan agent",
+        "launch.start.claudeCode": "Claude Code",
+        "agentChat.composer.submit": "Send",
+        "launch.quick.terminal": "Open terminal",
+        "launch.quick.browser": "Open browser tab",
+        "launch.quick.whiteboard": "New whiteboard",
+        "launch.quick.searchFiles": "Search files",
+        "launch.recent.title": "Recent",
         "launch.recent.defaultTitle": "Agent Chat",
         "common.time.now": "now",
         "terminal.title": "Terminal",
@@ -102,33 +104,40 @@ describe("LaunchView", () => {
     mocks.createStepsByWorkspaceId = {};
   });
 
-  it("does not show the Start with Agent grid", () => {
+  it("starts a Yishan agent chat with the typed message", () => {
+    mocks.workspaces = [{ id: "workspace-1", status: "active", localPath: "/tmp/project" }];
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
-    expect(screen.queryByText("Start with Agent")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Codex" })).toBeNull();
-  });
-
-  it("opens Agent Chat from the launch actions", () => {
-    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Agent Chat" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Count the files" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
-      { workspaceId: "workspace-1", title: "agentChat.title", cwd: "", view: "full", fresh: true, shouldSelect: true },
+      { workspaceId: "workspace-1", cwd: "/tmp/project", initialPrompt: "Count the files", fresh: true },
+    ]);
+    expect(Object.values(agentSessionStore.getState().sessions)[0]?.agent).toBeUndefined();
+  });
+
+  it("starts a Claude Code chat when Claude Code is picked, on Enter", () => {
+    mocks.workspaces = [{ id: "workspace-1", status: "active", localPath: "/tmp/project" }];
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Claude Code" }));
+    const input = screen.getByRole("textbox", { name: "Message" });
+    fireEvent.change(input, { target: { value: "Review this" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
+      { title: "agentChat.claude.title", agent: "claude", initialPrompt: "Review this" },
     ]);
   });
 
-  it("opens Claude Code as a chat by default", async () => {
+  it("does not send an empty message", () => {
+    mocks.workspaces = [{ id: "workspace-1", status: "active", localPath: "/tmp/project" }];
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "launch.actions.openClaudeCode" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    await waitFor(() =>
-      expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
-        { workspaceId: "workspace-1", title: "agentChat.claude.title", agent: "claude" },
-      ]),
-    );
+    expect(Object.values(agentSessionStore.getState().sessions)).toEqual([]);
   });
 
   it("opens a recent agent session", async () => {
@@ -147,12 +156,12 @@ describe("LaunchView", () => {
 
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
-    expect(await screen.findByText("Recent agent sessions")).toBeTruthy();
-    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/project", limit: 10 });
+    expect(await screen.findByText("Recent")).toBeTruthy();
+    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/project", limit: 5 });
     expect(await screen.findByRole("button", { name: /Review the implementation/ })).toBeTruthy();
   });
 
-  it("shows shortcut labels for launch actions", () => {
+  it("shows shortcut labels for the other tabs", () => {
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     const shortcuts = Array.from(document.querySelectorAll("kbd"), (kbd) => kbd.textContent);
@@ -163,9 +172,9 @@ describe("LaunchView", () => {
   it("runs launch actions when clicked", () => {
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Open terminal" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open browser tab" }));
-    fireEvent.click(screen.getByRole("button", { name: "Search files" }));
+    fireEvent.click(screen.getByRole("button", { name: /Open terminal/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Open browser tab/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Search files/ }));
 
     expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
       { workspaceId: "workspace-1", title: "Terminal", shouldSelect: true },
@@ -180,7 +189,7 @@ describe("LaunchView", () => {
     mocks.createNewWhiteboard.mockResolvedValueOnce("whiteboard.excalidraw");
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "New whiteboard" }));
+    fireEvent.click(screen.getByRole("button", { name: /New whiteboard/ }));
 
     expect(mocks.createNewWhiteboard).toHaveBeenCalledWith("workspace-1");
   });
@@ -194,6 +203,6 @@ describe("LaunchView", () => {
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     expect(screen.queryByText("You can follow setup progress here while the daemon finishes provisioning.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Open terminal" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Open terminal/ })).toBeTruthy();
   });
 });

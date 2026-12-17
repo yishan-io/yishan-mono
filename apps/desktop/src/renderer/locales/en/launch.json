@@ -1,23 +1,19 @@
 {
   "launch": {
-    "title": "What's next?",
-    "hint": "Choose an action to get started.",
-    "agents": "Start with Agent",
+    "start": {
+      "heading": "Where shall we start?",
+      "placeholder": "Ask, plan, or hand off a task…",
+      "message": "Message",
+      "agent": "Agent",
+      "yishanAgent": "Yishan agent",
+      "claudeCode": "Claude Code"
+    },
     "recent": {
-      "title": "Recent agent sessions",
+      "title": "Recent",
       "empty": "No sessions found",
       "loadError": "Could not load recent sessions",
       "defaultTitle": "Agent Chat",
       "yishanAgent": "Yishan"
-    },
-    "actions": {
-      "openTerminal": "Open terminal",
-      "openBrowser": "Open browser tab",
-      "openAgentChat": "Open agent chat",
-      "openClaudeCode": "Open Claude Code",
-      "openChat": "Open chat",
-      "searchFiles": "Search files",
-      "openWhiteboard": "New whiteboard"
     },
     "preparing": {
       "title": "Preparing workspace",
@@ -28,6 +24,12 @@
         "setup": "Run setup script",
         "complete": "Prepare workspace"
       }
+    },
+    "quick": {
+      "terminal": "Terminal",
+      "searchFiles": "Search files",
+      "browser": "Browser",
+      "whiteboard": "Whiteboard"
     }
   }
 }

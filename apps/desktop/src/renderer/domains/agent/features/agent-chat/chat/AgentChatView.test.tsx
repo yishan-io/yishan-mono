@@ -132,8 +132,8 @@ vi.mock("@renderer/domains/agent/features/agent-chat/transcript/AgentMessageList
   AgentMessageList: mocked.agentMessageList,
 }));
 
-vi.mock("@renderer/domains/agent/features/select-model/AgentModelSelector", () => ({
-  AgentModelSelector: ({
+vi.mock("@renderer/domains/agent/features/select-model/CompactModelSelector", () => ({
+  CompactModelSelector: ({
     onModelChange,
     onAddProvider,
     onThinkingLevelSelect,

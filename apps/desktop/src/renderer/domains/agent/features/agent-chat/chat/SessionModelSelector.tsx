@@ -7,7 +7,7 @@ import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { ProviderCredentialDialog } from "../../providers/ProviderCredentialDialog";
-import { AgentModelSelector } from "../../select-model/AgentModelSelector";
+import { CompactModelSelector } from "../../select-model/CompactModelSelector";
 
 const NO_MODELS: AgentModel[] = [];
 
@@ -46,8 +46,7 @@ export function SessionModelSelector({ tabId }: { tabId: string }) {
   return (
     <>
       {models.length > 0 ? (
-        <AgentModelSelector
-          compact
+        <CompactModelSelector
           models={models}
           currentModel={currentModel}
           thinkingLevel={thinkingLevel}

@@ -1,23 +1,19 @@
 {
   "launch": {
-    "title": "接下来做什么？",
-    "hint": "选择一个操作以开始。",
-    "agents": "使用智能体启动",
+    "start": {
+      "heading": "从哪里开始？",
+      "placeholder": "问一句、理一理思路，或交给它一件事…",
+      "message": "消息",
+      "agent": "Agent",
+      "yishanAgent": "Yishan agent",
+      "claudeCode": "Claude Code"
+    },
     "recent": {
-      "title": "最近智能体会话",
+      "title": "最近",
       "empty": "未找到会话",
       "loadError": "无法加载最近会话",
       "defaultTitle": "AI 对话",
       "yishanAgent": "Yishan"
-    },
-    "actions": {
-      "openTerminal": "打开终端",
-      "openBrowser": "打开浏览器标签",
-      "openAgentChat": "打开 AI 对话",
-      "openClaudeCode": "打开 Claude Code",
-      "openChat": "打开聊天",
-      "searchFiles": "搜索文件",
-      "openWhiteboard": "新建白板"
     },
     "preparing": {
       "title": "正在准备工作区",
@@ -28,6 +24,12 @@
         "setup": "运行初始化脚本",
         "complete": "准备工作区"
       }
+    },
+    "quick": {
+      "terminal": "终端",
+      "searchFiles": "搜索文件",
+      "browser": "浏览器",
+      "whiteboard": "白板"
     }
   }
 }

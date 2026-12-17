@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentModel } from "../../chat/types";
 import { AgentModelSelector } from "./AgentModelSelector";
+import { CompactModelSelector } from "./CompactModelSelector";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -361,8 +362,7 @@ describe("AgentModelSelector", () => {
     const onThinkingLevelSelect = vi.fn();
 
     render(
-      <AgentModelSelector
-        compact
+      <CompactModelSelector
         models={[model]}
         currentModel={model}
         thinkingLevel="high"

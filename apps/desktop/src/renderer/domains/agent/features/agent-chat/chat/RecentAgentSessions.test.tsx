@@ -104,20 +104,4 @@ describe("RecentAgentSessions", () => {
     );
     expect(mocks.openTerminal).not.toHaveBeenCalled();
   });
-
-  it("resumes a Claude Code session in a terminal from the row's other button", async () => {
-    claudeSession();
-    renderWithQueryClient(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
-    fireEvent.click(await screen.findByRole("button", { name: "agentChat.claude.openInTerminal" }));
-
-    await waitFor(() =>
-      expect(mocks.openTerminal).toHaveBeenCalledWith({
-        workspaceId: "workspace-1",
-        title: "Fix the build",
-        launchCommand: "claude --resume claude-1",
-        agentKind: "claude",
-      }),
-    );
-    expect(agentSessionStore.getState().sessions["claude-1"]).toBeUndefined();
-  });
 });

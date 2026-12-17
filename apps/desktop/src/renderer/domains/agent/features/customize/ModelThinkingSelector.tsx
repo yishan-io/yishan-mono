@@ -1,10 +1,11 @@
 import { Box, Typography } from "@mui/material";
-import { splitModelId, toModelOption, useModels } from "@renderer/domains/model";
+import { splitModelId, toModelOption } from "@renderer/domains/model";
 import { clampThinkingLevel, formatSupportedThinkingLevels, isThinkingLevelSupported } from "@yishan-io/core/agentChat";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/types";
 import { AgentModelSelector } from "../select-model/AgentModelSelector";
+import { useListedAgentModels } from "../select-model/useListedAgentModels";
 
 type ModelThinkingSelectorProps = {
   model: string;
@@ -52,20 +53,7 @@ export function ModelThinkingSelector({
 }: ModelThinkingSelectorProps) {
   const { t } = useTranslation();
   // When the list is unavailable the menu is empty, and thinking can still be chosen.
-  const { models: listedModels } = useModels();
-  const models = useMemo<AgentModel[]>(
-    () =>
-      listedModels.map((entry) => ({
-        id: entry.id,
-        name: toModelOption(entry).name,
-        provider: splitModelId(entry.id).provider || undefined,
-        ...(entry.custom ? { custom: true, providerName: entry.providerName } : {}),
-        reasoning: entry.reasoning,
-        thinkingLevelMap: entry.thinkingLevelMap,
-        thinkingLevelLabels: entry.thinkingLevelLabels,
-      })),
-    [listedModels],
-  );
+  const models = useListedAgentModels();
 
   // The md file may define the model with or without the provider prefix
   // (e.g. "claude-sonnet-4-5", "anthropic/claude-sonnet-4-5", or
