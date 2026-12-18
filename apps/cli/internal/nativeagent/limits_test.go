@@ -345,3 +345,63 @@ func TestWriteLimits_CommandsRunAsBefore(t *testing.T) {
 		t.Error("a child of the command outlived it")
 	}
 }
+
+// A child of a read-only role may not change the workspace, even when the
+// user's write limits are off; another child may.
+func TestWriteLimits_ReadOnlyChild(t *testing.T) {
+	for _, readOnly := range []bool{true, false} {
+		t.Run(map[bool]string{true: "read", false: "write"}[readOnly], func(t *testing.T) {
+			l := newLimited(t, "off")
+			ws := l.workspace(t, "s1")
+			s, err := l.agent.Open(t.Context(), session.OpenOptions{
+				SessionID: "s1", CWD: ws, Scope: scope.Scope{WorkspacePath: ws},
+				Child: &session.Child{ParentID: "parent", ParentCWD: ws, Role: "reviewer", ReadOnly: readOnly},
+				Model: l.fauxModel(t, write("byTool"), bash("touch byShell; echo done"), reply("ok")),
+			})
+			mustNoErr(t, err)
+			promptAndWait(t, s, "go")
+			got := results(t, s)
+			for _, name := range []string{"byTool", "byShell"} {
+				if exists(filepath.Join(ws, name)) == readOnly {
+					t.Errorf("%s: want written = %v; results %q", name, !readOnly, got)
+				}
+			}
+			for _, result := range got {
+				if strings.Contains(result, "read-only role") != readOnly {
+					t.Errorf("result = %q, want the reason only for a read-only child", result)
+				}
+			}
+			if writes, _ := l.listed.List(t.Context(), sandbox.ListWritesParams{}); len(writes) != 0 {
+				t.Errorf("listed %+v, want nothing to allow", writes)
+			}
+		})
+	}
+}
+
+// Only a role that declares read access runs read-only.
+func TestWriteLimits_ReadRolesRunReadOnly(t *testing.T) {
+	for access, wantWritten := range map[role.Access]bool{role.AccessRead: false, role.AccessWrite: true, "": true} {
+		t.Run(string(access), func(t *testing.T) {
+			l := newLimited(t, "off")
+			reviewer := role.Role{Name: "reviewer", Prompt: "Review.", Tools: []string{"bash", "write"}, Access: access}
+			runner := delegation.NewRunner(delegation.Deps{
+				Sessions: delegation.AgentOpener{Agent: l.agent}, Roles: oneRole{reviewer},
+			})
+			t.Cleanup(runner.Shutdown)
+			ws := l.workspace(t, "parent")
+			model := l.fauxModel(t, callTool("Agent", map[string]any{"agent": "reviewer", "prompt": "review"}),
+				write("byTool"), bash("touch byShell"), reply("child ok"), reply("ok"))
+			parent, err := l.agent.Open(t.Context(), session.OpenOptions{
+				SessionID: "parent", CWD: ws, Model: model, SelfExtensions: runner.Extensions,
+				Scope: scope.Scope{WorkspaceID: "w", WorkspacePath: ws},
+			})
+			mustNoErr(t, err)
+			promptAndWait(t, parent, "go")
+			for _, name := range []string{"byTool", "byShell"} {
+				if exists(filepath.Join(ws, name)) != wantWritten {
+					t.Errorf("%s: want written = %v; results %v", name, wantWritten, results(t, parent))
+				}
+			}
+		})
+	}
+}

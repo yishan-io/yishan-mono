@@ -76,3 +76,34 @@ func TestNilSessionLimitsNothing(t *testing.T) {
 		t.Errorf("CheckWrite = %v, %v", allowed, err)
 	}
 }
+
+// A read-only session writes only the shared folders, even with the user's
+// limits off, and lists nothing: allowing a folder would not help.
+func TestSession_ReadOnly(t *testing.T) {
+	c := newCheckout(t)
+	shared := t.TempDir()
+	store := &memoryStore{}
+	service := NewService(Deps{
+		Preferences: preferenceStub{value: `{"write":{"mode":"off","folders":["` + c.main + `"]}}`}, Store: store,
+		HooksDir: git.NewClient().HooksDir, Folders: []string{shared},
+	})
+	session := service.OpenReadOnlySession(Owner{Kind: OwnerChat, SessionID: "s"}, c.worktree)
+	defer session.Close()
+	if !session.ReadOnly() || service.OpenSession(Owner{}, c.worktree).ReadOnly() {
+		t.Fatal("ReadOnly does not say how the session was opened")
+	}
+	for path, want := range map[string]bool{
+		c.worktree + "/file": false, c.main + "/file": false, c.main + "/.git/config": false,
+		shared + "/file": true, "/dev/null": true,
+	} {
+		if allowed, err := session.CheckWrite(t.Context(), "write", path); err != nil || allowed != want {
+			t.Errorf("CheckWrite(%s) = %v, %v, want %v", path, allowed, err, want)
+		}
+	}
+	if len(store.writes) != 0 {
+		t.Errorf("listed %+v", store.writes)
+	}
+	if _, err := session.PrepareShell(t.Context()); err == nil { // Shell was not called
+		t.Error("a command would run without the sandbox")
+	}
+}

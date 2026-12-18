@@ -11,6 +11,8 @@ import (
 // childOptions opens the run's child session with the role's model, reasoning
 // level and tools. A role without a model follows the parent's model and
 // level; a role that picks a model but no level runs at that model's default.
+// A role that declares read access opens read-only; one that infers it does
+// not.
 func childOptions(run *activeRun, port *yieldingPort) session.OpenOptions {
 	req, r := run.req, run.role
 	opts := session.OpenOptions{
@@ -22,6 +24,7 @@ func childOptions(run *activeRun, port *yieldingPort) session.OpenOptions {
 		Scope:         req.Scope,
 		Child: &session.Child{
 			ParentID: req.Parent.ID(), ParentCWD: run.parentCWD, Role: r.Name, Prompt: r.Prompt,
+			ReadOnly: r.Access == role.AccessRead,
 		},
 	}
 	if provider, id := r.ModelRef(); provider != "" {

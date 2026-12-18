@@ -47,6 +47,18 @@ const blockedConnectionHint = "[Yishan's network limits are on: programs reach t
 	"sandbox of their own, such as Electron, Chromium without --no-sandbox and swift build, cannot run at all while " +
 	"the limits are on. If the user needs this, tell them.]"
 
+// readOnlyAdvice ends what a read-only role reads about a refused write.
+const readOnlyAdvice = "You run as a read-only role: you may read files and run commands, but nothing may change " +
+	"files in the workspace or anywhere else except temporary folders and caches. Retrying, or another tool or " +
+	"command, does not change it. Do not try to work around it: report the change you would make instead."
+
+// readOnlyCommandHint follows the output of a read-only role's command that
+// macOS refused something.
+const readOnlyCommandHint = "[macOS refuses every write of this command outside temporary folders and caches, the " +
+	"workspace included. This is the likely cause of \"operation not permitted\" here. A command that must write " +
+	"in the workspace, such as a build or a test that writes its output there, cannot run. " + readOnlyAdvice +
+	" Say which command could not run and why.]"
+
 // refusedOperation matches the output of a command that macOS refused
 // something.
 var refusedOperation = regexp.MustCompile(`(?i)operation not permitted|\bEPERM\b`)
@@ -55,6 +67,9 @@ var refusedOperation = regexp.MustCompile(`(?i)operation not permitted|\bEPERM\b
 type Guard struct {
 	limits *sandbox.Session
 	cwd    string
+	// readOnly is whether the session may not change files; it holds even
+	// without limits.
+	readOnly bool
 	// blocks is what the last command was prepared to block.
 	blocks atomic.Pointer[sandbox.Limits]
 	// notice is the last one shown, so each is shown once.
@@ -63,8 +78,18 @@ type Guard struct {
 	pending atomic.Pointer[string]
 }
 
-// New guards a session working in sc. Nil limits guard nothing.
-func New(limits *sandbox.Session, sc scope.Scope) *Guard { return &Guard{limits: limits, cwd: sc.CWD} }
+// New guards a session working in sc. Nil limits guard nothing, unless the
+// session is read-only: its edits, writes and commands are then refused, as
+// nothing can keep them from changing files.
+func New(limits *sandbox.Session, sc scope.Scope, readOnly bool) *Guard {
+	return &Guard{limits: limits, cwd: sc.CWD, readOnly: readOnly || limits.ReadOnly()}
+}
+
+// errNoReadOnlyLimits refuses a read-only session's writes and commands when
+// there are no limits to hold it to. The model reads it as sentences.
+var errNoReadOnlyLimits = errors.New( //nolint:staticcheck // read by the model
+	"Yishan refused this, because it cannot keep it from changing files. " +
+		readOnlyAdvice)
 
 // Extension checks the session's tool calls.
 func (g *Guard) Extension() extension.InlineExtension {
@@ -72,7 +97,7 @@ func (g *Guard) Extension() extension.InlineExtension {
 		Name:   "agent-limits",
 		Hidden: true,
 		Factory: func(api extension.API) error {
-			if g.limits == nil {
+			if g.limits == nil && !g.readOnly {
 				return nil
 			}
 			api.OnToolCall(g.beforeCall)
@@ -103,7 +128,14 @@ func (g *Guard) beforeCall(
 }
 
 func (g *Guard) prepareShell(ctx context.Context) error {
+	if g.readOnly && g.limits == nil {
+		return errNoReadOnlyLimits
+	}
 	run, err := g.limits.PrepareShell(ctx)
+	if err != nil && g.readOnly {
+		return fmt.Errorf("the command did not run: you run as a read-only role, and Yishan could not start the "+
+			"sandbox that keeps commands from writing. Tell the user: %w", err)
+	}
 	if err != nil {
 		return fmt.Errorf("the command did not run, because Yishan could not apply the user's limits. "+
 			"Tell the user: %w", err)
@@ -136,10 +168,16 @@ func (g *Guard) checkFileTool(ctx context.Context, call extension.CustomToolCall
 // CheckWrite returns why tool may not write path, as the model reads it, or
 // nil. The path is absolute.
 func (g *Guard) CheckWrite(ctx context.Context, tool, path string) error {
+	if g.readOnly && g.limits == nil {
+		return errNoReadOnlyLimits
+	}
 	allowed, err := g.limits.CheckWrite(ctx, tool, path)
 	if err != nil {
 		return fmt.Errorf("nothing was written, because Yishan could not check the user's write limits. "+
 			"Tell the user: %w", err)
+	}
+	if !allowed && g.readOnly {
+		return errors.New("Yishan blocked the write to " + path + ". " + readOnlyAdvice)
 	}
 	if !allowed {
 		return errors.New("Yishan blocked the write to " + path + ": the folder is outside the ones the user lets " +
@@ -189,7 +227,9 @@ func (g *Guard) hints(output string) []string {
 	var hints []string
 	blocks := g.blocks.Load()
 	if blocks != nil && refusedOperation.MatchString(output) {
-		if blocks.Writes {
+		if blocks.Writes && g.readOnly {
+			hints = append(hints, readOnlyCommandHint)
+		} else if blocks.Writes {
 			hints = append(hints, blockedCommandHint)
 		}
 		if blocks.Network {

@@ -160,13 +160,15 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 	sc := opts.Scope
 	sc.SessionID, sc.CWD, sc.Scheduled = opts.SessionID, opts.CWD, sc.Scheduled || opts.Scheduled
 	limits := a.openLimits(sc, opts.Child)
+	readOnly := opts.Child != nil && opts.Child.ReadOnly
+	scoped := func(sc scope.Scope) []extension.InlineExtension { return a.scopedExtensions(sc, limits, readOnly) }
 	deps := session.Deps{
 		Models:           a.providers.Runtime(),
 		AgentDir:         a.opts.AgentDir,
 		History:          a.history,
 		Resources:        a.resources,
 		Extensions:       a.opts.Extensions,
-		ScopedExtensions: func(sc scope.Scope) []extension.InlineExtension { return a.scopedExtensions(sc, limits) },
+		ScopedExtensions: scoped,
 		StopGrace:        a.opts.StopGrace,
 		OnStop:           func(stopped *session.Session) { limits.Close(); a.release(stopped) },
 		DefaultModel:     a.opts.DefaultModel,
@@ -275,7 +277,9 @@ type Tools struct {
 
 // scopedExtensions builds one session's extensions: its tools, then the
 // caller's own.
-func (a *Agent) scopedExtensions(sc scope.Scope, limits *sandbox.Session) []extension.InlineExtension {
+func (a *Agent) scopedExtensions(
+	sc scope.Scope, limits *sandbox.Session, readOnly bool,
+) []extension.InlineExtension {
 	var extensions []extension.InlineExtension
 	if a.opts.Tools.Tasks != nil {
 		extensions = append(extensions, task.Extension(a.opts.Tools.Tasks, sc))
@@ -300,7 +304,7 @@ func (a *Agent) scopedExtensions(sc scope.Scope, limits *sandbox.Session) []exte
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
-	guard := agentlimits.New(limits, sc)
+	guard := agentlimits.New(limits, sc, readOnly)
 	extensions = append(
 		extensions,
 		lsp.Extension(a.opts.AgentDir, sc.CWD, guard.CheckWrite),
@@ -318,7 +322,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope, limits *sandbox.Session) []exte
 }
 
 // openLimits applies the user's write and network limits to a session working
-// in sc. What a subagent does is listed, and shown, in its parent's chat.
+// in sc. What a subagent does is listed, and shown, in its parent's chat. A
+// read-only subagent may write only temporary folders and caches, even when
+// the user's write limits are off.
 func (a *Agent) openLimits(sc scope.Scope, child *session.Child) *sandbox.Session {
 	owner := sandbox.Owner{
 		Kind: sandbox.OwnerChat, SessionID: sc.SessionID, WorkspaceID: sc.WorkspaceID, ProjectID: sc.ProjectID,
@@ -332,6 +338,9 @@ func (a *Agent) openLimits(sc scope.Scope, child *session.Child) *sandbox.Sessio
 	workspacePath := sc.WorkspacePath
 	if workspacePath == "" {
 		workspacePath = sc.CWD
+	}
+	if child != nil && child.ReadOnly {
+		return a.opts.Sandbox.OpenReadOnlySession(owner, workspacePath)
 	}
 	return a.opts.Sandbox.OpenSession(owner, workspacePath)
 }

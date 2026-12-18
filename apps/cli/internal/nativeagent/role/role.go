@@ -13,6 +13,9 @@ import (
 
 // Access says whether a role's runs may change files, which decides how they
 // are scheduled: read runs share a working directory, write runs take turns.
+// A declared read access is also enforced: the run's commands and file tools
+// write only temporary folders and caches, even with the user's write limits
+// off. An inferred one is not.
 type Access string
 
 const (

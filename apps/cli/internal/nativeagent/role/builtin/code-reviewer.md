@@ -2,7 +2,7 @@
 name: code-reviewer
 description: Review code changes against requirements and identify bugs, regressions, risky assumptions, and missing tests before merge or handoff.
 thinking: high
-access: read
+access: read # enforced: may run commands, but writes only temporary folders and caches
 tools:
   - read
   - task_read
