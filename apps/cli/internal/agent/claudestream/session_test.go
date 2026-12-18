@@ -77,6 +77,8 @@ type fakeSetup struct {
 	readOnly   bool
 	// prepare is Options.Prepare; the binary it gets is the fake.
 	prepare func(ctx context.Context, binary string, args []string) (sandbox.Command, error)
+	// promptSuggestions is Options.PromptSuggestions.
+	promptSuggestions func() bool
 }
 
 func openFake(t *testing.T, setup fakeSetup) (*Session, *recorder, string) {
@@ -104,6 +106,7 @@ func openFake(t *testing.T, setup fakeSetup) (*Session, *recorder, string) {
 		SessionID: "00000000-0000-4000-8000-000000000001", CWD: t.TempDir(), Binary: exe, Env: env,
 		Transcript: func() (string, error) { return setup.transcript, nil }, UI: setup.ui,
 		TurnEnded: setup.turnEnded, Prepare: setup.prepare, ReadOnly: setup.readOnly,
+		PromptSuggestions: setup.promptSuggestions,
 	})
 	if err != nil {
 		t.Fatalf("open: %v", err)

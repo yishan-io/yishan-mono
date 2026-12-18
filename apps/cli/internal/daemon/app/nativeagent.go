@@ -78,10 +78,14 @@ func newNativeAgent(
 		activity.usage = newUsageBatcher(st.TokenUsage, workspaces)
 		startUsageBatcher(activity.usage, lc) // registered first, so it stops after the sessions
 	}
+	suggestions := promptSuggestionsOf(st.Preferences)
 	service := nativeagentsvc.NewService(nativeagentsvc.Deps{
 		Agent: agent, Workspaces: workspaces, Activity: activity,
-		Claude:        claudeChatLauncher(cfg.WSEndpoint, svc.Sandbox, observeClaudeChats(svc.SubscriptionUsage, lc)),
-		BlockedWrites: svc.Sandbox.BlockedWrites,
+		Claude: claudeChatLauncher(
+			cfg.WSEndpoint, svc.Sandbox, observeClaudeChats(svc.SubscriptionUsage, lc), suggestions,
+		),
+		BlockedWrites:     svc.Sandbox.BlockedWrites,
+		PromptSuggestions: suggestions,
 	})
 	lc.OnStop(service.Shutdown)
 	if cfg.AgentModelNetwork {

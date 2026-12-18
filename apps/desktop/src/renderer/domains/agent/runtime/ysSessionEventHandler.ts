@@ -131,6 +131,9 @@ function applyStateEvent(tabId: string, event: AgentSessionEvent, effects: YsSes
       store.putBackgroundCommand(tabId, command);
       return;
     }
+    case "prompt_suggestion":
+      store.setPromptSuggestion(tabId, event.suggestion);
+      return;
     default:
       return;
   }

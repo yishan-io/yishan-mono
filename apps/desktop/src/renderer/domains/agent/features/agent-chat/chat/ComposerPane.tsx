@@ -32,6 +32,7 @@ function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFoc
   const isFixedWidth = width === "fixed";
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
   const compactionReason = agentChatStore((state) => state.sessionsByTabId[tabId]?.compactionReason ?? null);
+  const promptSuggestion = agentChatStore((state) => state.sessionsByTabId[tabId]?.promptSuggestion ?? null);
   const { custom: customHotkeys } = useDisplayPreference(hotkeyPreference);
   const focusShortcutHint = useMemo(() => {
     const shortcutLabel = getShortcutDisplayLabelById(
@@ -144,6 +145,8 @@ function ComposerPaneComponent({ tabId, workspaceId, isActive, isReadyForAutoFoc
           mentionWorkspaceId={workspaceId}
           onMentionFile={addFile}
           mentionSubagents={mentionSubagents}
+          suggestion={attachments.length > 0 ? null : promptSuggestion}
+          suggestionHint={t("agentChat.composer.suggestionHint")}
         />
         {attachments.length > 0 && (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, px: 0.5 }}>

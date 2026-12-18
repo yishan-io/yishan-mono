@@ -197,6 +197,13 @@ func (p *uiPort) add(pending *pendingRequest) {
 }
 
 // claim removes requestID if it is still pending and reports whether it was.
+// hasPending reports whether a question waits for the user.
+func (p *uiPort) hasPending() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.pending) > 0
+}
+
 func (p *uiPort) claim(requestID string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()

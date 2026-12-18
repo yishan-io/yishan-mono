@@ -28,6 +28,7 @@
       "submit": "提交",
       "compact": "压缩上下文",
       "placeholder": "输入消息…",
+      "suggestionHint": "按 Tab 或 → 采用提示",
       "searchingFiles": "正在搜索文件…",
       "searchFailed": "搜索失败",
       "noFiles": "没有匹配的文件",

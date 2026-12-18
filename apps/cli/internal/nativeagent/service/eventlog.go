@@ -171,6 +171,13 @@ func (l *eventLog) setOwner(tabID, workspaceID string) {
 	}
 }
 
+// watched reports whether a client receives the events.
+func (l *eventLog) watched() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.sinks) > 0
+}
+
 func (l *eventLog) last() uint64 {
 	l.mu.Lock()
 	defer l.mu.Unlock()

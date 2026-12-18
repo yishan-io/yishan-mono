@@ -85,6 +85,9 @@ func (s *Session) startArgsLocked() ([]string, error) {
 	if s.opts.ReadOnly {
 		args = append(args, readOnlyArgs()...)
 	}
+	if s.suggesting = s.suggestionsOn(); s.suggesting {
+		args = append(args, "--prompt-suggestions", "true")
+	}
 	return append(args, s.opts.ExtraArgs...), nil
 }
 
@@ -281,15 +284,22 @@ const limitsRestartNotice = "Claude Code started again with the changed write an
 
 // restartForLimits ends an idle process whose sandbox no longer matches the
 // user's limits: macOS keeps the rules a process started with. The next start
-// resumes the conversation under the new ones. A running turn or a waiting
-// side question keeps the process, so the next prompt after them restarts
-// it. It runs before Prompt takes its locks, as the process's exit takes them.
+// resumes the conversation under the new ones. A process whose prompt
+// suggestions setting changed starts again too, without a notice. A running
+// turn or a waiting side question keeps the process, so the next prompt after
+// them restarts it. It runs before Prompt takes its locks, as the process's
+// exit takes them.
 func (s *Session) restartForLimits(ctx context.Context) {
 	s.mu.Lock()
 	proc, command := s.proc, s.command
 	idle := proc != nil && !s.stopped && !s.translator.Busy() && s.sideQuestions == 0
+	suggestionsChanged := s.suggesting != s.suggestionsOn()
 	s.mu.Unlock()
-	if !idle || !command.LimitsChanged(ctx) {
+	if !idle {
+		return
+	}
+	limitsChanged := command.LimitsChanged(ctx)
+	if !limitsChanged && !suggestionsChanged {
 		return
 	}
 	s.mu.Lock()
@@ -301,10 +311,16 @@ func (s *Session) restartForLimits(ctx context.Context) {
 	s.stopIdleLocked()
 	s.mu.Unlock()
 	proc.close(stopGrace)
-	log.Info().Str("sessionId", s.opts.SessionID).Msg("claude session: restart for changed limits")
-	if s.opts.UI != nil {
+	log.Info().Str("sessionId", s.opts.SessionID).Bool("limits", limitsChanged).
+		Msg("claude session: restart for changed start settings")
+	if limitsChanged && s.opts.UI != nil {
 		s.opts.UI.Notify(limitsRestartNotice, ui.LevelInfo)
 	}
+}
+
+// suggestionsOn reports whether a process started now suggests prompts.
+func (s *Session) suggestionsOn() bool {
+	return s.opts.PromptSuggestions != nil && s.opts.PromptSuggestions()
 }
 
 func (s *Session) startIdleLocked() {

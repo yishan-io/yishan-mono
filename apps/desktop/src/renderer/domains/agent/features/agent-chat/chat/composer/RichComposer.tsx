@@ -48,6 +48,10 @@ type RichComposerProps = {
   onMentionFile?: (path: string, isDirectory: boolean) => void;
   /** Subagents offered with @ before the files, inserted as text. */
   mentionSubagents?: SlashCommand[];
+  /** What the user will likely say next: shown in place of the placeholder; Tab or → puts it in. */
+  suggestion?: string | null;
+  /** Tells, while a suggestion shows, how to take it. */
+  suggestionHint?: string;
 };
 
 /** Rich text-like contenteditable composer with token highlighting and slash command completion. */
@@ -68,6 +72,8 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     mentionWorkspaceId,
     onMentionFile,
     mentionSubagents = NO_SUBAGENTS,
+    suggestion,
+    suggestionHint,
   },
   ref,
 ) {
@@ -107,7 +113,15 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     menu,
     onChange,
     onSubmit,
+    suggestion: disabled ? null : suggestion,
+    slashCommands,
   });
+  const showsSuggestion = Boolean(suggestion) && !disabled && !value;
+  const cornerHint = !isComposerFocused
+    ? focusShortcutHint
+    : showsSuggestion && suggestionHint
+      ? suggestionHint
+      : undefined;
 
   useImperativeHandle(ref, () => ({
     focus: () => {
@@ -164,7 +178,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
   return (
     <>
       <Box sx={{ position: "relative" }}>
-        {!disabled && !isComposerFocused && focusShortcutHint ? (
+        {!disabled && cornerHint ? (
           <Typography
             variant="caption"
             sx={{
@@ -176,7 +190,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
               pointerEvents: "none",
             }}
           >
-            {focusShortcutHint}
+            {cornerHint}
           </Typography>
         ) : null}
         <Box
@@ -188,7 +202,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           aria-multiline
           aria-label={placeholder}
           aria-disabled={disabled}
-          data-placeholder={placeholder}
+          data-placeholder={showsSuggestion && suggestion ? suggestion : placeholder}
           onFocus={() => setIsComposerFocused(true)}
           onBlur={() => setIsComposerFocused(false)}
           onInput={handleComposerInput}

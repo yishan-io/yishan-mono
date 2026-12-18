@@ -90,6 +90,9 @@ type (
 	EventBackgroundCommand struct {
 		TaskID, ToolCallID, Description, Status, Summary string
 	}
+	// EventPromptSuggestion is what the user will likely say next, offered
+	// after a turn ended. It is never part of the conversation.
+	EventPromptSuggestion struct{ Text string }
 )
 
 func (EventAgentStart) isEvent()        {}
@@ -112,6 +115,7 @@ func (EventPermissionMode) isEvent()    {}
 func (EventSubagentStarted) isEvent()   {}
 func (EventSubagentFinished) isEvent()  {}
 func (EventBackgroundCommand) isEvent() {}
+func (EventPromptSuggestion) isEvent()  {}
 
 // persistGrace is how long a MessageEnd waits for the SDK's next event before
 // it is delivered on its own. The SDK persists a message right after its

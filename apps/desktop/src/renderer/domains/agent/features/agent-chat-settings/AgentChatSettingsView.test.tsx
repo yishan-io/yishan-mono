@@ -39,6 +39,18 @@ describe("AgentChatSettingsView", () => {
     await waitFor(() => expect(screen.getByLabelText("width.label").textContent).toBe("width.options.full"));
   });
 
+  it("keeps prompt suggestions off until turned on, and saves the switch", async () => {
+    const toggle = screen.getByRole<HTMLInputElement>("switch", { name: "promptSuggestions.label" });
+    expect(toggle.checked).toBe(false);
+
+    fireEvent.click(toggle);
+
+    expect(cachedPreference(chatPreference)?.promptSuggestions).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLInputElement>("switch", { name: "promptSuggestions.label" }).checked).toBe(true),
+    );
+  });
+
   it("saves how Claude Code opens, in the same card", async () => {
     fireEvent.mouseDown(screen.getByLabelText("claudeOpenIn.label"));
     fireEvent.click(screen.getByRole("option", { name: "claudeOpenIn.options.terminal" }));

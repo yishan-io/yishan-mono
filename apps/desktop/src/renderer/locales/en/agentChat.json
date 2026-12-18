@@ -28,6 +28,7 @@
       "submit": "Submit",
       "compact": "Compact context",
       "placeholder": "Type a message…",
+      "suggestionHint": "Tab or → to use the suggestion",
       "searchingFiles": "Searching files…",
       "searchFailed": "Search failed",
       "noFiles": "No matching files",

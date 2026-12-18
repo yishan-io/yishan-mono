@@ -69,6 +69,8 @@ export type AgentChatSessionData = {
   hasLoadedState: boolean;
   error: string | null;
   turnError: string | null;
+  /** What the user will likely say next, offered while the session is idle; null when there is none. */
+  promptSuggestion: string | null;
 };
 
 /** Creates state for a newly registered agent-chat session. */
@@ -109,6 +111,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     hasLoadedState: false,
     error: null,
     turnError: null,
+    promptSuggestion: null,
   };
 }
 
