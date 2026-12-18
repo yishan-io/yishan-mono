@@ -189,6 +189,18 @@ describe("EditAgentDialog", () => {
     expect(screen.getByText("retired-model-xyz")).toBeTruthy();
   });
 
+  it("says which thinking level applies when the role leaves it empty", async () => {
+    const hint = `${A}.dialogs.modelThinking`;
+    await openEditor(USER, detailOf(USER, USER_CONTENT));
+    expect(screen.getByText(`${hint}.parentDefault`)).toBeTruthy();
+    cleanup();
+
+    const content = "---\nname: my-helper\nmodel: anthropic/claude-sonnet-4-5\n---\n# body\n";
+    await openEditor(USER, detailOf(USER, content, { model: "anthropic/claude-sonnet-4-5" }));
+    expect(screen.getByText(`${hint}.modelDefault`)).toBeTruthy();
+    expect(screen.queryByText(`${hint}.parentDefault`)).toBeNull();
+  });
+
   it("folds only the changed selector value into the frontmatter", async () => {
     await openEditor(USER, detailOf(USER, USER_CONTENT, { model: "anthropic/claude-sonnet-4-5", thinking: "high" }));
 

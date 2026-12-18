@@ -43,7 +43,8 @@ function findMatchingModel(modelId: string, models: AgentModel[]): AgentModel | 
  * Reuses the agent chat composer's model list + thinking level control so
  * agent definitions pick from the same provider-grouped model menu. The
  * selected model id ("provider/id") is stored in the role's frontmatter. An
- * empty model or thinking means the parent's (field omitted).
+ * empty model means the parent's model and level; a model without a level
+ * runs at that model's default level.
  */
 export function ModelThinkingSelector({
   model,
@@ -100,6 +101,16 @@ export function ModelThinkingSelector({
     });
   }, [currentModel, t, thinking]);
 
+  // Empty thinking reads as "off" in the shared control, so say what it means.
+  const defaultLevelHint =
+    thinking !== ""
+      ? null
+      : model === ""
+        ? t("settings.customize.agents.dialogs.modelThinking.parentDefault")
+        : t("settings.customize.agents.dialogs.modelThinking.modelDefault", {
+            model: currentModel?.name ?? model,
+          });
+
   return (
     <Box>
       <AgentModelSelector
@@ -112,6 +123,11 @@ export function ModelThinkingSelector({
       {thinkingWarning ? (
         <Typography variant="caption" sx={{ color: "warning.main", display: "block", mt: 0.5 }}>
           {thinkingWarning}
+        </Typography>
+      ) : null}
+      {defaultLevelHint ? (
+        <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.5 }}>
+          {defaultLevelHint}
         </Typography>
       ) : null}
       {currentModel?.thinkingLevelMap ? (

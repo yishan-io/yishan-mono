@@ -569,7 +569,9 @@
           },
           "modelThinking": {
             "thinkingUnsupported": "{{model}} 不支持“{{level}}”，将使用“{{clamped}}”",
-            "supportedLevels": "{{model}} 支持的思考级别：{{levels}}"
+            "supportedLevels": "{{model}} 支持的思考级别：{{levels}}",
+            "parentDefault": "没选模型，子代理沿用派任务的会话的模型和思考级别。",
+            "modelDefault": "没选思考级别，{{model}} 按它的默认级别运行。"
           },
           "toolsLabel": "工具",
           "toolsPlaceholder": "添加工具",
