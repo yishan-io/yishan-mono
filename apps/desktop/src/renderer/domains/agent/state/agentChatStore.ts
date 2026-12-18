@@ -88,6 +88,8 @@ export type AgentChatStoreState = QuestionActions & {
   /** Adds or replaces one background command. */
   putBackgroundCommand: (tabId: string, command: BackgroundCommand) => void;
   clearPendingUiAutoResponse: (tabId: string) => void;
+  /** Offers a prompt suggestion; one that comes while the session is not idle is out of date and dropped. */
+  setPromptSuggestion: (tabId: string, suggestion: string) => void;
   markStateLoaded: (tabId: string) => void;
   removeSession: (tabId: string) => void;
   removeSessions: (tabIds: string[]) => void;
@@ -101,6 +103,13 @@ export const agentChatStore = create<AgentChatStoreState>()(
     ...createQuestionActions(set),
     ...createYsSubagentActions(set),
     ...createBackgroundCommandActions(set),
+
+    setPromptSuggestion: (tabId, suggestion) => {
+      set((state) => {
+        const session = state.sessionsByTabId[tabId];
+        if (session?.state === "idle") session.promptSuggestion = suggestion;
+      });
+    },
 
     applyToolExecution: (tabId, observation) => {
       set((state) => {
@@ -127,6 +136,8 @@ export const agentChatStore = create<AgentChatStoreState>()(
         const session = state.sessionsByTabId[tabId];
         if (session) {
           session.state = sessionState;
+          // A suggestion is for the run that ended; the next one makes it out of date.
+          if (sessionState !== "idle") session.promptSuggestion = null;
           refreshSessionTranscript(session);
         }
       });

@@ -1,6 +1,7 @@
+import type { SlashCommand } from "@yishan-io/core/agentChat";
 import type { KeyboardEvent, RefObject } from "react";
 import { useRef } from "react";
-import { getComposerText, setComposerContent } from "./composerDom";
+import { getComposerText, setComposerCaretOffset, setComposerContent } from "./composerDom";
 import type { useSuggestions } from "./useSuggestions";
 
 type Input = {
@@ -11,9 +12,15 @@ type Input = {
   menu: ReturnType<typeof useSuggestions>;
   onChange?: (value: string) => void;
   onSubmit?: (value: string) => unknown;
+  /** Offered in the empty composer; Tab or → puts it in to edit or send. */
+  suggestion?: string | null;
+  slashCommands?: SlashCommand[];
 };
 
-/** Submits the composer's text, with Enter or from outside. Keys go to the open suggestion menu first. */
+/**
+ * Submits the composer's text, with Enter or from outside. Keys go to the open suggestion menu first;
+ * Tab or → in the empty composer takes the prompt suggestion.
+ */
 export function useComposerSubmit({
   composerRef,
   disabled,
@@ -22,6 +29,8 @@ export function useComposerSubmit({
   menu,
   onChange,
   onSubmit,
+  suggestion,
+  slashCommands,
 }: Input) {
   const isSubmittingRef = useRef(false);
 
@@ -48,8 +57,21 @@ export function useComposerSubmit({
     menu.close();
   };
 
+  /** Puts the suggestion in an empty composer, with the caret after it. Sends nothing. */
+  const acceptSuggestion = (event: KeyboardEvent): boolean => {
+    const editable = composerRef.current;
+    const acceptKey = event.key === "Tab" || event.key === "ArrowRight";
+    const plain = !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
+    if (!acceptKey || !plain || !suggestion || !editable || getComposerText(editable) !== "") return false;
+    event.preventDefault();
+    setComposerContent(editable, suggestion, slashCommands);
+    setComposerCaretOffset(editable, suggestion.length);
+    onChange?.(suggestion);
+    return true;
+  };
+
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (disabled || isComposingRef.current || menu.handleKeyDown(event)) return;
+    if (disabled || isComposingRef.current || menu.handleKeyDown(event) || acceptSuggestion(event)) return;
     if (!onSubmit || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     // While a submit runs, Enter keeps its native meaning: a new line in the next draft.
     if (isSubmittingRef.current) return;

@@ -217,7 +217,7 @@
       },
       "agentChat": {
         "title": "智能体聊天",
-        "description": "选择智能体聊天的宽度，以及 Claude Code 的打开方式。",
+        "description": "选择智能体聊天的宽度、Claude Code 的打开方式，以及是否提示下一句。",
         "width": {
           "label": "聊天内容宽度",
           "description": "使用固定的易读列宽，或填满可用空间。",
@@ -225,6 +225,10 @@
             "fixed": "固定宽度",
             "full": "全宽"
           }
+        },
+        "promptSuggestions": {
+          "label": "提示下一句",
+          "description": "回复之后，空的输入框里会浮出你可能要说的下一句，按 Tab 或 → 采用。每次提示都多一次模型请求，会用掉一些套餐额度或 API 费用。"
         }
       },
       "titleBar": {

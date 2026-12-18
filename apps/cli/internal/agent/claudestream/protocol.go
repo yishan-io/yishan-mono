@@ -44,6 +44,8 @@ type line struct {
 	IsBackgrounded bool              `json:"is_backgrounded"`
 	Summary        string            `json:"summary"`
 	Tasks          []json.RawMessage `json:"tasks"`
+	// prompt_suggestion
+	Suggestion string `json:"suggestion"`
 	// control
 	RequestID string          `json:"request_id"`
 	Request   json.RawMessage `json:"request"`

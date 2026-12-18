@@ -143,6 +143,12 @@ type (
 	BackgroundCommandEvent struct {
 		BackgroundCommand
 	}
+	// PromptSuggestionEvent offers what the user will likely say next, after
+	// a turn ended. It is never part of the conversation; a newer turn makes
+	// it out of date.
+	PromptSuggestionEvent struct {
+		Suggestion string `json:"suggestion"`
+	}
 )
 
 func (AgentStartEvent) SessionEventType() string           { return "agent_start" }
@@ -174,6 +180,7 @@ func (SubagentFinishedEvent) SessionEventType() string { return "subagent_finish
 func (BackgroundCommandEvent) SessionEventType() string {
 	return "background_command"
 }
+func (PromptSuggestionEvent) SessionEventType() string { return "prompt_suggestion" }
 
 // MarshalJSON writes the event with its "type" first.
 func (e SessionEventEnvelope) MarshalJSON() ([]byte, error) {

@@ -42,12 +42,16 @@ func (s *Service) Start(
 		events.observe(newRunWatcher(s.deps.Activity, "").observe)
 	}
 	port := newUIPort(events)
+	suggester := &promptSuggester{enabled: s.deps.PromptSuggestions, events: events, ui: port}
+	events.observe(suggester.observe)
 	session, err := s.deps.Agent.Open(ctx, s.openOptions(req, ws, port))
 	if err != nil {
 		events.close()
 		return SessionSnapshot{}, toRPCError(err)
 	}
+	suggester.suggest = session.SuggestPrompt
 	unsubscribe := session.Subscribe(func(event conversation.Event) { events.append(toWireEvent(event)) })
+	unsubscribe = withSuggesterClosed(unsubscribe, suggester)
 	open := &openSession{
 		session:     session,
 		tabID:       req.TabID,

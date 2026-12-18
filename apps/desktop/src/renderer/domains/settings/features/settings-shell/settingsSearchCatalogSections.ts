@@ -133,6 +133,14 @@ export const GENERAL_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
   {
+    id: "appearance-prompt-suggestions",
+    tab: "general",
+    icon: LuBot,
+    labelKey: "settings.appearance.agentChat.promptSuggestions.label",
+    sectionLabelKey: "settings.items.general",
+    keywordKeys: ["settings.appearance.agentChat.title", "settings.appearance.agentChat.promptSuggestions.description"],
+  },
+  {
     id: "appearance-claude-open-in",
     tab: "general",
     icon: LuBot,

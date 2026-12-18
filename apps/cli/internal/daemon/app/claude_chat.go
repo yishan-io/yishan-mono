@@ -22,9 +22,10 @@ var errClaudeNotFound = errors.New("Claude Code (claude) was not found on PATH")
 // for hooks and yishan mcp, the daemon endpoint and the contexts directory;
 // it runs the real claude, so the wrapper reports nothing twice, in the
 // sandbox the user chose. turnEnded is
-// told after each turn; nil when nothing needs to know.
+// told after each turn; nil when nothing needs to know. suggestions says
+// whether Claude suggests the user's next prompt; nil means never.
 func claudeChatLauncher(
-	endpoint string, limits *sandbox.Service, turnEnded func(*claudestream.Session),
+	endpoint string, limits *sandbox.Service, turnEnded func(*claudestream.Session), suggestions func() bool,
 ) nativeagentsvc.ClaudeLauncher {
 	return func(ctx context.Context, launch nativeagentsvc.ClaudeLaunch) (*claudestream.Session, error) {
 		binary, env, ok := realClaude()
@@ -46,6 +47,7 @@ func claudeChatLauncher(
 			SessionID: sessionID, CWD: cwd, Binary: binary, Env: env, ExtraArgs: contextsDirArgs(),
 			Transcript: func() (string, error) { return transcript.ClaudeSessionPath(cwd, sessionID) },
 			UI:         launch.UI, TurnEnded: turnEnded, Prepare: sandboxed.prepare, ReadOnly: launch.ReadOnly,
+			PromptSuggestions: suggestions,
 		})
 	}
 }

@@ -93,6 +93,8 @@ func toWireLifecycleEvent(event conversation.Event) SessionEvent {
 			TaskID: e.TaskID, ToolCallID: e.ToolCallID, Description: e.Description,
 			Status: e.Status, Summary: e.Summary,
 		}}
+	case conversation.EventPromptSuggestion:
+		return PromptSuggestionEvent{Suggestion: e.Text}
 	default:
 		return nil
 	}

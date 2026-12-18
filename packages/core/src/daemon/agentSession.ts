@@ -151,7 +151,9 @@ export type AgentSessionEvent =
       summary?: string;
     }
   /** A shell command the agent runs in the background started or ended; status is "running" while it runs. */
-  | ({ type: "background_command" } & BackgroundCommand);
+  | ({ type: "background_command" } & BackgroundCommand)
+  /** What the user will likely say next, offered after a run; never part of the conversation. A newer run makes it out of date. */
+  | { type: "prompt_suggestion"; suggestion: string };
 
 /** Payload of an agent.session.event notification; seq starts at 1 per session. */
 export type AgentSessionEventEnvelope = {

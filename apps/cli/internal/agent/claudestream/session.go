@@ -56,6 +56,9 @@ type Options struct {
 	// ReadOnly offers Claude only tools that read and search, and denies
 	// every call that asks for approval.
 	ReadOnly bool
+	// PromptSuggestions reports, at each process start, whether Claude should
+	// suggest the user's next prompt after a turn; nil means never.
+	PromptSuggestions func() bool
 }
 
 // State is a session's current state.
@@ -109,6 +112,8 @@ type Session struct {
 	sandboxNotice string
 	// command is how the running process was started.
 	command sandbox.Command
+	// suggesting is whether the running process suggests prompts.
+	suggesting bool
 }
 
 // Open starts the session's process and completes the handshake, so a
