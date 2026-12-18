@@ -50,6 +50,33 @@ func (s *Service) OpenSession(owner Owner, workspacePath string) *Session {
 	}
 }
 
+// OpenReadOnlySession starts limiting an agent session that may not change
+// files: its commands and file tools write only the temporary folders and
+// caches, whatever the user's write limits are. Its refused writes are not
+// listed, as allowing a folder would not let them through. The network limits
+// are the user's. A nil Service returns nil, which refuses nothing.
+func (s *Service) OpenReadOnlySession(owner Owner, workspacePath string) *Session {
+	session := s.OpenSession(owner, workspacePath)
+	if session != nil {
+		session.launch.ReadOnly = true
+	}
+	return session
+}
+
+// ReadOnly reports whether the session may write only the temporary folders
+// and caches.
+func (s *Session) ReadOnly() bool { return s != nil && s.launch.ReadOnly }
+
+// policy is the user's limits for the session's project; a read-only session
+// has its writes blocked in any case, and no folders of the user's.
+func (s *Session) policy(ctx context.Context) (policy, error) {
+	policy, err := loadPolicy(ctx, s.service.deps.Preferences, s.launch.Owner.ProjectID)
+	if err == nil && s.launch.ReadOnly {
+		policy.write = writePolicy{mode: ModeEnforce}
+	}
+	return policy, err
+}
+
 // Shell returns the program that runs the session's commands in place of
 // shell, the one the agent is set up with; empty is bash. It refuses every
 // command until PrepareShell. It returns shell itself where the sandbox does
@@ -85,7 +112,7 @@ func (s *Session) PrepareShell(ctx context.Context) (ShellRun, error) {
 	if s == nil {
 		return ShellRun{}, nil
 	}
-	policy, err := loadPolicy(ctx, s.service.deps.Preferences, s.launch.Owner.ProjectID)
+	policy, err := s.policy(ctx)
 	if err != nil {
 		return ShellRun{}, err
 	}
@@ -125,7 +152,7 @@ func (s *Session) limitShell(ctx context.Context, write writePolicy, localNetwor
 	if err := s.shell.run(env, args); err != nil {
 		return err
 	}
-	if write.mode != ModeOff {
+	if write.mode != ModeOff && !s.launch.ReadOnly {
 		s.record(ctx)
 	}
 	return nil
@@ -188,13 +215,13 @@ func (s *Session) record(ctx context.Context) {
 
 // CheckWrite asks whether a file tool may write path, which is absolute. A
 // write outside the allowed folders is listed under the tool's name; it is
-// allowed unless the user wants writes blocked. On an error the tool must not
-// write.
+// allowed unless the user wants writes blocked. A read-only session refuses
+// it, and does not list it. On an error the tool must not write.
 func (s *Session) CheckWrite(ctx context.Context, tool, path string) (allowed bool, err error) {
 	if s == nil {
 		return true, nil
 	}
-	policy, err := loadPolicy(ctx, s.service.deps.Preferences, s.launch.Owner.ProjectID)
+	policy, err := s.policy(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -213,7 +240,9 @@ func (s *Session) CheckWrite(ctx context.Context, tool, path string) (allowed bo
 	if inside {
 		return true, nil
 	}
-	s.add(ctx, tool, target, enforced)
+	if !s.launch.ReadOnly {
+		s.add(ctx, tool, target, enforced)
+	}
 	return !enforced, nil
 }
 

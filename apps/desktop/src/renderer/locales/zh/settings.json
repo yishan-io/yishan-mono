@@ -577,7 +577,7 @@
           "toolsPlaceholder": "添加工具",
           "toolsHelp": "子代理能用的工具。留空则使用派任务的会话的工具。",
           "accessLabel": "读写类别",
-          "accessHelp": "只读角色可以并行运行；读写角色运行时独占所在 workspace。",
+          "accessHelp": "只读角色可以并行运行，也改不了文件，命令只能写入临时文件夹和缓存。读写角色运行时独占所在 workspace。按工具推断的权限只影响排队。",
           "maxTurnsLabel": "最多轮数",
           "timeoutLabel": "时间上限（秒）",
           "noLimit": "不限制",

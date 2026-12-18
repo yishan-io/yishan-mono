@@ -7,6 +7,7 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/nativeagent/delegation"
+	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -82,7 +83,7 @@ func (s *Service) findRun(ctx context.Context, parent *openSession, childID stri
 func (s *Service) reopenChild(ctx context.Context, parent *openSession, run delegation.Run) (*openSession, error) {
 	child := &session.Child{ParentID: parent.session.ID(), ParentCWD: parent.session.State().CWD, Role: run.Role}
 	if found, err := s.deps.Agent.Roles().Get(run.Role); err == nil {
-		child.Prompt = found.Prompt
+		child.Prompt, child.ReadOnly = found.Prompt, found.Access == role.AccessRead
 	}
 	events := newEventLog(run.ChildSessionID, "", parent.workspaceID, nil)
 	opened, err := s.deps.Agent.Open(ctx, session.OpenOptions{

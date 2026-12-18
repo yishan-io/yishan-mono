@@ -18,8 +18,12 @@ type Launch struct {
 	Owner Owner
 	// WorkspacePath is the checkout or folder the command works in.
 	WorkspacePath string
-	Binary        string
-	Args          []string
+	// ReadOnly keeps the command from writing anywhere but the temporary
+	// folders and caches, its workspace included, whatever the user's write
+	// limits are.
+	ReadOnly bool
+	Binary   string
+	Args     []string
 	// Env is the environment the command will have; nil is the daemon's.
 	Env []string
 	// ProgramName replaces the file name of Binary in the recorded writes.
@@ -228,12 +232,16 @@ func (s *Service) sandboxArgs(
 
 // profile is the write rules of a launch, whose events carry tag.
 func (s *Service) profile(ctx context.Context, launch Launch, policy writePolicy, tag string) (profile, error) {
-	allow, deny, err := s.workspaceRules(ctx, launch.WorkspacePath)
-	if err != nil {
-		return profile{}, err
+	var allow, deny []string
+	if !launch.ReadOnly {
+		var err error
+		if allow, deny, err = s.workspaceRules(ctx, launch.WorkspacePath); err != nil {
+			return profile{}, err
+		}
 	}
 	rules := profile{mode: policy.mode, tag: tag}
 	allow = append(append(append(allow, s.deps.Folders...), launch.Folders...), policy.folders...)
+	var err error
 	if rules.allow, err = realPaths(allow); err != nil {
 		return profile{}, err
 	}

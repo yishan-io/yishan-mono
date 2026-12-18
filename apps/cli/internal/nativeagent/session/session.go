@@ -107,6 +107,9 @@ type Child struct {
 	// Role names the child's role; Prompt holds the role's instructions.
 	Role   string
 	Prompt string
+	// ReadOnly is whether the role declares read access: the child may not
+	// change files, whatever its tools.
+	ReadOnly bool
 }
 
 // Session is one open agent session plus the per-cwd services it owns.

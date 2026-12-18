@@ -577,7 +577,7 @@
             "modelDefault": "No thinking level chosen: {{model}} runs at its default level."
           },
           "accessLabel": "Access",
-          "accessHelp": "Read roles run side by side; a write role has the workspace to itself.",
+          "accessHelp": "Read roles run side by side and cannot change files: their commands write only temporary folders and caches. A write role has the workspace to itself. Inferred access only decides scheduling.",
           "maxTurnsLabel": "Max turns",
           "timeoutLabel": "Time limit (seconds)",
           "noLimit": "No limit",
