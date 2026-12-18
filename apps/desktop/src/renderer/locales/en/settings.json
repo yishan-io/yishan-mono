@@ -572,7 +572,9 @@
           },
           "modelThinking": {
             "thinkingUnsupported": "\"{{level}}\" is not supported by {{model}} — it will use \"{{clamped}}\"",
-            "supportedLevels": "Supported levels for {{model}}: {{levels}}"
+            "supportedLevels": "Supported levels for {{model}}: {{levels}}",
+            "parentDefault": "No model chosen: the subagent uses the model and thinking level of the session that delegates.",
+            "modelDefault": "No thinking level chosen: {{model}} runs at its default level."
           },
           "accessLabel": "Access",
           "accessHelp": "Read roles run side by side; a write role has the workspace to itself.",
