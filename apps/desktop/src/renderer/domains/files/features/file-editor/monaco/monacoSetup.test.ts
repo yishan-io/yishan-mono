@@ -101,6 +101,8 @@ describe("monacoSetup", () => {
   });
 
   it("opens web and mail links through openLink instead of window.open", async () => {
+    // The opener is registered when the module loads, so load a fresh copy for this test.
+    vi.resetModules();
     const monaco = await import("monaco-editor");
     await import("./monacoSetup");
     const register = monaco.editor.registerLinkOpener as ReturnType<typeof vi.fn>;

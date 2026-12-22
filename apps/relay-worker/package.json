@@ -16,7 +16,7 @@
     "@cloudflare/vitest-plugin": "1.11.3",
     "@cloudflare/workers-types": "^4.20260417.0",
     "typescript": "^5.8.3",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.2",
     "wrangler": "4.173.1"
   }
 }
