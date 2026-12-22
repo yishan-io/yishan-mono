@@ -182,8 +182,8 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@tanstack/hotkeys": "^0.40.2",
-    "@tanstack/react-hotkeys": "^0.29.6",
+    "@tanstack/hotkeys": "^1.1.0",
+    "@tanstack/react-hotkeys": "^1.1.0",
     "electron-updater": "^6.8.11",
     "vditor": "4.0.1"
   }
