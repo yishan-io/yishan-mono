@@ -112,8 +112,20 @@ func (t *Translator) Handle(raw []byte) []conversation.Event {
 		return t.handleUser(l)
 	case "result":
 		return t.handleResult(l)
+	case "prompt_suggestion":
+		return t.handleSuggestion(l)
 	}
 	return nil
+}
+
+// handleSuggestion offers what the user will likely say next. One that comes
+// after the next turn started is out of date and dropped.
+func (t *Translator) handleSuggestion(l line) []conversation.Event {
+	text := strings.TrimSpace(l.Suggestion)
+	if t.running || text == "" {
+		return nil
+	}
+	return []conversation.Event{conversation.EventPromptSuggestion{Text: text}}
 }
 
 func (t *Translator) handleSystem(l line) []conversation.Event {

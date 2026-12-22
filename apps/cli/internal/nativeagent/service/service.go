@@ -37,6 +37,9 @@ type Deps struct {
 	// the write limits; nil or empty for none. A scheduled run adds it to
 	// its reply, as nobody could allow them during the run.
 	BlockedWrites func(ctx context.Context, sessionID string) string
+	// PromptSuggestions reports whether the user turned prompt suggestions
+	// on; nil means off.
+	PromptSuggestions func() bool
 }
 
 // Service serves the agentSession.* methods (Register).

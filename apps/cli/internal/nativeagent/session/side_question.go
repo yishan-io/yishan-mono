@@ -54,7 +54,7 @@ func (s *Session) SideQuestion(
 			ctx, prompts, side, s.sideConfig(model), reportText(onText), s.streamSide)
 		return err
 	})
-	logSideUsage(model, messages)
+	logSideUsage("side question", model, messages)
 	if s.runCtx.Err() != nil {
 		return "", ErrSessionClosed
 	}
@@ -176,9 +176,9 @@ func (s *Session) streamSide(
 	return s.deps.Models.StreamSimple(ctx, model, transcript.FrozenContext(), options), nil
 }
 
-// logSideUsage tells what each request read from the provider's prompt cache:
-// a side question is in no session's usage.
-func logSideUsage(model *ai.Model, messages []agent.AgentMessage) {
+// logSideUsage tells what each request of a side run, named what, read from
+// the provider's prompt cache: a side run is in no session's usage.
+func logSideUsage(what string, model *ai.Model, messages []agent.AgentMessage) {
 	for _, message := range messages {
 		if message.Assistant == nil || message.Assistant.Usage == nil { // an earlier exchange has none
 			continue
@@ -186,7 +186,7 @@ func logSideUsage(model *ai.Model, messages []agent.AgentMessage) {
 		usage := message.Assistant.Usage
 		log.Debug().Str("provider", model.ProviderMeta.ProviderID).Str("model", model.ID).
 			Int("input", usage.Input).Int("cacheRead", usage.CacheRead).Int("cacheWrite", usage.CacheWrite).
-			Int("output", usage.Output).Msg("side question: request usage")
+			Int("output", usage.Output).Msg(what + ": request usage")
 	}
 }
 

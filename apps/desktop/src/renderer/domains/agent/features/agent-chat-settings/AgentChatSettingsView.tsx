@@ -4,11 +4,12 @@ import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
 import { useTranslation } from "react-i18next";
 import { type ChatWidth, chatPreference } from "../../queries/chatPreference";
 import { ClaudeOpenInRow } from "./ClaudeOpenInRow";
 
-/** The agent chat settings: how wide chats are and how Claude Code opens. */
+/** The agent chat settings: how wide chats are, how Claude Code opens, and whether chats suggest the next prompt. */
 export function AgentChatSettingsView() {
   const { t } = useTranslation();
   const settings = usePreference(chatPreference);
@@ -38,6 +39,12 @@ export function AgentChatSettingsView() {
             }
           />
           <ClaudeOpenInRow />
+          <SettingsToggleRow
+            title={t("settings.appearance.agentChat.promptSuggestions.label")}
+            description={t("settings.appearance.agentChat.promptSuggestions.description")}
+            checked={settings.promptSuggestions}
+            onChange={(promptSuggestions) => void updatePreference(chatPreference, { promptSuggestions })}
+          />
         </SettingsRows>
       </SettingsCard>
     </>

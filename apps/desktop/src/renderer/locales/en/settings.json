@@ -217,7 +217,7 @@
       },
       "agentChat": {
         "title": "Agent chat",
-        "description": "Choose how wide agent chats are and how Claude Code opens.",
+        "description": "Choose how wide agent chats are, how Claude Code opens, and whether chats suggest your next prompt.",
         "width": {
           "label": "Chat content width",
           "description": "Use a fixed readable column or fill the available space.",
@@ -225,6 +225,10 @@
             "fixed": "Fixed width",
             "full": "Full width"
           }
+        },
+        "promptSuggestions": {
+          "label": "Suggest the next prompt",
+          "description": "After a reply, the empty message box shows what you might say next. Press Tab or → to use it. Each suggestion is one more model request, so it uses some of your plan or API credit."
         }
       },
       "titleBar": {

@@ -246,6 +246,21 @@ describe("applyYsSessionEvent", () => {
     expect(session().backgroundCommands).toEqual({ "call-2": { status: "failed", taskId: "b2" } });
   });
 
+  it("offers a prompt suggestion after a run and drops it when the next run starts", () => {
+    apply(
+      { type: "agent_start" },
+      { type: "agent_settled" },
+      { type: "prompt_suggestion", suggestion: "run the tests" },
+    );
+    expect(session().promptSuggestion).toBe("run the tests");
+
+    apply({ type: "agent_start" });
+    expect(session().promptSuggestion).toBeNull();
+    // One that comes during the run is out of date.
+    apply({ type: "prompt_suggestion", suggestion: "too late" });
+    expect(session().promptSuggestion).toBeNull();
+  });
+
   it("keeps a subagent's view readable when its session ends with its run", () => {
     agentSessionStore.getState().add({
       id: TAB,

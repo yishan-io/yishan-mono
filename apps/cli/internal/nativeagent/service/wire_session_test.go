@@ -141,6 +141,7 @@ func sampleStateEvents() []SessionEvent {
 			TaskID: "bs8pv1yrs", ToolCallID: "call-3", Description: "Sleep then echo", Status: "failed",
 			Summary: `Background command "Sleep then echo" failed with exit code 3`,
 		}},
+		PromptSuggestionEvent{Suggestion: "now run the tests"},
 		SessionEndEvent{Reason: "stopped"},
 	}
 }
