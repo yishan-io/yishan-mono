@@ -33,10 +33,9 @@ export function AskUserToolCard({ question, answer, isError }: Props) {
           </Typography>
           {answer.kind === "text"
             ? answer.text
-            : t(
-                `agentChat.askUser.card.${answer.kind}`,
-                answer.kind === "unavailable" ? { reason: answer.reason } : undefined,
-              )}
+            : answer.kind === "unavailable"
+              ? t("agentChat.askUser.card.unavailable", { reason: answer.reason })
+              : t(`agentChat.askUser.card.${answer.kind}`)}
         </Typography>
       </ToolSummaryPanel>
     </ToolCardShell>
