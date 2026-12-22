@@ -3,6 +3,7 @@ import { Box, Button, IconButton, LinearProgress, Paper, Slide, Snackbar, Stack,
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { subscribeHostEvent } from "@renderer/transport/host/events";
 import type { DesktopUpdateEventPayload } from "@shared/contracts/hostEvents";
+import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +14,7 @@ function SlideTransition(props: SlideProps) {
 function updateTitle(input: {
   update: DesktopUpdateEventPayload | null;
   versionLabel: string | undefined;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: TFunction;
 }): string {
   const { update, versionLabel, t } = input;
 

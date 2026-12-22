@@ -1,6 +1,7 @@
 import { Box, IconButton, Typography } from "@mui/material";
 import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
 import type { GroupSummaryItem, ToolGroup } from "@yishan-io/core/agentChat";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuLayers } from "react-icons/lu";
 import { useRememberedToggle } from "../transcript/useRememberedToggle";
@@ -131,10 +132,7 @@ export function AgentToolCallGroup({
   );
 }
 
-function formatToolCallSummary(
-  items: readonly GroupSummaryItem[],
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
+function formatToolCallSummary(items: readonly GroupSummaryItem[], t: TFunction): string {
   return items
     .map((item) => {
       const options: Record<string, unknown> = { count: item.count };
