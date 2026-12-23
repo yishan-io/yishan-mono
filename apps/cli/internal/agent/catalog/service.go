@@ -20,8 +20,21 @@ type Service struct {
 	cache   *cache
 }
 
-func NewService() *Service {
-	return &Service{
+// Option changes how a Service lists models.
+type Option func(*Service)
+
+// WithClaudeModels lists Claude Code's models from the CLI, as fetch reports
+// them; its aliases stay the fallback.
+func WithClaudeModels(fetch func() ([]ModelInfo, error)) Option {
+	return func(s *Service) {
+		source := s.sources[agentkind.Claude]
+		source.cli = fetch
+		s.sources[agentkind.Claude] = source
+	}
+}
+
+func NewService(opts ...Option) *Service {
+	s := &Service{
 		sources: map[string]modelSource{
 			agentkind.OpenCode: {cli: opencodeFetcher{}.Fetch},
 			agentkind.Claude:   {static: claudeModels},
@@ -33,6 +46,10 @@ func NewService() *Service {
 		},
 		cache: newCache(DefaultCacheTTL),
 	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 func (s *Service) ListModels(agentKind string, forceRefresh bool) (*AgentModelList, error) {

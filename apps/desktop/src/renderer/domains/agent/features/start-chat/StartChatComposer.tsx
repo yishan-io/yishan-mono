@@ -11,7 +11,7 @@ import { agentSessionStore } from "../../state/agentSessionStore";
 import { RoundButton } from "../agent-chat/chat/RoundButton";
 import { CompactModelSelector } from "../select-model/CompactModelSelector";
 import { useListedAgentModels } from "../select-model/useListedAgentModels";
-import { CLAUDE_DEFAULT_MODEL, CLAUDE_START_MODELS } from "./claudeStartModels";
+import { CLAUDE_DEFAULT_MODEL, useClaudeStartModels } from "./claudeStartModels";
 
 type Agent = "yishan" | "claude";
 
@@ -31,9 +31,10 @@ export function StartChatComposer({ workspaceId, cwd }: Props) {
   const [pickedModel, setPickedModel] = useState<AgentModel | null>(null);
   const [thinkingLevel, setThinkingLevel] = useState(START_THINKING_LEVEL);
   const listedModels = useListedAgentModels();
+  const claudeModels = useClaudeStartModels();
   const defaultModel = useDefaultModel();
   const isClaude = agent === "claude";
-  const models = isClaude ? CLAUDE_START_MODELS : listedModels;
+  const models = isClaude ? claudeModels : listedModels;
   const defaultListed = isClaude
     ? CLAUDE_DEFAULT_MODEL
     : defaultModel
@@ -52,7 +53,7 @@ export function StartChatComposer({ workspaceId, cwd }: Props) {
     const prompt = text.trim();
     if (!prompt || !cwd) return;
     if (isClaude) {
-      // Claude Code keeps its own effort level until the chat runs; a picked alias other than its default is set.
+      // Claude Code keeps its own effort level until the chat runs; a picked model other than its default is set.
       const picked = pickedModel && pickedModel !== CLAUDE_DEFAULT_MODEL ? pickedModel : null;
       agentSessionStore.getState().open({
         workspaceId,

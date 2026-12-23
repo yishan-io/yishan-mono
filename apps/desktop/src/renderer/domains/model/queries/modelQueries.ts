@@ -13,6 +13,9 @@ export type ModelChoice = ModelInfo & {
   thinkingLevelLabels?: Record<string, string>;
 };
 
+/** How long Claude Code's models are kept before they are asked again; the daemon caches them as long. */
+const CLAUDE_MODELS_STALE_MS = 5 * 60 * 1000;
+
 /** Whose models: the Yishan agent's, or Claude Code's. */
 export type ModelAgent = "ys" | "claude";
 
@@ -23,13 +26,14 @@ export const modelKeys = {
 export const modelQueries = {
   /**
    * The models an agent can run. The Yishan agent's follow the signed-in providers, which also change outside
-   * the app: always re-read. Claude Code's are its aliases for the latest model of each family, which do not change.
+   * the app: always re-read. Claude Code's are what the installed CLI offers, which changes when it updates; the
+   * daemon keeps them for a few minutes.
    */
   list: (scope: QueryScope, agent: ModelAgent = "ys") =>
     queryOptions({
       queryKey: modelKeys.list(scope, agent),
       queryFn: agent === "claude" ? listClaudeModels : listModels,
-      staleTime: agent === "claude" ? Number.POSITIVE_INFINITY : 0,
+      staleTime: agent === "claude" ? CLAUDE_MODELS_STALE_MS : 0,
       networkMode: "always",
     }),
 };
