@@ -18,7 +18,7 @@ func staticModels(modelIDs []string) []ModelInfo {
 }
 
 // claudeModels are Claude Code's model aliases, which always name the latest
-// model of each family, so the list does not age.
+// model of each family: the fallback when the CLI cannot list its models.
 var claudeModels = []ModelInfo{
 	{ID: "fable", Name: "Fable"},
 	{ID: "opus", Name: "Opus"},

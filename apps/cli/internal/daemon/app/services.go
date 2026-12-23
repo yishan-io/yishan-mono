@@ -83,7 +83,7 @@ type services struct {
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
 	switches := widgetSwitches{}
 	svc := &services{
-		Models:       agentcatalog.NewService(),
+		Models:       agentcatalog.NewService(agentcatalog.WithClaudeModels(listClaudeModels)),
 		Preferences:  preferences.NewService(preferences.Deps{Store: st.Preferences, OnSet: switches.onSet}),
 		DefaultModel: defaultmodel.NewService(st.Preferences),
 		Analytics:    analytics.NewService(analytics.Deps{Store: st.Analytics}),

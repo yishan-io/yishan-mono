@@ -3,9 +3,11 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
+	agentcatalog "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/agent/claudestream"
 	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/agent/transcript"
@@ -50,6 +52,33 @@ func claudeChatLauncher(
 			PromptSuggestions: suggestions,
 		})
 	}
+}
+
+// listClaudeModels lists the models the installed Claude Code offers, as a
+// chat's menu does, for picking one before a chat runs. It runs in the user's
+// home, so only the user's own settings shape the list.
+func listClaudeModels() ([]agentcatalog.ModelInfo, error) {
+	binary, env, ok := realClaude()
+	if !ok {
+		return nil, errClaudeNotFound
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, fmt.Errorf("find home for claude models: %w", err)
+	}
+	listed, err := claudestream.ListModels(context.Background(), claudestream.ListModelsOptions{
+		Binary: binary, Env: env, CWD: home,
+	})
+	if err != nil {
+		return nil, err
+	}
+	models := make([]agentcatalog.ModelInfo, 0, len(listed))
+	for _, model := range listed {
+		models = append(models, agentcatalog.ModelInfo{
+			ID: model.Value, Name: model.Name, Reasoning: len(model.EffortLevels) > 0,
+		})
+	}
+	return models, nil
 }
 
 // contextsDirArgs lets Claude read the task context documents, as the

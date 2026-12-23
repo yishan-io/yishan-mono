@@ -14,6 +14,16 @@ vi.mock("react-i18next", () => ({
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "agentSession.getDefaultModel": async () => ({ provider: "", modelId: "" }),
+    "agent.listModels": async () => ({
+      agentKind: "claude",
+      models: [
+        { id: "opus", name: "Opus 5.5", reasoning: true },
+        { id: "claude-opus-5-6", name: "Opus 5.6", reasoning: true },
+      ],
+      source: "cli",
+      fetchedAt: 0,
+      cacheExpiry: 0,
+    }),
   })),
 );
 
@@ -25,17 +35,17 @@ afterEach(() => {
 });
 
 describe("StartChatComposer", () => {
-  it("starts Claude Code with the model picked, starting from its default", () => {
+  it("starts Claude Code with a model the CLI lists, starting from its default", async () => {
     renderWithQueryClient(<StartChatComposer workspaceId="workspace-1" cwd="/tmp/project" />);
 
     fireEvent.click(screen.getByRole("radio", { name: "launch.start.claudeCode" }));
     fireEvent.click(screen.getByRole("button", { name: "Anthropic/Default" }));
-    fireEvent.click(screen.getByRole("button", { name: "Opus" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Opus 5.6" }));
     fireEvent.change(screen.getByRole("textbox", { name: "launch.start.message" }), { target: { value: "Plan it" } });
     fireEvent.click(screen.getByRole("button", { name: "agentChat.composer.submit" }));
 
     expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
-      { agent: "claude", initialPrompt: "Plan it", initialModel: { provider: "anthropic", id: "opus" } },
+      { agent: "claude", initialPrompt: "Plan it", initialModel: { provider: "anthropic", id: "claude-opus-5-6" } },
     ]);
   });
 });
