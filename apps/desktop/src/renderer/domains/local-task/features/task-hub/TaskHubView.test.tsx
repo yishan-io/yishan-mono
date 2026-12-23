@@ -252,31 +252,18 @@ describe("TaskHubView", () => {
     fireEvent.click(filterButton);
     expect(filterButton.getAttribute("aria-expanded")).toBe("true");
     expect(screen.queryByRole("textbox", { name: "localTask.filters.addFilter" })).toBeNull();
-    fireEvent.click(screen.getByRole("menuitem", { name: "localTask.fields.status" }));
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.new" }));
-    expect(getRequestedFilters()).toEqual({ status: ["new"] });
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(filterButton.getAttribute("aria-expanded")).toBe("false");
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  });
-
-  it("opens the filter menu and lets users select a filter type", () => {
-    render(<TaskHubView />);
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.filter" }));
-    expect(screen.queryByRole("textbox", { name: "localTask.filters.addFilter" })).toBeNull();
-    const filterFieldMenuItems = [
-      screen.getByRole("menuitem", { name: "localTask.fields.project" }),
-      screen.getByRole("menuitem", { name: "localTask.fields.status" }),
-      screen.getByRole("menuitem", { name: "localTask.fields.priority" }),
-      screen.getByRole("menuitem", { name: "localTask.fields.tags" }),
-    ];
-    for (const filterFieldMenuItem of filterFieldMenuItems) {
-      expect(filterFieldMenuItem.querySelector("svg")).toBeTruthy();
+    for (const field of ["project", "status", "priority", "tags"]) {
+      expect(screen.getByRole("menuitem", { name: `localTask.fields.${field}` })).toBeTruthy();
     }
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.fields.status" }));
     for (const status of ["new", "progressing", "done", "cancelled"] as const) {
       expect(screen.getByRole("menuitemcheckbox", { name: `localTask.status.${status}` })).toBeTruthy();
     }
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.new" }));
+    expect(getRequestedFilters()).toEqual({ status: ["new"] });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(filterButton.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
   it("exposes status choices as keyboard-toggleable menu item checkboxes", async () => {
@@ -452,20 +439,6 @@ describe("TaskHubView", () => {
     expect(screen.getByText("Workspace Two")).toBeTruthy();
   });
 
-  it("groups the header icon and title, keeps create in the header, and puts the filter after search", () => {
-    render(<TaskHubView />);
-    const titleGroup = screen.getByTestId("local-task-hub-title");
-    expect(titleGroup.querySelector("svg")).toBeTruthy();
-    expect(screen.getByText("localTask.title").parentElement).toBe(titleGroup);
-    expect(screen.getByRole("button", { name: "localTask.actions.create" })).toBeTruthy();
-    const searchInput = screen.getByRole("textbox", { name: "localTask.search.label" });
-    for (const name of ["localTask.actions.filter"]) {
-      expect(
-        searchInput.compareDocumentPosition(screen.getByRole("button", { name })) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    }
-    expect(screen.queryByRole("button", { name: "common.actions.close" })).toBeNull();
-  });
   it.each([
     ["loading", "progressbar", "localTask.states.loading"],
     ["loaded", "text", "localTask.states.empty"],

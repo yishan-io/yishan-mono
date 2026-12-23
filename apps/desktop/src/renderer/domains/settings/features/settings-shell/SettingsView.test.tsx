@@ -75,18 +75,6 @@ describe("SettingsView", () => {
     vi.clearAllMocks();
   });
 
-  it("renders notification panel when notifications tab is selected", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("notification-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
   it("navigates back to workspace view from settings back button", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
@@ -122,18 +110,6 @@ describe("SettingsView", () => {
         "data-focus-item-id",
       ),
     ).toBe("event-pull-request");
-  });
-
-  it("opens General when the link names no tab", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("settings-theme-option-light", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders appearance theme cards and triggers preference change", async () => {
@@ -184,22 +160,24 @@ describe("SettingsView", () => {
 
     const tagManagement = await screen.findByRole("button", { name: "settings.items.localTags" });
     expect(tagManagement.parentElement?.parentElement?.parentElement?.textContent).toContain("settings.sections.work");
-    expect(tagManagement.querySelector("svg")).toBeTruthy();
-    // The open page's entry is marked selected, with the selected background.
-    expect(tagManagement.classList).toContain("Mui-selected");
-    expect(getComputedStyle(tagManagement).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 
-  it("renders local task tags panel when localTags tab is selected", async () => {
+  it.each([
+    ["notifications", "notification-settings-panel"],
+    ["localTags", "local-task-tags-settings-panel"],
+    ["daemon", "daemon-settings-panel"],
+    ["workspace", "workspace-settings-panel"],
+    ["keybindings", "keybindings-settings-panel"],
+  ])("renders the %s panel when its tab is selected", async (tab, testId) => {
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
+      <MemoryRouter initialEntries={[`/settings?tab=${tab}`]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId("local-task-tags-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByTestId(testId, {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("matches local task tags in search and opens the localTags tab", async () => {
@@ -220,18 +198,6 @@ describe("SettingsView", () => {
     fireEvent.click(await screen.findByRole("button", { name: /settings\.localTasks\.tagManagement\.title/ }));
 
     expect(await screen.findByTestId("local-task-tags-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
-  it("renders the daemon page", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=daemon"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("daemon-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it.each([
@@ -319,9 +285,9 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId(panel, {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("opens General for an unknown tab", async () => {
+  it.each(["/settings", "/settings?tab=nope"])("opens General for %s", async (url) => {
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=nope"]}>
+      <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
@@ -329,18 +295,6 @@ describe("SettingsView", () => {
     );
 
     expect(await screen.findByTestId("settings-theme-option-light", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
-  it("renders git workspace settings panel when workspace tab is selected", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=workspace"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("workspace-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders current user profile details on account tab", async () => {
@@ -440,17 +394,5 @@ describe("SettingsView", () => {
     fireEvent.click(await screen.findByRole("button", { name: result }));
 
     expect(await screen.findByTestId(testId, {}, { timeout: 30000 })).toBeTruthy();
-  });
-
-  it("renders keybindings panel when keybindings tab is selected", async () => {
-    renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=keybindings"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId("keybindings-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 });

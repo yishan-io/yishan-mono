@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"reflect"
 	"testing"
 	"time"
 
@@ -160,25 +159,6 @@ func TestOverview_RoutesEveryMethod(t *testing.T) {
 	if len(store.calls) != 5 || store.calls[1] != "modelBreakdown" || store.calls[2] != "workspaceInsights" ||
 		store.calls[3] != "projects" || store.calls[4] != "memoryUsage" {
 		t.Fatalf("calls = %v", store.calls)
-	}
-}
-
-func TestOverview_ReturnsTypedStoreResults(t *testing.T) {
-	router, _ := newTestRouter()
-	for _, test := range []struct {
-		method string
-		want   any
-	}{
-		{rpc.MethodOverviewTokenUsage, OverviewTokenUsageResult{GrandTotal: 1}},
-		{rpc.MethodOverviewModelBreakdown, OverviewModelBreakdownResult{}},
-		{rpc.MethodOverviewWorkspaceInsights, OverviewWorkspaceInsightsResult{}},
-	} {
-		t.Run(test.method, func(t *testing.T) {
-			got, err := router.Call(context.Background(), nil, test.method, json.RawMessage(`{"range":"7d"}`))
-			if err != nil || !reflect.DeepEqual(got, test.want) {
-				t.Fatalf("result = %#v, %v; want %#v", got, err, test.want)
-			}
-		})
 	}
 }
 

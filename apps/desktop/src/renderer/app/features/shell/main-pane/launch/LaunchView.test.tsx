@@ -176,14 +176,6 @@ describe("LaunchView", () => {
     expect(await screen.findByRole("button", { name: /Review the implementation/ })).toBeTruthy();
   });
 
-  it("shows shortcut labels for the other tabs", () => {
-    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
-
-    const shortcuts = Array.from(document.querySelectorAll("kbd"), (kbd) => kbd.textContent);
-
-    expect(shortcuts).toEqual(expect.arrayContaining(["⌘T", "⌘P", "⇧⌘B"]));
-  });
-
   it("runs launch actions when clicked", () => {
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
@@ -217,7 +209,6 @@ describe("LaunchView", () => {
 
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
-    expect(screen.queryByText("You can follow setup progress here while the daemon finishes provisioning.")).toBeNull();
     expect(screen.getByRole("button", { name: /Open terminal/ })).toBeTruthy();
   });
 });

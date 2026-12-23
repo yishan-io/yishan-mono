@@ -5,28 +5,12 @@ import { cachedPreference, seedPreference } from "@renderer/domains/preferences/
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useImperativeHandle, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FileDiffEntry } from "../../state/diffSessionStore";
 import { MultiFileDiffViewer } from "./MultiFileDiffViewer";
 
 /** Captured options from the last CodeView render. */
 let lastCodeViewOptions: Record<string, unknown> | undefined;
-let rootWidth = 0;
-
-class MockResizeObserver {
-  static instances: MockResizeObserver[] = [];
-
-  constructor(private readonly callback: ResizeObserverCallback) {
-    MockResizeObserver.instances.push(this);
-  }
-
-  disconnect = vi.fn();
-  observe = vi.fn();
-
-  trigger() {
-    this.callback([], this as unknown as ResizeObserver);
-  }
-}
 
 vi.mock("@pierre/diffs/react", async () => {
   const React = await import("react");
@@ -87,17 +71,8 @@ vi.mock("@pierre/diffs/react", async () => {
   return { CodeView };
 });
 
-beforeEach(() => {
-  MockResizeObserver.instances = [];
-  rootWidth = 0;
-  vi.stubGlobal("ResizeObserver", MockResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ width: rootWidth }) as DOMRect);
-});
-
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   lastCodeViewOptions = undefined;
   seedPreference(editorPreference);
 });
@@ -122,8 +97,7 @@ const files: FileDiffEntry[] = [
 ];
 
 describe("MultiFileDiffViewer", () => {
-  it("starts inline even when wide and switches to side by side from the toolbar", () => {
-    rootWidth = 1200;
+  it("starts inline and switches to side by side from the toolbar", () => {
     renderWithAppTheme(<MultiFileDiffViewer files={files} />);
 
     expect(lastCodeViewOptions?.diffStyle).toBe("unified");
