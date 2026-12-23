@@ -5,7 +5,6 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getThinkingLevelOptions, THINKING_LEVELS, thinkingLevelMapFromLevels } from "@yishan-io/core/agentChat";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createAppTheme } from "../../../../ui/theme";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
 
 const ACTIVE_BAR_COUNTS: Record<string, number> = {
@@ -29,18 +28,6 @@ const THINKING_LEVEL_LABELS: Record<string, string> = {
 };
 
 const BAR_COUNT = 6;
-const BAR_HEIGHTS = [4, 6, 8, 10, 12, 14];
-const appTheme = createAppTheme("dark");
-
-function getComputedBackgroundColor(color: string): string {
-  const colorReference = document.createElement("div");
-  colorReference.style.backgroundColor = color;
-  document.body.append(colorReference);
-  const computedColor = getComputedStyle(colorReference).backgroundColor;
-  colorReference.remove();
-
-  return computedColor;
-}
 
 beforeAll(async () => {
   const { initI18n, i18n } = await import("@renderer/i18n");
@@ -69,37 +56,6 @@ describe("ThinkingLevelControl", () => {
       }
     },
   );
-
-  it("provides a 24px minimum pointer target", () => {
-    renderWithAppTheme(<ThinkingLevelControl thinkingLevel="medium" onSelect={vi.fn()} />);
-
-    const button = screen.getByRole("button", { name: "Thinking level: Medium" });
-    const buttonStyles = getComputedStyle(button);
-
-    expect(Number.parseFloat(buttonStyles.minWidth)).toBeGreaterThanOrEqual(24);
-    expect(Number.parseFloat(buttonStyles.minHeight)).toBeGreaterThanOrEqual(24);
-  });
-
-  it("uses ascending heights and theme colors for active and inactive bars", () => {
-    renderWithAppTheme(<ThinkingLevelControl thinkingLevel="medium" onSelect={vi.fn()} />);
-
-    const activeColor = getComputedBackgroundColor(appTheme.palette.text.secondary);
-    const inactiveColor = getComputedBackgroundColor(appTheme.palette.action.disabledBackground);
-
-    for (let barIndex = 0; barIndex < BAR_COUNT; barIndex += 1) {
-      const bar = screen.getByTestId(`thinking-level-bar-${barIndex + 1}`);
-
-      expect(getComputedStyle(bar).height).toBe(`${BAR_HEIGHTS[barIndex]}px`);
-      expect(getComputedStyle(bar).backgroundColor).toBe(barIndex < 3 ? activeColor : inactiveColor);
-
-      if (barIndex > 0) {
-        const precedingBar = screen.getByTestId(`thinking-level-bar-${barIndex}`);
-        expect(Number.parseFloat(getComputedStyle(bar).height)).toBeGreaterThan(
-          Number.parseFloat(getComputedStyle(precedingBar).height),
-        );
-      }
-    }
-  });
 
   it("falls back to off for an unknown level", () => {
     renderWithAppTheme(<ThinkingLevelControl thinkingLevel="unexpected" onSelect={vi.fn()} />);

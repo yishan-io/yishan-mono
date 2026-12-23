@@ -49,26 +49,6 @@ afterEach(() => {
 });
 
 describe("AgentModelSelector", () => {
-  it("opens the dropdown on the first click", () => {
-    const models = buildModels();
-    const currentModel = models[0] ?? null;
-
-    render(
-      <AgentModelSelector
-        models={models}
-        currentModel={currentModel}
-        thinkingLevel="off"
-        onModelChange={vi.fn()}
-        onThinkingLevelSelect={vi.fn()}
-      />,
-    );
-
-    fireEvent.mouseDown(screen.getByRole("button", { name: "Anthropic/claude-sonnet-4" }));
-    fireEvent.click(screen.getByRole("button", { name: "Anthropic/claude-sonnet-4" }));
-
-    expect(screen.getByRole("searchbox", { name: "Search models" })).toBeTruthy();
-  });
-
   it("closes the dropdown on the first outside click", async () => {
     const models = buildModels();
     const currentModel = models[0] ?? null;

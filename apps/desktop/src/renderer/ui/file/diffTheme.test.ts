@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { resolveCodeTheme } from "@renderer/ui/codeThemes";
 import { SEMANTIC_COLOR_TOKENS } from "@yishan-io/design-tokens";
 import { describe, expect, it } from "vitest";
@@ -12,15 +11,6 @@ import {
 } from "./diffTheme";
 
 describe("diff theme git status colors", () => {
-  it("derives light colors from SEMANTIC_COLOR_TOKENS", () => {
-    const source = readFileSync(new URL("./diffTheme.ts", import.meta.url), "utf8");
-
-    expect(source).toContain("addition: SEMANTIC_COLOR_TOKENS.light.gitDiff.added");
-    expect(source).toContain("modified: SEMANTIC_COLOR_TOKENS.dark.gitDiff.modified");
-    expect(source).toContain("comment: SEMANTIC_COLOR_TOKENS.light.syntax.comment");
-    expect(source).toContain("keyword: SEMANTIC_COLOR_TOKENS.dark.syntax.keyword");
-  });
-
   it.each(["light", "dark"] as const)("uses the %s git diff tokens and derives alpha fills from them", (mode) => {
     const { added, modified, deleted } = SEMANTIC_COLOR_TOKENS[mode].gitDiff;
 

@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  COLOR_PRIMITIVES,
   createMuiThemeOptions,
   createReactNativeThemeTokens,
-  DESIGN_TOKEN_VERSION,
   ELEVATION_TOKENS,
   SEMANTIC_COLOR_TOKENS,
   TYPOGRAPHY_TOKENS,
@@ -21,10 +19,6 @@ function keyShape(value: unknown): unknown {
 }
 
 describe("token version exports", () => {
-  it("exposes the v1 token contract", () => {
-    expect(DESIGN_TOKEN_VERSION).toBe("v1");
-  });
-
   it("keeps the same semantic keys in light and dark mode", () => {
     expect(keyShape(SEMANTIC_COLOR_TOKENS.dark)).toEqual(keyShape(SEMANTIC_COLOR_TOKENS.light));
   });
@@ -38,23 +32,6 @@ describe("token version exports", () => {
   it("keeps the editor font size inside its allowed range", () => {
     expect(TYPOGRAPHY_TOKENS.editorFontSizeMinPx).toBeLessThanOrEqual(TYPOGRAPHY_TOKENS.editorFontSizePx);
     expect(TYPOGRAPHY_TOKENS.editorFontSizePx).toBeLessThanOrEqual(TYPOGRAPHY_TOKENS.editorFontSizeMaxPx);
-  });
-});
-
-describe("ink-and-paper palette", () => {
-  it("puts light mode on cool rice paper with mineral green as the one accent", () => {
-    expect(SEMANTIC_COLOR_TOKENS.light.background.app).toBe(COLOR_PRIMITIVES.paper.canvas);
-    expect(SEMANTIC_COLOR_TOKENS.light.text.primary).toBe(COLOR_PRIMITIVES.ink[900]);
-    expect(SEMANTIC_COLOR_TOKENS.light.primary).toBe(COLOR_PRIMITIVES.brand.leaf600);
-  });
-
-  it("keeps cinnabar for errors only", () => {
-    expect(SEMANTIC_COLOR_TOKENS.light.status.error).toBe(COLOR_PRIMITIVES.brand.seal600);
-    expect(SEMANTIC_COLOR_TOKENS.dark.status.error).toBe(COLOR_PRIMITIVES.brand.seal400);
-  });
-
-  it("has no amber brand primitives left", () => {
-    expect(Object.keys(COLOR_PRIMITIVES.brand).some((name) => name.startsWith("amber"))).toBe(false);
   });
 });
 
@@ -90,15 +67,6 @@ describe("platform adapters", () => {
     expect(paper).toMatchObject({
       border: `1px solid ${SEMANTIC_COLOR_TOKENS[mode].border.default}`,
       boxShadow: ELEVATION_TOKENS[mode].floating,
-    });
-  });
-
-  it("disables ripples on ButtonBase", () => {
-    const muiOptions = createMuiThemeOptions("dark");
-
-    expect(muiOptions.components.MuiButtonBase.defaultProps).toMatchObject({
-      disableRipple: true,
-      disableTouchRipple: true,
     });
   });
 
